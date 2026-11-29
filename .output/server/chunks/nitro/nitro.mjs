@@ -5034,7 +5034,7 @@ const appConfig0 = defineAppConfig({
 });
 
 const inlineAppConfig = {
-  "appVersion": "1.1.16",
+  "appVersion": "1.1.17",
   "nuxt": {},
   "ui": {
     "colors": {
@@ -5217,7 +5217,7 @@ function _expandFromEnv(value) {
 const _inlineRuntimeConfig = {
   "app": {
     "baseURL": "/",
-    "buildId": "b8a91683-a636-4f38-8522-dca868d7a579",
+    "buildId": "f8d91f49-2738-4b5d-9b86-81292fa12719",
     "buildAssetsDir": "/_nuxt/",
     "cdnURL": ""
   },
@@ -9947,8 +9947,8 @@ const db$1 = new Proxy({}, {
 });
 
 const checksums = {
-  "docs_en": "v3.5.0---AKDzIH2BYJeZ9gcC_NpNvUAu7kN1lm51tJd7KLDuv8",
-  "docs_zh": "v3.5.0--hJjKgX7kusyj4YS8DjEfl-SEJErhBR27Nq5NzJj_CbU"
+  "docs_en": "v3.5.0--hSRewPLTcn6chd6V_jUcQfrhoRyh0-5J-X8VtRm8gCY",
+  "docs_zh": "v3.5.0--lto7MMXfxUysjVD6EOErlCXyBsb529l3UtC0wVY-lSw"
 };
 const checksumsStructure = {
   "docs_en": "cy_1qLaeWI1lOzadnjMfccwj9bEAwhqVsVUzTB-hjNI",
@@ -11257,7 +11257,9 @@ function cleanup$2() {
     if (val.resetAt <= now) _buckets.delete(key);
   }
 }
-(_b = (_a$2 = setInterval(cleanup$2, 6e4)).unref) == null ? void 0 : _b.call(_a$2);
+if (typeof setInterval === "function") {
+  (_b = (_a$2 = setInterval(cleanup$2, 6e4)).unref) == null ? void 0 : _b.call(_a$2);
+}
 function checkIpRateLimit(key, optsOrMax, maybeWindowMs) {
   const opts = typeof optsOrMax === "number" ? { max: optsOrMax, windowMs: Number(6e4) } : optsOrMax;
   const now = Date.now();
@@ -14552,6 +14554,7 @@ const SHOPARK_PARTNER_ACTIONS = [
   "store/list",
   "store/overview",
   "store/create",
+  "store/delete",
   "store/admin-url",
   "category/list",
   "launch/intake",
@@ -14569,6 +14572,8 @@ const REJECT_REASONS = [
   [/name is already taken|duplicate/i, "name_taken"],
   [/domain is already taken/i, "domain_taken"],
   [/domain must be|domain is reserved/i, "domain_invalid"],
+  [/active paid plan/i, "store_has_paid_plan"],
+  [/existing orders/i, "store_has_orders"],
   [/in progress|being created|being processed|please retry/i, "busy"],
   [/no right/i, "forbidden"],
   [/disabled by the platform/i, "store_disabled"],
@@ -15577,6 +15582,20 @@ function readBoundStoreId(metaData) {
   const id = Number(raw);
   return Number.isInteger(id) && id > 0 ? id : null;
 }
+function readSeatAssignmentPolicy(metaData, storeId, capacity) {
+  var _a, _b;
+  if (storeId !== null || capacity > 1) {
+    return { autoAssign: true, detached: false };
+  }
+  const meta = parseShoparkMeta$1(metaData);
+  const detached = meta.seat_detached === true || meta.seat_detached === "true" || meta.seat_detached === 1 || meta.seat_detached === "1";
+  const rawMode = String((_b = (_a = meta.subscription_mode) != null ? _a : meta.seat_mode) != null ? _b : "").trim().toLowerCase();
+  const explicitNoAuto = meta.auto_assign === false || meta.auto_assign === "false" || meta.autoAssign === false;
+  if (detached || rawMode === "new_seat" || explicitNoAuto) {
+    return { autoAssign: false, detached };
+  }
+  return { autoAssign: true, detached: false };
+}
 const periodEnd = (row) => {
   const end = Date.parse(row.currentPeriodEnd);
   return Number.isFinite(end) ? end : Number.NaN;
@@ -15645,27 +15664,35 @@ function buildShoparkEntitlement(rows, freeStoreLimit, version, now) {
     const maxStores = activeSeats.reduce((sum, item) => sum + resolveSeatCapacity(item), 0);
     const slots = activeSeats.map((item) => {
       const capacity = Math.max(1, resolveSeatCapacity(item));
+      const policy = readSeatAssignmentPolicy(item.row.metaData, item.storeId, capacity);
       return {
         subscriptionId: item.row.id,
         planCode: item.plan.planCode,
         planKey: item.plan.planKey,
         expireAt: item.row.currentPeriodEnd,
         storeId: item.storeId,
-        ...capacity > 1 ? { capacity } : {}
+        ...capacity > 1 ? { capacity } : {},
+        ...!policy.autoAssign ? { autoAssign: false } : {}
       };
     });
-    const subscriptions = activeSeats.map((item) => ({
-      id: item.row.id,
-      productId: item.row.productId,
-      productName: item.row.productName,
-      planCode: item.plan.planCode,
-      planKey: item.plan.planKey,
-      storeLimit: Math.max(1, resolveSeatCapacity(item)),
-      storeId: item.storeId,
-      currentPeriodStart: item.row.currentPeriodStart,
-      currentPeriodEnd: item.row.currentPeriodEnd,
-      cancelAtPeriodEnd: item.row.cancelAtPeriodEnd
-    }));
+    const subscriptions = activeSeats.map((item) => {
+      const capacity = Math.max(1, resolveSeatCapacity(item));
+      const policy = readSeatAssignmentPolicy(item.row.metaData, item.storeId, capacity);
+      return {
+        id: item.row.id,
+        productId: item.row.productId,
+        productName: item.row.productName,
+        planCode: item.plan.planCode,
+        planKey: item.plan.planKey,
+        storeLimit: capacity,
+        storeId: item.storeId,
+        autoAssign: policy.autoAssign,
+        detached: policy.detached,
+        currentPeriodStart: item.row.currentPeriodStart,
+        currentPeriodEnd: item.row.currentPeriodEnd,
+        cancelAtPeriodEnd: item.row.cancelAtPeriodEnd
+      };
+    });
     const license2 = {
       planCode: top.plan.planCode,
       planKey: top.plan.planKey,
@@ -15778,8 +15805,23 @@ async function nextLicenseVersion(userId, now) {
     }
   }, now);
 }
-async function resolveShoparkEntitlement(userId, now = /* @__PURE__ */ new Date()) {
-  const version = await nextLicenseVersion(userId, now.getTime());
+async function readPersistedLicenseVersion(userId) {
+  var _a;
+  if (!Number.isInteger(userId) || userId <= 0) return 0;
+  try {
+    const key = `${SHOPARK_LICENSE_VERSION_PREFIX}${userId}`;
+    const rows = await db$1.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).limit(1);
+    const raw = (_a = rows[0]) == null ? void 0 : _a.value;
+    if (!raw) return 0;
+    const parsed = JSON.parse(String(raw));
+    const version = Number(parsed == null ? void 0 : parsed.version);
+    return Number.isSafeInteger(version) && version >= 0 ? version : 0;
+  } catch {
+    return 0;
+  }
+}
+async function buildEntitlementForVersion(userId, version, now) {
+  var _a, _b;
   const [freeStoreLimit, customStoreLimit] = await Promise.all([
     readFreeStoreLimit(),
     readCustomStoreLimit(userId)
@@ -15810,6 +15852,44 @@ async function resolveShoparkEntitlement(userId, now = /* @__PURE__ */ new Date(
     currentPeriodEnd: toIsoTimestamp(row.currentPeriodEnd) || "",
     cancelAtPeriodEnd: Boolean(row.cancelAtPeriodEnd)
   }));
+  const unboundWithoutPolicyIds = states.filter((s) => {
+    if (readBoundStoreId(s.metaData) !== null) return false;
+    const meta = parseShoparkMeta$1(s.metaData);
+    return meta.subscription_mode === void 0 && meta.seat_mode === void 0 && meta.seat_detached === void 0 && meta.auto_assign === void 0 && meta.autoAssign === void 0;
+  }).map((s) => s.id);
+  if (orders && unboundWithoutPolicyIds.length > 0) {
+    try {
+      const orderRows = await db$1.select({
+        subscriptionId: orders.subscriptionId,
+        metaData: orders.metaData
+      }).from(orders).where(and(
+        eq(orders.userId, userId),
+        inArray(orders.subscriptionId, unboundWithoutPolicyIds)
+      ));
+      const newSeatSubIds = /* @__PURE__ */ new Set();
+      for (const ord of orderRows) {
+        const subId = String(ord.subscriptionId || "").trim();
+        if (!subId) continue;
+        const ordMeta = parseShoparkMeta$1(ord.metaData);
+        const mode = String((_b = (_a = ordMeta.subscription_mode) != null ? _a : ordMeta.seat_mode) != null ? _b : "").trim().toLowerCase();
+        if (mode === "new_seat") {
+          newSeatSubIds.add(subId);
+        }
+      }
+      if (newSeatSubIds.size > 0) {
+        for (const state of states) {
+          if (newSeatSubIds.has(state.id)) {
+            state.metaData = {
+              ...parseShoparkMeta$1(state.metaData),
+              subscription_mode: "new_seat",
+              auto_assign: false
+            };
+          }
+        }
+      }
+    } catch {
+    }
+  }
   const entitlement = buildShoparkEntitlement(states, freeStoreLimit, version, now.getTime());
   if (customStoreLimit !== null) {
     const resolvedMax = entitlement.source === "subscription" ? Math.max(entitlement.license.maxStores, customStoreLimit) : customStoreLimit;
@@ -15822,6 +15902,14 @@ async function resolveShoparkEntitlement(userId, now = /* @__PURE__ */ new Date(
     };
   }
   return entitlement;
+}
+async function readShoparkEntitlement(userId, now = /* @__PURE__ */ new Date()) {
+  const version = await readPersistedLicenseVersion(userId);
+  return buildEntitlementForVersion(userId, version, now);
+}
+async function resolveShoparkEntitlement(userId, now = /* @__PURE__ */ new Date()) {
+  const version = await nextLicenseVersion(userId, now.getTime());
+  return buildEntitlementForVersion(userId, version, now);
 }
 async function syncResolvedSubscriptionBindings(userId, bindings) {
   if (!bindings || typeof bindings !== "object") return false;
@@ -15858,11 +15946,93 @@ async function syncResolvedSubscriptionBindings(userId, bindings) {
       store_id: String(entry.storeId),
       shopark_store_id: String(entry.storeId)
     };
+    delete nextMeta.seat_detached;
+    delete nextMeta.auto_assign;
+    delete nextMeta.autoAssign;
     await db$1.update(subscriptions).set({ metaData: nextMeta, updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(subscriptions.id, entry.subscriptionId), eq(subscriptions.userId, userId)));
     boundSubIds.add(entry.subscriptionId);
     updated = true;
   }
   return updated;
+}
+function stripStoreBindingMeta(metaData) {
+  const next = { ...parseShoparkMeta$1(metaData) };
+  delete next.shopark_store_id;
+  delete next.store_id;
+  delete next.seat_target_id;
+  delete next.storeId;
+  next.seat_detached = true;
+  return next;
+}
+async function assignSubscriptionSeatToStore(userId, subscriptionId, storeId, now = /* @__PURE__ */ new Date(), options = {}) {
+  const cleanSubId = String(subscriptionId || "").trim();
+  if (!cleanSubId || !Number.isInteger(storeId) || storeId <= 0) {
+    throw createError$1({ statusCode: 400, statusMessage: "Invalid subscription or store ID", data: { reason: "invalid_input" } });
+  }
+  const activeRows = await db$1.select({
+    id: subscriptions.id,
+    metaData: subscriptions.metaData,
+    productMetaData: products.metaData
+  }).from(subscriptions).innerJoin(products, eq(subscriptions.productId, products.id)).where(and(
+    eq(subscriptions.userId, userId),
+    eq(subscriptions.status, "active"),
+    gt(subscriptions.currentPeriodEnd, now)
+  ));
+  const targetRow = activeRows.find((row) => String(row.id) === cleanSubId);
+  const targetPlan = targetRow ? readShoparkPlanMeta$1(targetRow.productMetaData) : null;
+  if (!targetRow || !targetPlan || targetPlan.planKey === "free") {
+    throw createError$1({ statusCode: 404, statusMessage: "Active Shopark subscription seat not found", data: { reason: "invalid_input" } });
+  }
+  const previousStoreId = readBoundStoreId(targetRow.metaData);
+  if (previousStoreId !== null && previousStoreId !== storeId && !options.allowTransfer) {
+    throw createError$1({
+      statusCode: 409,
+      statusMessage: "Subscription seat is already bound to another store",
+      data: { reason: "seat_already_bound", storeId: previousStoreId }
+    });
+  }
+  for (const row of activeRows) {
+    const id = String(row.id);
+    if (id === cleanSubId) continue;
+    if (readBoundStoreId(row.metaData) === storeId) {
+      await db$1.update(subscriptions).set({ metaData: stripStoreBindingMeta(row.metaData), updatedAt: now }).where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)));
+    }
+  }
+  const nextMeta = {
+    ...parseShoparkMeta$1(targetRow.metaData),
+    storeId: String(storeId),
+    store_id: String(storeId),
+    shopark_store_id: String(storeId)
+  };
+  delete nextMeta.seat_detached;
+  delete nextMeta.auto_assign;
+  delete nextMeta.autoAssign;
+  await db$1.update(subscriptions).set({ metaData: nextMeta, updatedAt: now }).where(and(eq(subscriptions.id, cleanSubId), eq(subscriptions.userId, userId)));
+  return { previousStoreId };
+}
+async function unbindSubscriptionSeat(userId, subscriptionId, now = /* @__PURE__ */ new Date()) {
+  const cleanSubId = String(subscriptionId || "").trim();
+  if (!cleanSubId) {
+    throw createError$1({ statusCode: 400, statusMessage: "Invalid subscription ID", data: { reason: "invalid_input" } });
+  }
+  const rows = await db$1.select({
+    id: subscriptions.id,
+    metaData: subscriptions.metaData,
+    productMetaData: products.metaData
+  }).from(subscriptions).innerJoin(products, eq(subscriptions.productId, products.id)).where(and(
+    eq(subscriptions.userId, userId),
+    eq(subscriptions.id, cleanSubId),
+    eq(subscriptions.status, "active"),
+    gt(subscriptions.currentPeriodEnd, now)
+  )).limit(1);
+  const target = rows[0];
+  const targetPlan = target ? readShoparkPlanMeta$1(target.productMetaData) : null;
+  if (!target || !targetPlan || targetPlan.planKey === "free") {
+    throw createError$1({ statusCode: 404, statusMessage: "Active Shopark subscription seat not found", data: { reason: "invalid_input" } });
+  }
+  const previousStoreId = readBoundStoreId(target.metaData);
+  await db$1.update(subscriptions).set({ metaData: stripStoreBindingMeta(target.metaData), updatedAt: now }).where(and(eq(subscriptions.id, cleanSubId), eq(subscriptions.userId, userId)));
+  return { previousStoreId };
 }
 
 const SHOPARK_LEAD_INBOX_SETTING = "shopark_lead_inbox";
@@ -18279,7 +18449,7 @@ async function listSubscriptionLicenses(params) {
   const distinctUserIds = Array.from(new Set(rows.map((r) => Number(r.userId)).filter(Boolean)));
   await Promise.all(
     distinctUserIds.map(async (uid) => {
-      const ent = await resolveShoparkEntitlement(uid);
+      const ent = await readShoparkEntitlement(uid);
       userEntitlements.set(uid, ent);
     })
   );
@@ -18294,8 +18464,9 @@ async function listSubscriptionLicenses(params) {
     const isManual = payMethod === "admin_manual" || subMeta.source === "shopark_admin";
     const entitlement = userEntitlements.get(userId) || {
       source: "free",
-      license: { planCode: "free", planKey: "free", expireAt: null, maxStores: 1, version: 0 },
-      subscription: null
+      license: { planCode: "free", planKey: "free", expireAt: null, maxStores: 1, version: 0, slots: [] },
+      subscription: null,
+      subscriptions: []
     };
     const fallbackCycle = resolveShoparkPlanCycle(row.productMetaData);
     const interval = String(row.interval || fallbackCycle.interval || "");
@@ -18500,7 +18671,7 @@ async function listShoparkCustomers(params) {
         ...baseEntitlement,
         license: {
           ...baseEntitlement.license,
-          maxStores: customStoreLimit
+          maxStores: baseEntitlement.source === "subscription" ? Math.max(baseEntitlement.license.maxStores, customStoreLimit) : customStoreLimit
         }
       } : baseEntitlement;
       let chosenSummary = null;
@@ -18616,7 +18787,7 @@ async function getShoparkCustomerDetail(userId) {
     ...baseEntitlement,
     license: {
       ...baseEntitlement.license,
-      maxStores: customStoreLimit
+      maxStores: baseEntitlement.source === "subscription" ? Math.max(baseEntitlement.license.maxStores, customStoreLimit) : customStoreLimit
     }
   } : baseEntitlement;
   const summaries = shoparkSubRows.map((r) => toSubscriptionSummary(r, nowMs)).filter((item) => Boolean(item));
@@ -19003,6 +19174,84 @@ async function cancelShoparkCustomerPlan(input) {
     sync: syncResult
   };
 }
+async function bindShoparkCustomerSeat(input) {
+  var _a;
+  if (!Number.isInteger(input.userId) || input.userId <= 0) {
+    throw createError$1({ statusCode: 400, statusMessage: "Invalid userId" });
+  }
+  const subscriptionId = String(input.subscriptionId || "").trim();
+  if (!subscriptionId) {
+    throw createError$1({ statusCode: 400, statusMessage: "Invalid subscriptionId" });
+  }
+  if (!Number.isInteger(input.storeId) || input.storeId <= 0) {
+    throw createError$1({ statusCode: 400, statusMessage: "Invalid storeId" });
+  }
+  const userRows = await db$1.select({ id: users.id }).from(users).where(eq(users.id, input.userId)).limit(1);
+  if (!userRows[0]) {
+    throw createError$1({ statusCode: 404, statusMessage: "Customer not found" });
+  }
+  const { previousStoreId } = await assignSubscriptionSeatToStore(
+    input.userId,
+    subscriptionId,
+    input.storeId,
+    /* @__PURE__ */ new Date(),
+    { allowTransfer: (_a = input.allowTransfer) != null ? _a : true }
+  );
+  const syncResult = await pushShoparkLicense(input.userId, { ensure: true, force: true });
+  await writeShoparkPlanAuditLog({
+    level: !syncResult.skipped && syncResult.failed.length === 0 ? "info" : "warn",
+    message: `admin bound seat ${subscriptionId} to store ${input.storeId} for user ${input.userId}`,
+    details: {
+      adminId: input.adminId,
+      userId: input.userId,
+      subscriptionId,
+      previousStoreId,
+      storeId: input.storeId,
+      reason: String(input.reason || "").trim(),
+      sync: syncResult
+    }
+  });
+  return {
+    userId: input.userId,
+    subscriptionId,
+    previousStoreId,
+    storeId: input.storeId,
+    sync: syncResult
+  };
+}
+async function unbindShoparkCustomerSeat(input) {
+  if (!Number.isInteger(input.userId) || input.userId <= 0) {
+    throw createError$1({ statusCode: 400, statusMessage: "Invalid userId" });
+  }
+  const subscriptionId = String(input.subscriptionId || "").trim();
+  if (!subscriptionId) {
+    throw createError$1({ statusCode: 400, statusMessage: "Invalid subscriptionId" });
+  }
+  const userRows = await db$1.select({ id: users.id }).from(users).where(eq(users.id, input.userId)).limit(1);
+  if (!userRows[0]) {
+    throw createError$1({ statusCode: 404, statusMessage: "Customer not found" });
+  }
+  const { previousStoreId } = await unbindSubscriptionSeat(input.userId, subscriptionId);
+  const syncResult = await pushShoparkLicense(input.userId, { ensure: false, force: true });
+  await writeShoparkPlanAuditLog({
+    level: !syncResult.skipped && syncResult.failed.length === 0 ? "info" : "warn",
+    message: `admin unbound seat ${subscriptionId} from store ${previousStoreId != null ? previousStoreId : "none"} for user ${input.userId}`,
+    details: {
+      adminId: input.adminId,
+      userId: input.userId,
+      subscriptionId,
+      previousStoreId,
+      reason: String(input.reason || "").trim(),
+      sync: syncResult
+    }
+  });
+  return {
+    userId: input.userId,
+    subscriptionId,
+    previousStoreId,
+    sync: syncResult
+  };
+}
 async function syncUserLicense(userId) {
   return await pushShoparkLicense(userId, { ensure: "paid", force: true });
 }
@@ -19125,6 +19374,34 @@ const handler23 = defineEventHandler(async (event) => {
     const result = await cancelShoparkCustomerPlan({
       subscriptionId: String(body.subscriptionId || ""),
       userId: Number(body.userId),
+      adminId,
+      reason: String(body.reason || "")
+    });
+    return {
+      code: 0,
+      msg: "",
+      data: result
+    };
+  }
+  if (action === "bind_seat") {
+    const result = await bindShoparkCustomerSeat({
+      userId: Number(body.userId),
+      subscriptionId: String(body.subscriptionId || ""),
+      storeId: Number(body.storeId),
+      allowTransfer: body.allowTransfer !== false,
+      adminId,
+      reason: String(body.reason || "")
+    });
+    return {
+      code: 0,
+      msg: "",
+      data: result
+    };
+  }
+  if (action === "unbind_seat") {
+    const result = await unbindShoparkCustomerSeat({
+      userId: Number(body.userId),
+      subscriptionId: String(body.subscriptionId || ""),
       adminId,
       reason: String(body.reason || "")
     });
@@ -23490,6 +23767,510 @@ async function appAuthorizationFailurePath(event, error) {
   return `/auth/login?${query}`;
 }
 
+const normalizePath$1 = (value) => {
+  const path = String(value || "/").split(/[?#]/, 1)[0] || "/";
+  const normalized = `/${path.replace(/^\/+|\/+$/g, "")}`;
+  return normalized === "/" ? "/" : normalized.replace(/\/{2,}/g, "/");
+};
+const matchesPattern = (path, pattern) => {
+  const normalizedPath = normalizePath$1(path);
+  const normalizedPattern = normalizePath$1(pattern);
+  if (normalizedPattern.endsWith("/**")) {
+    const prefix = normalizedPattern.slice(0, -3);
+    return normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`);
+  }
+  const pathParts = normalizedPath.split("/").filter(Boolean);
+  const patternParts = normalizedPattern.split("/").filter(Boolean);
+  if (pathParts.length !== patternParts.length) return false;
+  return patternParts.every((part, index) => part.startsWith(":") || part === pathParts[index]);
+};
+function stripLocalePrefix(path, locales) {
+  const normalized = normalizePath$1(path);
+  const parts = normalized.split("/").filter(Boolean);
+  if (parts[0] && locales.includes(parts[0])) parts.shift();
+  return normalizePath$1(parts.join("/"));
+}
+function classifySeoRoute(registry, theme, path) {
+  var _a;
+  const privatePrefixes = ["/admin/**", "/api/**", "/auth/**", "/user/**", "/payment/**", "/callback/**", "/app/**"];
+  if (privatePrefixes.some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
+  const themeManifest = (_a = registry == null ? void 0 : registry.themes) == null ? void 0 : _a[theme];
+  if (themeManifest) {
+    if ((themeManifest.private || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
+    if ((themeManifest.noindex || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
+    if ((themeManifest.redirect || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "redirect" };
+    if ((themeManifest.public || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "public" };
+    const dynamic = (themeManifest.dynamic || []).find((route) => matchesPattern(path, route.pattern));
+    if (dynamic) return { kind: "public", source: dynamic.source };
+    if ((themeManifest.suppressCore || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "unknown" };
+  }
+  const coreManifest = registry == null ? void 0 : registry.core;
+  if (((coreManifest == null ? void 0 : coreManifest.private) || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
+  if (((coreManifest == null ? void 0 : coreManifest.noindex) || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
+  if (((coreManifest == null ? void 0 : coreManifest.redirect) || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "redirect" };
+  if (((coreManifest == null ? void 0 : coreManifest.public) || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "public" };
+  const coreDynamic = ((coreManifest == null ? void 0 : coreManifest.dynamic) || []).find((route) => matchesPattern(path, route.pattern));
+  return coreDynamic ? { kind: "public", source: coreDynamic.source } : { kind: "unknown" };
+}
+function normalizeSiteOrigin(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
+    if (url.pathname !== "/" || url.search || url.hash) return "";
+    return url.origin;
+  } catch {
+    return "";
+  }
+}
+function absoluteSeoUrl(origin, path) {
+  const url = new URL(normalizePath$1(path), origin);
+  url.search = "";
+  url.hash = "";
+  return url.toString();
+}
+function localePathForSeo(path, locale, defaultLocale) {
+  const normalized = normalizePath$1(path);
+  return locale === defaultLocale ? normalized : normalizePath$1(`/${locale}${normalized === "/" ? "" : normalized}`);
+}
+function localeSeoUrl(path, locale, origin, defaultLocale, options = {}) {
+  var _a;
+  const owner = (_a = options.localeOrigins) == null ? void 0 : _a[locale];
+  return absoluteSeoUrl((owner == null ? void 0 : owner.origin) || origin, localePathForSeo(path, locale, (owner == null ? void 0 : owner.defaultLocale) || defaultLocale));
+}
+
+const decodeHtmlEntities = (value) => value.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d+);/g, (_, code) => {
+  const num = Number(code);
+  return Number.isInteger(num) && num > 0 && num <= 1114111 ? String.fromCodePoint(num) : "";
+});
+function htmlToCleanMarkdown(value) {
+  const raw = String(value != null ? value : "").replace(/\r\n/g, "\n").trim();
+  if (!raw) return "";
+  if (!/<[a-z!/][\s\S]*?>/i.test(raw)) {
+    return decodeHtmlEntities(raw).replace(/\n{3,}/g, "\n\n").trim();
+  }
+  let text = raw.replace(/<(script|style|noscript|iframe|svg|canvas)\b[^>]*>[\s\S]*?<\/\1>/gi, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, (_, code) => `
+
+\`\`\`
+${decodeHtmlEntities(String(code).replace(/<[^>]+>/g, "")).trim()}
+\`\`\`
+
+`).replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level, inner) => `
+
+${"#".repeat(Number(level))} ${decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim()}
+
+`).replace(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi, (_, inner) => {
+    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    return cleaned ? `
+
+> ${cleaned}
+
+` : "";
+  }).replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, (_, inner) => {
+    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    return cleaned ? `
+- ${cleaned}` : "";
+  }).replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) => {
+    const cleanedLabel = decodeHtmlEntities(String(label).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    const cleanedHref = String(href || "").trim();
+    if (!cleanedHref || /^(?:javascript|data|vbscript):/i.test(cleanedHref)) return cleanedLabel;
+    return cleanedLabel ? `[${cleanedLabel}](${cleanedHref})` : cleanedHref;
+  }).replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, inner) => {
+    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    return cleaned ? `**${cleaned}**` : "";
+  }).replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, inner) => {
+    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    return cleaned ? `*${cleaned}*` : "";
+  }).replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_, inner) => {
+    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, "")).trim();
+    return cleaned ? `\`${cleaned}\`` : "";
+  }).replace(/<hr\b[^>]*\/?>/gi, "\n\n---\n\n").replace(/<br\b[^>]*\/?>/gi, "\n").replace(/<\/(p|div|section|article|header|footer|ul|ol|table|tr)\s*>/gi, "\n\n").replace(/<\/(td|th)\s*>/gi, " | ").replace(/<[^>]+>/g, "");
+  text = decodeHtmlEntities(text).split("\n").map((line) => line.replace(/[ \t]+$/g, "").replace(/^[ \t]+(?=- |\d+\. |#|>)/, "")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return text;
+}
+function minimarkToMarkdown(body) {
+  if (!body) return "";
+  if (typeof body === "string") {
+    const trimmed = body.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        return minimarkToMarkdown(JSON.parse(trimmed));
+      } catch {
+        return htmlToCleanMarkdown(body);
+      }
+    }
+    return htmlToCleanMarkdown(body);
+  }
+  if (typeof body === "object" && body !== null && "value" in body && Array.isArray(body.value)) {
+    return minimarkToMarkdown(body.value);
+  }
+  if (!Array.isArray(body)) return "";
+  const renderInline = (node) => {
+    if (typeof node === "string") return node;
+    if (typeof node === "number" || typeof node === "boolean") return String(node);
+    if (!Array.isArray(node) || node.length === 0) return "";
+    const [rawTag, rawProps, ...children] = node;
+    const tag = String(rawTag || "").toLowerCase();
+    if (tag === "style" || tag === "script") return "";
+    const props = rawProps && typeof rawProps === "object" && !Array.isArray(rawProps) ? rawProps : {};
+    const inner = children.map(renderInline).join("");
+    if (tag === "code") return `\`${inner.replace(/`/g, "'")}\``;
+    if (tag === "strong" || tag === "b") return inner ? `**${inner}**` : "";
+    if (tag === "em" || tag === "i") return inner ? `*${inner}*` : "";
+    if (tag === "a") {
+      const href = String(props.href || "").trim();
+      return href && !/^(?:javascript|data|vbscript):/i.test(href) ? `[${inner || href}](${href})` : inner;
+    }
+    if (tag === "br") return "\n";
+    return inner;
+  };
+  const renderBlock = (node) => {
+    if (typeof node === "string") return node.trim();
+    if (!Array.isArray(node) || node.length === 0) return "";
+    const [rawTag, rawProps, ...children] = node;
+    const tag = String(rawTag || "").toLowerCase();
+    if (tag === "style" || tag === "script") return "";
+    const props = rawProps && typeof rawProps === "object" && !Array.isArray(rawProps) ? rawProps : {};
+    if (/^h[1-6]$/.test(tag)) {
+      const level = Number(tag[1]) || 2;
+      const text = children.map(renderInline).join("").replace(/\s+/g, " ").trim();
+      return text ? `${"#".repeat(level)} ${text}` : "";
+    }
+    if (tag === "pre") {
+      const lang = String(props.language || "").trim();
+      const rawCode = typeof props.code === "string" ? props.code.replace(/\n$/, "") : children.map(renderInline).join("").replace(/\n$/, "");
+      return rawCode ? `\`\`\`${lang}
+${rawCode}
+\`\`\`` : "";
+    }
+    if (tag === "ul" || tag === "ol") {
+      const items = children.filter((child) => Array.isArray(child) && String(child[0] || "").toLowerCase() === "li").map((child, idx) => {
+        const itemChildren = child.slice(2);
+        const text = itemChildren.map(renderInline).join("").replace(/\s+/g, " ").trim();
+        const prefix = tag === "ol" ? `${idx + 1}. ` : "- ";
+        return text ? `${prefix}${text}` : "";
+      }).filter(Boolean);
+      return items.join("\n");
+    }
+    if (tag === "blockquote") {
+      const text = children.map(renderBlock).filter(Boolean).join("\n");
+      return text ? text.split("\n").map((line) => `> ${line}`).join("\n") : "";
+    }
+    if (tag === "hr") return "---";
+    if (tag === "table") {
+      const rows = [];
+      const collectRows = (items) => {
+        for (const item of items) {
+          if (!Array.isArray(item)) continue;
+          const childTag = String(item[0] || "").toLowerCase();
+          if (childTag === "thead" || childTag === "tbody") {
+            collectRows(item.slice(2));
+          } else if (childTag === "tr") {
+            const cells = item.slice(2).filter((c) => Array.isArray(c)).map((c) => c.slice(2).map(renderInline).join("").replace(/\s+/g, " ").trim());
+            if (cells.length) {
+              rows.push(`| ${cells.join(" | ")} |`);
+              if (rows.length === 1) {
+                rows.push(`| ${cells.map(() => "---").join(" | ")} |`);
+              }
+            }
+          }
+        }
+      };
+      collectRows(children);
+      return rows.join("\n");
+    }
+    const inline = children.map(renderInline).join("").replace(/[ \t]+/g, " ").trim();
+    return inline;
+  };
+  return body.map(renderBlock).filter(Boolean).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+const MARKDOWN_MIRROR_PRIVATE_GROUPS = [
+  "api",
+  "admin",
+  "auth",
+  "user",
+  "payment",
+  "callback",
+  "app",
+  "uploads",
+  "assets",
+  "images",
+  "fonts",
+  "downloads",
+  "sitemaps",
+  "themes"
+];
+function isMarkdownMirrorPath(path) {
+  const raw = String(path || "").split(/[?#]/, 1)[0] || "";
+  const normalized = normalizePath$1(raw);
+  if (normalized === "/docs" || normalized === "/docs.md" || normalized.startsWith("/docs/")) {
+    const explicitExtension2 = normalized.toLowerCase().endsWith(".md");
+    const stripped = explicitExtension2 ? normalized.slice(0, -3) : normalized;
+    const cleanDocPath = normalizePath$1(stripped || "/docs");
+    const segments = cleanDocPath.split("/").filter(Boolean);
+    if (segments[0] !== "docs" || segments.some((seg) => seg === "." || seg === ".." || seg.includes("\0"))) {
+      return null;
+    }
+    const decodedSegments = [];
+    for (const seg of segments) {
+      try {
+        const decoded = decodeURIComponent(seg).trim();
+        if (!decoded || decoded.includes("/") || decoded.includes("..")) return null;
+        decodedSegments.push(encodeURIComponent(decoded));
+      } catch {
+        return null;
+      }
+    }
+    const canonicalPath2 = `/${decodedSegments.join("/")}`;
+    const slug2 = decodedSegments.slice(1).join("/") || "index";
+    return { kind: "doc", slug: slug2, canonicalPath: canonicalPath2, explicitExtension: explicitExtension2 };
+  }
+  const match = normalized.match(/^\/([a-z0-9][a-z0-9-]*)\/([^/]+)$/);
+  if (!match) {
+    if (!normalized.toLowerCase().endsWith(".md")) return null;
+    const stripped = normalizePath$1(normalized.slice(0, -3));
+    const deepSegments = stripped.split("/").filter(Boolean);
+    if (!deepSegments.length) return null;
+    const deepGroup = deepSegments[0] || "";
+    if (MARKDOWN_MIRROR_PRIVATE_GROUPS.includes(deepGroup) && deepGroup !== "themes") return null;
+    const safeSegments = [];
+    for (const seg of deepSegments) {
+      if (!seg || seg === "." || seg === ".." || seg.includes("\0")) return null;
+      let decoded = seg;
+      try {
+        decoded = decodeURIComponent(seg).trim();
+      } catch {
+        return null;
+      }
+      if (!decoded || decoded.includes("/") || decoded.includes("..")) return null;
+      safeSegments.push(encodeURIComponent(decoded));
+    }
+    return {
+      kind: "extension",
+      slug: safeSegments[safeSegments.length - 1] || "",
+      canonicalPath: `/${safeSegments.join("/")}`,
+      explicitExtension: true
+    };
+  }
+  const group = match[1] || "";
+  if (MARKDOWN_MIRROR_PRIVATE_GROUPS.includes(group) && group !== "themes") {
+    return null;
+  }
+  const rawSegment = match[2] || "";
+  const explicitExtension = rawSegment.toLowerCase().endsWith(".md");
+  const rawSlug = explicitExtension ? rawSegment.slice(0, -3) : rawSegment;
+  if (!rawSlug) return null;
+  let slug = rawSlug;
+  try {
+    slug = decodeURIComponent(rawSlug).trim();
+  } catch {
+    return null;
+  }
+  if (!slug || slug.includes("/") || slug.includes("..")) return null;
+  const kind = group === "blog" ? "blog" : group === "products" ? "product" : "extension";
+  const canonicalPath = `/${group}/${encodeURIComponent(slug)}`;
+  return { kind, slug, canonicalPath, explicitExtension };
+}
+function prefersMarkdownResponse(acceptHeader) {
+  const raw = String(acceptHeader || "").toLowerCase();
+  if (!raw.includes("text/markdown") && !raw.includes("text/x-markdown")) return false;
+  if (!raw.includes("text/html")) return true;
+  const mdIndex = raw.search(/text\/(?:x-)?markdown/);
+  const htmlIndex = raw.indexOf("text/html");
+  return mdIndex >= 0 && (htmlIndex < 0 || mdIndex < htmlIndex);
+}
+const cleanInlineText = (value) => htmlToCleanMarkdown(value).replace(/\s+/g, " ").trim();
+
+const AI_SEARCH_BOTS = [
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "GPTBot",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Claude-SearchBot",
+  "Claude-User",
+  "ClaudeBot",
+  "Google-Extended",
+  "Applebot-Extended",
+  "Amazonbot",
+  "DuckAssistBot",
+  "YouBot"
+];
+const AI_CRAWLER_SIGNATURES = [
+  { bot: "OAI-SearchBot", family: "OpenAI", pattern: "oai-searchbot" },
+  { bot: "ChatGPT-User", family: "OpenAI", pattern: "chatgpt-user" },
+  { bot: "GPTBot", family: "OpenAI", pattern: "gptbot" },
+  { bot: "PerplexityBot", family: "Perplexity", pattern: "perplexitybot" },
+  { bot: "Perplexity-User", family: "Perplexity", pattern: "perplexity-user" },
+  { bot: "Claude-SearchBot", family: "Anthropic", pattern: "claude-searchbot" },
+  { bot: "Claude-User", family: "Anthropic", pattern: "claude-user" },
+  { bot: "ClaudeBot", family: "Anthropic", pattern: "claudebot" },
+  { bot: "Anthropic-AI", family: "Anthropic", pattern: "anthropic-ai" },
+  { bot: "Google-Extended", family: "Google AI", pattern: "google-extended" },
+  { bot: "Google-CloudVertexBot", family: "Google AI", pattern: "google-cloudvertexbot" },
+  { bot: "Applebot-Extended", family: "Apple Intelligence", pattern: "applebot-extended" },
+  { bot: "Amazonbot", family: "Amazon AI", pattern: "amazonbot" },
+  { bot: "DuckAssistBot", family: "DuckDuckGo AI", pattern: "duckassistbot" },
+  { bot: "YouBot", family: "You.com", pattern: "youbot" },
+  { bot: "Bytespider", family: "ByteDance AI", pattern: "bytespider" },
+  { bot: "Meta-ExternalAgent", family: "Meta AI", pattern: "meta-externalagent" },
+  { bot: "Meta-ExternalFetcher", family: "Meta AI", pattern: "meta-externalfetcher" },
+  { bot: "MistralAI-User", family: "Mistral AI", pattern: "mistralai-user" },
+  { bot: "Cohere-AI", family: "Cohere", pattern: "cohere-ai" },
+  { bot: "DeepSeekBot", family: "DeepSeek", pattern: "deepseekbot" },
+  { bot: "Diffbot", family: "Diffbot", pattern: "diffbot" },
+  { bot: "Timpibot", family: "Timpi", pattern: "timpibot" },
+  { bot: "AI2Bot", family: "AllenAI", pattern: "ai2bot" },
+  { bot: "CCBot", family: "CommonCrawl", pattern: "ccbot" }
+];
+const SEARCH_ENGINE_CRAWLER_SIGNATURES = [
+  { bot: "Googlebot", family: "Google", category: "search", pattern: "googlebot" },
+  { bot: "Google-InspectionTool", family: "Google", category: "search", pattern: "google-inspectiontool" },
+  { bot: "GoogleOther", family: "Google", category: "search", pattern: "googleother" },
+  { bot: "AdsBot-Google", family: "Google", category: "search", pattern: "adsbot-google" },
+  { bot: "Mediapartners-Google", family: "Google", category: "search", pattern: "mediapartners-google" },
+  { bot: "Storebot-Google", family: "Google", category: "search", pattern: "storebot-google" },
+  { bot: "Chrome-Lighthouse", family: "Google", category: "search", pattern: "chrome-lighthouse" },
+  { bot: "Bingbot", family: "Microsoft Bing", category: "search", pattern: "bingbot" },
+  { bot: "BingPreview", family: "Microsoft Bing", category: "search", pattern: "bingpreview" },
+  { bot: "msnbot", family: "Microsoft Bing", category: "search", pattern: "msnbot" },
+  { bot: "AdIdxBot", family: "Microsoft Bing", category: "search", pattern: "adidxbot" },
+  { bot: "Baiduspider", family: "Baidu", category: "search", pattern: "baiduspider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou web spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou inst spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou news spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou orion spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou head spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou spider" },
+  { bot: "360Spider", family: "360 Search", category: "search", pattern: "360spider" },
+  { bot: "HaosouSpider", family: "360 Search", category: "search", pattern: "haosouspider" },
+  { bot: "YisouSpider", family: "Shenma", category: "search", pattern: "yisouspider" },
+  { bot: "PetalBot", family: "Huawei Petal", category: "search", pattern: "petalbot" },
+  { bot: "YandexBot", family: "Yandex", category: "search", pattern: "yandexbot" },
+  { bot: "YandexMobileBot", family: "Yandex", category: "search", pattern: "yandexmobilebot" },
+  { bot: "YandexBot", family: "Yandex", category: "search", pattern: "yandex.com/bots" },
+  { bot: "DuckDuckBot", family: "DuckDuckGo", category: "search", pattern: "duckduckbot" },
+  { bot: "Applebot", family: "Apple", category: "search", pattern: "applebot" },
+  { bot: "Yahoo! Slurp", family: "Yahoo", category: "search", pattern: "slurp" },
+  { bot: "Naver Yeti", family: "Naver", category: "search", pattern: "yeti/" },
+  { bot: "NaverBot", family: "Naver", category: "search", pattern: "naverbot" },
+  { bot: "Daum", family: "Daum", category: "search", pattern: "daumoa" },
+  { bot: "Qwantify", family: "Qwant", category: "search", pattern: "qwantify" },
+  { bot: "Qwantbot", family: "Qwant", category: "search", pattern: "qwantbot" },
+  { bot: "MojeekBot", family: "Mojeek", category: "search", pattern: "mojeekbot" },
+  { bot: "SeznamBot", family: "Seznam", category: "search", pattern: "seznambot" },
+  { bot: "KagiBot", family: "Kagi", category: "search", pattern: "kagibot" },
+  { bot: "BraveBot", family: "Brave", category: "search", pattern: "bravebot" }
+];
+const SOCIAL_PREVIEW_CRAWLER_SIGNATURES = [
+  { bot: "Twitterbot", family: "X / Twitter", category: "social", pattern: "twitterbot" },
+  { bot: "facebookexternalhit", family: "Meta", category: "social", pattern: "facebookexternalhit" },
+  { bot: "Facebot", family: "Meta", category: "social", pattern: "facebot" },
+  { bot: "FacebookBot", family: "Meta", category: "social", pattern: "facebookbot" },
+  { bot: "LinkedInBot", family: "LinkedIn", category: "social", pattern: "linkedinbot" },
+  { bot: "Slackbot", family: "Slack", category: "social", pattern: "slackbot" },
+  { bot: "TelegramBot", family: "Telegram", category: "social", pattern: "telegrambot" },
+  { bot: "Discordbot", family: "Discord", category: "social", pattern: "discordbot" },
+  { bot: "WhatsApp", family: "WhatsApp", category: "social", pattern: "whatsapp/" },
+  { bot: "Pinterestbot", family: "Pinterest", category: "social", pattern: "pinterestbot" },
+  { bot: "Redditbot", family: "Reddit", category: "social", pattern: "redditbot" },
+  { bot: "LINE-Poker", family: "LINE", category: "social", pattern: "line-poker" },
+  { bot: "LineSpider", family: "LINE", category: "social", pattern: "linespider" },
+  { bot: "LarkURL", family: "Lark / Feishu", category: "social", pattern: "larkurl" },
+  { bot: "Embedly", family: "Embedly", category: "social", pattern: "embedly" },
+  { bot: "Iframely", family: "Iframely", category: "social", pattern: "iframely" },
+  { bot: "vkShare", family: "VK", category: "social", pattern: "vkshare" },
+  { bot: "SkypeUriPreview", family: "Skype", category: "social", pattern: "skypeuripreview" },
+  { bot: "Feedly", family: "Feedly", category: "social", pattern: "feedly" }
+];
+const GEO_REDIRECT_EXEMPT_CRAWLER_SIGNATURES = [
+  ...AI_CRAWLER_SIGNATURES.map((sig) => ({
+    bot: sig.bot,
+    family: sig.family,
+    category: "ai",
+    pattern: sig.pattern
+  })),
+  ...SEARCH_ENGINE_CRAWLER_SIGNATURES,
+  ...SOCIAL_PREVIEW_CRAWLER_SIGNATURES
+];
+function detectGeoExemptCrawler(userAgent) {
+  const ua = String(userAgent || "").trim().toLowerCase();
+  if (!ua) return null;
+  for (const sig of GEO_REDIRECT_EXEMPT_CRAWLER_SIGNATURES) {
+    if (ua.includes(sig.pattern)) {
+      return {
+        bot: sig.bot,
+        family: sig.family,
+        category: sig.category
+      };
+    }
+  }
+  return null;
+}
+function isGeoRedirectExemptCrawler(userAgent) {
+  return detectGeoExemptCrawler(userAgent) !== null;
+}
+function detectAiCrawler(userAgent) {
+  const ua = String(userAgent || "").trim().toLowerCase();
+  if (!ua) return null;
+  for (const sig of AI_CRAWLER_SIGNATURES) {
+    if (ua.includes(sig.pattern)) {
+      return {
+        id: sig.bot,
+        bot: sig.bot,
+        label: sig.bot,
+        family: sig.family,
+        vendor: sig.family,
+        category: "search"
+      };
+    }
+  }
+  return null;
+}
+function renderRobotsTxt(origin, locales, options = {}) {
+  const disallowLines = ["Disallow: /api/"];
+  for (const locale of locales) {
+    disallowLines.push(`Disallow: /${locale.code}/api/`);
+  }
+  const lines = [
+    "User-agent: *",
+    "Allow: /",
+    ...disallowLines,
+    ""
+  ];
+  const aiBotsDisallow = options.aiBotsPolicy === "disallow";
+  for (const bot of AI_SEARCH_BOTS) {
+    lines.push(`User-agent: ${bot}`);
+  }
+  if (aiBotsDisallow) {
+    lines.push("Disallow: /");
+  } else {
+    lines.push("Allow: /");
+    lines.push(...disallowLines);
+  }
+  if (origin) {
+    lines.push("");
+    lines.push(`Sitemap: ${origin}/sitemap.xml`);
+    lines.push(`LLMs-Txt: ${origin}/llms.txt`);
+  }
+  return `${lines.join("\n")}
+`;
+}
+function isGeoCorpusRequestPath(path) {
+  const raw = String(path || "").split(/[?#]/, 1)[0] || "";
+  const normalized = normalizePath$1(raw);
+  if (normalized === "/llms.txt" || normalized === "/llms-full.txt" || normalized === "/robots.txt" || normalized === "/sitemap.xml" || normalized === "/rss.xml" || normalized.startsWith("/sitemaps/") && normalized.endsWith(".xml")) {
+    return true;
+  }
+  const stripped = normalized.replace(/^\/[a-z]{2}(?:-[a-z0-9]{2,8})*(?=\/)/i, "") || normalized;
+  if (stripped === "/llms.txt" || stripped === "/llms-full.txt" || stripped === "/sitemap.xml" || stripped === "/rss.xml" || stripped.startsWith("/sitemaps/") && stripped.endsWith(".xml")) {
+    return true;
+  }
+  const mirror = isMarkdownMirrorPath(stripped);
+  return Boolean(mirror == null ? void 0 : mirror.explicitExtension);
+}
+
 const writers = /* @__PURE__ */ new Set();
 function createBatchWriter(options) {
   var _a, _b, _c;
@@ -23745,20 +24526,142 @@ const visitorSourceLabel = (source) => {
   return [brand, source.medium, source.campaign].filter(Boolean).join(" \xB7 ");
 };
 
-const BOT_UA_PATTERN = /bot|crawler|spider|headless|slurp|mediapartners|facebookexternalhit|bytespider|petalbot|semrush|ahrefs|mj12bot|dotbot|bingpreview|phantomjs|python-requests|curl\/|wget\/|go-http-client|newsai|chatgpt-user|anthropic-ai|cohere-ai|playwright|puppeteer|selenium|webdriver|scrapy|axios\/|node-fetch|undici|okhttp|aiohttp|httpx|libwww-perl|apache-httpclient/i;
-const isBotUserAgent = (userAgent) => Boolean(userAgent && BOT_UA_PATTERN.test(userAgent));
+const VISITOR_ID_COOKIE = "visitor_id";
+const VISITOR_SIG_COOKIE = "visitor_sig";
+const VISITOR_COOKIE_MAX_AGE = 31536e3;
+const VISITOR_TICKET_MAX_AGE_SEC = 400 * 86400;
+const VISITOR_TICKET_CLOCK_SKEW_SEC = 300;
+const VISITOR_ID_PATTERN = /^[a-zA-Z0-9._:-]{2,64}$/;
+const SIGNATURE_HEX_LEN = 24;
+let warnedFallbackSecret = false;
+const resolveVisitorTicketSecret = () => {
+  const configured = String(
+    process.env.APAY_VISITOR_SECRET || process.env.NUXT_SESSION_PASSWORD || ""
+  ).trim();
+  if (configured) return configured;
+  if (!warnedFallbackSecret) {
+    warnedFallbackSecret = true;
+    console.warn("[analytics] APAY_VISITOR_SECRET and NUXT_SESSION_PASSWORD are unset in production; falling back to default visitor ticket secret.");
+  }
+  return "apay-visitor-ticket-v1";
+};
+const computeTicketMac = (visitorId, tsBase36) => crypto$1.createHmac("sha256", resolveVisitorTicketSecret()).update(`${visitorId}.${tsBase36}`).digest("hex").slice(0, SIGNATURE_HEX_LEN);
+const signVisitorTicket = (visitorId, issuedAtSec) => {
+  const ts = Math.max(0, Math.floor(Date.now() / 1e3));
+  const tsBase36 = ts.toString(36);
+  return `${tsBase36}.${computeTicketMac(visitorId, tsBase36)}`;
+};
+const verifyVisitorTicket = (visitorId, ticket, nowSec) => {
+  const id = typeof visitorId === "string" ? visitorId.trim() : "";
+  const raw = typeof ticket === "string" ? ticket.trim() : "";
+  if (!id || !VISITOR_ID_PATTERN.test(id) || !raw) return false;
+  const dotIdx = raw.indexOf(".");
+  if (dotIdx <= 0) return false;
+  const tsBase36 = raw.slice(0, dotIdx);
+  const mac = raw.slice(dotIdx + 1);
+  if (mac.length !== SIGNATURE_HEX_LEN || !/^[0-9a-f]+$/.test(mac) || !/^[0-9a-z]+$/.test(tsBase36)) {
+    return false;
+  }
+  const issuedAt = Number.parseInt(tsBase36, 36);
+  const currentSec = Math.floor(Date.now() / 1e3);
+  if (!Number.isFinite(issuedAt) || issuedAt <= 0) return false;
+  if (issuedAt > currentSec + VISITOR_TICKET_CLOCK_SKEW_SEC) return false;
+  if (currentSec - issuedAt > VISITOR_TICKET_MAX_AGE_SEC) return false;
+  const expected = computeTicketMac(id, tsBase36);
+  try {
+    return crypto$1.timingSafeEqual(Buffer.from(mac, "utf8"), Buffer.from(expected, "utf8"));
+  } catch {
+    return false;
+  }
+};
+const stampVisitorSignatureCookie = (event, visitorId) => {
+  if (!visitorId || !VISITOR_ID_PATTERN.test(visitorId)) return;
+  setCookie(event, VISITOR_SIG_COOKIE, signVisitorTicket(visitorId), {
+    httpOnly: true,
+    maxAge: VISITOR_COOKIE_MAX_AGE,
+    path: "/",
+    sameSite: "lax"
+  });
+};
+const issueVisitorCookies = (event) => {
+  var _a, _b;
+  const existingId = ((_a = getCookie(event, VISITOR_ID_COOKIE)) == null ? void 0 : _a.trim()) || "";
+  const existingSig = ((_b = getCookie(event, VISITOR_SIG_COOKIE)) == null ? void 0 : _b.trim()) || "";
+  const hasValidId = Boolean(existingId && VISITOR_ID_PATTERN.test(existingId));
+  if (hasValidId && verifyVisitorTicket(existingId, existingSig)) {
+    return existingId;
+  }
+  const visitorId = hasValidId ? existingId : crypto$1.randomUUID();
+  if (!hasValidId) {
+    setCookie(event, VISITOR_ID_COOKIE, visitorId, {
+      maxAge: VISITOR_COOKIE_MAX_AGE,
+      path: "/",
+      sameSite: "lax"
+    });
+  }
+  stampVisitorSignatureCookie(event, visitorId);
+  return visitorId;
+};
+
+const BOT_UA_PATTERN = /bot|crawler|spider|headless|slurp|mediapartners|facebookexternalhit|bytespider|petalbot|semrush|ahrefs|mj12bot|dotbot|bingpreview|phantomjs|python-requests|curl\/|wget\/|go-http-client|go-resty|colly|mechanize|newsai|chatgpt-user|anthropic-ai|cohere-ai|playwright|puppeteer|selenium|webdriver|scrapy|axios\/|node-fetch|undici|okhttp|aiohttp|httpx|libwww-perl|apache-httpclient|barkrowler|censys|zgrab|masscan|nuclei|dalvik\/|java\/|php\//i;
+const SPOOFED_UA_PATTERN = /windows nt (?:1[1-9]|[2-9]\d)\.|(?:chrome|crios|firefox|fxios|edg)\/(?:[2-9]\d{2}|\d{4,})\.|(?:cpu (?:iphone )?os |android )(?:[4-9]\d|\d{3,})[._\s;)]/i;
+const isSpoofedUserAgent = (userAgent) => {
+  if (!userAgent) return false;
+  const trimmed = userAgent.trim();
+  if (trimmed.length < 12 || /^mozilla\/5\.0$/i.test(trimmed)) return true;
+  return SPOOFED_UA_PATTERN.test(trimmed);
+};
+const isBotUserAgent = (userAgent) => Boolean(
+  userAgent && (BOT_UA_PATTERN.test(userAgent) || isGeoRedirectExemptCrawler(userAgent) || isSpoofedUserAgent(userAgent))
+);
+const hasClientHintsPlatformMismatch = (userAgent, secChUaPlatform) => {
+  const platform = secChUaPlatform.replace(/^"+|"+$/g, "").trim().toLowerCase();
+  if (!platform || platform === "unknown") return false;
+  const ua = userAgent.toLowerCase();
+  if (platform === "linux" && /windows nt|macintosh|iphone|ipad/.test(ua)) return true;
+  if (platform === "windows" && /android|iphone|ipad|macintosh|x11;\s*linux/.test(ua)) return true;
+  if (platform === "macos" && /windows nt|android|iphone|x11;\s*linux/.test(ua)) return true;
+  if (platform === "android" && /windows nt|macintosh|iphone|ipad/.test(ua)) return true;
+  if (platform === "ios" && /windows nt|android|x11;\s*linux/.test(ua)) return true;
+  return false;
+};
 const isBotRequest = (event) => {
-  var _a;
+  var _a, _b, _c, _d;
   if (!event) return false;
   try {
     const userAgent = ((_a = getHeader(event, "user-agent")) == null ? void 0 : _a.trim()) || "";
     if (!userAgent || isBotUserAgent(userAgent)) return true;
     const secChUa = getHeader(event, "sec-ch-ua") || "";
-    if (/headless/i.test(secChUa)) return true;
+    if (/headless|phantomjs|playwright|puppeteer|selenium|webdriver/i.test(secChUa)) return true;
+    const secChUaPlatform = getHeader(event, "sec-ch-ua-platform") || "";
+    if (secChUaPlatform && hasClientHintsPlatformMismatch(userAgent, secChUaPlatform)) return true;
+    const secFetchSite = ((_b = getHeader(event, "sec-fetch-site")) == null ? void 0 : _b.trim()) || "";
+    const secFetchMode = ((_c = getHeader(event, "sec-fetch-mode")) == null ? void 0 : _c.trim()) || "";
+    const pathname = ((_d = getRequestURL(event)) == null ? void 0 : _d.pathname) || "";
+    if (pathname.startsWith("/api/")) {
+      if (secFetchSite && !/^(?:same-origin|same-site|none)$/i.test(secFetchSite)) return true;
+      if (secFetchMode.toLowerCase() === "navigate") return true;
+    }
     return false;
   } catch {
     return false;
   }
+};
+const isExemptQuotaIp = (ip) => {
+  if (!ip) return true;
+  const normalized = ip.trim().toLowerCase();
+  return !normalized || normalized === "local" || normalized === "unknown" || normalized === "::1" || normalized.startsWith("127.");
+};
+const readPositiveEnvInt = (key, fallback) => {
+  const parsed = Number.parseInt(String(process.env[key] || "").trim(), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+const isNewVisitorIpQuotaExceeded = (ip, trustedHuman) => {
+  if (isExemptQuotaIp(ip)) return false;
+  const bucketPrefix = trustedHuman ? "visitor:new:trusted:" : "visitor:new:unverified:";
+  const maxPerHour = trustedHuman ? readPositiveEnvInt("APAY_MAX_VERIFIED_NEW_VISITORS_PER_IP_HOUR", 60) : readPositiveEnvInt("APAY_MAX_UNVERIFIED_NEW_VISITORS_PER_IP_HOUR", 12);
+  const check = checkIpRateLimit(`${bucketPrefix}${ip}`, { max: maxPerHour, windowMs: 36e5 });
+  return !check.ok;
 };
 const normalizeValue = (value) => {
   const trimmed = value == null ? void 0 : value.trim();
@@ -23777,7 +24680,7 @@ const buildUrl = (value, host) => {
   }
   return null;
 };
-const normalizePath$1 = (value, host) => {
+const normalizePath = (value, host) => {
   var _a;
   if (!value) return null;
   if (value.startsWith("/")) return value.slice(0, 1e3);
@@ -23811,16 +24714,32 @@ const parseOs = (userAgent) => {
   return "Other";
 };
 const ensureVisitorId = (event) => {
-  let visitorId = getCookie(event, "visitor_id");
+  let visitorId = getCookie(event, VISITOR_ID_COOKIE);
   if (!visitorId) {
     visitorId = crypto$1.randomUUID();
-    setCookie(event, "visitor_id", visitorId, {
-      maxAge: 31536e3,
+    setCookie(event, VISITOR_ID_COOKIE, visitorId, {
+      maxAge: VISITOR_COOKIE_MAX_AGE,
       path: "/",
       sameSite: "lax"
     });
+    stampVisitorSignatureCookie(event, visitorId);
   }
   return visitorId;
+};
+const LEGACY_TICKET_UPGRADE_MIN_AGE_MS = 60 * 60 * 1e3;
+const toTimestampMs = (value) => {
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.getTime() : null;
+  if (typeof value === "number" && Number.isFinite(value)) return value > 1e12 ? value : value * 1e3;
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+};
+const isLegacyProfileEligibleForTicketUpgrade = (firstSeenAt, referenceDate) => {
+  const firstSeenMs = toTimestampMs(firstSeenAt);
+  if (firstSeenMs === null) return false;
+  return referenceDate.getTime() - firstSeenMs >= LEGACY_TICKET_UPGRADE_MIN_AGE_MS;
 };
 const pageViewWriter = createBatchWriter({
   name: "analytics",
@@ -23859,7 +24778,7 @@ const recordVisitorEvent = async (event, input, options = {}) => {
   const requestUrl = event ? getRequestURL(event) : null;
   const host = (requestUrl == null ? void 0 : requestUrl.host) || null;
   const referrer = Object.hasOwn(input, "referrer") ? normalizeValue(input.referrer) : normalizeValue(event ? getHeader(event, "referer") : null);
-  const path = normalizePath$1(input.path || referrer, host);
+  const path = normalizePath(input.path || referrer, host);
   if (path && !isTrackableVisitorPath(path)) return false;
   const externalReferrer = isExternalReferrer(referrer, host) ? referrer : null;
   const acquisition = isNavigationEvent(input.eventName) && isVisitorAcquisitionPath(path || "");
@@ -23880,12 +24799,16 @@ const recordVisitorEvent = async (event, input, options = {}) => {
     const userRows = await db$1.select({ id: users.id }).from(users).where(eq(users.id, input.userId)).limit(1);
     if (userRows.length > 0) validUserId = input.userId;
   }
+  const resolvedAction = normalizeValue(input.eventAction) || (input.eventName === "page_view" && (input.verified || Boolean(validUserId)) ? "verified" : null);
   const nowMs = Date.now();
   if (options.deferred) {
     const cached = getRecentProfileTouch(visitorId, nowMs);
     const cachedUpdatesSource = acquisition && candidate.sourceType !== "direct";
     const cachedBindsUser = Boolean(validUserId && !(cached == null ? void 0 : cached.userId));
     if (cached && !cachedUpdatesSource && !cachedBindsUser) {
+      if (event && input.hasValidTicket === false && cached.canStampLegacyTicket) {
+        stampVisitorSignatureCookie(event, visitorId);
+      }
       pageViewWriter.enqueue({
         visitorId,
         ip,
@@ -23893,7 +24816,7 @@ const recordVisitorEvent = async (event, input, options = {}) => {
         orderId: input.orderId || null,
         productId: input.productId || null,
         eventName: input.eventName,
-        eventAction: input.eventAction || null,
+        eventAction: resolvedAction,
         path,
         referrer,
         sourceType: cached.source.sourceType,
@@ -23917,6 +24840,16 @@ const recordVisitorEvent = async (event, input, options = {}) => {
     }
   }
   let profile = (await db$1.select().from(visitorProfiles).where(eq(visitorProfiles.visitorId, visitorId)).limit(1))[0];
+  if (!profile && !validUserId && isNavigationEvent(input.eventName)) {
+    const trustedHuman = Boolean(input.hasValidTicket && input.verified || candidate.sourceType !== "direct");
+    if (isNewVisitorIpQuotaExceeded(ip, trustedHuman)) {
+      return false;
+    }
+  }
+  const canStampLegacyTicket = Boolean(validUserId) || Boolean(profile && isLegacyProfileEligibleForTicketUpgrade(profile.firstSeenAt, createdAt));
+  if (event && input.hasValidTicket === false && canStampLegacyTicket) {
+    stampVisitorSignatureCookie(event, visitorId);
+  }
   const stored = profile ? {
     sourceType: profile.lastSourceType || "direct",
     source: profile.lastSource || "direct",
@@ -23934,7 +24867,7 @@ const recordVisitorEvent = async (event, input, options = {}) => {
     orderId: input.orderId || null,
     productId: input.productId || null,
     eventName: input.eventName,
-    eventAction: input.eventAction || null,
+    eventAction: resolvedAction,
     path,
     referrer,
     sourceType: attribution.sourceType,
@@ -23997,7 +24930,12 @@ const recordVisitorEvent = async (event, input, options = {}) => {
         updatedAt: createdAt
       });
       if (options.deferred) {
-        saveProfileTouch(visitorId, { touchedAt: Date.now(), userId: validUserId, source: attribution });
+        saveProfileTouch(visitorId, {
+          touchedAt: Date.now(),
+          userId: validUserId,
+          source: attribution,
+          canStampLegacyTicket: Boolean(validUserId)
+        });
       }
       return true;
     } catch (error) {
@@ -24059,7 +24997,8 @@ const recordVisitorEvent = async (event, input, options = {}) => {
   saveProfileTouch(visitorId, {
     touchedAt: Date.now(),
     userId: validUserId || profile.userId || null,
-    source: nextSource
+    source: nextSource,
+    canStampLegacyTicket
   });
   return true;
 };
@@ -25501,352 +26440,72 @@ const buildApayDashboardTelemetry = (input) => {
   };
 };
 
-const NULL_TOKEN = "\0null";
-const hashDistinctValue = (value) => {
-  const input = value === null || value === void 0 ? NULL_TOKEN : value;
-  let hash = 2166136261;
-  for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-};
-const sortUnique = (values) => {
-  if (values.length === 0) return values;
-  values.sort();
-  let write = 1;
-  for (let read = 1; read < values.length; read++) {
-    if (values[read] !== values[write - 1]) values[write++] = values[read];
-  }
-  return values.subarray(0, write);
-};
-const buildHashSet = (values) => {
-  const hashes = [];
-  for (const value of values) hashes.push(hashDistinctValue(value));
-  return sortUnique(Uint32Array.from(hashes));
-};
-const encodeHashSet = (set) => {
-  const bytes = [];
-  let previous = 0;
-  for (const value of set) {
-    let delta = value - previous;
-    previous = value;
-    while (delta >= 128) {
-      bytes.push(delta & 127 | 128);
-      delta = Math.floor(delta / 128);
-    }
-    bytes.push(delta);
-  }
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 32768) {
-    binary += String.fromCharCode(...bytes.slice(i, i + 32768));
-  }
-  return btoa(binary);
-};
-const decodeHashSet = (encoded) => {
-  if (!encoded) return new Uint32Array(0);
-  const binary = atob(encoded);
-  const values = [];
-  let previous = 0;
-  let current = 0;
-  let multiplier = 1;
-  for (let i = 0; i < binary.length; i++) {
-    const byte = binary.charCodeAt(i);
-    current += (byte & 127) * multiplier;
-    if (byte & 128) {
-      multiplier *= 128;
-      continue;
-    }
-    previous += current;
-    values.push(previous);
-    current = 0;
-    multiplier = 1;
-  }
-  return Uint32Array.from(values);
-};
-const countHashSetUnion = (sets, extraValues = []) => {
-  const decoded = sets.map((set) => typeof set === "string" || set === null || set === void 0 ? decodeHashSet(set) : set);
-  const extra = buildHashSet(extraValues);
-  const total = decoded.reduce((sum, set) => sum + set.length, extra.length);
-  const merged = new Uint32Array(total);
-  let offset = 0;
-  for (const set of [...decoded, extra]) {
-    merged.set(set, offset);
-    offset += set.length;
-  }
-  return sortUnique(merged).length;
-};
-
-const VISITOR_ROLLUP_VERSION = 1;
-const ROLLUP_PAGE_LIMIT = 300;
-const SAMPLE_TERM_LIMIT = 5;
-const SAMPLE_REFERRER_LIMIT = 3;
-const SEARCH_TEXT_LIMIT = 4e3;
-const ROLLUP_DIMENSIONS = {
-  overview: "_overview",
-  hour: "hour",
-  sourceFirst: "source_first",
-  sourceLast: "source_last",
-  sourceCategory: "source_category",
-  country: "country",
-  device: "device",
-  browser: "browser",
-  os: "os",
-  landing: "landing",
-  page: "page"
-};
-const emptyRollupMetrics = () => ({
-  visitors: 0,
-  eventVisitors: 0,
-  pageViews: 0,
-  views: 0,
-  pageViewVisitors: 0,
-  productVisitors: 0,
-  checkoutVisitors: 0,
-  authVisitors: 0,
-  loginVisitors: 0,
-  registerVisitors: 0,
-  externalVisitors: 0,
-  campaignVisitors: 0,
-  aiVisitors: 0,
-  searchVisitors: 0
-});
-const ROLLUP_METRIC_KEYS = Object.keys(emptyRollupMetrics());
-const sourceKeyHash = (key) => hashDistinctValue(key) | 0;
-const normalizeRollupPath = (path) => (path || "/").split("?")[0] || "/";
-const rowSortTime = (row) => new Date(row.lastSeenAt).getTime();
-const compareRollupSamples = (a, b) => b.at - a.at || a.vid.localeCompare(b.vid);
-const mergeRollupSamples = (lists, limit) => {
-  const seen = /* @__PURE__ */ new Set();
-  const merged = [];
-  for (const sample of lists.flat().sort(compareRollupSamples)) {
-    if (seen.has(sample.v)) continue;
-    seen.add(sample.v);
-    merged.push(sample);
-    if (merged.length >= limit) break;
-  }
-  return merged;
-};
-const sourceColumns = (source) => ({
-  key: visitorSourceKey(source),
-  label: visitorSourceLabel(source)
-});
-const buildSearchText = (row) => {
-  const values = /* @__PURE__ */ new Set();
-  const push = (value) => {
-    if (value) values.add(value.toLowerCase());
-  };
-  for (const value of [
-    row.visitorId,
-    row.ip,
-    row.country,
-    row.region,
-    row.city,
-    row.deviceType,
-    row.browser,
-    row.os,
-    row.landingPath,
-    row.lastPath,
-    row.firstReferrer,
-    row.lastReferrer,
-    row.first.source,
-    row.first.sourceType,
-    row.first.medium,
-    row.first.campaign,
-    row.first.content,
-    row.first.term,
-    visitorSourceLabel(row.first),
-    row.last.source,
-    row.last.sourceType,
-    row.last.medium,
-    row.last.campaign,
-    row.last.content,
-    row.last.term,
-    visitorSourceLabel(row.last)
-  ]) push(value);
-  for (const event of row.events) {
-    push(event.path);
-    push(event.referrer);
-    push(event.term);
-    push(event.content);
-    push(event.campaign);
-  }
-  return [...values].join(" ").slice(0, SEARCH_TEXT_LIMIT);
-};
-const buildRollupFact = (row, timezone) => {
-  const first = sourceColumns(row.first);
-  const last = sourceColumns(row.last);
-  let activeHours = 0;
-  for (const event of row.events) activeHours |= 1 << toZonedHour(event.createdAt, timezone);
-  const orderIds = row.orders.map((order) => order.id);
-  return {
-    visitorId: row.visitorId,
-    userId: row.userId,
-    firstSourceHash: sourceKeyHash(first.key),
-    firstSourceKey: first.key,
-    firstSourceType: row.first.sourceType,
-    firstSource: row.first.source,
-    firstMedium: row.first.medium,
-    firstCampaign: row.first.campaign,
-    firstContent: row.first.content,
-    firstTerm: row.first.term,
-    firstReferrer: row.firstReferrer,
-    firstSourceLabel: first.label,
-    lastSourceHash: sourceKeyHash(last.key),
-    lastSourceKey: last.key,
-    lastSourceType: row.last.sourceType,
-    lastSource: row.last.source,
-    lastMedium: row.last.medium,
-    lastCampaign: row.last.campaign,
-    lastContent: row.last.content,
-    lastTerm: row.last.term,
-    lastReferrer: row.lastReferrer,
-    lastSourceLabel: last.label,
-    pageViews: row.pageViews,
-    productViews: row.productViews,
-    checkouts: row.checkouts,
-    authCount: row.auth,
-    registered: row.registered,
-    loggedIn: row.loggedIn,
-    external: row.external,
-    tagged: row.tagged,
-    hasEvents: row.events.length > 0,
-    activeHours,
-    ip: row.ip,
-    country: row.country,
-    region: row.region,
-    city: row.city,
-    deviceType: row.deviceType,
-    browser: row.browser,
-    os: row.os,
-    landingPath: row.landingPath,
-    lastPath: row.lastPath,
-    firstSeenAt: row.firstSeenAt ? new Date(row.firstSeenAt) : null,
-    lastSeenAt: new Date(row.lastSeenAt),
-    orderIds: orderIds.length > 0 ? JSON.stringify(orderIds) : null,
-    hasOrders: orderIds.length > 0,
-    searchText: buildSearchText(row)
-  };
-};
-const buildRollupDayPayload = (report, timezone) => {
-  const stats = /* @__PURE__ */ new Map();
-  const bucket = (dimension, key) => {
-    const id = `${dimension}\0${key}`;
-    let entry = stats.get(id);
-    if (!entry) {
-      entry = { metrics: emptyRollupMetrics(), terms: [], referrers: [], termValues: /* @__PURE__ */ new Set(), referrerValues: /* @__PURE__ */ new Set() };
-      stats.set(id, entry);
-    }
-    return entry;
-  };
-  const addSample = (entry, kind, value, row) => {
-    if (!value) return;
-    const values = kind === "terms" ? entry.termValues : entry.referrerValues;
-    const limit = kind === "terms" ? SAMPLE_TERM_LIMIT : SAMPLE_REFERRER_LIMIT;
-    if (values.has(value) || values.size >= limit) return;
-    values.add(value);
-    entry[kind].push({ v: value, at: rowSortTime(row), vid: row.visitorId });
-  };
-  const overview = bucket(ROLLUP_DIMENSIONS.overview, "").metrics;
-  const pageStats = /* @__PURE__ */ new Map();
-  const hourStats = /* @__PURE__ */ new Map();
-  for (const row of report.rows) {
-    const isAi = row.first.sourceType === "ai" || row.last.sourceType === "ai";
-    const isSearch = row.first.sourceType === "search" || row.last.sourceType === "search";
-    overview.visitors++;
-    if (row.events.length > 0) overview.eventVisitors++;
-    overview.pageViews += row.pageViews;
-    if (row.pageViews > 0) overview.pageViewVisitors++;
-    if (row.productViews > 0) overview.productVisitors++;
-    if (row.checkouts > 0) overview.checkoutVisitors++;
-    if (row.auth > 0) overview.authVisitors++;
-    if (row.loggedIn) overview.loginVisitors++;
-    if (row.registered) overview.registerVisitors++;
-    if (row.external) overview.externalVisitors++;
-    if (row.tagged) overview.campaignVisitors++;
-    const firstEntry = bucket(ROLLUP_DIMENSIONS.sourceFirst, visitorSourceKey(row.first));
-    firstEntry.metrics.visitors++;
-    if (row.checkouts > 0) firstEntry.metrics.checkoutVisitors++;
-    addSample(firstEntry, "terms", row.first.term, row);
-    addSample(firstEntry, "referrers", row.firstReferrer, row);
-    const lastEntry = bucket(ROLLUP_DIMENSIONS.sourceLast, visitorSourceKey(row.last));
-    lastEntry.metrics.visitors++;
-    if (row.checkouts > 0) lastEntry.metrics.checkoutVisitors++;
-    addSample(lastEntry, "terms", row.last.term, row);
-    addSample(lastEntry, "referrers", row.lastReferrer || row.firstReferrer, row);
-    const categoryEntry = bucket(ROLLUP_DIMENSIONS.sourceCategory, row.last.sourceType);
-    categoryEntry.metrics.visitors++;
-    if (row.checkouts > 0) categoryEntry.metrics.checkoutVisitors++;
-    const countryEntry = bucket(ROLLUP_DIMENSIONS.country, row.country || "").metrics;
-    countryEntry.visitors++;
-    if (isAi) countryEntry.aiVisitors++;
-    if (isSearch) countryEntry.searchVisitors++;
-    bucket(ROLLUP_DIMENSIONS.device, row.deviceType || "").metrics.visitors++;
-    bucket(ROLLUP_DIMENSIONS.browser, row.browser || "").metrics.visitors++;
-    bucket(ROLLUP_DIMENSIONS.os, row.os || "").metrics.visitors++;
-    bucket(ROLLUP_DIMENSIONS.landing, normalizeRollupPath(row.landingPath)).metrics.visitors++;
-    for (const event of row.events) {
-      const hour = toZonedHour(event.createdAt, timezone);
-      const hourEntry = hourStats.get(hour) || { visitors: /* @__PURE__ */ new Set(), pageViews: 0, auth: /* @__PURE__ */ new Set() };
-      hourEntry.visitors.add(row.visitorId);
-      if (event.eventName === "page_view") hourEntry.pageViews++;
-      if (event.eventName === "auth") hourEntry.auth.add(row.visitorId);
-      hourStats.set(hour, hourEntry);
-      if (event.eventName !== "page_view" && event.eventName !== "product_view") continue;
-      overview.views++;
-      const path = normalizeRollupPath(event.path);
-      const pageEntry = pageStats.get(path) || { views: 0, visitors: /* @__PURE__ */ new Set() };
-      pageEntry.views++;
-      pageEntry.visitors.add(row.visitorId);
-      pageStats.set(path, pageEntry);
-    }
-  }
-  for (const [hour, entry] of hourStats) {
-    const metrics = bucket(ROLLUP_DIMENSIONS.hour, String(hour).padStart(2, "0")).metrics;
-    metrics.visitors = entry.visitors.size;
-    metrics.pageViews = entry.pageViews;
-    metrics.authVisitors = entry.auth.size;
-  }
-  const pages = [...pageStats.entries()].map(([path, entry]) => ({ path, views: entry.views, visitors: entry.visitors.size })).sort((a, b) => b.views - a.views || b.visitors - a.visitors || a.path.localeCompare(b.path)).slice(0, ROLLUP_PAGE_LIMIT);
-  for (const page of pages) {
-    const metrics = bucket(ROLLUP_DIMENSIONS.page, page.path).metrics;
-    metrics.views = page.views;
-    metrics.visitors = page.visitors;
-  }
-  const statRows = [...stats.entries()].map(([id, entry]) => {
-    const [dimension, dimKey] = id.split("\0");
-    const hasSamples = entry.terms.length > 0 || entry.referrers.length > 0;
-    return {
-      dimension,
-      dimKey,
-      ...entry.metrics,
-      samples: hasSamples ? JSON.stringify({ terms: entry.terms, referrers: entry.referrers }) : null
-    };
-  });
-  const rows = report.rows;
-  const visitorsWhere = (predicate) => buildHashSet(rows.filter(predicate).map((row) => row.visitorId));
-  return {
-    facts: rows.map((row) => buildRollupFact(row, timezone)),
-    stats: statRows,
-    sets: {
-      setVisitors: encodeHashSet(visitorsWhere(() => true)),
-      setIps: encodeHashSet(buildHashSet(report.events.map((event) => event.ip))),
-      setPageViews: encodeHashSet(visitorsWhere((row) => row.pageViews > 0)),
-      setProducts: encodeHashSet(visitorsWhere((row) => row.productViews > 0)),
-      setCheckouts: encodeHashSet(visitorsWhere((row) => row.checkouts > 0)),
-      setAuth: encodeHashSet(visitorsWhere((row) => row.auth > 0)),
-      setLogin: encodeHashSet(visitorsWhere((row) => row.loggedIn)),
-      setRegister: encodeHashSet(visitorsWhere((row) => row.registered)),
-      setExternal: encodeHashSet(visitorsWhere((row) => row.external)),
-      setCampaign: encodeHashSet(visitorsWhere((row) => row.tagged))
-    }
-  };
-};
-
+const VERIFIED_VISITOR_ACTION = "verified";
 const VISITOR_REPORT_ACTIVITY_EVENTS = ["page_view", "product_view", "begin_checkout", "auth"];
 const activityEvents = new Set(VISITOR_REPORT_ACTIVITY_EVENTS);
 const time = (value) => value instanceof Date ? value.getTime() : new Date(toIsoTimestamp(value)).getTime();
 const percentage = (value, total) => total > 0 ? Number((100 * value / total).toFixed(1)) : 0;
+const hasVerifiedVisitorSignals = (signals) => Boolean(
+  signals.userId || signals.hasOrders || signals.productViews > 0 || signals.checkouts > 0 || signals.auth > 0 || signals.loggedIn || signals.registered || signals.external || signals.tagged || signals.firstSourceType !== "direct" || signals.lastSourceType !== "direct" || signals.interactionVerified || signals.pageViews >= 2
+);
+const isVisitorRowVerifiedOnDate = (row, dateKey, timezone, host) => {
+  const dayEvents = row.events.filter((ev) => toZonedDateKey(ev.createdAt, timezone) === dateKey);
+  const dayOrders = row.orders.filter((ord) => toZonedDateKey(ord.paidAt, timezone) === dateKey);
+  if (dayEvents.length === 0 && dayOrders.length === 0) {
+    return hasVerifiedVisitorSignals({
+      userId: row.userId,
+      hasOrders: false,
+      productViews: 0,
+      checkouts: 0,
+      auth: 0,
+      loggedIn: false,
+      registered: false,
+      external: Boolean(row.firstReferrer || row.lastReferrer),
+      tagged: Boolean(
+        row.first.campaign || row.first.sourceType === "campaign" || row.first.sourceType === "affiliate" || row.last.campaign || row.last.sourceType === "campaign" || row.last.sourceType === "affiliate"
+      ),
+      firstSourceType: row.first.sourceType,
+      lastSourceType: row.last.sourceType,
+      interactionVerified: false,
+      pageViews: 0
+    });
+  }
+  if (row.userId || dayOrders.length > 0 || row.first.sourceType !== "direct" || row.firstReferrer) {
+    return true;
+  }
+  let dayPageViews = 0;
+  for (const ev of dayEvents) {
+    if (ev.userId) return true;
+    if (ev.eventName === "product_view" || ev.eventName === "begin_checkout" || ev.eventName === "auth") return true;
+    if (ev.eventName === "page_view") {
+      dayPageViews += 1;
+      if (dayPageViews >= 2 || ev.eventAction === VERIFIED_VISITOR_ACTION) return true;
+    }
+    if ((ev.eventName === "page_view" || ev.eventName === "product_view") && isVisitorAcquisitionPath(ev.path || "")) {
+      if (isExternalReferrer(ev.referrer, host)) return true;
+      const classified = classifyVisitorSource(ev.path, ev.referrer, host);
+      if (classified.sourceType !== "direct" || classified.campaign) return true;
+    }
+  }
+  return false;
+};
+const isVisitorRowVerifiedInRange = (row, timezone, host) => {
+  if (row.userId || row.orders.length > 0 || row.paid > 0 || row.productViews > 0 || row.checkouts > 0 || row.auth > 0 || row.loggedIn || row.registered || row.external || row.tagged || row.first.sourceType !== "direct" || row.last.sourceType !== "direct" || row.interactionVerified) {
+    return true;
+  }
+  const pvByDay = /* @__PURE__ */ new Map();
+  for (const ev of row.events) {
+    if (ev.eventName !== "page_view") continue;
+    const key = toZonedDateKey(ev.createdAt, timezone);
+    const next = (pvByDay.get(key) || 0) + 1;
+    if (next >= 2) return true;
+    pvByDay.set(key, next);
+  }
+  if (row.events.length === 0) {
+    return isVisitorRowVerifiedOnDate(row, toZonedDateKey(new Date(row.lastSeenAt), timezone), timezone, host);
+  }
+  return false;
+};
 const storedFirstSource = (profile, host) => {
   const raw = classifyVisitorSource(profile.firstPath || profile.landingPath, profile.firstReferrer, host);
   if (raw.sourceType !== "direct") {
@@ -25965,6 +26624,28 @@ const buildVisitorReport = (events, profiles, orders, host) => {
     const activityTime = Math.max(latestEvent ? time(latestEvent.createdAt) : 0, latestOrder ? time(latestOrder.paidAt) : 0);
     const linkedUser = ((_a = [...visitorEvents].reverse().find((event) => event.userId)) == null ? void 0 : _a.userId) || ((_b = [...visitorOrders].reverse().find((order) => order.userId)) == null ? void 0 : _b.userId) || (profile == null ? void 0 : profile.userId) || null;
     const count = (name) => visitorEvents.filter((event) => event.eventName === name).length;
+    const pageViews = count("page_view");
+    const productViews = count("product_view");
+    const checkouts = count("begin_checkout");
+    const auth = count("auth");
+    const registered = visitorEvents.some((event) => event.eventName === "auth" && event.eventAction === "register");
+    const loggedIn = visitorEvents.some((event) => event.eventName === "auth" && ["login", "register"].includes(event.eventAction || ""));
+    const interactionVerified = visitorEvents.some((event) => event.eventName === "page_view" && event.eventAction === VERIFIED_VISITOR_ACTION);
+    const verified = hasVerifiedVisitorSignals({
+      userId: linkedUser,
+      hasOrders: visitorOrders.length > 0,
+      productViews,
+      checkouts,
+      auth,
+      loggedIn,
+      registered,
+      external,
+      tagged,
+      firstSourceType: first.sourceType,
+      lastSourceType: last.sourceType,
+      interactionVerified,
+      pageViews
+    });
     rows.push({
       visitorId,
       userId: linkedUser,
@@ -25976,15 +26657,17 @@ const buildVisitorReport = (events, profiles, orders, host) => {
       lastReferrer,
       events: visitorEvents,
       orders: visitorOrders,
-      pageViews: count("page_view"),
-      productViews: count("product_view"),
-      checkouts: count("begin_checkout"),
+      pageViews,
+      productViews,
+      checkouts,
       paid: visitorOrders.filter((order) => resolveOrderCurrencyAmounts(order).paymentAmount > 0).length,
-      auth: count("auth"),
-      registered: visitorEvents.some((event) => event.eventName === "auth" && event.eventAction === "register"),
-      loggedIn: visitorEvents.some((event) => event.eventName === "auth" && ["login", "register"].includes(event.eventAction || "")),
+      auth,
+      registered,
+      loggedIn,
       external,
       tagged,
+      interactionVerified,
+      verified,
       ip: latestString((e) => e.ip, profile == null ? void 0 : profile.ip),
       country: latestString((e) => e.country, profile == null ? void 0 : profile.country),
       region: latestString((e) => e.region, profile == null ? void 0 : profile.region),
@@ -26002,6 +26685,8 @@ const buildVisitorReport = (events, profiles, orders, host) => {
 };
 const matchesVisitorReportRow = (row, filter) => {
   const source = row[filter.attribution || "last"];
+  if (filter.quality === "verified" && !row.verified) return false;
+  if (filter.quality === "unverified" && row.verified) return false;
   if (filter.type === "page_view" && !row.pageViews) return false;
   if (filter.type === "product_view" && !row.productViews) return false;
   if (filter.type === "begin_checkout" && !row.checkouts) return false;
@@ -26211,6 +26896,368 @@ const finalizeGeoBuckets = (buckets, baseCurrency = "USD") => {
       aovByCurrency
     };
   }).sort((a, b) => b.paidVisitors - a.paidVisitors || b.paidOrders - a.paidOrders || b.aiVisitors - a.aiVisitors || b.totalVisitors - a.totalVisitors || a.country.localeCompare(b.country)).slice(0, 15);
+};
+
+const NULL_TOKEN = "\0null";
+const hashDistinctValue = (value) => {
+  const input = value === null || value === void 0 ? NULL_TOKEN : value;
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+};
+const sortUnique = (values) => {
+  if (values.length === 0) return values;
+  values.sort();
+  let write = 1;
+  for (let read = 1; read < values.length; read++) {
+    if (values[read] !== values[write - 1]) values[write++] = values[read];
+  }
+  return values.subarray(0, write);
+};
+const buildHashSet = (values) => {
+  const hashes = [];
+  for (const value of values) hashes.push(hashDistinctValue(value));
+  return sortUnique(Uint32Array.from(hashes));
+};
+const encodeHashSet = (set) => {
+  const bytes = [];
+  let previous = 0;
+  for (const value of set) {
+    let delta = value - previous;
+    previous = value;
+    while (delta >= 128) {
+      bytes.push(delta & 127 | 128);
+      delta = Math.floor(delta / 128);
+    }
+    bytes.push(delta);
+  }
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 32768) {
+    binary += String.fromCharCode(...bytes.slice(i, i + 32768));
+  }
+  return btoa(binary);
+};
+const decodeHashSet = (encoded) => {
+  if (!encoded) return new Uint32Array(0);
+  const binary = atob(encoded);
+  const values = [];
+  let previous = 0;
+  let current = 0;
+  let multiplier = 1;
+  for (let i = 0; i < binary.length; i++) {
+    const byte = binary.charCodeAt(i);
+    current += (byte & 127) * multiplier;
+    if (byte & 128) {
+      multiplier *= 128;
+      continue;
+    }
+    previous += current;
+    values.push(previous);
+    current = 0;
+    multiplier = 1;
+  }
+  return Uint32Array.from(values);
+};
+const countHashSetUnion = (sets, extraValues = []) => {
+  const decoded = sets.map((set) => typeof set === "string" || set === null || set === void 0 ? decodeHashSet(set) : set);
+  const extra = buildHashSet(extraValues);
+  const total = decoded.reduce((sum, set) => sum + set.length, extra.length);
+  const merged = new Uint32Array(total);
+  let offset = 0;
+  for (const set of [...decoded, extra]) {
+    merged.set(set, offset);
+    offset += set.length;
+  }
+  return sortUnique(merged).length;
+};
+
+const VISITOR_ROLLUP_VERSION = 2;
+const FACT_VERIFIED_INTERACTION_BIT = 1 << 24;
+const ROLLUP_PAGE_LIMIT = 300;
+const SAMPLE_TERM_LIMIT = 5;
+const SAMPLE_REFERRER_LIMIT = 3;
+const SEARCH_TEXT_LIMIT = 4e3;
+const ROLLUP_DIMENSIONS = {
+  overview: "_overview",
+  hour: "hour",
+  sourceFirst: "source_first",
+  sourceLast: "source_last",
+  sourceCategory: "source_category",
+  country: "country",
+  device: "device",
+  browser: "browser",
+  os: "os",
+  landing: "landing",
+  page: "page"
+};
+const isVerifiedRollupFact = (fact, hasLiveOrder = false) => Boolean(
+  fact.userId || hasLiveOrder || fact.hasOrders || fact.productViews > 0 || fact.checkouts > 0 || fact.authCount > 0 || fact.loggedIn || fact.registered || fact.external || fact.tagged || fact.firstSourceType !== "direct" || fact.lastSourceType !== "direct" || fact.pageViews >= 2 || Number(fact.activeHours || 0) >= FACT_VERIFIED_INTERACTION_BIT
+);
+const emptyRollupMetrics = () => ({
+  visitors: 0,
+  eventVisitors: 0,
+  pageViews: 0,
+  views: 0,
+  pageViewVisitors: 0,
+  productVisitors: 0,
+  checkoutVisitors: 0,
+  authVisitors: 0,
+  loginVisitors: 0,
+  registerVisitors: 0,
+  externalVisitors: 0,
+  campaignVisitors: 0,
+  aiVisitors: 0,
+  searchVisitors: 0
+});
+const ROLLUP_METRIC_KEYS = Object.keys(emptyRollupMetrics());
+const sourceKeyHash = (key) => hashDistinctValue(key) | 0;
+const normalizeRollupPath = (path) => (path || "/").split("?")[0] || "/";
+const rowSortTime = (row) => new Date(row.lastSeenAt).getTime();
+const compareRollupSamples = (a, b) => b.at - a.at || a.vid.localeCompare(b.vid);
+const mergeRollupSamples = (lists, limit) => {
+  const seen = /* @__PURE__ */ new Set();
+  const merged = [];
+  for (const sample of lists.flat().sort(compareRollupSamples)) {
+    if (seen.has(sample.v)) continue;
+    seen.add(sample.v);
+    merged.push(sample);
+    if (merged.length >= limit) break;
+  }
+  return merged;
+};
+const sourceColumns = (source) => ({
+  key: visitorSourceKey(source),
+  label: visitorSourceLabel(source)
+});
+const buildSearchText = (row) => {
+  const values = /* @__PURE__ */ new Set();
+  const push = (value) => {
+    if (value) values.add(value.toLowerCase());
+  };
+  for (const value of [
+    row.visitorId,
+    row.ip,
+    row.country,
+    row.region,
+    row.city,
+    row.deviceType,
+    row.browser,
+    row.os,
+    row.landingPath,
+    row.lastPath,
+    row.firstReferrer,
+    row.lastReferrer,
+    row.first.source,
+    row.first.sourceType,
+    row.first.medium,
+    row.first.campaign,
+    row.first.content,
+    row.first.term,
+    visitorSourceLabel(row.first),
+    row.last.source,
+    row.last.sourceType,
+    row.last.medium,
+    row.last.campaign,
+    row.last.content,
+    row.last.term,
+    visitorSourceLabel(row.last)
+  ]) push(value);
+  for (const event of row.events) {
+    push(event.path);
+    push(event.referrer);
+    push(event.term);
+    push(event.content);
+    push(event.campaign);
+  }
+  return [...values].join(" ").slice(0, SEARCH_TEXT_LIMIT);
+};
+const buildRollupFact = (row, timezone) => {
+  const first = sourceColumns(row.first);
+  const last = sourceColumns(row.last);
+  let activeHours = 0;
+  for (const event of row.events) activeHours |= 1 << toZonedHour(event.createdAt, timezone);
+  if (row.interactionVerified) activeHours |= FACT_VERIFIED_INTERACTION_BIT;
+  const orderIds = row.orders.map((order) => order.id);
+  return {
+    visitorId: row.visitorId,
+    userId: row.userId,
+    firstSourceHash: sourceKeyHash(first.key),
+    firstSourceKey: first.key,
+    firstSourceType: row.first.sourceType,
+    firstSource: row.first.source,
+    firstMedium: row.first.medium,
+    firstCampaign: row.first.campaign,
+    firstContent: row.first.content,
+    firstTerm: row.first.term,
+    firstReferrer: row.firstReferrer,
+    firstSourceLabel: first.label,
+    lastSourceHash: sourceKeyHash(last.key),
+    lastSourceKey: last.key,
+    lastSourceType: row.last.sourceType,
+    lastSource: row.last.source,
+    lastMedium: row.last.medium,
+    lastCampaign: row.last.campaign,
+    lastContent: row.last.content,
+    lastTerm: row.last.term,
+    lastReferrer: row.lastReferrer,
+    lastSourceLabel: last.label,
+    pageViews: row.pageViews,
+    productViews: row.productViews,
+    checkouts: row.checkouts,
+    authCount: row.auth,
+    registered: row.registered,
+    loggedIn: row.loggedIn,
+    external: row.external,
+    tagged: row.tagged,
+    hasEvents: row.events.length > 0,
+    activeHours,
+    ip: row.ip,
+    country: row.country,
+    region: row.region,
+    city: row.city,
+    deviceType: row.deviceType,
+    browser: row.browser,
+    os: row.os,
+    landingPath: row.landingPath,
+    lastPath: row.lastPath,
+    firstSeenAt: row.firstSeenAt ? new Date(row.firstSeenAt) : null,
+    lastSeenAt: new Date(row.lastSeenAt),
+    orderIds: orderIds.length > 0 ? JSON.stringify(orderIds) : null,
+    hasOrders: orderIds.length > 0,
+    searchText: buildSearchText(row)
+  };
+};
+const buildRollupDayPayload = (report, timezone) => {
+  const stats = /* @__PURE__ */ new Map();
+  const bucket = (dimension, key) => {
+    const id = `${dimension}\0${key}`;
+    let entry = stats.get(id);
+    if (!entry) {
+      entry = { metrics: emptyRollupMetrics(), terms: [], referrers: [], termValues: /* @__PURE__ */ new Set(), referrerValues: /* @__PURE__ */ new Set() };
+      stats.set(id, entry);
+    }
+    return entry;
+  };
+  const addSample = (entry, kind, value, row) => {
+    if (!value) return;
+    const values = kind === "terms" ? entry.termValues : entry.referrerValues;
+    const limit = kind === "terms" ? SAMPLE_TERM_LIMIT : SAMPLE_REFERRER_LIMIT;
+    if (values.has(value) || values.size >= limit) return;
+    values.add(value);
+    entry[kind].push({ v: value, at: rowSortTime(row), vid: row.visitorId });
+  };
+  const overview = bucket(ROLLUP_DIMENSIONS.overview, "").metrics;
+  const pageStats = /* @__PURE__ */ new Map();
+  const hourStats = /* @__PURE__ */ new Map();
+  for (const row of report.rows) {
+    const isAi = row.first.sourceType === "ai" || row.last.sourceType === "ai";
+    const isSearch = row.first.sourceType === "search" || row.last.sourceType === "search";
+    overview.visitors++;
+    if (row.events.length > 0) overview.eventVisitors++;
+    overview.pageViews += row.pageViews;
+    if (row.pageViews > 0) overview.pageViewVisitors++;
+    if (row.productViews > 0) overview.productVisitors++;
+    if (row.checkouts > 0) overview.checkoutVisitors++;
+    if (row.auth > 0) overview.authVisitors++;
+    if (row.loggedIn) overview.loginVisitors++;
+    if (row.registered) overview.registerVisitors++;
+    if (row.external) overview.externalVisitors++;
+    if (row.tagged) overview.campaignVisitors++;
+    const firstEntry = bucket(ROLLUP_DIMENSIONS.sourceFirst, visitorSourceKey(row.first));
+    firstEntry.metrics.visitors++;
+    if (row.checkouts > 0) firstEntry.metrics.checkoutVisitors++;
+    addSample(firstEntry, "terms", row.first.term, row);
+    addSample(firstEntry, "referrers", row.firstReferrer, row);
+    const lastEntry = bucket(ROLLUP_DIMENSIONS.sourceLast, visitorSourceKey(row.last));
+    lastEntry.metrics.visitors++;
+    if (row.checkouts > 0) lastEntry.metrics.checkoutVisitors++;
+    addSample(lastEntry, "terms", row.last.term, row);
+    addSample(lastEntry, "referrers", row.lastReferrer || row.firstReferrer, row);
+    const categoryEntry = bucket(ROLLUP_DIMENSIONS.sourceCategory, row.last.sourceType);
+    categoryEntry.metrics.visitors++;
+    if (row.checkouts > 0) categoryEntry.metrics.checkoutVisitors++;
+    const countryEntry = bucket(ROLLUP_DIMENSIONS.country, row.country || "").metrics;
+    countryEntry.visitors++;
+    if (isAi) countryEntry.aiVisitors++;
+    if (isSearch) countryEntry.searchVisitors++;
+    bucket(ROLLUP_DIMENSIONS.device, row.deviceType || "").metrics.visitors++;
+    bucket(ROLLUP_DIMENSIONS.browser, row.browser || "").metrics.visitors++;
+    bucket(ROLLUP_DIMENSIONS.os, row.os || "").metrics.visitors++;
+    bucket(ROLLUP_DIMENSIONS.landing, normalizeRollupPath(row.landingPath)).metrics.visitors++;
+    for (const event of row.events) {
+      const hour = toZonedHour(event.createdAt, timezone);
+      const hourEntry = hourStats.get(hour) || { visitors: /* @__PURE__ */ new Set(), pageViews: 0, auth: /* @__PURE__ */ new Set() };
+      hourEntry.visitors.add(row.visitorId);
+      if (event.eventName === "page_view") hourEntry.pageViews++;
+      if (event.eventName === "auth") hourEntry.auth.add(row.visitorId);
+      hourStats.set(hour, hourEntry);
+      if (event.eventName !== "page_view" && event.eventName !== "product_view") continue;
+      overview.views++;
+      const path = normalizeRollupPath(event.path);
+      const pageEntry = pageStats.get(path) || { views: 0, visitors: /* @__PURE__ */ new Set() };
+      pageEntry.views++;
+      pageEntry.visitors.add(row.visitorId);
+      pageStats.set(path, pageEntry);
+    }
+  }
+  for (const [hour, entry] of hourStats) {
+    const metrics = bucket(ROLLUP_DIMENSIONS.hour, String(hour).padStart(2, "0")).metrics;
+    metrics.visitors = entry.visitors.size;
+    metrics.pageViews = entry.pageViews;
+    metrics.authVisitors = entry.auth.size;
+  }
+  const pages = [...pageStats.entries()].map(([path, entry]) => ({ path, views: entry.views, visitors: entry.visitors.size })).sort((a, b) => b.views - a.views || b.visitors - a.visitors || a.path.localeCompare(b.path)).slice(0, ROLLUP_PAGE_LIMIT);
+  for (const page of pages) {
+    const metrics = bucket(ROLLUP_DIMENSIONS.page, page.path).metrics;
+    metrics.views = page.views;
+    metrics.visitors = page.visitors;
+  }
+  const rows = report.rows;
+  const visitorsWhere = (predicate) => buildHashSet(rows.filter(predicate).map((row) => row.visitorId));
+  const verifiedRows = rows.filter((row) => row.verified);
+  const overviewMeta = {
+    v2: true,
+    verifiedVisitors: verifiedRows.length,
+    verifiedEventVisitors: verifiedRows.filter((row) => row.events.length > 0).length,
+    setVerified: encodeHashSet(visitorsWhere((row) => row.verified))
+  };
+  const statRows = [...stats.entries()].map(([id, entry]) => {
+    const [dimension, dimKey] = id.split("\0");
+    if (dimension === ROLLUP_DIMENSIONS.overview && dimKey === "") {
+      return {
+        dimension,
+        dimKey,
+        ...entry.metrics,
+        samples: JSON.stringify(overviewMeta)
+      };
+    }
+    const hasSamples = entry.terms.length > 0 || entry.referrers.length > 0;
+    return {
+      dimension,
+      dimKey,
+      ...entry.metrics,
+      samples: hasSamples ? JSON.stringify({ terms: entry.terms, referrers: entry.referrers }) : null
+    };
+  });
+  return {
+    facts: rows.map((row) => buildRollupFact(row, timezone)),
+    stats: statRows,
+    sets: {
+      setVisitors: encodeHashSet(visitorsWhere(() => true)),
+      setIps: encodeHashSet(buildHashSet(report.events.map((event) => event.ip))),
+      setPageViews: encodeHashSet(visitorsWhere((row) => row.pageViews > 0)),
+      setProducts: encodeHashSet(visitorsWhere((row) => row.productViews > 0)),
+      setCheckouts: encodeHashSet(visitorsWhere((row) => row.checkouts > 0)),
+      setAuth: encodeHashSet(visitorsWhere((row) => row.auth > 0)),
+      setLogin: encodeHashSet(visitorsWhere((row) => row.loggedIn)),
+      setRegister: encodeHashSet(visitorsWhere((row) => row.registered)),
+      setExternal: encodeHashSet(visitorsWhere((row) => row.external)),
+      setCampaign: encodeHashSet(visitorsWhere((row) => row.tagged))
+    }
+  };
 };
 
 const isCloudflareTarget$2 = () => Boolean(process.env.CF_PAGES) || String(process.env.NITRO_PRESET || "").includes("cloudflare");
@@ -26478,14 +27525,33 @@ const currentRunJoin = and(
   eq(visitorRollupDays.runId, visitorDailyStats.runId)
 );
 const sampleKey = (dimension, key) => `${dimension}\0${key}`;
+const parseOverviewMeta = (raw) => {
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.v2 === true && typeof parsed.setVerified === "string") {
+      return {
+        v2: true,
+        verifiedVisitors: toNumber(parsed.verifiedVisitors),
+        verifiedEventVisitors: toNumber(parsed.verifiedEventVisitors),
+        setVerified: parsed.setVerified
+      };
+    }
+  } catch {
+  }
+  return null;
+};
 const loadRollupAggregates = async (dateKeys, options = {}) => {
   var _a;
   const dbClient = options.dbClient || db$1;
   const setNames = (_a = options.sets) != null ? _a : ALL_ROLLUP_SETS;
+  const neededSetNames = setNames.includes("visitors") || setNames.length === 0 ? setNames : [...setNames, "visitors"];
   const aggregates = {
     dateKeys,
     coveredDays: /* @__PURE__ */ new Set(),
     overviewByDay: /* @__PURE__ */ new Map(),
+    verifiedByDay: /* @__PURE__ */ new Map(),
+    verifiedSets: [],
     hours: /* @__PURE__ */ new Map(),
     dimensions: /* @__PURE__ */ new Map(),
     samples: /* @__PURE__ */ new Map(),
@@ -26497,15 +27563,27 @@ const loadRollupAggregates = async (dateKeys, options = {}) => {
   const last = sorted.at(-1);
   const inRange = and(gte(visitorDailyStats.statDate, first), lte(visitorDailyStats.statDate, last));
   const metricColumns = Object.fromEntries(ROLLUP_METRIC_KEYS.map((key) => [key, visitorDailyStats[key]]));
-  const setSelection = Object.fromEntries(setNames.map((name) => [name, SET_COLUMNS[name]]));
+  const setSelection = Object.fromEntries(
+    (neededSetNames.length > 0 ? neededSetNames : ["visitors"]).map((name) => [name, SET_COLUMNS[name]])
+  );
   const [statusRows, perDayRows] = await Promise.all([
     dbClient.select({ statDate: visitorRollupDays.statDate, ...setSelection }).from(visitorRollupDays).where(and(gte(visitorRollupDays.statDate, first), lte(visitorRollupDays.statDate, last))),
-    dbClient.select({ statDate: visitorDailyStats.statDate, dimension: visitorDailyStats.dimension, dimKey: visitorDailyStats.dimKey, ...metricColumns }).from(visitorDailyStats).innerJoin(visitorRollupDays, currentRunJoin).where(and(inRange, inArray(visitorDailyStats.dimension, options.hours ? [ROLLUP_DIMENSIONS.overview, ROLLUP_DIMENSIONS.hour] : [ROLLUP_DIMENSIONS.overview])))
+    dbClient.select({
+      statDate: visitorDailyStats.statDate,
+      dimension: visitorDailyStats.dimension,
+      dimKey: visitorDailyStats.dimKey,
+      samples: visitorDailyStats.samples,
+      ...metricColumns
+    }).from(visitorDailyStats).innerJoin(visitorRollupDays, currentRunJoin).where(and(inRange, inArray(visitorDailyStats.dimension, options.hours ? [ROLLUP_DIMENSIONS.overview, ROLLUP_DIMENSIONS.hour] : [ROLLUP_DIMENSIONS.overview])))
   ]);
   const wanted = new Set(dateKeys);
+  const visitorSetByDate = /* @__PURE__ */ new Map();
   for (const row of statusRows) {
     if (!wanted.has(row.statDate)) continue;
     aggregates.coveredDays.add(row.statDate);
+    if (typeof row.visitors === "string" && row.visitors) {
+      visitorSetByDate.set(row.statDate, row.visitors);
+    }
     for (const name of setNames) {
       const value = row[name];
       if (typeof value === "string" && value) aggregates.sets[name].push(value);
@@ -26516,6 +27594,21 @@ const loadRollupAggregates = async (dateKeys, options = {}) => {
     const metrics = metricsFrom(row);
     if (row.dimension === ROLLUP_DIMENSIONS.overview) {
       aggregates.overviewByDay.set(row.statDate, metrics);
+      const meta = parseOverviewMeta(row.samples);
+      if (meta) {
+        aggregates.verifiedByDay.set(row.statDate, {
+          verifiedVisitors: meta.verifiedVisitors,
+          verifiedEventVisitors: meta.verifiedEventVisitors
+        });
+        if (meta.setVerified) aggregates.verifiedSets.push(meta.setVerified);
+      } else {
+        aggregates.verifiedByDay.set(row.statDate, {
+          verifiedVisitors: metrics.visitors,
+          verifiedEventVisitors: metrics.eventVisitors
+        });
+        const fallbackSet = visitorSetByDate.get(row.statDate);
+        if (fallbackSet) aggregates.verifiedSets.push(fallbackSet);
+      }
     } else {
       const hour = Number.parseInt(row.dimKey, 10);
       const target = aggregates.hours.get(hour) || emptyRollupMetrics();
@@ -26569,7 +27662,16 @@ const factOverlayColumns = {
   landingPath: visitorDayFacts.landingPath,
   country: visitorDayFacts.country,
   deviceType: visitorDayFacts.deviceType,
+  pageViews: visitorDayFacts.pageViews,
+  productViews: visitorDayFacts.productViews,
+  checkouts: visitorDayFacts.checkouts,
+  authCount: visitorDayFacts.authCount,
+  registered: visitorDayFacts.registered,
+  loggedIn: visitorDayFacts.loggedIn,
+  external: visitorDayFacts.external,
+  tagged: visitorDayFacts.tagged,
   hasEvents: visitorDayFacts.hasEvents,
+  hasOrders: visitorDayFacts.hasOrders,
   activeHours: visitorDayFacts.activeHours,
   orderIds: visitorDayFacts.orderIds
 };
@@ -26577,7 +27679,16 @@ const factsJoin$1 = and(eq(visitorRollupDays.statDate, visitorDayFacts.statDate)
 const IN_BATCH = 100;
 const normalizeFact = (row) => ({
   ...row,
+  pageViews: toNumber(row.pageViews),
+  productViews: toNumber(row.productViews),
+  checkouts: toNumber(row.checkouts),
+  authCount: toNumber(row.authCount),
+  registered: Boolean(row.registered),
+  loggedIn: Boolean(row.loggedIn),
+  external: Boolean(row.external),
+  tagged: Boolean(row.tagged),
   hasEvents: Boolean(row.hasEvents),
+  hasOrders: Boolean(row.hasOrders),
   activeHours: toNumber(row.activeHours)
 });
 const loadRollupPaidOverlay = async (rangeStart, rangeEnd, dateKeys, timezone, dbClient = db$1) => {
@@ -26681,9 +27792,15 @@ const summarizeRollupTraffic = (aggregates, overlay) => ({
 const buildRollupOverviewCounts = (aggregates, overlay) => {
   const traffic = summarizeRollupTraffic(aggregates, overlay);
   const paidVisitorIds = new Set(overlay.entries.flatMap((entry) => entry.positive && entry.visitorId ? [entry.visitorId] : []));
+  const verifiedVisitors = Math.min(
+    traffic.uniqueVisitors,
+    countHashSetUnion(aggregates.verifiedSets, orderVisitorIds(overlay))
+  );
   const count = (name) => countHashSetUnion(aggregates.sets[name]);
   return {
     ...traffic,
+    verifiedVisitors,
+    unverifiedVisitors: Math.max(0, traffic.uniqueVisitors - verifiedVisitors),
     pageViewVisitors: count("pageViews"),
     productVisitors: count("products"),
     checkoutVisitors: count("checkouts"),
@@ -26697,8 +27814,9 @@ const buildRollupOverviewCounts = (aggregates, overlay) => {
 };
 const rollupVisitorDays = (aggregates) => sumOverview(aggregates).visitors;
 const buildRollupTrend = (aggregates, overlay) => {
-  var _a, _b, _c;
+  var _a, _b, _c, _d, _e;
   const orderVisitors = /* @__PURE__ */ new Map();
+  const promotedVerifiedVisitors = /* @__PURE__ */ new Map();
   const paidVisitors = /* @__PURE__ */ new Map();
   for (const entry of overlay.entries) {
     if (!entry.visitorId) continue;
@@ -26706,6 +27824,10 @@ const buildRollupTrend = (aggregates, overlay) => {
       const set = orderVisitors.get(entry.dateKey) || /* @__PURE__ */ new Set();
       set.add(entry.visitorId);
       orderVisitors.set(entry.dateKey, set);
+    } else if (!isVerifiedRollupFact(entry.fact, false)) {
+      const set = promotedVerifiedVisitors.get(entry.dateKey) || /* @__PURE__ */ new Set();
+      set.add(entry.visitorId);
+      promotedVerifiedVisitors.set(entry.dateKey, set);
     }
     if (entry.positive) {
       const set = paidVisitors.get(entry.dateKey) || /* @__PURE__ */ new Set();
@@ -26716,12 +27838,20 @@ const buildRollupTrend = (aggregates, overlay) => {
   const trend = /* @__PURE__ */ new Map();
   for (const dateKey of aggregates.dateKeys) {
     const day = aggregates.overviewByDay.get(dateKey) || emptyRollupMetrics();
+    const verifiedSummary = aggregates.verifiedByDay.get(dateKey) || { verifiedEventVisitors: 0 };
+    const uniqueVisitors = day.eventVisitors + (((_b = orderVisitors.get(dateKey)) == null ? void 0 : _b.size) || 0);
+    const verifiedVisitors = Math.min(
+      uniqueVisitors,
+      verifiedSummary.verifiedEventVisitors + (((_c = orderVisitors.get(dateKey)) == null ? void 0 : _c.size) || 0) + (((_d = promotedVerifiedVisitors.get(dateKey)) == null ? void 0 : _d.size) || 0)
+    );
     trend.set(dateKey, {
       pageViews: day.pageViews,
-      uniqueVisitors: day.eventVisitors + (((_b = orderVisitors.get(dateKey)) == null ? void 0 : _b.size) || 0),
+      uniqueVisitors,
+      verifiedVisitors,
+      unverifiedVisitors: Math.max(0, uniqueVisitors - verifiedVisitors),
       productVisitors: day.productVisitors,
       checkoutVisitors: day.checkoutVisitors,
-      paidVisitors: ((_c = paidVisitors.get(dateKey)) == null ? void 0 : _c.size) || 0,
+      paidVisitors: ((_e = paidVisitors.get(dateKey)) == null ? void 0 : _e.size) || 0,
       authVisitors: day.authVisitors
     });
   }
@@ -26885,7 +28015,7 @@ const loadRollupTrafficSummary = async (rangeStart, rangeEnd, dateKeys, timezone
   return summarizeRollupTraffic(aggregates, overlay);
 };
 
-const buildRawDashboardTraffic = (report, timezone) => {
+const buildRawDashboardTraffic = (report, timezone, siteHost = "") => {
   var _a, _b;
   const rows = report.rows;
   const dailyVisitorSets = /* @__PURE__ */ new Map();
@@ -26938,8 +28068,11 @@ const buildRawDashboardTraffic = (report, timezone) => {
     const device = row.deviceType || "desktop";
     deviceCounts.set(device, (deviceCounts.get(device) || 0) + 1);
   }
+  const periodVerifiedVisitors = rows.filter((row) => isVisitorRowVerifiedInRange(row, timezone, siteHost)).length;
   return {
     periodVisitors: rows.length,
+    periodVerifiedVisitors,
+    periodUnverifiedVisitors: Math.max(0, rows.length - periodVerifiedVisitors),
     periodIps: new Set(report.events.map((row) => row.ip)).size,
     periodPageViews: rows.reduce((sum, row) => sum + row.pageViews, 0),
     periodPaidVisitors: rows.filter((row) => row.paid > 0).length,
@@ -27043,6 +28176,8 @@ const loadRollupDashboardTraffic = async (periodStart, periodEnd, timezone, ensu
   }
   return {
     periodVisitors: counts.uniqueVisitors,
+    periodVerifiedVisitors: counts.verifiedVisitors,
+    periodUnverifiedVisitors: counts.unverifiedVisitors,
     periodIps: counts.uniqueIps,
     periodPageViews: counts.pageViews,
     periodPaidVisitors: counts.paidVisitors,
@@ -28032,84 +29167,12 @@ function filterSeoLocales(locales, options = {}) {
   return filtered.length ? filtered : [resolveDefaultEntry()];
 }
 
-const normalizePath = (value) => {
-  const path = String(value || "/").split(/[?#]/, 1)[0] || "/";
-  const normalized = `/${path.replace(/^\/+|\/+$/g, "")}`;
-  return normalized === "/" ? "/" : normalized.replace(/\/{2,}/g, "/");
-};
-const matchesPattern = (path, pattern) => {
-  const normalizedPath = normalizePath(path);
-  const normalizedPattern = normalizePath(pattern);
-  if (normalizedPattern.endsWith("/**")) {
-    const prefix = normalizedPattern.slice(0, -3);
-    return normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`);
-  }
-  const pathParts = normalizedPath.split("/").filter(Boolean);
-  const patternParts = normalizedPattern.split("/").filter(Boolean);
-  if (pathParts.length !== patternParts.length) return false;
-  return patternParts.every((part, index) => part.startsWith(":") || part === pathParts[index]);
-};
-function stripLocalePrefix(path, locales) {
-  const normalized = normalizePath(path);
-  const parts = normalized.split("/").filter(Boolean);
-  if (parts[0] && locales.includes(parts[0])) parts.shift();
-  return normalizePath(parts.join("/"));
-}
-function classifySeoRoute(registry, theme, path) {
-  var _a;
-  const privatePrefixes = ["/admin/**", "/api/**", "/auth/**", "/user/**", "/payment/**", "/callback/**", "/app/**"];
-  if (privatePrefixes.some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
-  const themeManifest = (_a = registry == null ? void 0 : registry.themes) == null ? void 0 : _a[theme];
-  if (themeManifest) {
-    if ((themeManifest.private || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
-    if ((themeManifest.noindex || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
-    if ((themeManifest.redirect || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "redirect" };
-    if ((themeManifest.public || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "public" };
-    const dynamic = (themeManifest.dynamic || []).find((route) => matchesPattern(path, route.pattern));
-    if (dynamic) return { kind: "public", source: dynamic.source };
-    if ((themeManifest.suppressCore || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "unknown" };
-  }
-  const coreManifest = registry == null ? void 0 : registry.core;
-  if (((coreManifest == null ? void 0 : coreManifest.private) || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
-  if (((coreManifest == null ? void 0 : coreManifest.noindex) || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "private" };
-  if (((coreManifest == null ? void 0 : coreManifest.redirect) || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "redirect" };
-  if (((coreManifest == null ? void 0 : coreManifest.public) || []).some((pattern) => matchesPattern(path, pattern))) return { kind: "public" };
-  const coreDynamic = ((coreManifest == null ? void 0 : coreManifest.dynamic) || []).find((route) => matchesPattern(path, route.pattern));
-  return coreDynamic ? { kind: "public", source: coreDynamic.source } : { kind: "unknown" };
-}
-function normalizeSiteOrigin(value) {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
-  try {
-    const url = new URL(raw);
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
-    if (url.pathname !== "/" || url.search || url.hash) return "";
-    return url.origin;
-  } catch {
-    return "";
-  }
-}
-function absoluteSeoUrl(origin, path) {
-  const url = new URL(normalizePath(path), origin);
-  url.search = "";
-  url.hash = "";
-  return url.toString();
-}
-function localePathForSeo(path, locale, defaultLocale) {
-  const normalized = normalizePath(path);
-  return locale === defaultLocale ? normalized : normalizePath(`/${locale}${normalized === "/" ? "" : normalized}`);
-}
-function localeSeoUrl(path, locale, origin, defaultLocale, options = {}) {
-  var _a;
-  const owner = (_a = options.localeOrigins) == null ? void 0 : _a[locale];
-  return absoluteSeoUrl((owner == null ? void 0 : owner.origin) || origin, localePathForSeo(path, locale, (owner == null ? void 0 : owner.defaultLocale) || defaultLocale));
-}
-
 function cleanJsonLdValue(value, stripContext = false) {
   if (value === null || value === void 0) return void 0;
   if (typeof value === "number") return Number.isFinite(value) ? value : void 0;
   if (typeof value === "string") return value;
   if (typeof value === "boolean") return value;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? void 0 : value.toISOString();
   if (Array.isArray(value)) {
     const cleaned = value.map((item) => cleanJsonLdValue(item, stripContext)).filter((item) => item !== void 0);
     return cleaned;
@@ -28226,437 +29289,6 @@ function renderSitemapUrlBlocks(entries, origin, locales, defaultLocale, options
       ].join("\n")];
     });
   });
-}
-
-const decodeHtmlEntities = (value) => value.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d+);/g, (_, code) => {
-  const num = Number(code);
-  return Number.isInteger(num) && num > 0 && num <= 1114111 ? String.fromCodePoint(num) : "";
-});
-function htmlToCleanMarkdown(value) {
-  const raw = String(value != null ? value : "").replace(/\r\n/g, "\n").trim();
-  if (!raw) return "";
-  if (!/<[a-z!/][\s\S]*?>/i.test(raw)) {
-    return decodeHtmlEntities(raw).replace(/\n{3,}/g, "\n\n").trim();
-  }
-  let text = raw.replace(/<(script|style|noscript|iframe|svg|canvas)\b[^>]*>[\s\S]*?<\/\1>/gi, "").replace(/<!--[\s\S]*?-->/g, "").replace(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, (_, code) => `
-
-\`\`\`
-${decodeHtmlEntities(String(code).replace(/<[^>]+>/g, "")).trim()}
-\`\`\`
-
-`).replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level, inner) => `
-
-${"#".repeat(Number(level))} ${decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim()}
-
-`).replace(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi, (_, inner) => {
-    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-    return cleaned ? `
-
-> ${cleaned}
-
-` : "";
-  }).replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, (_, inner) => {
-    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-    return cleaned ? `
-- ${cleaned}` : "";
-  }).replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href, label) => {
-    const cleanedLabel = decodeHtmlEntities(String(label).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-    const cleanedHref = String(href || "").trim();
-    if (!cleanedHref || /^(?:javascript|data|vbscript):/i.test(cleanedHref)) return cleanedLabel;
-    return cleanedLabel ? `[${cleanedLabel}](${cleanedHref})` : cleanedHref;
-  }).replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, inner) => {
-    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-    return cleaned ? `**${cleaned}**` : "";
-  }).replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, inner) => {
-    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-    return cleaned ? `*${cleaned}*` : "";
-  }).replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, (_, inner) => {
-    const cleaned = decodeHtmlEntities(String(inner).replace(/<[^>]+>/g, "")).trim();
-    return cleaned ? `\`${cleaned}\`` : "";
-  }).replace(/<hr\b[^>]*\/?>/gi, "\n\n---\n\n").replace(/<br\b[^>]*\/?>/gi, "\n").replace(/<\/(p|div|section|article|header|footer|ul|ol|table|tr)\s*>/gi, "\n\n").replace(/<\/(td|th)\s*>/gi, " | ").replace(/<[^>]+>/g, "");
-  text = decodeHtmlEntities(text).split("\n").map((line) => line.replace(/[ \t]+$/g, "").replace(/^[ \t]+(?=- |\d+\. |#|>)/, "")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  return text;
-}
-function minimarkToMarkdown(body) {
-  if (!body) return "";
-  if (typeof body === "string") {
-    const trimmed = body.trim();
-    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-      try {
-        return minimarkToMarkdown(JSON.parse(trimmed));
-      } catch {
-        return htmlToCleanMarkdown(body);
-      }
-    }
-    return htmlToCleanMarkdown(body);
-  }
-  if (typeof body === "object" && body !== null && "value" in body && Array.isArray(body.value)) {
-    return minimarkToMarkdown(body.value);
-  }
-  if (!Array.isArray(body)) return "";
-  const renderInline = (node) => {
-    if (typeof node === "string") return node;
-    if (typeof node === "number" || typeof node === "boolean") return String(node);
-    if (!Array.isArray(node) || node.length === 0) return "";
-    const [rawTag, rawProps, ...children] = node;
-    const tag = String(rawTag || "").toLowerCase();
-    if (tag === "style" || tag === "script") return "";
-    const props = rawProps && typeof rawProps === "object" && !Array.isArray(rawProps) ? rawProps : {};
-    const inner = children.map(renderInline).join("");
-    if (tag === "code") return `\`${inner.replace(/`/g, "'")}\``;
-    if (tag === "strong" || tag === "b") return inner ? `**${inner}**` : "";
-    if (tag === "em" || tag === "i") return inner ? `*${inner}*` : "";
-    if (tag === "a") {
-      const href = String(props.href || "").trim();
-      return href && !/^(?:javascript|data|vbscript):/i.test(href) ? `[${inner || href}](${href})` : inner;
-    }
-    if (tag === "br") return "\n";
-    return inner;
-  };
-  const renderBlock = (node) => {
-    if (typeof node === "string") return node.trim();
-    if (!Array.isArray(node) || node.length === 0) return "";
-    const [rawTag, rawProps, ...children] = node;
-    const tag = String(rawTag || "").toLowerCase();
-    if (tag === "style" || tag === "script") return "";
-    const props = rawProps && typeof rawProps === "object" && !Array.isArray(rawProps) ? rawProps : {};
-    if (/^h[1-6]$/.test(tag)) {
-      const level = Number(tag[1]) || 2;
-      const text = children.map(renderInline).join("").replace(/\s+/g, " ").trim();
-      return text ? `${"#".repeat(level)} ${text}` : "";
-    }
-    if (tag === "pre") {
-      const lang = String(props.language || "").trim();
-      const rawCode = typeof props.code === "string" ? props.code.replace(/\n$/, "") : children.map(renderInline).join("").replace(/\n$/, "");
-      return rawCode ? `\`\`\`${lang}
-${rawCode}
-\`\`\`` : "";
-    }
-    if (tag === "ul" || tag === "ol") {
-      const items = children.filter((child) => Array.isArray(child) && String(child[0] || "").toLowerCase() === "li").map((child, idx) => {
-        const itemChildren = child.slice(2);
-        const text = itemChildren.map(renderInline).join("").replace(/\s+/g, " ").trim();
-        const prefix = tag === "ol" ? `${idx + 1}. ` : "- ";
-        return text ? `${prefix}${text}` : "";
-      }).filter(Boolean);
-      return items.join("\n");
-    }
-    if (tag === "blockquote") {
-      const text = children.map(renderBlock).filter(Boolean).join("\n");
-      return text ? text.split("\n").map((line) => `> ${line}`).join("\n") : "";
-    }
-    if (tag === "hr") return "---";
-    if (tag === "table") {
-      const rows = [];
-      const collectRows = (items) => {
-        for (const item of items) {
-          if (!Array.isArray(item)) continue;
-          const childTag = String(item[0] || "").toLowerCase();
-          if (childTag === "thead" || childTag === "tbody") {
-            collectRows(item.slice(2));
-          } else if (childTag === "tr") {
-            const cells = item.slice(2).filter((c) => Array.isArray(c)).map((c) => c.slice(2).map(renderInline).join("").replace(/\s+/g, " ").trim());
-            if (cells.length) {
-              rows.push(`| ${cells.join(" | ")} |`);
-              if (rows.length === 1) {
-                rows.push(`| ${cells.map(() => "---").join(" | ")} |`);
-              }
-            }
-          }
-        }
-      };
-      collectRows(children);
-      return rows.join("\n");
-    }
-    const inline = children.map(renderInline).join("").replace(/[ \t]+/g, " ").trim();
-    return inline;
-  };
-  return body.map(renderBlock).filter(Boolean).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
-}
-const MARKDOWN_MIRROR_PRIVATE_GROUPS = [
-  "api",
-  "admin",
-  "auth",
-  "user",
-  "payment",
-  "callback",
-  "app",
-  "uploads",
-  "assets",
-  "images",
-  "fonts",
-  "downloads",
-  "sitemaps",
-  "themes"
-];
-function isMarkdownMirrorPath(path) {
-  const raw = String(path || "").split(/[?#]/, 1)[0] || "";
-  const normalized = normalizePath(raw);
-  if (normalized === "/docs" || normalized === "/docs.md" || normalized.startsWith("/docs/")) {
-    const explicitExtension2 = normalized.toLowerCase().endsWith(".md");
-    const stripped = explicitExtension2 ? normalized.slice(0, -3) : normalized;
-    const cleanDocPath = normalizePath(stripped || "/docs");
-    const segments = cleanDocPath.split("/").filter(Boolean);
-    if (segments[0] !== "docs" || segments.some((seg) => seg === "." || seg === ".." || seg.includes("\0"))) {
-      return null;
-    }
-    const decodedSegments = [];
-    for (const seg of segments) {
-      try {
-        const decoded = decodeURIComponent(seg).trim();
-        if (!decoded || decoded.includes("/") || decoded.includes("..")) return null;
-        decodedSegments.push(encodeURIComponent(decoded));
-      } catch {
-        return null;
-      }
-    }
-    const canonicalPath2 = `/${decodedSegments.join("/")}`;
-    const slug2 = decodedSegments.slice(1).join("/") || "index";
-    return { kind: "doc", slug: slug2, canonicalPath: canonicalPath2, explicitExtension: explicitExtension2 };
-  }
-  const match = normalized.match(/^\/([a-z0-9][a-z0-9-]*)\/([^/]+)$/);
-  if (!match) {
-    if (!normalized.toLowerCase().endsWith(".md")) return null;
-    const stripped = normalizePath(normalized.slice(0, -3));
-    const deepSegments = stripped.split("/").filter(Boolean);
-    if (!deepSegments.length) return null;
-    const deepGroup = deepSegments[0] || "";
-    if (MARKDOWN_MIRROR_PRIVATE_GROUPS.includes(deepGroup) && deepGroup !== "themes") return null;
-    const safeSegments = [];
-    for (const seg of deepSegments) {
-      if (!seg || seg === "." || seg === ".." || seg.includes("\0")) return null;
-      let decoded = seg;
-      try {
-        decoded = decodeURIComponent(seg).trim();
-      } catch {
-        return null;
-      }
-      if (!decoded || decoded.includes("/") || decoded.includes("..")) return null;
-      safeSegments.push(encodeURIComponent(decoded));
-    }
-    return {
-      kind: "extension",
-      slug: safeSegments[safeSegments.length - 1] || "",
-      canonicalPath: `/${safeSegments.join("/")}`,
-      explicitExtension: true
-    };
-  }
-  const group = match[1] || "";
-  if (MARKDOWN_MIRROR_PRIVATE_GROUPS.includes(group) && group !== "themes") {
-    return null;
-  }
-  const rawSegment = match[2] || "";
-  const explicitExtension = rawSegment.toLowerCase().endsWith(".md");
-  const rawSlug = explicitExtension ? rawSegment.slice(0, -3) : rawSegment;
-  if (!rawSlug) return null;
-  let slug = rawSlug;
-  try {
-    slug = decodeURIComponent(rawSlug).trim();
-  } catch {
-    return null;
-  }
-  if (!slug || slug.includes("/") || slug.includes("..")) return null;
-  const kind = group === "blog" ? "blog" : group === "products" ? "product" : "extension";
-  const canonicalPath = `/${group}/${encodeURIComponent(slug)}`;
-  return { kind, slug, canonicalPath, explicitExtension };
-}
-function prefersMarkdownResponse(acceptHeader) {
-  const raw = String(acceptHeader || "").toLowerCase();
-  if (!raw.includes("text/markdown") && !raw.includes("text/x-markdown")) return false;
-  if (!raw.includes("text/html")) return true;
-  const mdIndex = raw.search(/text\/(?:x-)?markdown/);
-  const htmlIndex = raw.indexOf("text/html");
-  return mdIndex >= 0 && (htmlIndex < 0 || mdIndex < htmlIndex);
-}
-const cleanInlineText = (value) => htmlToCleanMarkdown(value).replace(/\s+/g, " ").trim();
-
-const AI_SEARCH_BOTS = [
-  "OAI-SearchBot",
-  "ChatGPT-User",
-  "GPTBot",
-  "PerplexityBot",
-  "Perplexity-User",
-  "Claude-SearchBot",
-  "Claude-User",
-  "ClaudeBot",
-  "Google-Extended",
-  "Applebot-Extended",
-  "Amazonbot",
-  "DuckAssistBot",
-  "YouBot"
-];
-const AI_CRAWLER_SIGNATURES = [
-  { bot: "OAI-SearchBot", family: "OpenAI", pattern: "oai-searchbot" },
-  { bot: "ChatGPT-User", family: "OpenAI", pattern: "chatgpt-user" },
-  { bot: "GPTBot", family: "OpenAI", pattern: "gptbot" },
-  { bot: "PerplexityBot", family: "Perplexity", pattern: "perplexitybot" },
-  { bot: "Perplexity-User", family: "Perplexity", pattern: "perplexity-user" },
-  { bot: "Claude-SearchBot", family: "Anthropic", pattern: "claude-searchbot" },
-  { bot: "Claude-User", family: "Anthropic", pattern: "claude-user" },
-  { bot: "ClaudeBot", family: "Anthropic", pattern: "claudebot" },
-  { bot: "Anthropic-AI", family: "Anthropic", pattern: "anthropic-ai" },
-  { bot: "Google-Extended", family: "Google AI", pattern: "google-extended" },
-  { bot: "Google-CloudVertexBot", family: "Google AI", pattern: "google-cloudvertexbot" },
-  { bot: "Applebot-Extended", family: "Apple Intelligence", pattern: "applebot-extended" },
-  { bot: "Amazonbot", family: "Amazon AI", pattern: "amazonbot" },
-  { bot: "DuckAssistBot", family: "DuckDuckGo AI", pattern: "duckassistbot" },
-  { bot: "YouBot", family: "You.com", pattern: "youbot" },
-  { bot: "Bytespider", family: "ByteDance AI", pattern: "bytespider" },
-  { bot: "Meta-ExternalAgent", family: "Meta AI", pattern: "meta-externalagent" },
-  { bot: "Meta-ExternalFetcher", family: "Meta AI", pattern: "meta-externalfetcher" },
-  { bot: "MistralAI-User", family: "Mistral AI", pattern: "mistralai-user" },
-  { bot: "Cohere-AI", family: "Cohere", pattern: "cohere-ai" },
-  { bot: "DeepSeekBot", family: "DeepSeek", pattern: "deepseekbot" },
-  { bot: "Diffbot", family: "Diffbot", pattern: "diffbot" },
-  { bot: "Timpibot", family: "Timpi", pattern: "timpibot" },
-  { bot: "AI2Bot", family: "AllenAI", pattern: "ai2bot" },
-  { bot: "CCBot", family: "CommonCrawl", pattern: "ccbot" }
-];
-const SEARCH_ENGINE_CRAWLER_SIGNATURES = [
-  { bot: "Googlebot", family: "Google", category: "search", pattern: "googlebot" },
-  { bot: "Google-InspectionTool", family: "Google", category: "search", pattern: "google-inspectiontool" },
-  { bot: "GoogleOther", family: "Google", category: "search", pattern: "googleother" },
-  { bot: "AdsBot-Google", family: "Google", category: "search", pattern: "adsbot-google" },
-  { bot: "Mediapartners-Google", family: "Google", category: "search", pattern: "mediapartners-google" },
-  { bot: "Storebot-Google", family: "Google", category: "search", pattern: "storebot-google" },
-  { bot: "Chrome-Lighthouse", family: "Google", category: "search", pattern: "chrome-lighthouse" },
-  { bot: "Bingbot", family: "Microsoft Bing", category: "search", pattern: "bingbot" },
-  { bot: "BingPreview", family: "Microsoft Bing", category: "search", pattern: "bingpreview" },
-  { bot: "msnbot", family: "Microsoft Bing", category: "search", pattern: "msnbot" },
-  { bot: "AdIdxBot", family: "Microsoft Bing", category: "search", pattern: "adidxbot" },
-  { bot: "Baiduspider", family: "Baidu", category: "search", pattern: "baiduspider" },
-  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou web spider" },
-  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou inst spider" },
-  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou news spider" },
-  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou orion spider" },
-  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou head spider" },
-  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou spider" },
-  { bot: "360Spider", family: "360 Search", category: "search", pattern: "360spider" },
-  { bot: "HaosouSpider", family: "360 Search", category: "search", pattern: "haosouspider" },
-  { bot: "YisouSpider", family: "Shenma", category: "search", pattern: "yisouspider" },
-  { bot: "PetalBot", family: "Huawei Petal", category: "search", pattern: "petalbot" },
-  { bot: "YandexBot", family: "Yandex", category: "search", pattern: "yandexbot" },
-  { bot: "YandexMobileBot", family: "Yandex", category: "search", pattern: "yandexmobilebot" },
-  { bot: "YandexBot", family: "Yandex", category: "search", pattern: "yandex.com/bots" },
-  { bot: "DuckDuckBot", family: "DuckDuckGo", category: "search", pattern: "duckduckbot" },
-  { bot: "Applebot", family: "Apple", category: "search", pattern: "applebot" },
-  { bot: "Yahoo! Slurp", family: "Yahoo", category: "search", pattern: "slurp" },
-  { bot: "Naver Yeti", family: "Naver", category: "search", pattern: "yeti/" },
-  { bot: "NaverBot", family: "Naver", category: "search", pattern: "naverbot" },
-  { bot: "Daum", family: "Daum", category: "search", pattern: "daumoa" },
-  { bot: "Qwantify", family: "Qwant", category: "search", pattern: "qwantify" },
-  { bot: "Qwantbot", family: "Qwant", category: "search", pattern: "qwantbot" },
-  { bot: "MojeekBot", family: "Mojeek", category: "search", pattern: "mojeekbot" },
-  { bot: "SeznamBot", family: "Seznam", category: "search", pattern: "seznambot" },
-  { bot: "KagiBot", family: "Kagi", category: "search", pattern: "kagibot" },
-  { bot: "BraveBot", family: "Brave", category: "search", pattern: "bravebot" }
-];
-const SOCIAL_PREVIEW_CRAWLER_SIGNATURES = [
-  { bot: "Twitterbot", family: "X / Twitter", category: "social", pattern: "twitterbot" },
-  { bot: "facebookexternalhit", family: "Meta", category: "social", pattern: "facebookexternalhit" },
-  { bot: "Facebot", family: "Meta", category: "social", pattern: "facebot" },
-  { bot: "FacebookBot", family: "Meta", category: "social", pattern: "facebookbot" },
-  { bot: "LinkedInBot", family: "LinkedIn", category: "social", pattern: "linkedinbot" },
-  { bot: "Slackbot", family: "Slack", category: "social", pattern: "slackbot" },
-  { bot: "TelegramBot", family: "Telegram", category: "social", pattern: "telegrambot" },
-  { bot: "Discordbot", family: "Discord", category: "social", pattern: "discordbot" },
-  { bot: "WhatsApp", family: "WhatsApp", category: "social", pattern: "whatsapp/" },
-  { bot: "Pinterestbot", family: "Pinterest", category: "social", pattern: "pinterestbot" },
-  { bot: "Redditbot", family: "Reddit", category: "social", pattern: "redditbot" },
-  { bot: "LINE-Poker", family: "LINE", category: "social", pattern: "line-poker" },
-  { bot: "LineSpider", family: "LINE", category: "social", pattern: "linespider" },
-  { bot: "LarkURL", family: "Lark / Feishu", category: "social", pattern: "larkurl" },
-  { bot: "Embedly", family: "Embedly", category: "social", pattern: "embedly" },
-  { bot: "Iframely", family: "Iframely", category: "social", pattern: "iframely" },
-  { bot: "vkShare", family: "VK", category: "social", pattern: "vkshare" },
-  { bot: "SkypeUriPreview", family: "Skype", category: "social", pattern: "skypeuripreview" },
-  { bot: "Feedly", family: "Feedly", category: "social", pattern: "feedly" }
-];
-const GEO_REDIRECT_EXEMPT_CRAWLER_SIGNATURES = [
-  ...AI_CRAWLER_SIGNATURES.map((sig) => ({
-    bot: sig.bot,
-    family: sig.family,
-    category: "ai",
-    pattern: sig.pattern
-  })),
-  ...SEARCH_ENGINE_CRAWLER_SIGNATURES,
-  ...SOCIAL_PREVIEW_CRAWLER_SIGNATURES
-];
-function detectGeoExemptCrawler(userAgent) {
-  const ua = String(userAgent || "").trim().toLowerCase();
-  if (!ua) return null;
-  for (const sig of GEO_REDIRECT_EXEMPT_CRAWLER_SIGNATURES) {
-    if (ua.includes(sig.pattern)) {
-      return {
-        bot: sig.bot,
-        family: sig.family,
-        category: sig.category
-      };
-    }
-  }
-  return null;
-}
-function isGeoRedirectExemptCrawler(userAgent) {
-  return detectGeoExemptCrawler(userAgent) !== null;
-}
-function detectAiCrawler(userAgent) {
-  const ua = String(userAgent || "").trim().toLowerCase();
-  if (!ua) return null;
-  for (const sig of AI_CRAWLER_SIGNATURES) {
-    if (ua.includes(sig.pattern)) {
-      return {
-        id: sig.bot,
-        bot: sig.bot,
-        label: sig.bot,
-        family: sig.family,
-        vendor: sig.family,
-        category: "search"
-      };
-    }
-  }
-  return null;
-}
-function renderRobotsTxt(origin, locales, options = {}) {
-  const disallowLines = ["Disallow: /api/"];
-  for (const locale of locales) {
-    disallowLines.push(`Disallow: /${locale.code}/api/`);
-  }
-  const lines = [
-    "User-agent: *",
-    "Allow: /",
-    ...disallowLines,
-    ""
-  ];
-  const aiBotsDisallow = options.aiBotsPolicy === "disallow";
-  for (const bot of AI_SEARCH_BOTS) {
-    lines.push(`User-agent: ${bot}`);
-  }
-  if (aiBotsDisallow) {
-    lines.push("Disallow: /");
-  } else {
-    lines.push("Allow: /");
-    lines.push(...disallowLines);
-  }
-  if (origin) {
-    lines.push("");
-    lines.push(`Sitemap: ${origin}/sitemap.xml`);
-    lines.push(`LLMs-Txt: ${origin}/llms.txt`);
-  }
-  return `${lines.join("\n")}
-`;
-}
-function isGeoCorpusRequestPath(path) {
-  const raw = String(path || "").split(/[?#]/, 1)[0] || "";
-  const normalized = normalizePath(raw);
-  if (normalized === "/llms.txt" || normalized === "/llms-full.txt" || normalized === "/robots.txt" || normalized === "/sitemap.xml" || normalized === "/rss.xml" || normalized.startsWith("/sitemaps/") && normalized.endsWith(".xml")) {
-    return true;
-  }
-  const stripped = normalized.replace(/^\/[a-z]{2}(?:-[a-z0-9]{2,8})*(?=\/)/i, "") || normalized;
-  if (stripped === "/llms.txt" || stripped === "/llms-full.txt" || stripped === "/sitemap.xml" || stripped === "/rss.xml" || stripped.startsWith("/sitemaps/") && stripped.endsWith(".xml")) {
-    return true;
-  }
-  const mirror = isMarkdownMirrorPath(stripped);
-  return Boolean(mirror == null ? void 0 : mirror.explicitExtension);
 }
 
 function normalizeGeoKeySpecs(raw) {
@@ -36837,17 +37469,6 @@ function getUsernameErrorMessage(errorKey, locale) {
       return isZh ? "\u7528\u6237\u540D\u9700\u4E3A 3\u201332 \u4F4D\u5C0F\u5199\u5B57\u6BCD\u3001\u6570\u5B57\u6216\u5355\u4E2A\u8FDE\u5B57\u7B26\uFF08\u4E0D\u80FD\u4EE5\u8FDE\u5B57\u7B26\u5F00\u5934\u6216\u7ED3\u5C3E\uFF09" : "Username must be 3-32 lowercase letters, digits, or single hyphens without leading/trailing hyphens";
   }
 }
-function isUniqueConstraintError(error) {
-  var _a, _b;
-  const err = error;
-  if (!err || typeof err !== "object") return false;
-  const code = String(err.code || ((_a = err.cause) == null ? void 0 : _a.code) || "");
-  if (code === "23505" || code === "ER_DUP_ENTRY" || code === "SQLITE_CONSTRAINT_UNIQUE" || code === "SQLITE_CONSTRAINT") {
-    return true;
-  }
-  const message = `${err.message || ""} ${((_b = err.cause) == null ? void 0 : _b.message) || ""}`.toLowerCase();
-  return message.includes("unique constraint") || message.includes("duplicate key") || message.includes("duplicate entry");
-}
 
 const listColumns = {
   id: visitorDayFacts.id,
@@ -36874,6 +37495,12 @@ const listColumns = {
   productViews: visitorDayFacts.productViews,
   checkouts: visitorDayFacts.checkouts,
   authCount: visitorDayFacts.authCount,
+  registered: visitorDayFacts.registered,
+  loggedIn: visitorDayFacts.loggedIn,
+  external: visitorDayFacts.external,
+  tagged: visitorDayFacts.tagged,
+  hasOrders: visitorDayFacts.hasOrders,
+  activeHours: visitorDayFacts.activeHours,
   ip: visitorDayFacts.ip,
   country: visitorDayFacts.country,
   region: visitorDayFacts.region,
@@ -36899,13 +37526,42 @@ const chunkValues = (items, size = inBatchSize()) => {
 const escapeLike = (value) => value.replace(/[!%_]/g, (match) => `!${match}`);
 const isUnfilteredList = (filter) => {
   var _a;
-  return !filter.type && (!filter.sourceType || filter.sourceType === "all") && !filter.sourceKey && !filter.source && !((_a = filter.search) == null ? void 0 : _a.trim());
+  return !filter.type && (!filter.quality || filter.quality === "all") && (!filter.sourceType || filter.sourceType === "all") && !filter.sourceKey && !filter.source && !((_a = filter.search) == null ? void 0 : _a.trim());
 };
-const buildConditions = async (dateKeys, filter, dbClient) => {
+const LIVE_ORDER_FACT_IN_BATCH = 500;
+const buildVerifiedFactCondition = (liveOrderFactIds) => {
+  const liveOrderClauses = [];
+  for (let offset = 0; offset < liveOrderFactIds.length; offset += LIVE_ORDER_FACT_IN_BATCH) {
+    liveOrderClauses.push(inArray(visitorDayFacts.id, liveOrderFactIds.slice(offset, offset + LIVE_ORDER_FACT_IN_BATCH)));
+  }
+  const clauses = [
+    isNotNull(visitorDayFacts.userId),
+    eq(visitorDayFacts.hasOrders, true),
+    gt(visitorDayFacts.productViews, 0),
+    gt(visitorDayFacts.checkouts, 0),
+    gt(visitorDayFacts.authCount, 0),
+    eq(visitorDayFacts.loggedIn, true),
+    eq(visitorDayFacts.registered, true),
+    eq(visitorDayFacts.external, true),
+    eq(visitorDayFacts.tagged, true),
+    sql`${visitorDayFacts.firstSourceType} <> 'direct'`,
+    sql`${visitorDayFacts.lastSourceType} <> 'direct'`,
+    gte(visitorDayFacts.pageViews, 2),
+    gte(visitorDayFacts.activeHours, FACT_VERIFIED_INTERACTION_BIT),
+    ...liveOrderClauses
+  ];
+  return or(...clauses);
+};
+const buildConditions = async (dateKeys, filter, liveOrderFactIds, dbClient) => {
   var _a;
   const sorted = [...dateKeys].sort();
   const conditions = [gte(visitorDayFacts.statDate, sorted[0]), lte(visitorDayFacts.statDate, sorted.at(-1))];
   const first = filter.attribution === "first";
+  if (filter.quality === "verified") {
+    conditions.push(buildVerifiedFactCondition(liveOrderFactIds));
+  } else if (filter.quality === "unverified") {
+    conditions.push(sql`not (${buildVerifiedFactCondition(liveOrderFactIds)})`);
+  }
   if (filter.type === "page_view") conditions.push(gt(visitorDayFacts.pageViews, 0));
   if (filter.type === "product_view") conditions.push(gt(visitorDayFacts.productViews, 0));
   if (filter.type === "begin_checkout") conditions.push(gt(visitorDayFacts.checkouts, 0));
@@ -36962,7 +37618,7 @@ const isoOrEmpty = (value) => {
   return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 };
 const loadRollupVisitorList = async (options) => {
-  var _a, _b;
+  var _a, _b, _c;
   const { rangeStart, rangeEnd, timezone, filter, page, pageSize, unknown } = options;
   const dbClient = options.dbClient || db$1;
   const dateKeys = zonedDateKeysBetween(rangeStart, rangeEnd, timezone);
@@ -36971,15 +37627,26 @@ const loadRollupVisitorList = async (options) => {
     loadRollupPaidOverlay(rangeStart, rangeEnd, dateKeys, timezone, dbClient)
   ]);
   const paidByFact = /* @__PURE__ */ new Map();
+  const liveOrderFactIds = [];
+  let promotedVerifiedCount = 0;
   for (const [factId, group] of overlay.byFact) {
+    liveOrderFactIds.push(factId);
     paidByFact.set(factId, group.entries.filter((entry) => entry.positive).length);
+    if (!isVerifiedRollupFact(group.fact, false)) {
+      promotedVerifiedCount += 1;
+    }
   }
   const payingFactIds = [...paidByFact].filter(([, paid]) => paid > 0).map(([id]) => id);
   const totalVisitorDays = rollupVisitorDays(aggregates);
+  let verifiedVisitorDays = promotedVerifiedCount;
+  for (const [dateKey] of aggregates.overviewByDay) {
+    verifiedVisitorDays += ((_a = aggregates.verifiedByDay.get(dateKey)) == null ? void 0 : _a.verifiedVisitors) || 0;
+  }
+  verifiedVisitorDays = Math.min(totalVisitorDays, verifiedVisitorDays);
   let totalItems = 0;
   let rows = [];
   if (dateKeys.length > 0) {
-    const conditions = await buildConditions(dateKeys, filter, dbClient);
+    const conditions = await buildConditions(dateKeys, filter, liveOrderFactIds, dbClient);
     const base = () => selectListFacts(dbClient).innerJoin(visitorRollupDays, factsJoin);
     const offset = (page - 1) * pageSize;
     if (filter.type === "order_paid") {
@@ -36999,14 +37666,14 @@ const loadRollupVisitorList = async (options) => {
         totalItems = rows.length;
       } else {
         const countRows = await dbClient.select({ value: sql`count(*)` }).from(visitorDayFacts).innerJoin(visitorRollupDays, factsJoin).where(and(...conditions));
-        totalItems = Number(((_a = countRows[0]) == null ? void 0 : _a.value) || 0);
+        totalItems = Number(((_b = countRows[0]) == null ? void 0 : _b.value) || 0);
       }
     } else {
       const [countRows, pageRows] = await Promise.all([
         dbClient.select({ value: sql`count(*)` }).from(visitorDayFacts).innerJoin(visitorRollupDays, factsJoin).where(and(...conditions)),
         base().where(and(...conditions)).orderBy(desc(visitorDayFacts.lastSeenAt), asc(visitorDayFacts.visitorId)).limit(pageSize).offset(offset)
       ]);
-      totalItems = Number(((_b = countRows[0]) == null ? void 0 : _b.value) || 0);
+      totalItems = Number(((_c = countRows[0]) == null ? void 0 : _c.value) || 0);
       rows = pageRows;
     }
   }
@@ -37029,6 +37696,8 @@ const loadRollupVisitorList = async (options) => {
   return {
     summary: {
       totalVisitors: totalVisitorDays,
+      verifiedVisitors: verifiedVisitorDays,
+      unverifiedVisitors: Math.max(0, totalVisitorDays - verifiedVisitorDays),
       pageViewVisitors: overview.pageViewVisitors,
       productVisitors: overview.productVisitors,
       checkoutVisitors: overview.checkoutVisitors,
@@ -37042,11 +37711,27 @@ const loadRollupVisitorList = async (options) => {
       const first = toSource(row, "first");
       const last = toSource(row, "last");
       const paid = paidByFact.get(row.id) || 0;
+      const verified = isVerifiedRollupFact({
+        userId: row.userId,
+        hasOrders: Boolean(row.hasOrders),
+        productViews: Number(row.productViews || 0),
+        checkouts: Number(row.checkouts || 0),
+        authCount: Number(row.authCount || 0),
+        loggedIn: Boolean(row.loggedIn),
+        registered: Boolean(row.registered),
+        external: Boolean(row.external),
+        tagged: Boolean(row.tagged),
+        firstSourceType: first.sourceType,
+        lastSourceType: last.sourceType,
+        pageViews: Number(row.pageViews || 0),
+        activeHours: Number(row.activeHours || 0)
+      }, overlay.byFact.has(row.id));
       return {
         visitorId: row.visitorId,
         statDate: row.statDate,
         userId: row.userId,
         user: row.userId ? userMap.get(row.userId) || null : null,
+        verified,
         ip: row.ip,
         country: row.country || unknown,
         region: row.region || null,
@@ -37482,6 +38167,7 @@ const assembleStatsResponse = (input) => {
   const revenueByCurrency = aggregateOrderAccountingTotals(orders);
   const unattributed = orders.filter((order) => !order.visitorId);
   const conversionRate = pct(counts.paidVisitors, counts.uniqueVisitors);
+  const verifiedConversionRate = pct(counts.paidVisitors, counts.verifiedVisitors);
   const comparisons = {
     mode: input.comparisonMode,
     days,
@@ -37498,6 +38184,8 @@ const assembleStatsResponse = (input) => {
   const overview = {
     pageViews: counts.pageViews,
     uniqueVisitors: counts.uniqueVisitors,
+    verifiedVisitors: counts.verifiedVisitors,
+    unverifiedVisitors: counts.unverifiedVisitors,
     pageViewVisitors: counts.pageViewVisitors,
     uniqueIps: counts.uniqueIps,
     todayVisitors: counts.uniqueIps,
@@ -37512,6 +38200,7 @@ const assembleStatsResponse = (input) => {
     externalVisitors: counts.externalVisitors,
     campaignVisitors: counts.campaignVisitors,
     conversionRate,
+    verifiedConversionRate,
     revenue: getCurrencyTotal(revenueByCurrency, currency),
     revenueByCurrency,
     currency,
@@ -37521,13 +38210,18 @@ const assembleStatsResponse = (input) => {
   };
   const dateFormatter = new Intl.DateTimeFormat(locale === "zh" ? "zh-CN" : "en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const trend = Array.from({ length: days }, (_, index) => {
+    var _a2;
     const date = toZonedDateKey(shiftZonedDay(rangeStart, index, timezone), timezone);
     const day = input.trendByDay.get(date);
+    const uniqueVisitors = (day == null ? void 0 : day.uniqueVisitors) || 0;
+    const verifiedVisitors = (day == null ? void 0 : day.verifiedVisitors) || 0;
     return {
       date,
       label: dateFormatter.format(/* @__PURE__ */ new Date(`${date}T12:00:00Z`)),
       pageViews: (day == null ? void 0 : day.pageViews) || 0,
-      uniqueVisitors: (day == null ? void 0 : day.uniqueVisitors) || 0,
+      uniqueVisitors,
+      verifiedVisitors,
+      unverifiedVisitors: (_a2 = day == null ? void 0 : day.unverifiedVisitors) != null ? _a2 : Math.max(0, uniqueVisitors - verifiedVisitors),
       productVisitors: (day == null ? void 0 : day.productVisitors) || 0,
       checkoutVisitors: (day == null ? void 0 : day.checkoutVisitors) || 0,
       paidVisitors: (day == null ? void 0 : day.paidVisitors) || 0,
@@ -37585,12 +38279,15 @@ const assembleStatsResponse = (input) => {
   };
 };
 const buildRawStatsInput = (report, options) => {
-  const { timezone, currency, unknown } = options;
+  const { timezone, currency, unknown, siteHost = "" } = options;
   const rows = report.rows;
   const countRows = (predicate) => rows.filter(predicate).length;
+  const verifiedVisitors = options.days === 1 ? countRows((row) => row.verified) : countRows((row) => isVisitorRowVerifiedInRange(row, timezone, siteHost));
   const counts = {
     pageViews: rows.reduce((total, row) => total + row.pageViews, 0),
     uniqueVisitors: rows.length,
+    verifiedVisitors,
+    unverifiedVisitors: Math.max(0, rows.length - verifiedVisitors),
     uniqueIps: new Set(report.events.map((item) => item.ip)).size,
     pageViewVisitors: countRows((row) => row.pageViews > 0),
     productVisitors: countRows((row) => row.productViews > 0),
@@ -37606,7 +38303,7 @@ const buildRawStatsInput = (report, options) => {
   const trendDay = (key) => {
     let day = trendSets.get(key);
     if (!day) {
-      day = { pageViews: 0, unique: /* @__PURE__ */ new Set(), products: /* @__PURE__ */ new Set(), checkouts: /* @__PURE__ */ new Set(), paid: /* @__PURE__ */ new Set(), auth: /* @__PURE__ */ new Set() };
+      day = { pageViews: 0, unique: /* @__PURE__ */ new Set(), verified: /* @__PURE__ */ new Set(), products: /* @__PURE__ */ new Set(), checkouts: /* @__PURE__ */ new Set(), paid: /* @__PURE__ */ new Set(), auth: /* @__PURE__ */ new Set() };
       trendSets.set(key, day);
     }
     return day;
@@ -37616,8 +38313,11 @@ const buildRawStatsInput = (report, options) => {
   const landingMap = /* @__PURE__ */ new Map();
   const distributions = { country: /* @__PURE__ */ new Map(), deviceType: /* @__PURE__ */ new Map(), browser: /* @__PURE__ */ new Map(), os: /* @__PURE__ */ new Map() };
   for (const row of rows) {
+    const activeDates = /* @__PURE__ */ new Set();
     for (const item of row.events) {
-      const daily = trendDay(toZonedDateKey(item.createdAt, timezone));
+      const dateKey = toZonedDateKey(item.createdAt, timezone);
+      activeDates.add(dateKey);
+      const daily = trendDay(dateKey);
       daily.unique.add(row.visitorId);
       if (item.eventName === "page_view") daily.pageViews++;
       if (item.eventName === "product_view") daily.products.add(row.visitorId);
@@ -37636,12 +38336,19 @@ const buildRawStatsInput = (report, options) => {
     }
     for (const order of row.orders) {
       const positive = resolveOrderCurrencyAmounts(order).paymentAmount > 0;
-      const daily = trendDay(toZonedDateKey(order.paidAt, timezone));
+      const dateKey = toZonedDateKey(order.paidAt, timezone);
+      activeDates.add(dateKey);
+      const daily = trendDay(dateKey);
       daily.unique.add(row.visitorId);
       if (positive) daily.paid.add(row.visitorId);
       const bucket = hourly[toZonedHour(order.paidAt, timezone)];
       bucket.unique.add(row.visitorId);
       if (positive) bucket.paid.add(row.visitorId);
+    }
+    for (const dateKey of activeDates) {
+      if (isVisitorRowVerifiedOnDate(row, dateKey, timezone, siteHost)) {
+        trendDay(dateKey).verified.add(row.visitorId);
+      }
     }
     const landing = (row.landingPath || "/").split("?")[0] || "/";
     const landingEntry = landingMap.get(landing) || { visitors: 0, paidVisitors: 0 };
@@ -37662,6 +38369,8 @@ const buildRawStatsInput = (report, options) => {
     trendByDay: new Map([...trendSets].map(([key, day]) => [key, {
       pageViews: day.pageViews,
       uniqueVisitors: day.unique.size,
+      verifiedVisitors: day.verified.size,
+      unverifiedVisitors: Math.max(0, day.unique.size - day.verified.size),
       productVisitors: day.products.size,
       checkoutVisitors: day.checkouts.size,
       paidVisitors: day.paid.size,
@@ -39191,1856 +39900,1743 @@ const assets = {
     "type": "text/plain; charset=utf-8",
     "encoding": null,
     "etag": "\"1804-sOMjHyBLL6jBmKsCgJ1iAsrtHds\"",
-    "mtime": "2026-11-29T10:30:09.883Z",
+    "mtime": "2026-11-29T14:22:52.835Z",
     "size": 6148,
     "path": "../public/.DS_Store"
   },
   "/favicon.svg": {
     "type": "image/svg+xml",
     "etag": "\"217-4Q9KHDlA1Qqh0lkBjTdABfOO6eI\"",
-    "mtime": "2026-11-29T10:30:09.884Z",
+    "mtime": "2026-11-29T14:22:52.836Z",
     "size": 535,
     "path": "../public/favicon.svg"
   },
   "/logo.svg": {
     "type": "image/svg+xml",
     "etag": "\"217-4Q9KHDlA1Qqh0lkBjTdABfOO6eI\"",
-    "mtime": "2026-11-29T10:30:09.884Z",
+    "mtime": "2026-11-29T14:22:52.835Z",
     "size": 535,
     "path": "../public/logo.svg"
   },
-  "/_nuxt/-x1k5BkF.js": {
+  "/_nuxt/1RSpIBFn.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"12a-DpD6ONdRxUxVkdYEjcJ6i6Dgvmo\"",
+    "mtime": "2026-11-29T14:22:52.807Z",
+    "size": 298,
+    "path": "../public/_nuxt/1RSpIBFn.js"
+  },
+  "/_nuxt/3gvL8Abs.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"17f9-GUpM/5k5tW12QP81n1YN1uoAXiQ\"",
-    "mtime": "2026-11-29T10:30:09.877Z",
-    "size": 6137,
-    "path": "../public/_nuxt/-x1k5BkF.js"
+    "etag": "\"1929-jQ8ANlzQ9XW8z+QBZ1qm+iAwQJw\"",
+    "mtime": "2026-11-29T14:22:52.807Z",
+    "size": 6441,
+    "path": "../public/_nuxt/3gvL8Abs.js"
+  },
+  "/_nuxt/3-MtvE6t.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"21c-RzNS6JKYIChLwAIEwWdcJV+4Nsc\"",
+    "mtime": "2026-11-29T14:22:52.807Z",
+    "size": 540,
+    "path": "../public/_nuxt/3-MtvE6t.js"
   },
   "/.DS_Store.br": {
     "type": "text/plain; charset=utf-8",
     "encoding": "br",
     "etag": "\"b6-day/H31ZPBKIW+ESgCv32u5e3J4\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
+    "mtime": "2026-11-29T14:22:52.862Z",
     "size": 182,
     "path": "../public/.DS_Store.br"
-  },
-  "/.DS_Store.gz": {
-    "type": "text/plain; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"e6-CEVSDJtqc7Yb7vNY86BXomeERmg\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 230,
-    "path": "../public/.DS_Store.gz"
-  },
-  "/_nuxt/0LRfxcdI.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"a621-YIhjxzcijn8O6R+KK1aJQSghrEg\"",
-    "mtime": "2026-11-29T10:30:09.818Z",
-    "size": 42529,
-    "path": "../public/_nuxt/0LRfxcdI.js"
-  },
-  "/_nuxt/-x1k5BkF.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8f2-T6pAOMUzIme5D0pukbV08m46H0o\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 2290,
-    "path": "../public/_nuxt/-x1k5BkF.js.br"
-  },
-  "/_nuxt/-x1k5BkF.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"a24-ExQr8XiOiSBUGzYBjR+2216W4AQ\"",
-    "mtime": "2026-11-29T10:30:09.929Z",
-    "size": 2596,
-    "path": "../public/_nuxt/-x1k5BkF.js.gz"
-  },
-  "/_nuxt/1UQLdGND.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1778-x1C1b6wwla+MifQLmklBPuM/meo\"",
-    "mtime": "2026-11-29T10:30:09.816Z",
-    "size": 6008,
-    "path": "../public/_nuxt/1UQLdGND.js"
-  },
-  "/_nuxt/0LRfxcdI.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"279a-lir87pQOGvl5Nz1ca9i940V3yI8\"",
-    "mtime": "2026-11-29T10:30:09.965Z",
-    "size": 10138,
-    "path": "../public/_nuxt/0LRfxcdI.js.br"
-  },
-  "/_nuxt/0LRfxcdI.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2ec9-Av9/tPNSKRc0BK7QnVCqL0y5wHk\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 11977,
-    "path": "../public/_nuxt/0LRfxcdI.js.gz"
-  },
-  "/_nuxt/1UQLdGND.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"68a-ID3Ib8jlQkHxPWPzsMkqlVh/8vs\"",
-    "mtime": "2026-11-29T10:30:09.929Z",
-    "size": 1674,
-    "path": "../public/_nuxt/1UQLdGND.js.gz"
-  },
-  "/_nuxt/1tOezIny.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"d42-cywRxnkeRk9Kh4m5IrJgZSnSvEQ\"",
-    "mtime": "2026-11-29T10:30:09.817Z",
-    "size": 3394,
-    "path": "../public/_nuxt/1tOezIny.js"
-  },
-  "/_nuxt/1UQLdGND.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"596-ikyYIx5/bUw+b1HKL8uaLgaBod4\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 1430,
-    "path": "../public/_nuxt/1UQLdGND.js.br"
   },
   "/_nuxt/5sKH0RGn.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"848-2ZhpxnYPE5hUyVg6GGAufewhSJc\"",
-    "mtime": "2026-11-29T10:30:09.816Z",
+    "mtime": "2026-11-29T14:22:52.807Z",
     "size": 2120,
     "path": "../public/_nuxt/5sKH0RGn.js"
   },
-  "/_nuxt/1tOezIny.js.br": {
+  "/_nuxt/3gvL8Abs.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"362-xgICB9ccY+Dqb3xT2K+CeGSJ5zk\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 866,
-    "path": "../public/_nuxt/1tOezIny.js.br"
+    "etag": "\"7bc-x4yHKEfM3G1SScepulGuIBSZlms\"",
+    "mtime": "2026-11-29T14:22:52.876Z",
+    "size": 1980,
+    "path": "../public/_nuxt/3gvL8Abs.js.br"
+  },
+  "/.DS_Store.gz": {
+    "type": "text/plain; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"e5-CZo+jrc0Uech2PhUE9r/m9jOrUA\"",
+    "mtime": "2026-11-29T14:22:52.862Z",
+    "size": 229,
+    "path": "../public/.DS_Store.gz"
+  },
+  "/_nuxt/3gvL8Abs.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"8c9-lZrTk3WWSZQauB/g8EaoiN2lXlM\"",
+    "mtime": "2026-11-29T14:22:52.862Z",
+    "size": 2249,
+    "path": "../public/_nuxt/3gvL8Abs.js.gz"
+  },
+  "/_nuxt/B-pTAtsn.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"91ae-jbODMT3vsc7pL3iRVMMRKltkOr0\"",
+    "mtime": "2026-11-29T14:22:52.808Z",
+    "size": 37294,
+    "path": "../public/_nuxt/B-pTAtsn.js"
   },
   "/_nuxt/5sKH0RGn.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"352-Zg/BrnEBbVkghE7KAbxuxukZVQc\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
+    "mtime": "2026-11-29T14:22:52.863Z",
     "size": 850,
     "path": "../public/_nuxt/5sKH0RGn.js.br"
+  },
+  "/_nuxt/B22sT_pj.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6dd-qfNZ03c+VjZXDftz6CCM14fxhsk\"",
+    "mtime": "2026-11-29T14:22:52.808Z",
+    "size": 1757,
+    "path": "../public/_nuxt/B22sT_pj.js"
   },
   "/_nuxt/5sKH0RGn.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3d2-3eNiRo8V8SdYiPdI+NOiyu2qrhM\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 978,
+    "etag": "\"3d7-F+OcZwL85bXSEH4OiIof41lzwP4\"",
+    "mtime": "2026-11-29T14:22:52.862Z",
+    "size": 983,
     "path": "../public/_nuxt/5sKH0RGn.js.gz"
   },
-  "/_nuxt/849DhM7r.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"fe2-bDIODlAZuQzCsUgDysb43Lacews\"",
-    "mtime": "2026-11-29T10:30:09.817Z",
-    "size": 4066,
-    "path": "../public/_nuxt/849DhM7r.js"
-  },
-  "/_nuxt/1tOezIny.js.gz": {
+  "/_nuxt/B-pTAtsn.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3ad-NDSVAJL4CmE0hvbWrWPo0iC3gJE\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 941,
-    "path": "../public/_nuxt/1tOezIny.js.gz"
+    "etag": "\"26d9-/8b/4FYP3nRJMYAA9KzOK2Qv3KI\"",
+    "mtime": "2026-11-29T14:22:52.863Z",
+    "size": 9945,
+    "path": "../public/_nuxt/B-pTAtsn.js.gz"
   },
-  "/_nuxt/8_NcZQov.js": {
+  "/_nuxt/B2qWmexZ.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"200-DKPbWJABeLX5gyhrgb58axdJgQY\"",
-    "mtime": "2026-11-29T10:30:09.817Z",
-    "size": 512,
-    "path": "../public/_nuxt/8_NcZQov.js"
+    "etag": "\"13a-rQkB5RgobjLwJTuIxTx16QbwODw\"",
+    "mtime": "2026-11-29T14:22:52.808Z",
+    "size": 314,
+    "path": "../public/_nuxt/B2qWmexZ.js"
   },
-  "/_nuxt/B09279kr.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"20a-YCNh0j1EzJpofiYKQvOyGKpOM24\"",
-    "mtime": "2026-11-29T10:30:09.818Z",
-    "size": 522,
-    "path": "../public/_nuxt/B09279kr.js"
-  },
-  "/_nuxt/849DhM7r.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"541-r5n3ExyKPgpAuyfYO+ulM3p/kXo\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 1345,
-    "path": "../public/_nuxt/849DhM7r.js.gz"
-  },
-  "/_nuxt/849DhM7r.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"491-AM2ETl2klbDZPBUTNfA8I5odo2s\"",
-    "mtime": "2026-11-29T10:30:09.932Z",
-    "size": 1169,
-    "path": "../public/_nuxt/849DhM7r.js.br"
-  },
-  "/_nuxt/B0KepDWl.js": {
+  "/_nuxt/B6R3eN5R.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"62f-h8tGMF7e93bwt2Q1s+Zn+rH3pYk\"",
-    "mtime": "2026-11-29T10:30:09.817Z",
-    "size": 1583,
-    "path": "../public/_nuxt/B0KepDWl.js"
+    "etag": "\"9386-WIi72Y69QuJStrkMngHVsOrjAuQ\"",
+    "mtime": "2026-11-29T14:22:52.808Z",
+    "size": 37766,
+    "path": "../public/_nuxt/B6R3eN5R.js"
   },
-  "/_nuxt/B3coyU5k.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"699-Ob+/I8BXXNNO3ygEV+Fx0eyfXTQ\"",
-    "mtime": "2026-11-29T10:30:09.817Z",
-    "size": 1689,
-    "path": "../public/_nuxt/B3coyU5k.js"
-  },
-  "/_nuxt/B0KepDWl.js.br": {
+  "/_nuxt/B-pTAtsn.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"28f-w9dYAd6qEdSEK1PK2kQBILh192E\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 655,
-    "path": "../public/_nuxt/B0KepDWl.js.br"
+    "etag": "\"22c2-xvv3shsvCJt6LvrEDiyZz/Qwd2g\"",
+    "mtime": "2026-11-29T14:22:52.893Z",
+    "size": 8898,
+    "path": "../public/_nuxt/B-pTAtsn.js.br"
   },
-  "/_nuxt/B0KepDWl.js.gz": {
+  "/_nuxt/B22sT_pj.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"2d6-5QfDfbuMe2i8VN3hH67jz8CxOZs\"",
-    "mtime": "2026-11-29T10:30:09.930Z",
-    "size": 726,
-    "path": "../public/_nuxt/B0KepDWl.js.gz"
+    "etag": "\"31a-mvdEJFmkb+909QBYqsNqYDuHCik\"",
+    "mtime": "2026-11-29T14:22:52.863Z",
+    "size": 794,
+    "path": "../public/_nuxt/B22sT_pj.js.gz"
   },
-  "/_nuxt/B3coyU5k.js.gz": {
+  "/_nuxt/B22sT_pj.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3b9-u/iLXtxNuEUlASOJ6tdfAWEs1N0\"",
-    "mtime": "2026-11-29T10:30:09.932Z",
-    "size": 953,
-    "path": "../public/_nuxt/B3coyU5k.js.gz"
+    "encoding": "br",
+    "etag": "\"2e6-sFXoygvKz3AgyLkZCc3FcCSpS2E\"",
+    "mtime": "2026-11-29T14:22:52.876Z",
+    "size": 742,
+    "path": "../public/_nuxt/B22sT_pj.js.br"
   },
-  "/_nuxt/B7h9OmtF.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2c6-zy++nX5kZQAgZUNUlkHLTp3trw8\"",
-    "mtime": "2026-11-29T10:30:09.819Z",
-    "size": 710,
-    "path": "../public/_nuxt/B7h9OmtF.js"
-  },
-  "/_nuxt/BAN_Noq-.js": {
+  "/_nuxt/BBymMD5K.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"113f-5gAph7sZVlzcKWlj9A9b6xxXAGw\"",
-    "mtime": "2026-11-29T10:30:09.820Z",
-    "size": 4415,
-    "path": "../public/_nuxt/BAN_Noq-.js"
+    "etag": "\"14fc-J38oDR+1YCz48ZlkeUs6oKuMmag\"",
+    "mtime": "2026-11-29T14:22:52.819Z",
+    "size": 5372,
+    "path": "../public/_nuxt/BBymMD5K.js"
   },
-  "/_nuxt/B3coyU5k.js.br": {
+  "/_nuxt/B6R3eN5R.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"34e-u5TNT4MD3EULg1wxnCT3UkaPdFA\"",
-    "mtime": "2026-11-29T10:30:09.941Z",
-    "size": 846,
-    "path": "../public/_nuxt/B3coyU5k.js.br"
+    "etag": "\"1d39-HnwSo8gkGc/U5R1umkU36wmMo6g\"",
+    "mtime": "2026-11-29T14:22:52.898Z",
+    "size": 7481,
+    "path": "../public/_nuxt/B6R3eN5R.js.br"
   },
-  "/_nuxt/BAN_Noq-.js.br": {
+  "/_nuxt/B6R3eN5R.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"21fb-Ux9TIpQ6CM5ZIf0g6r4vktj4Sxc\"",
+    "mtime": "2026-11-29T14:22:52.877Z",
+    "size": 8699,
+    "path": "../public/_nuxt/B6R3eN5R.js.gz"
+  },
+  "/_nuxt/BBymMD5K.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"6db-lf2A57IZwxhXQkPvoi5nUwjhUSg\"",
-    "mtime": "2026-11-29T10:30:09.964Z",
+    "etag": "\"6db-rH5jdXcNwZppfi+XwqYLJcI6hOs\"",
+    "mtime": "2026-11-29T14:22:52.877Z",
     "size": 1755,
-    "path": "../public/_nuxt/BAN_Noq-.js.br"
+    "path": "../public/_nuxt/BBymMD5K.js.br"
   },
-  "/_nuxt/BCI-nDOQ.js": {
+  "/_nuxt/BDCzp_hv.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"29ca-LYOURdmY/fYEVYDeHJqwMVY15QY\"",
-    "mtime": "2026-11-29T10:30:09.817Z",
-    "size": 10698,
-    "path": "../public/_nuxt/BCI-nDOQ.js"
+    "etag": "\"37c4-3xIY14VmnzmvyhG5/F2hQr/xYGA\"",
+    "mtime": "2026-11-29T14:22:52.808Z",
+    "size": 14276,
+    "path": "../public/_nuxt/BDCzp_hv.js"
   },
-  "/_nuxt/BAN_Noq-.js.gz": {
+  "/_nuxt/BIY1O7tL.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2ce0-ygGCJFFU9PwsEy5gMbiV/dgq6CI\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 11488,
+    "path": "../public/_nuxt/BIY1O7tL.js"
+  },
+  "/_nuxt/BBymMD5K.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"78d-CAbNgTC+10VJTHXbsK1vaLUCMV4\"",
-    "mtime": "2026-11-29T10:30:09.938Z",
-    "size": 1933,
-    "path": "../public/_nuxt/BAN_Noq-.js.gz"
+    "etag": "\"7a0-OZAAXRBrZBYqltSoeKHlQtOdNP4\"",
+    "mtime": "2026-11-29T14:22:52.876Z",
+    "size": 1952,
+    "path": "../public/_nuxt/BBymMD5K.js.gz"
   },
-  "/_nuxt/BBqBkcAv.js": {
+  "/_nuxt/BDCzp_hv.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"c3-nsAX51zl6m1nn2pNffuaJkKgL14\"",
-    "mtime": "2026-11-29T10:30:09.817Z",
-    "size": 195,
-    "path": "../public/_nuxt/BBqBkcAv.js"
+    "encoding": "gzip",
+    "etag": "\"14ed-rPft0t13fsJ0CsiwOZWzmEgmqKc\"",
+    "mtime": "2026-11-29T14:22:52.876Z",
+    "size": 5357,
+    "path": "../public/_nuxt/BDCzp_hv.js.gz"
   },
-  "/_nuxt/BCI-nDOQ.js.br": {
+  "/_nuxt/BIY1O7tL.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"bd5-qlN++CX9jLPfFostm34kLO3hhY0\"",
-    "mtime": "2026-11-29T10:30:09.965Z",
-    "size": 3029,
-    "path": "../public/_nuxt/BCI-nDOQ.js.br"
+    "etag": "\"d7c-8mCg7ZlaxtnPoXBrwdQ/AZYRpHU\"",
+    "mtime": "2026-11-29T14:22:52.878Z",
+    "size": 3452,
+    "path": "../public/_nuxt/BIY1O7tL.js.br"
   },
-  "/_nuxt/BIkmajWY.js": {
+  "/_nuxt/BDCzp_hv.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"3a3-8wXfmDrEKIRhlQbI9Xj80VB9d+E\"",
-    "mtime": "2026-11-29T10:30:09.818Z",
-    "size": 931,
-    "path": "../public/_nuxt/BIkmajWY.js"
+    "encoding": "br",
+    "etag": "\"12b5-l6tmVkLy3wxBr2oSydZgTiv2m/Q\"",
+    "mtime": "2026-11-29T14:22:52.877Z",
+    "size": 4789,
+    "path": "../public/_nuxt/BDCzp_hv.js.br"
   },
-  "/_nuxt/BCI-nDOQ.js.gz": {
+  "/_nuxt/BJo0DRP9.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"ddb-yYQrQf0fCpItAPa0gCuI0UkJq5E\"",
-    "mtime": "2026-11-29T10:30:09.954Z",
-    "size": 3547,
-    "path": "../public/_nuxt/BCI-nDOQ.js.gz"
+    "encoding": null,
+    "etag": "\"3e7d-6quh9zIMIRpMSTal0hilT6ds+DY\"",
+    "mtime": "2026-11-29T14:22:52.810Z",
+    "size": 15997,
+    "path": "../public/_nuxt/BJo0DRP9.js"
   },
   "/_nuxt/BK7TH-Zx.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"34c1b-GFhzpESHspAmVDzxIj4WZVtDHBQ\"",
-    "mtime": "2026-11-29T10:30:09.820Z",
+    "mtime": "2026-11-29T14:22:52.809Z",
     "size": 216091,
     "path": "../public/_nuxt/BK7TH-Zx.js"
   },
-  "/_nuxt/BKWDkObM.js": {
+  "/_nuxt/BIY1O7tL.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"fc5-lmeOQ84LE3kh0Jo592zBsJb1bD4\"",
+    "mtime": "2026-11-29T14:22:52.877Z",
+    "size": 4037,
+    "path": "../public/_nuxt/BIY1O7tL.js.gz"
+  },
+  "/_nuxt/BJo0DRP9.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"da9-kSLPxUzlfcZzBRYgl/9YVbAqQmI\"",
+    "mtime": "2026-11-29T14:22:52.897Z",
+    "size": 3497,
+    "path": "../public/_nuxt/BJo0DRP9.js.br"
+  },
+  "/_nuxt/BJo0DRP9.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"fd0-M4ZekGTRIQf1/OC1/iwCqRMuL38\"",
+    "mtime": "2026-11-29T14:22:52.878Z",
+    "size": 4048,
+    "path": "../public/_nuxt/BJo0DRP9.js.gz"
+  },
+  "/_nuxt/BMoT62wf.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"275-9G+K0Zg1dQCdkWEp208YcYluD6s\"",
+    "mtime": "2026-11-29T14:22:52.808Z",
+    "size": 629,
+    "path": "../public/_nuxt/BMoT62wf.js"
+  },
+  "/_nuxt/BP6mKQjS.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2ad-AyVgxS6TxqVy+CphnyTJlEf/o00\"",
+    "mtime": "2026-11-29T14:22:52.808Z",
+    "size": 685,
+    "path": "../public/_nuxt/BP6mKQjS.js"
+  },
+  "/_nuxt/BQuTVcBj.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"2dce-4pq0AFaGoPEc9hbXR02zxorQXVc\"",
-    "mtime": "2026-11-29T10:30:09.824Z",
-    "size": 11726,
-    "path": "../public/_nuxt/BKWDkObM.js"
+    "etag": "\"98c-mlA/cL++6CUInqKRBFGbEUKBMb8\"",
+    "mtime": "2026-11-29T14:22:52.809Z",
+    "size": 2444,
+    "path": "../public/_nuxt/BQuTVcBj.js"
+  },
+  "/_nuxt/BQuTVcBj.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"482-FG/K7q59bXYV1LQ3QsxKvM6SadY\"",
+    "mtime": "2026-11-29T14:22:52.898Z",
+    "size": 1154,
+    "path": "../public/_nuxt/BQuTVcBj.js.gz"
   },
   "/_nuxt/BK7TH-Zx.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"e0a6-Fdg5LCifwxWG9qnhBM0tw8xPDyQ\"",
-    "mtime": "2026-11-29T10:30:10.645Z",
+    "mtime": "2026-11-29T14:22:53.150Z",
     "size": 57510,
     "path": "../public/_nuxt/BK7TH-Zx.js.br"
   },
-  "/_nuxt/BMkq3pcB.js": {
+  "/_nuxt/BQui4-zv.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1343-cZMoWbmAM9xCWDy3F42jMh1bc9k\"",
-    "mtime": "2026-11-29T10:30:09.827Z",
-    "size": 4931,
-    "path": "../public/_nuxt/BMkq3pcB.js"
+    "etag": "\"11645-lT4LcDIe3a7u4c28s3+NXLXioT8\"",
+    "mtime": "2026-11-29T14:22:52.809Z",
+    "size": 71237,
+    "path": "../public/_nuxt/BQui4-zv.js"
   },
-  "/_nuxt/BKWDkObM.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"ddd-jChm7yEzb24V8E3A+Myw9uPWFKo\"",
-    "mtime": "2026-11-29T10:30:09.965Z",
-    "size": 3549,
-    "path": "../public/_nuxt/BKWDkObM.js.gz"
-  },
-  "/_nuxt/BKWDkObM.js.br": {
+  "/_nuxt/BQuTVcBj.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"c65-cdNlaZqpvn6b8d5ISdOLOfCKx6k\"",
-    "mtime": "2026-11-29T10:30:09.967Z",
-    "size": 3173,
-    "path": "../public/_nuxt/BKWDkObM.js.br"
+    "etag": "\"40a-tgsabJUVsCCM7JuQfUCvRggmON0\"",
+    "mtime": "2026-11-29T14:22:52.898Z",
+    "size": 1034,
+    "path": "../public/_nuxt/BQuTVcBj.js.br"
+  },
+  "/_nuxt/BTn8u3z3.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"a14-7M/tBOwy+i2nfNGZTy+TJfuqKrE\"",
+    "mtime": "2026-11-29T14:22:52.810Z",
+    "size": 2580,
+    "path": "../public/_nuxt/BTn8u3z3.js"
   },
   "/_nuxt/BK7TH-Zx.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1226e-bWmQ8Gy/aLv7ijMK+MdLCGPzVgw\"",
-    "mtime": "2026-11-29T10:30:10.116Z",
-    "size": 74350,
+    "etag": "\"1235c-K7wY//oHodmPUp3lF4zMctp6VlQ\"",
+    "mtime": "2026-11-29T14:22:52.903Z",
+    "size": 74588,
     "path": "../public/_nuxt/BK7TH-Zx.js.gz"
   },
-  "/_nuxt/BMkq3pcB.js.br": {
+  "/_nuxt/BQui4-zv.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"760-l/i6pv3bN6KCLlDm0nFSUqJ1N38\"",
-    "mtime": "2026-11-29T10:30:09.966Z",
-    "size": 1888,
-    "path": "../public/_nuxt/BMkq3pcB.js.br"
+    "etag": "\"3aa6-r+GawCqW8IBqu2AHaqASWXU2/9Q\"",
+    "mtime": "2026-11-29T14:22:52.951Z",
+    "size": 15014,
+    "path": "../public/_nuxt/BQui4-zv.js.br"
   },
-  "/_nuxt/BMkq3pcB.js.gz": {
+  "/_nuxt/BTn8u3z3.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"47a-3TPumxUeVZJcJ9QHGDMAAg9du4Y\"",
+    "mtime": "2026-11-29T14:22:52.902Z",
+    "size": 1146,
+    "path": "../public/_nuxt/BTn8u3z3.js.br"
+  },
+  "/_nuxt/BQui4-zv.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"829-65U+6v/HCPnM0dVWz8AbD6vigB0\"",
-    "mtime": "2026-11-29T10:30:09.965Z",
-    "size": 2089,
-    "path": "../public/_nuxt/BMkq3pcB.js.gz"
+    "etag": "\"4639-JsNFoDk8Ohx0xo3Q8Xa59KHAj/Y\"",
+    "mtime": "2026-11-29T14:22:52.902Z",
+    "size": 17977,
+    "path": "../public/_nuxt/BQui4-zv.js.gz"
   },
-  "/_nuxt/BN7eNNuG.js": {
+  "/_nuxt/BYEj-nRG.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"856c-wVJ71dKeWmbI9KS26Bl+aplzMxM\"",
-    "mtime": "2026-11-29T10:30:09.822Z",
-    "size": 34156,
-    "path": "../public/_nuxt/BN7eNNuG.js"
+    "etag": "\"17f9-AZdGnIVJ99Vmey5eon/y/ssBBVk\"",
+    "mtime": "2026-11-29T14:22:52.809Z",
+    "size": 6137,
+    "path": "../public/_nuxt/BYEj-nRG.js"
   },
-  "/_nuxt/BN7eNNuG.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"21c7-X02kjHUudFWIJpa3KUlvNznE8L4\"",
-    "mtime": "2026-11-29T10:30:09.999Z",
-    "size": 8647,
-    "path": "../public/_nuxt/BN7eNNuG.js.br"
-  },
-  "/_nuxt/BNDrq6-w.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"11645-aRwTlPQsjnxo/gzFs/EL1QDNbU4\"",
-    "mtime": "2026-11-29T10:30:09.821Z",
-    "size": 71237,
-    "path": "../public/_nuxt/BNDrq6-w.js"
-  },
-  "/_nuxt/BNDrq6-w.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"3aa3-xlj5CTzVLQb9q9Wb3nv88GYY8jo\"",
-    "mtime": "2026-11-29T10:30:10.114Z",
-    "size": 15011,
-    "path": "../public/_nuxt/BNDrq6-w.js.br"
-  },
-  "/_nuxt/BN7eNNuG.js.gz": {
+  "/_nuxt/BTn8u3z3.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"26a0-ySqniTAwi11TRYlMLIeEATgjkAY\"",
-    "mtime": "2026-11-29T10:30:09.966Z",
-    "size": 9888,
-    "path": "../public/_nuxt/BN7eNNuG.js.gz"
+    "etag": "\"4fd-Ryfzsc3lFDA00onbqQZU8nfU9I8\"",
+    "mtime": "2026-11-29T14:22:52.898Z",
+    "size": 1277,
+    "path": "../public/_nuxt/BTn8u3z3.js.gz"
   },
-  "/_nuxt/BOJA04PX.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"234-KyiMk6Ghz9F5fNpWZGeAi2SOVWo\"",
-    "mtime": "2026-11-29T10:30:09.822Z",
-    "size": 564,
-    "path": "../public/_nuxt/BOJA04PX.js"
-  },
-  "/_nuxt/BRiny12z.js": {
+  "/_nuxt/B_uwF_wW.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"3e7d-BlYfHP3o6DRX+PYAHYlYJNjQLLk\"",
-    "mtime": "2026-11-29T10:30:09.822Z",
-    "size": 15997,
-    "path": "../public/_nuxt/BRiny12z.js"
+    "etag": "\"f71-poTQqRk0zjFQ/IxUoLbdEpL4i6Y\"",
+    "mtime": "2026-11-29T14:22:52.809Z",
+    "size": 3953,
+    "path": "../public/_nuxt/B_uwF_wW.js"
   },
-  "/_nuxt/BNDrq6-w.js.gz": {
+  "/_nuxt/B_uwF_wW.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"45ff-EIFAW2LHZF8SA7U+LYXFkZSs3RE\"",
-    "mtime": "2026-11-29T10:30:09.992Z",
-    "size": 17919,
-    "path": "../public/_nuxt/BNDrq6-w.js.gz"
+    "encoding": "br",
+    "etag": "\"4c9-BXGgrRdOd8pX2PEWd+9db8IrnLs\"",
+    "mtime": "2026-11-29T14:22:52.903Z",
+    "size": 1225,
+    "path": "../public/_nuxt/B_uwF_wW.js.br"
   },
-  "/_nuxt/BTTwEsrF.js": {
+  "/_nuxt/Ba5p1OfV.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"d33-Y292lVBHcvZAkKmfkN/PfTpcNWw\"",
-    "mtime": "2026-11-29T10:30:09.822Z",
-    "size": 3379,
-    "path": "../public/_nuxt/BTTwEsrF.js"
+    "etag": "\"1602-2EEWFXyI5h5TQsz+al0qk6x0/w4\"",
+    "mtime": "2026-11-29T14:22:52.809Z",
+    "size": 5634,
+    "path": "../public/_nuxt/Ba5p1OfV.js"
   },
-  "/_nuxt/BRiny12z.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"fbb-YilsZRPpCNIhU4vHXpwg5E3hIrs\"",
-    "mtime": "2026-11-29T10:30:09.996Z",
-    "size": 4027,
-    "path": "../public/_nuxt/BRiny12z.js.gz"
-  },
-  "/_nuxt/BTTwEsrF.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"538-Wo0T9rJBRAJEYiXD6bGdLSx8qT4\"",
-    "mtime": "2026-11-29T10:30:09.999Z",
-    "size": 1336,
-    "path": "../public/_nuxt/BTTwEsrF.js.gz"
-  },
-  "/_nuxt/BRiny12z.js.br": {
+  "/_nuxt/BYEj-nRG.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"dac-FByz8TXxoAP6w2B99UhRLiY46l4\"",
-    "mtime": "2026-11-29T10:30:09.997Z",
-    "size": 3500,
-    "path": "../public/_nuxt/BRiny12z.js.br"
-  },
-  "/_nuxt/BUt_zzy_.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"59171-djdqaW28iIZYjSGT/2XeaBy1X6o\"",
-    "mtime": "2026-11-29T10:30:09.828Z",
-    "size": 364913,
-    "path": "../public/_nuxt/BUt_zzy_.js"
-  },
-  "/_nuxt/Bae--qn2.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"5414-vmslXYpItlv8J/tQXWgJYXANHB0\"",
-    "mtime": "2026-11-29T10:30:09.824Z",
-    "size": 21524,
-    "path": "../public/_nuxt/Bae--qn2.js"
-  },
-  "/_nuxt/BTTwEsrF.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"4b5-WP/KT8mlfdKHIYUA+Ixhu1EnpRU\"",
-    "mtime": "2026-11-29T10:30:09.999Z",
-    "size": 1205,
-    "path": "../public/_nuxt/BTTwEsrF.js.br"
-  },
-  "/_nuxt/BUt_zzy_.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"18939-ThDdH5zz2rNIQw/9AxLSf/RPvDk\"",
-    "mtime": "2026-11-29T10:30:11.125Z",
-    "size": 100665,
-    "path": "../public/_nuxt/BUt_zzy_.js.br"
-  },
-  "/_nuxt/Bae--qn2.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1493-9BQ5he3FX+K9Bj1HMGyRCLscsVQ\"",
-    "mtime": "2026-11-29T10:30:10.114Z",
-    "size": 5267,
-    "path": "../public/_nuxt/Bae--qn2.js.br"
+    "etag": "\"8f0-1OM2O8h9nlnQD4K9e+hxtsmoKM0\"",
+    "mtime": "2026-11-29T14:22:52.903Z",
+    "size": 2288,
+    "path": "../public/_nuxt/BYEj-nRG.js.br"
   },
   "/_nuxt/BalTViiK.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"23bf9-FXwt+hp2h/91TlivpDsnAHEHAos\"",
-    "mtime": "2026-11-29T10:30:09.827Z",
+    "mtime": "2026-11-29T14:22:52.810Z",
     "size": 146425,
     "path": "../public/_nuxt/BalTViiK.js"
   },
-  "/_nuxt/BUt_zzy_.js.gz": {
+  "/_nuxt/B_uwF_wW.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"21870-cTR2YHQpsy99DhmguIK5cIUcOa8\"",
-    "mtime": "2026-11-29T10:30:10.312Z",
-    "size": 137328,
-    "path": "../public/_nuxt/BUt_zzy_.js.gz"
+    "etag": "\"565-9s+BWznlIh396yy4JB0jKkNiW0Q\"",
+    "mtime": "2026-11-29T14:22:52.903Z",
+    "size": 1381,
+    "path": "../public/_nuxt/B_uwF_wW.js.gz"
   },
-  "/_nuxt/Bae--qn2.js.gz": {
+  "/_nuxt/BalTViiK.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1753-MBsx3ujJ+LnEgaWzipN3vCv1lD4\"",
-    "mtime": "2026-11-29T10:30:10.113Z",
-    "size": 5971,
-    "path": "../public/_nuxt/Bae--qn2.js.gz"
+    "etag": "\"dd66-nvjNynodwIzHuxLtKzmVafF2r1A\"",
+    "mtime": "2026-11-29T14:22:52.951Z",
+    "size": 56678,
+    "path": "../public/_nuxt/BalTViiK.js.gz"
+  },
+  "/_nuxt/BYEj-nRG.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"a29-luPwuTtaG5yNRPGHV57Cv1gj+Bk\"",
+    "mtime": "2026-11-29T14:22:52.902Z",
+    "size": 2601,
+    "path": "../public/_nuxt/BYEj-nRG.js.gz"
   },
   "/_nuxt/BalTViiK.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"c574-kvX8oQhi2uqUODuTQq75kDBVlZw\"",
-    "mtime": "2026-11-29T10:30:10.448Z",
+    "mtime": "2026-11-29T14:22:53.072Z",
     "size": 50548,
     "path": "../public/_nuxt/BalTViiK.js.br"
   },
-  "/_nuxt/Bd8O8CrT.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"5d5-1twtCkKv3Co2JCU+Xok4TJuF70M\"",
-    "mtime": "2026-11-29T10:30:10.116Z",
-    "size": 1493,
-    "path": "../public/_nuxt/Bd8O8CrT.js.br"
-  },
-  "/_nuxt/Bd8O8CrT.js.gz": {
+  "/_nuxt/Ba5p1OfV.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"755-55n9GQNhb1hepaCZjeTzqTRu/Hg\"",
-    "mtime": "2026-11-29T10:30:10.116Z",
-    "size": 1877,
-    "path": "../public/_nuxt/Bd8O8CrT.js.gz"
+    "etag": "\"82d-XNmrv/GKKpNHnMyn3EzQ3j0MtIw\"",
+    "mtime": "2026-11-29T14:22:52.903Z",
+    "size": 2093,
+    "path": "../public/_nuxt/Ba5p1OfV.js.gz"
   },
   "/_nuxt/Bd8O8CrT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"1a22-TkImX407GylhalGgJ0djS/lXU0I\"",
-    "mtime": "2026-11-29T10:30:09.822Z",
+    "mtime": "2026-11-29T14:22:52.809Z",
     "size": 6690,
     "path": "../public/_nuxt/Bd8O8CrT.js"
   },
-  "/_nuxt/BalTViiK.js.gz": {
+  "/_nuxt/BePVrSWb.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"dcd0-lvgGXYm30eAGBHbJvWajnfiiWZo\"",
-    "mtime": "2026-11-29T10:30:10.149Z",
-    "size": 56528,
-    "path": "../public/_nuxt/BalTViiK.js.gz"
+    "etag": "\"3f2-bQfuYXM9JGCws9O/wn9LvskIiEY\"",
+    "mtime": "2026-11-29T14:22:52.817Z",
+    "size": 1010,
+    "path": "../public/_nuxt/BePVrSWb.js"
   },
-  "/_nuxt/BiODFTSv.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"9386-CW6rip0jXhrdCkYqbe8MqNjlPUU\"",
-    "mtime": "2026-11-29T10:30:09.825Z",
-    "size": 37766,
-    "path": "../public/_nuxt/BiODFTSv.js"
-  },
-  "/_nuxt/BiODFTSv.js.br": {
+  "/_nuxt/Ba5p1OfV.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1d2d-ZROQZsc7xEAYa4h8jKi5oBLNxwA\"",
-    "mtime": "2026-11-29T10:30:10.116Z",
-    "size": 7469,
-    "path": "../public/_nuxt/BiODFTSv.js.br"
+    "etag": "\"728-e0FFsSWKdHQtZClFfWVUGxEvjYg\"",
+    "mtime": "2026-11-29T14:22:52.915Z",
+    "size": 1832,
+    "path": "../public/_nuxt/Ba5p1OfV.js.br"
   },
-  "/_nuxt/BiODFTSv.js.gz": {
+  "/_nuxt/Bku7YusX.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"21cb-dlldMbmQ08xeAE8Pyt/bMxIZwdM\"",
-    "mtime": "2026-11-29T10:30:10.116Z",
-    "size": 8651,
-    "path": "../public/_nuxt/BiODFTSv.js.gz"
+    "encoding": null,
+    "etag": "\"c5bc-8/uvVMb5Clt9rr82utOxneUnwl0\"",
+    "mtime": "2026-11-29T14:22:52.810Z",
+    "size": 50620,
+    "path": "../public/_nuxt/Bku7YusX.js"
   },
-  "/_nuxt/Bk7Js4KY.js": {
+  "/_nuxt/Bd8O8CrT.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"12a-A6bidh0l9Nvg3561PbQ5TDuXycQ\"",
-    "mtime": "2026-11-29T10:30:09.823Z",
-    "size": 298,
-    "path": "../public/_nuxt/Bk7Js4KY.js"
+    "encoding": "br",
+    "etag": "\"5d5-1twtCkKv3Co2JCU+Xok4TJuF70M\"",
+    "mtime": "2026-11-29T14:22:52.951Z",
+    "size": 1493,
+    "path": "../public/_nuxt/Bd8O8CrT.js.br"
   },
-  "/_nuxt/BnGk_DwC.js": {
+  "/_nuxt/BleUkF3v.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"19e-F6oR4K3Vh3lOG5tRhUOlP8YAO84\"",
-    "mtime": "2026-11-29T10:30:09.823Z",
+    "etag": "\"19e-y7m5xDEKa2Tg2kT+KDOL2DP+N14\"",
+    "mtime": "2026-11-29T14:22:52.810Z",
     "size": 414,
-    "path": "../public/_nuxt/BnGk_DwC.js"
+    "path": "../public/_nuxt/BleUkF3v.js"
   },
-  "/_nuxt/Bnz9TNdE.js": {
+  "/_nuxt/Bmayehxe.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"149-R5YPMkOk22L4PoNlz0DVqR/6dOk\"",
+    "mtime": "2026-11-29T14:22:52.810Z",
+    "size": 329,
+    "path": "../public/_nuxt/Bmayehxe.js"
+  },
+  "/_nuxt/BnGLUcMg.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3ba-QdaXCFUsMtc9KkVpbq+hFnuYSjY\"",
+    "mtime": "2026-11-29T14:22:52.810Z",
+    "size": 954,
+    "path": "../public/_nuxt/BnGLUcMg.js"
+  },
+  "/_nuxt/BtJN9frE.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"bbf-Zf6T5zrp37qIuI4aYH5SN5UvXRE\"",
-    "mtime": "2026-11-29T10:30:09.824Z",
-    "size": 3007,
-    "path": "../public/_nuxt/Bnz9TNdE.js"
+    "etag": "\"6fa-FpBHTJo/XjsJe81BVoluxAlvRAg\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 1786,
+    "path": "../public/_nuxt/BtJN9frE.js"
   },
-  "/_nuxt/Bnz9TNdE.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"505-LzIqCRAOQm64ZnNpiECLzrZK2q0\"",
-    "mtime": "2026-11-29T10:30:10.128Z",
-    "size": 1285,
-    "path": "../public/_nuxt/Bnz9TNdE.js.br"
-  },
-  "/_nuxt/Bnz9TNdE.js.gz": {
+  "/_nuxt/Bd8O8CrT.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"597-/2ckC/3/1DeiVhutzkjDDbh8zCo\"",
-    "mtime": "2026-11-29T10:30:10.128Z",
-    "size": 1431,
-    "path": "../public/_nuxt/Bnz9TNdE.js.gz"
+    "etag": "\"773-16Ng91AgugpZY0jO5Gi5bz8YNt4\"",
+    "mtime": "2026-11-29T14:22:52.951Z",
+    "size": 1907,
+    "path": "../public/_nuxt/Bd8O8CrT.js.gz"
   },
-  "/_nuxt/BrSERiBR.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"198-d7TnjaFeUGRZIhxyknmuBFIek2Y\"",
-    "mtime": "2026-11-29T10:30:09.858Z",
-    "size": 408,
-    "path": "../public/_nuxt/BrSERiBR.js"
-  },
-  "/_nuxt/Bxb8WP_O.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"64e-4U8pWVMR6MOEV/veg4E3FBLDsS0\"",
-    "mtime": "2026-11-29T10:30:09.824Z",
-    "size": 1614,
-    "path": "../public/_nuxt/Bxb8WP_O.js"
-  },
-  "/_nuxt/Bxb8WP_O.js.br": {
+  "/_nuxt/Bku7YusX.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2fc-ihbp0hr1+qk+OYo5dLqT2rQcoAk\"",
-    "mtime": "2026-11-29T10:30:10.249Z",
-    "size": 764,
-    "path": "../public/_nuxt/Bxb8WP_O.js.br"
+    "etag": "\"264b-B7CIs7DmkI2u6LQo52c1Y+nGQSU\"",
+    "mtime": "2026-11-29T14:22:52.951Z",
+    "size": 9803,
+    "path": "../public/_nuxt/Bku7YusX.js.br"
   },
-  "/_nuxt/Bxb8WP_O.js.gz": {
+  "/_nuxt/Bku7YusX.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"360-wjJpnoUV8Rf4VxaANPO8cYzyedU\"",
-    "mtime": "2026-11-29T10:30:10.249Z",
-    "size": 864,
-    "path": "../public/_nuxt/Bxb8WP_O.js.gz"
+    "etag": "\"2b01-pINojpDxINSTqJa3oV9s6jkFQN4\"",
+    "mtime": "2026-11-29T14:22:52.951Z",
+    "size": 11009,
+    "path": "../public/_nuxt/Bku7YusX.js.gz"
+  },
+  "/_nuxt/BtJN9frE.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"324-t4h8r53FJlOX9ERcLKEKrfxo8Qk\"",
+    "mtime": "2026-11-29T14:22:52.980Z",
+    "size": 804,
+    "path": "../public/_nuxt/BtJN9frE.js.br"
+  },
+  "/_nuxt/BtO7cfmw.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2a2-ODqgv5kknSXNVOB/R8o0G2N5qao\"",
+    "mtime": "2026-11-29T14:22:52.810Z",
+    "size": 674,
+    "path": "../public/_nuxt/BtO7cfmw.js"
+  },
+  "/_nuxt/BtJN9frE.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"383-YeoPsb73Oc6LxiTO/fA4w35QWOU\"",
+    "mtime": "2026-11-29T14:22:52.951Z",
+    "size": 899,
+    "path": "../public/_nuxt/BtJN9frE.js.gz"
   },
   "/_nuxt/Bxc3PCbM.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"1e16-pwrI7mSvMxR/BpQVFqpBVcuWxic\"",
-    "mtime": "2026-11-29T10:30:09.834Z",
+    "mtime": "2026-11-29T14:22:52.810Z",
     "size": 7702,
     "path": "../public/_nuxt/Bxc3PCbM.js"
+  },
+  "/_nuxt/C-9WLSH5.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"10b0-RY8nDuvnvRAuzqHL2heMwLzjroI\"",
+    "mtime": "2026-11-29T14:22:52.980Z",
+    "size": 4272,
+    "path": "../public/_nuxt/C-9WLSH5.js.br"
   },
   "/_nuxt/Bxc3PCbM.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"b06-Lpdw3VU7Vdgr1RWAgxr4/7vPf5M\"",
-    "mtime": "2026-11-29T10:30:10.249Z",
+    "mtime": "2026-11-29T14:22:52.980Z",
     "size": 2822,
     "path": "../public/_nuxt/Bxc3PCbM.js.br"
   },
-  "/_nuxt/BzPePKVS.js": {
+  "/_nuxt/C-9WLSH5.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"2e8-fdyEVwWrTjZYn5l6YBUKEnQQT0k\"",
-    "mtime": "2026-11-29T10:30:09.825Z",
-    "size": 744,
-    "path": "../public/_nuxt/BzPePKVS.js"
-  },
-  "/_nuxt/BygDkBQg.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"212-5KMthhL1SnWqNfpNPUHiPMEXBHE\"",
-    "mtime": "2026-11-29T10:30:09.825Z",
-    "size": 530,
-    "path": "../public/_nuxt/BygDkBQg.js"
-  },
-  "/_nuxt/C-M00Qr3.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1703-UHi77+vcNwVXQ0Z/1H3gcih12aI\"",
-    "mtime": "2026-11-29T10:30:09.829Z",
-    "size": 5891,
-    "path": "../public/_nuxt/C-M00Qr3.js"
+    "encoding": "gzip",
+    "etag": "\"135a-ax0wJTZPh9GiKWXvI4iKhPvFCTw\"",
+    "mtime": "2026-11-29T14:22:52.980Z",
+    "size": 4954,
+    "path": "../public/_nuxt/C-9WLSH5.js.gz"
   },
   "/_nuxt/Bxc3PCbM.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"c25-hgec+Dnd/mnrceg7kqWTfdZdW3s\"",
-    "mtime": "2026-11-29T10:30:10.249Z",
-    "size": 3109,
+    "etag": "\"c31-PlVwSJiKGAhACxfzk5cuftT5mb0\"",
+    "mtime": "2026-11-29T14:22:52.980Z",
+    "size": 3121,
     "path": "../public/_nuxt/Bxc3PCbM.js.gz"
+  },
+  "/_nuxt/C-9ei-Ad.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1ffa-73UF90lvJrmmWmEbCsuhRZwtxeQ\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 8186,
+    "path": "../public/_nuxt/C-9ei-Ad.js"
+  },
+  "/_nuxt/C-9WLSH5.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"370f-hFDhV7xRZSZq0qceIubTkQgyM3Q\"",
+    "mtime": "2026-11-29T14:22:52.810Z",
+    "size": 14095,
+    "path": "../public/_nuxt/C-9WLSH5.js"
   },
   "/_nuxt/C-Oh9Zzi.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"fbf5-vcDpkbyaRyhcHJzdF5CQZNt+wvE\"",
-    "mtime": "2026-11-29T10:30:09.830Z",
+    "mtime": "2026-11-29T14:22:52.811Z",
     "size": 64501,
     "path": "../public/_nuxt/C-Oh9Zzi.js"
-  },
-  "/_nuxt/C-M00Qr3.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"71e-GryZMIFKDQitjNvluRq1wyhr0+U\"",
-    "mtime": "2026-11-29T10:30:10.279Z",
-    "size": 1822,
-    "path": "../public/_nuxt/C-M00Qr3.js.br"
-  },
-  "/_nuxt/C-M00Qr3.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"80d-/ekcVypCkJ+Rt2bNmPGI2SXhi4M\"",
-    "mtime": "2026-11-29T10:30:10.279Z",
-    "size": 2061,
-    "path": "../public/_nuxt/C-M00Qr3.js.gz"
   },
   "/_nuxt/C-Oh9Zzi.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"44c2-6gEJS0fnWo3vLFqV4xvUbpa0+6o\"",
-    "mtime": "2026-11-29T10:30:10.287Z",
+    "mtime": "2026-11-29T14:22:53.025Z",
     "size": 17602,
     "path": "../public/_nuxt/C-Oh9Zzi.js.br"
+  },
+  "/_nuxt/C-9ei-Ad.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"a73-aKDLqeVR4ZDYkO1U2tnLPQAynow\"",
+    "mtime": "2026-11-29T14:22:52.980Z",
+    "size": 2675,
+    "path": "../public/_nuxt/C-9ei-Ad.js.br"
+  },
+  "/_nuxt/C0GGBTti.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"440a-7l7k2pjCW+tsi7Ynvm+MjqNJdiY\"",
+    "mtime": "2026-11-29T14:22:52.816Z",
+    "size": 17418,
+    "path": "../public/_nuxt/C0GGBTti.js"
   },
   "/_nuxt/C-Oh9Zzi.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"50ae-rT6TfKcprM8rf3b46QA7YhCnfK0\"",
-    "mtime": "2026-11-29T10:30:10.287Z",
-    "size": 20654,
+    "etag": "\"5095-dgaI0yAyUAHf8qTc25dkc0fjPxw\"",
+    "mtime": "2026-11-29T14:22:53.003Z",
+    "size": 20629,
     "path": "../public/_nuxt/C-Oh9Zzi.js.gz"
   },
-  "/_nuxt/C-YDHT76.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"361-8B4iwYRXQlYNbc38kEka2KB0BnI\"",
-    "mtime": "2026-11-29T10:30:09.830Z",
-    "size": 865,
-    "path": "../public/_nuxt/C-YDHT76.js"
-  },
-  "/_nuxt/C3LkZcA3.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2928-Z0sNTEK8DAq8FH+udN01pqYF30w\"",
-    "mtime": "2026-11-29T10:30:09.830Z",
-    "size": 10536,
-    "path": "../public/_nuxt/C3LkZcA3.js"
-  },
-  "/_nuxt/C3LkZcA3.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"9e2-ZVSo7ovXqreiFOiYBOPe1LIUrEI\"",
-    "mtime": "2026-11-29T10:30:10.287Z",
-    "size": 2530,
-    "path": "../public/_nuxt/C3LkZcA3.js.br"
-  },
-  "/_nuxt/C3U4xm5C.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"484-CEKJ6VjeIFOsW7OxaOKgEKMsgMo\"",
-    "mtime": "2026-11-29T10:30:09.833Z",
-    "size": 1156,
-    "path": "../public/_nuxt/C3U4xm5C.js"
-  },
-  "/_nuxt/C3LkZcA3.js.gz": {
+  "/_nuxt/C-9ei-Ad.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"b2a-xPEeClE4+rcPG+IVR9emtVVLEvA\"",
-    "mtime": "2026-11-29T10:30:10.287Z",
-    "size": 2858,
-    "path": "../public/_nuxt/C3LkZcA3.js.gz"
+    "etag": "\"bc2-r7i1npICXHX5zbbwZIKsl2WZbYw\"",
+    "mtime": "2026-11-29T14:22:52.980Z",
+    "size": 3010,
+    "path": "../public/_nuxt/C-9ei-Ad.js.gz"
   },
-  "/_nuxt/C3U4xm5C.js.br": {
+  "/_nuxt/C0lqPwJf.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6732-O8TLBkhwLYJd9sSwIihTDqkhJ/M\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 26418,
+    "path": "../public/_nuxt/C0lqPwJf.js"
+  },
+  "/_nuxt/C0GGBTti.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"183e-lJIyI039YwCAMdqmQsfq74krZRY\"",
+    "mtime": "2026-11-29T14:22:53.003Z",
+    "size": 6206,
+    "path": "../public/_nuxt/C0GGBTti.js.gz"
+  },
+  "/_nuxt/C0lqPwJf.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1fa-Oss5ewPKItmymi4lp30ksbqME9o\"",
-    "mtime": "2026-11-29T10:30:10.293Z",
-    "size": 506,
-    "path": "../public/_nuxt/C3U4xm5C.js.br"
+    "etag": "\"1826-LdBDPLFj/liTRMMtgDLgr/3moSY\"",
+    "mtime": "2026-11-29T14:22:53.003Z",
+    "size": 6182,
+    "path": "../public/_nuxt/C0lqPwJf.js.br"
+  },
+  "/_nuxt/C2EA27W4.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"81b-cfENjCRzQLnqZoMPBwnIeCLatU0\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 2075,
+    "path": "../public/_nuxt/C2EA27W4.js"
+  },
+  "/_nuxt/C0GGBTti.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"13e0-p/a7St+StzD/ndDlQwkLnmAq4hk\"",
+    "mtime": "2026-11-29T14:22:53.003Z",
+    "size": 5088,
+    "path": "../public/_nuxt/C0GGBTti.js.br"
+  },
+  "/_nuxt/C0lqPwJf.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1bda-eiWvZTqSO0yoiNK3bFf1WBNhu/0\"",
+    "mtime": "2026-11-29T14:22:53.003Z",
+    "size": 7130,
+    "path": "../public/_nuxt/C0lqPwJf.js.gz"
+  },
+  "/_nuxt/C3nbgkGm.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"d0-EbJE64SC/49s1Iqv2Jij57PsPfs\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 208,
+    "path": "../public/_nuxt/C3nbgkGm.js"
+  },
+  "/_nuxt/C2Qd4j33.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"200-s4XYqHnpzjXWQAuZsHaY4gGDZLk\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 512,
+    "path": "../public/_nuxt/C2Qd4j33.js"
+  },
+  "/_nuxt/C2EA27W4.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2cd-GGwcumyYDu5bS3q85qMshx/kIs0\"",
+    "mtime": "2026-11-29T14:22:53.003Z",
+    "size": 717,
+    "path": "../public/_nuxt/C2EA27W4.js.gz"
+  },
+  "/_nuxt/C2EA27W4.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"26e-iMM+m1PMu263kpKVtSpjRfYcwFs\"",
+    "mtime": "2026-11-29T14:22:53.003Z",
+    "size": 622,
+    "path": "../public/_nuxt/C2EA27W4.js.br"
   },
   "/_nuxt/C3zinu_D.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"e93-crQ8U+IqZbM/mIR68QR4iCR8Svg\"",
-    "mtime": "2026-11-29T10:30:09.833Z",
+    "mtime": "2026-11-29T14:22:52.811Z",
     "size": 3731,
     "path": "../public/_nuxt/C3zinu_D.js"
-  },
-  "/_nuxt/C3U4xm5C.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"250-SCj9D+cUl4R0HeOW/iSMeaepCKw\"",
-    "mtime": "2026-11-29T10:30:10.293Z",
-    "size": 592,
-    "path": "../public/_nuxt/C3U4xm5C.js.gz"
-  },
-  "/_nuxt/C4hr2tUf.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2ad-k7Od5z4p4LPMUPttH+gNX+VvCoc\"",
-    "mtime": "2026-11-29T10:30:09.834Z",
-    "size": 685,
-    "path": "../public/_nuxt/C4hr2tUf.js"
-  },
-  "/_nuxt/C5AotqtK.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"16e1-uigKBerx/vS+Xe8YRfG0C8t8veQ\"",
-    "mtime": "2026-11-29T10:30:09.831Z",
-    "size": 5857,
-    "path": "../public/_nuxt/C5AotqtK.js"
-  },
-  "/_nuxt/C3zinu_D.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"668-6b/UiWOgL4wK1o4CIVm7d98axr8\"",
-    "mtime": "2026-11-29T10:30:10.300Z",
-    "size": 1640,
-    "path": "../public/_nuxt/C3zinu_D.js.gz"
-  },
-  "/_nuxt/C5hrVw1T.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3d3-fobzwzojj5A/zxSvKF1PFMB8ZQ8\"",
-    "mtime": "2026-11-29T10:30:09.833Z",
-    "size": 979,
-    "path": "../public/_nuxt/C5hrVw1T.js"
   },
   "/_nuxt/C3zinu_D.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"5b1-QvaJ4V5zhXYZnGrwqE3PG9XTUaA\"",
-    "mtime": "2026-11-29T10:30:10.306Z",
+    "mtime": "2026-11-29T14:22:53.016Z",
     "size": 1457,
     "path": "../public/_nuxt/C3zinu_D.js.br"
   },
-  "/_nuxt/C5AotqtK.js.gz": {
+  "/_nuxt/C40_M9l-.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2dce-fkE39ZVbNNmPuampkeCgIBbGbEY\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 11726,
+    "path": "../public/_nuxt/C40_M9l-.js"
+  },
+  "/_nuxt/C4TH5D9g.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"296-cMk4lZTPrkvY/Z5qn/v30Qhbv28\"",
+    "mtime": "2026-11-29T14:22:52.811Z",
+    "size": 662,
+    "path": "../public/_nuxt/C4TH5D9g.js"
+  },
+  "/_nuxt/C6pXYaGg.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3f0-GlposAv64KakHhKoB5adZFWfwnA\"",
+    "mtime": "2026-11-29T14:22:52.813Z",
+    "size": 1008,
+    "path": "../public/_nuxt/C6pXYaGg.js"
+  },
+  "/_nuxt/C8ZfDVoV.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1343-0OZSrh5Qu3LVnmnEaizNIxbhOsg\"",
+    "mtime": "2026-11-29T14:22:52.812Z",
+    "size": 4931,
+    "path": "../public/_nuxt/C8ZfDVoV.js"
+  },
+  "/_nuxt/C40_M9l-.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"9e2-e5MJOmqq9KgmGEn4IU3hYXxcjHU\"",
-    "mtime": "2026-11-29T10:30:10.312Z",
-    "size": 2530,
-    "path": "../public/_nuxt/C5AotqtK.js.gz"
+    "etag": "\"dda-3xE9nWJxqq1rglRtrZ1IN/rgbR0\"",
+    "mtime": "2026-11-29T14:22:53.016Z",
+    "size": 3546,
+    "path": "../public/_nuxt/C40_M9l-.js.gz"
   },
-  "/_nuxt/C72QFZe5.js.br": {
+  "/_nuxt/C3zinu_D.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"664-GWsxxwpizC6yt/xmXYs4XUvWJWQ\"",
+    "mtime": "2026-11-29T14:22:53.016Z",
+    "size": 1636,
+    "path": "../public/_nuxt/C3zinu_D.js.gz"
+  },
+  "/_nuxt/C40_M9l-.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"766-ysTWHynOFeno4NuDcaJTmrU+eJc\"",
-    "mtime": "2026-11-29T10:30:10.354Z",
-    "size": 1894,
-    "path": "../public/_nuxt/C72QFZe5.js.br"
-  },
-  "/_nuxt/C72QFZe5.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"89f-6kLTYCqytZgAqGKWW73oj5iFnxc\"",
-    "mtime": "2026-11-29T10:30:10.354Z",
-    "size": 2207,
-    "path": "../public/_nuxt/C72QFZe5.js.gz"
+    "etag": "\"c65-K2XqjYaqn1tZo7Rt7oyVpq0UzXI\"",
+    "mtime": "2026-11-29T14:22:53.016Z",
+    "size": 3173,
+    "path": "../public/_nuxt/C40_M9l-.js.br"
   },
   "/_nuxt/C9T1CBB1.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"5f125-3CsGp3cnfHy+K7ul/5YYxSDN8yc\"",
-    "mtime": "2026-11-29T10:30:09.840Z",
+    "mtime": "2026-11-29T14:22:52.814Z",
     "size": 389413,
     "path": "../public/_nuxt/C9T1CBB1.js"
   },
-  "/_nuxt/C72QFZe5.js": {
+  "/_nuxt/C8ZfDVoV.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"12d9-a/SnfgigJn0VWJcOZ45Nn+RRebI\"",
-    "mtime": "2026-11-29T10:30:09.833Z",
-    "size": 4825,
-    "path": "../public/_nuxt/C72QFZe5.js"
+    "encoding": "br",
+    "etag": "\"762-ZyhzTjvUIka9k+sqpg9CJKO6nfs\"",
+    "mtime": "2026-11-29T14:22:53.021Z",
+    "size": 1890,
+    "path": "../public/_nuxt/C8ZfDVoV.js.br"
+  },
+  "/_nuxt/C8ZfDVoV.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"828-8MR0eUkOqHeuslxgZuHZBjEWNB4\"",
+    "mtime": "2026-11-29T14:22:53.021Z",
+    "size": 2088,
+    "path": "../public/_nuxt/C8ZfDVoV.js.gz"
+  },
+  "/_nuxt/C9ZE63XR.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3d3-f1fVqYQC16gwxTA3Y4KCuHf0V4Q\"",
+    "mtime": "2026-11-29T14:22:52.813Z",
+    "size": 979,
+    "path": "../public/_nuxt/C9ZE63XR.js"
   },
   "/_nuxt/C9T1CBB1.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"1983a-po8HhP8aLDSpEzHp1LJc6qCW46g\"",
-    "mtime": "2026-11-29T10:30:11.402Z",
+    "mtime": "2026-11-29T14:22:53.440Z",
     "size": 104506,
     "path": "../public/_nuxt/C9T1CBB1.js.br"
+  },
+  "/_nuxt/C9T1CBB1.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1dd88-PPXRqN2eWVxY12pX7Y83TFQO6As\"",
+    "mtime": "2026-11-29T14:22:53.077Z",
+    "size": 122248,
+    "path": "../public/_nuxt/C9T1CBB1.js.gz"
+  },
+  "/_nuxt/CBP9-0Cj.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3ce-ErnlD/LV+OeqsZ4Hk3Wm36Ij+ow\"",
+    "mtime": "2026-11-29T14:22:52.813Z",
+    "size": 974,
+    "path": "../public/_nuxt/CBP9-0Cj.js"
   },
   "/_nuxt/CBRPwNSE.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"f6f8-M2yzfwIpJpC7Fgr5eEBrGnERiyk\"",
-    "mtime": "2026-11-29T10:30:09.837Z",
+    "mtime": "2026-11-29T14:22:52.834Z",
     "size": 63224,
     "path": "../public/_nuxt/CBRPwNSE.js"
   },
-  "/_nuxt/C9T1CBB1.js.gz": {
+  "/_nuxt/CByrC_h8.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1dbd0-nOPpqQjzRjAxPP4KCIbnJR9KfBE\"",
-    "mtime": "2026-11-29T10:30:11.030Z",
-    "size": 121808,
-    "path": "../public/_nuxt/C9T1CBB1.js.gz"
+    "encoding": null,
+    "etag": "\"1703-d4yJ98tyXX6dvRECKTBzuVoyVaU\"",
+    "mtime": "2026-11-29T14:22:52.813Z",
+    "size": 5891,
+    "path": "../public/_nuxt/CByrC_h8.js"
   },
   "/_nuxt/CBRPwNSE.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"4c3f-ixnCvTzMUmBCKbW9SrtLKAiF/ek\"",
-    "mtime": "2026-11-29T10:30:10.564Z",
+    "mtime": "2026-11-29T14:22:53.076Z",
     "size": 19519,
     "path": "../public/_nuxt/CBRPwNSE.js.br"
+  },
+  "/_nuxt/CByrC_h8.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"71e-w4teHtTf/6c1yQ4p+5iJU2yChUA\"",
+    "mtime": "2026-11-29T14:22:53.071Z",
+    "size": 1822,
+    "path": "../public/_nuxt/CByrC_h8.js.br"
   },
   "/_nuxt/CBRPwNSE.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"5a1c-9mLhrR8KnVpy1FllvMjNnftRUUY\"",
-    "mtime": "2026-11-29T10:30:10.506Z",
-    "size": 23068,
+    "etag": "\"5b67-Vq6WXcg4l72jriWn/u4yL2xQB94\"",
+    "mtime": "2026-11-29T14:22:53.071Z",
+    "size": 23399,
     "path": "../public/_nuxt/CBRPwNSE.js.gz"
   },
-  "/_nuxt/C5AotqtK.js.br": {
+  "/_nuxt/CByrC_h8.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8a1-PK0NWdYYw5uiRB+2bMz1coIRcfU\"",
-    "mtime": "2026-11-29T10:30:10.359Z",
-    "size": 2209,
-    "path": "../public/_nuxt/C5AotqtK.js.br"
-  },
-  "/_nuxt/CCG59yOD.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"1b1-7okUQ32jBo0OraVo75Z9qnzLb2Y\"",
-    "mtime": "2026-11-29T10:30:09.834Z",
-    "size": 433,
-    "path": "../public/_nuxt/CCG59yOD.js"
+    "encoding": "gzip",
+    "etag": "\"809-GMRPtvsX/lrrpPPZCpAl+OQfjQo\"",
+    "mtime": "2026-11-29T14:22:53.071Z",
+    "size": 2057,
+    "path": "../public/_nuxt/CByrC_h8.js.gz"
   },
   "/_nuxt/CCIReUzk.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"1de-RsM4eU5ajSN1MRVze6IKWtdzCyk\"",
-    "mtime": "2026-11-29T10:30:09.838Z",
+    "mtime": "2026-11-29T14:22:52.813Z",
     "size": 478,
     "path": "../public/_nuxt/CCIReUzk.js"
   },
-  "/_nuxt/CGMWFCLZ.js": {
+  "/_nuxt/CDUsvBbj.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"48c6-Mmyx4fMyMFO6yEPmRxblGBl27FA\"",
-    "mtime": "2026-11-29T10:30:09.847Z",
-    "size": 18630,
-    "path": "../public/_nuxt/CGMWFCLZ.js"
+    "etag": "\"13e3-GwmpSCVG8oBr89hqV+p9J3JZ2wA\"",
+    "mtime": "2026-11-29T14:22:52.813Z",
+    "size": 5091,
+    "path": "../public/_nuxt/CDUsvBbj.js"
   },
-  "/_nuxt/CGMWFCLZ.js.br": {
+  "/_nuxt/CDUsvBbj.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"10f4-1GtLC68M6aelraYO2D/AUjwurTY\"",
-    "mtime": "2026-11-29T10:30:10.538Z",
-    "size": 4340,
-    "path": "../public/_nuxt/CGMWFCLZ.js.br"
+    "etag": "\"6f7-VZ33hEC+we4IYOEkpKeii3FS/HE\"",
+    "mtime": "2026-11-29T14:22:53.076Z",
+    "size": 1783,
+    "path": "../public/_nuxt/CDUsvBbj.js.br"
+  },
+  "/_nuxt/CDUsvBbj.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"7c7-8ga9cUPZDMP8cwDDLLxg6B9Fk60\"",
+    "mtime": "2026-11-29T14:22:53.072Z",
+    "size": 1991,
+    "path": "../public/_nuxt/CDUsvBbj.js.gz"
+  },
+  "/_nuxt/CDiuLBq-.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"113e15-O/ZH3BQxflVGnJSZIXjc0T2AiYw\"",
+    "mtime": "2026-11-29T14:22:52.818Z",
+    "size": 1130005,
+    "path": "../public/_nuxt/CDiuLBq-.js"
+  },
+  "/_nuxt/CHjaAiR2.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"d42-orGJRmC22gqNNNKgUx5F4JrNaio\"",
+    "mtime": "2026-11-29T14:22:52.813Z",
+    "size": 3394,
+    "path": "../public/_nuxt/CHjaAiR2.js"
+  },
+  "/_nuxt/CHjaAiR2.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"362-QIq8tKsIQdD2WAwJg7F/RU9v3RA\"",
+    "mtime": "2026-11-29T14:22:53.088Z",
+    "size": 866,
+    "path": "../public/_nuxt/CHjaAiR2.js.br"
+  },
+  "/_nuxt/CHjaAiR2.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3a9-DyYB3sTJcYlPbLWLY3amSMvTTEQ\"",
+    "mtime": "2026-11-29T14:22:53.088Z",
+    "size": 937,
+    "path": "../public/_nuxt/CHjaAiR2.js.gz"
+  },
+  "/_nuxt/CJBxb0Cb.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"245-KeQbZBY6Loz9XyZxEomS13bfVLU\"",
+    "mtime": "2026-11-29T14:22:52.814Z",
+    "size": 581,
+    "path": "../public/_nuxt/CJBxb0Cb.js"
   },
   "/_nuxt/CK775vNT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"43fc-PTY1iKgnydN0kY6/It5CzUZRX/A\"",
-    "mtime": "2026-11-29T10:30:09.834Z",
+    "mtime": "2026-11-29T14:22:52.814Z",
     "size": 17404,
     "path": "../public/_nuxt/CK775vNT.js"
   },
-  "/_nuxt/CGMWFCLZ.js.gz": {
+  "/_nuxt/CDiuLBq-.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"40e6c-e9Nxgdbg79KE3FYfZZZd/qfgVq0\"",
+    "mtime": "2026-11-29T14:22:54.344Z",
+    "size": 265836,
+    "path": "../public/_nuxt/CDiuLBq-.js.br"
+  },
+  "/_nuxt/CDiuLBq-.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1312-KV76MTM257AGQLnLxzQO4ouwi5g\"",
-    "mtime": "2026-11-29T10:30:10.517Z",
-    "size": 4882,
-    "path": "../public/_nuxt/CGMWFCLZ.js.gz"
+    "etag": "\"53c3b-e3gyN+JsYHJQ4ySHQw1bim8yUYY\"",
+    "mtime": "2026-11-29T14:22:53.222Z",
+    "size": 343099,
+    "path": "../public/_nuxt/CDiuLBq-.js.gz"
   },
-  "/_nuxt/CMjTxKNH.js": {
+  "/_nuxt/CLVK9j7r.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"3f0-G1u/L3PSuVQ2LqTr44CH91LKn7k\"",
-    "mtime": "2026-11-29T10:30:09.834Z",
-    "size": 1008,
-    "path": "../public/_nuxt/CMjTxKNH.js"
+    "etag": "\"2e8-zM+EDVVnQg2d5RKE0NpjkCvG+ZI\"",
+    "mtime": "2026-11-29T14:22:52.814Z",
+    "size": 744,
+    "path": "../public/_nuxt/CLVK9j7r.js"
+  },
+  "/_nuxt/CLZlOiZD.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1090e-3voWgzAqztvuVhwYKJ6vhEcPZ2o\"",
+    "mtime": "2026-11-29T14:22:52.815Z",
+    "size": 67854,
+    "path": "../public/_nuxt/CLZlOiZD.js"
   },
   "/_nuxt/CK775vNT.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"109f-KPSzM738DYMxhHtTYH6lgzhcRxI\"",
-    "mtime": "2026-11-29T10:30:10.571Z",
+    "mtime": "2026-11-29T14:22:53.089Z",
     "size": 4255,
     "path": "../public/_nuxt/CK775vNT.js.br"
+  },
+  "/_nuxt/CNsiDGNA.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"312a-xedEbzEZEStb8tpXAZTibXJU/So\"",
+    "mtime": "2026-11-29T14:22:52.814Z",
+    "size": 12586,
+    "path": "../public/_nuxt/CNsiDGNA.js"
   },
   "/_nuxt/CK775vNT.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1429-WoUcq+WodrNC+WhejVgQoTMpx+o\"",
-    "mtime": "2026-11-29T10:30:10.564Z",
-    "size": 5161,
+    "etag": "\"1469-5gcdOWfQCMv7Uw7JxpWA680hQSY\"",
+    "mtime": "2026-11-29T14:22:53.089Z",
+    "size": 5225,
     "path": "../public/_nuxt/CK775vNT.js.gz"
   },
-  "/_nuxt/CNC04TGE.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"26e7-AQqxu0pAB0/z5f6bz6QmFpHBvI8\"",
-    "mtime": "2026-11-29T10:30:09.835Z",
-    "size": 9959,
-    "path": "../public/_nuxt/CNC04TGE.js"
-  },
-  "/_nuxt/CPeS7dlm.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"aab-c7eH0WaB1Kc3mKpIiTKtJwqZ908\"",
-    "mtime": "2026-11-29T10:30:09.835Z",
-    "size": 2731,
-    "path": "../public/_nuxt/CPeS7dlm.js"
-  },
-  "/_nuxt/CNC04TGE.js.br": {
+  "/_nuxt/CLZlOiZD.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"b90-TmW2jHqqpdaWB/n0yutwB49VMlU\"",
-    "mtime": "2026-11-29T10:30:10.653Z",
-    "size": 2960,
-    "path": "../public/_nuxt/CNC04TGE.js.br"
+    "etag": "\"36ba-XBd+fp56IO5KBQVOAhB0TQQkXC0\"",
+    "mtime": "2026-11-29T14:22:53.150Z",
+    "size": 14010,
+    "path": "../public/_nuxt/CLZlOiZD.js.br"
   },
-  "/_nuxt/CNC04TGE.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"cc1-f2mJzPZmIMSDpCf6IeuNpqQArUk\"",
-    "mtime": "2026-11-29T10:30:10.647Z",
-    "size": 3265,
-    "path": "../public/_nuxt/CNC04TGE.js.gz"
-  },
-  "/_nuxt/CPeS7dlm.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"4b7-I8rxXCN18kRI/1SLXq6rEHgvY5c\"",
-    "mtime": "2026-11-29T10:30:10.653Z",
-    "size": 1207,
-    "path": "../public/_nuxt/CPeS7dlm.js.gz"
-  },
-  "/_nuxt/CPeS7dlm.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"439-MKTjOyDO3IsAHoSg1XZk4tRQMrw\"",
-    "mtime": "2026-11-29T10:30:10.654Z",
-    "size": 1081,
-    "path": "../public/_nuxt/CPeS7dlm.js.br"
-  },
-  "/_nuxt/CQAGBqEX.js": {
+  "/_nuxt/CQqzeBtL.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"4037-hOdWVwToDMq061Pg+SS1gYbX++o\"",
-    "mtime": "2026-11-29T10:30:09.843Z",
-    "size": 16439,
-    "path": "../public/_nuxt/CQAGBqEX.js"
+    "etag": "\"8293-IdMkgiBoi6ci0STeoaNiKrwnhnA\"",
+    "mtime": "2026-11-29T14:22:52.815Z",
+    "size": 33427,
+    "path": "../public/_nuxt/CQqzeBtL.js"
   },
-  "/_nuxt/CQAGBqEX.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"13d0-lL6d6oezaqhslR6eQkC40oJyhQs\"",
-    "mtime": "2026-11-29T10:30:10.717Z",
-    "size": 5072,
-    "path": "../public/_nuxt/CQAGBqEX.js.br"
-  },
-  "/_nuxt/CRLyZzSQ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"201-in3Y3fdGmZMaBK0nmvxr2+Re734\"",
-    "mtime": "2026-11-29T10:30:09.838Z",
-    "size": 513,
-    "path": "../public/_nuxt/CRLyZzSQ.js"
-  },
-  "/_nuxt/CQAGBqEX.js.gz": {
+  "/_nuxt/CLZlOiZD.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"185d-pctqzgFQOOGCli8NU1LwAInG6RM\"",
-    "mtime": "2026-11-29T10:30:10.703Z",
-    "size": 6237,
-    "path": "../public/_nuxt/CQAGBqEX.js.gz"
+    "etag": "\"3f7e-R2Ln9fkiV4z8iA3XGNJlo9CORPU\"",
+    "mtime": "2026-11-29T14:22:53.121Z",
+    "size": 16254,
+    "path": "../public/_nuxt/CLZlOiZD.js.gz"
   },
-  "/_nuxt/CTamaupE.js": {
+  "/_nuxt/CNsiDGNA.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"10a1-Me8UI+RgQixAWvfXcFwwMZmWJek\"",
+    "mtime": "2026-11-29T14:22:53.147Z",
+    "size": 4257,
+    "path": "../public/_nuxt/CNsiDGNA.js.br"
+  },
+  "/_nuxt/CREYNfSZ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1c5b-FLCZqaPE5iTBou/xpyOvzZEoGyg\"",
-    "mtime": "2026-11-29T10:30:09.841Z",
-    "size": 7259,
-    "path": "../public/_nuxt/CTamaupE.js"
+    "etag": "\"d33-XP462Dt+YAU0qYII/3CsW1yq8GU\"",
+    "mtime": "2026-11-29T14:22:52.815Z",
+    "size": 3379,
+    "path": "../public/_nuxt/CREYNfSZ.js"
   },
-  "/_nuxt/CTamaupE.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"9cb-WRvDYImWZlnbIAak5zKrZw+ZgvA\"",
-    "mtime": "2026-11-29T10:30:10.878Z",
-    "size": 2507,
-    "path": "../public/_nuxt/CTamaupE.js.br"
-  },
-  "/_nuxt/CYsQhDzg.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"1a0-488nfH5e3GT1u+Mi3LDvOjwpoN8\"",
-    "mtime": "2026-11-29T10:30:09.839Z",
-    "size": 416,
-    "path": "../public/_nuxt/CYsQhDzg.js"
-  },
-  "/_nuxt/CTamaupE.js.gz": {
+  "/_nuxt/CNsiDGNA.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"b78-QA+mma8XL7B3STjm0oXcBlnFwkw\"",
-    "mtime": "2026-11-29T10:30:10.877Z",
-    "size": 2936,
-    "path": "../public/_nuxt/CTamaupE.js.gz"
+    "etag": "\"1237-wquTJkFsKy5WKCSFE1DwaWfzd48\"",
+    "mtime": "2026-11-29T14:22:53.147Z",
+    "size": 4663,
+    "path": "../public/_nuxt/CNsiDGNA.js.gz"
   },
-  "/_nuxt/C_ASsYyC.js": {
+  "/_nuxt/CQqzeBtL.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"20e-tvaeTbMAwXrTd4UknOcxTP19U/s\"",
-    "mtime": "2026-11-29T10:30:09.840Z",
-    "size": 526,
-    "path": "../public/_nuxt/C_ASsYyC.js"
+    "encoding": "br",
+    "etag": "\"1f97-U3FMJA0C+ajWb5b24ifqEywrUNE\"",
+    "mtime": "2026-11-29T14:22:53.150Z",
+    "size": 8087,
+    "path": "../public/_nuxt/CQqzeBtL.js.br"
   },
-  "/_nuxt/Caazt8x6.js": {
+  "/_nuxt/CQqzeBtL.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"197-EawapWt9Y+1ZAA6H+ZsH9nbe2uk\"",
-    "mtime": "2026-11-29T10:30:09.852Z",
-    "size": 407,
-    "path": "../public/_nuxt/Caazt8x6.js"
+    "encoding": "gzip",
+    "etag": "\"2616-zF1RXWAFzpiAqfwDqh5XqEbA4Gc\"",
+    "mtime": "2026-11-29T14:22:53.150Z",
+    "size": 9750,
+    "path": "../public/_nuxt/CQqzeBtL.js.gz"
   },
-  "/_nuxt/CbxQev5b.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3ba-Dlq15dFvyd/jnhrDf8TdK4n9zcY\"",
-    "mtime": "2026-11-29T10:30:09.855Z",
-    "size": 954,
-    "path": "../public/_nuxt/CbxQev5b.js"
-  },
-  "/_nuxt/CbxoCQyV.js": {
+  "/_nuxt/CRJfTsQw.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"2ce0-beEnCmZ1p7BbIQ3qLIk5ieEO/58\"",
-    "mtime": "2026-11-29T10:30:09.846Z",
-    "size": 11488,
-    "path": "../public/_nuxt/CbxoCQyV.js"
+    "etag": "\"4944-SupEL8De+wPP+OLFTikxcohQ12o\"",
+    "mtime": "2026-11-29T14:22:52.815Z",
+    "size": 18756,
+    "path": "../public/_nuxt/CRJfTsQw.js"
   },
-  "/_nuxt/CbxoCQyV.js.br": {
+  "/_nuxt/CREYNfSZ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"d7b-/iqDxiOqhucyPoDE3abu+SJtMJA\"",
-    "mtime": "2026-11-29T10:30:11.002Z",
-    "size": 3451,
-    "path": "../public/_nuxt/CbxoCQyV.js.br"
+    "etag": "\"4b5-cQoZeWYzKUGTA1AzHNtIbzox7Dk\"",
+    "mtime": "2026-11-29T14:22:53.150Z",
+    "size": 1205,
+    "path": "../public/_nuxt/CREYNfSZ.js.br"
   },
-  "/_nuxt/CbxoCQyV.js.gz": {
+  "/_nuxt/CREYNfSZ.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"fbe-EcNJoBMsO8pbDt5h8NOLy7wOdgs\"",
-    "mtime": "2026-11-29T10:30:11.002Z",
-    "size": 4030,
-    "path": "../public/_nuxt/CbxoCQyV.js.gz"
+    "etag": "\"532-hWXMz+qsec7QOnG5vFdHS0o9U5U\"",
+    "mtime": "2026-11-29T14:22:53.150Z",
+    "size": 1330,
+    "path": "../public/_nuxt/CREYNfSZ.js.gz"
   },
-  "/_nuxt/CdcGYcBV.js": {
+  "/_nuxt/CRJfTsQw.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"245-CuwlP48xON9rBbMGRRr7Fp5D2nA\"",
-    "mtime": "2026-11-29T10:30:09.843Z",
-    "size": 581,
-    "path": "../public/_nuxt/CdcGYcBV.js"
+    "encoding": "br",
+    "etag": "\"199f-4wRsOxdTZlMamNfkmjUPAX/YtRM\"",
+    "mtime": "2026-11-29T14:22:53.167Z",
+    "size": 6559,
+    "path": "../public/_nuxt/CRJfTsQw.js.br"
   },
-  "/_nuxt/Ce3_Cb9F.js": {
+  "/_nuxt/CRJfTsQw.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1d46-+p0NhrGur8Ari52ygquhW6BtQoM\"",
+    "mtime": "2026-11-29T14:22:53.154Z",
+    "size": 7494,
+    "path": "../public/_nuxt/CRJfTsQw.js.gz"
+  },
+  "/_nuxt/CRwSFzYT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"18c8-PkBxEbyXemVAL0ib+wTGGY2I4Ic\"",
-    "mtime": "2026-11-29T10:30:09.841Z",
-    "size": 6344,
-    "path": "../public/_nuxt/Ce3_Cb9F.js"
+    "etag": "\"52c-TNFiNBFUxQw4JBmjwqckxZz9iSM\"",
+    "mtime": "2026-11-29T14:22:52.815Z",
+    "size": 1324,
+    "path": "../public/_nuxt/CRwSFzYT.js"
   },
-  "/_nuxt/Ce3_Cb9F.js.br": {
+  "/_nuxt/CS7yPSO8.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"853-gXiXs4jOx5W/NefN9ukvRqlv2mQ\"",
-    "mtime": "2026-11-29T10:30:11.018Z",
-    "size": 2131,
-    "path": "../public/_nuxt/Ce3_Cb9F.js.br"
+    "encoding": null,
+    "etag": "\"1304-rp2uXJ2yT0DjUjJ0Qb2UafViqiE\"",
+    "mtime": "2026-11-29T14:22:52.815Z",
+    "size": 4868,
+    "path": "../public/_nuxt/CS7yPSO8.js"
   },
-  "/_nuxt/Ce3_Cb9F.js.gz": {
+  "/_nuxt/CRwSFzYT.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"959-zCz7B+tFJMm8ZfqIGCJuFImWhLY\"",
-    "mtime": "2026-11-29T10:30:11.018Z",
-    "size": 2393,
-    "path": "../public/_nuxt/Ce3_Cb9F.js.gz"
+    "etag": "\"2f8-OlJZvqDakL+iPbwZkXt2b8vNbmA\"",
+    "mtime": "2026-11-29T14:22:53.156Z",
+    "size": 760,
+    "path": "../public/_nuxt/CRwSFzYT.js.gz"
+  },
+  "/_nuxt/CRwSFzYT.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2ba-bsiueilh8dlBljH5Ar1rWxZe1lI\"",
+    "mtime": "2026-11-29T14:22:53.156Z",
+    "size": 698,
+    "path": "../public/_nuxt/CRwSFzYT.js.br"
+  },
+  "/_nuxt/CS7yPSO8.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"711-rNnC6lbGRnF/aPMfGfY5/xiNRfk\"",
+    "mtime": "2026-11-29T14:22:53.158Z",
+    "size": 1809,
+    "path": "../public/_nuxt/CS7yPSO8.js.br"
+  },
+  "/_nuxt/CUDbhgwa.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"234-y7PUUWb25FF8pNC4YovipMICf14\"",
+    "mtime": "2026-11-29T14:22:52.816Z",
+    "size": 564,
+    "path": "../public/_nuxt/CUDbhgwa.js"
+  },
+  "/_nuxt/CSqKVuj9.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"fe2-3ChXcW+Yl3oVkLbGY29qFbpJ0bI\"",
+    "mtime": "2026-11-29T14:22:52.816Z",
+    "size": 4066,
+    "path": "../public/_nuxt/CSqKVuj9.js"
+  },
+  "/_nuxt/CUpTLK6b.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"10470-nSeSv/VmDkv1lM7z0b39mJ4xHM0\"",
+    "mtime": "2026-11-29T14:22:52.817Z",
+    "size": 66672,
+    "path": "../public/_nuxt/CUpTLK6b.js"
+  },
+  "/_nuxt/CS7yPSO8.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"7d4-HQCsjCHSv2VcgugxeqIQYHgg2tw\"",
+    "mtime": "2026-11-29T14:22:53.158Z",
+    "size": 2004,
+    "path": "../public/_nuxt/CS7yPSO8.js.gz"
+  },
+  "/_nuxt/CSqKVuj9.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"48c-MrkLHrBO9/FtVGsVrG9jqQ4nWnY\"",
+    "mtime": "2026-11-29T14:22:53.169Z",
+    "size": 1164,
+    "path": "../public/_nuxt/CSqKVuj9.js.br"
+  },
+  "/_nuxt/CSqKVuj9.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"549-FHu1Wu6fU6IlV/vtqNMaYmT6/w8\"",
+    "mtime": "2026-11-29T14:22:53.167Z",
+    "size": 1353,
+    "path": "../public/_nuxt/CSqKVuj9.js.gz"
+  },
+  "/_nuxt/CYLpOGdl.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"64e-Rk+crkjnE0ESSZBEf9ZIm126Uqg\"",
+    "mtime": "2026-11-29T14:22:52.817Z",
+    "size": 1614,
+    "path": "../public/_nuxt/CYLpOGdl.js"
+  },
+  "/_nuxt/CUpTLK6b.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2d83-mFvBsIjQlNnOZpntw1irukgPoKU\"",
+    "mtime": "2026-11-29T14:22:53.222Z",
+    "size": 11651,
+    "path": "../public/_nuxt/CUpTLK6b.js.br"
+  },
+  "/_nuxt/CYLpOGdl.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2fa-6TxX6ipW3a0Y2QQ2yCX3I518eHE\"",
+    "mtime": "2026-11-29T14:22:53.169Z",
+    "size": 762,
+    "path": "../public/_nuxt/CYLpOGdl.js.br"
+  },
+  "/_nuxt/CXwkbk6b.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1ab-A/HF/QaRTfhCvJiRk0gKTsdYSn0\"",
+    "mtime": "2026-11-29T14:22:52.823Z",
+    "size": 427,
+    "path": "../public/_nuxt/CXwkbk6b.js"
+  },
+  "/_nuxt/CYd5aI6i.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"198-7m3CpWyQ7ptN2rep9wqS2DZMlNI\"",
+    "mtime": "2026-11-29T14:22:52.816Z",
+    "size": 408,
+    "path": "../public/_nuxt/CYd5aI6i.js"
+  },
+  "/_nuxt/CUpTLK6b.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"34f5-NGR9M5wk55L864GuohxH938Ybm8\"",
+    "mtime": "2026-11-29T14:22:53.169Z",
+    "size": 13557,
+    "path": "../public/_nuxt/CUpTLK6b.js.gz"
+  },
+  "/_nuxt/C_UpHlSy.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"91b6-BM2k5tq22DnLS3zFpjAsHVqYBL0\"",
+    "mtime": "2026-11-29T14:22:52.817Z",
+    "size": 37302,
+    "path": "../public/_nuxt/C_UpHlSy.js"
+  },
+  "/_nuxt/CYLpOGdl.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"362-Z0vLQ6XXm9AlIZrY9x1KA5Oe4V0\"",
+    "mtime": "2026-11-29T14:22:53.169Z",
+    "size": 866,
+    "path": "../public/_nuxt/CYLpOGdl.js.gz"
+  },
+  "/_nuxt/CfYFMnge.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"cafc-6glbFNdkx2TnW0jbFvrPBgV/CwY\"",
+    "mtime": "2026-11-29T14:22:52.818Z",
+    "size": 51964,
+    "path": "../public/_nuxt/CfYFMnge.js"
+  },
+  "/_nuxt/C_UpHlSy.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2565-bJF7970J4BjYOs/u+R7KigDdJH4\"",
+    "mtime": "2026-11-29T14:22:53.222Z",
+    "size": 9573,
+    "path": "../public/_nuxt/C_UpHlSy.js.br"
+  },
+  "/_nuxt/C_UpHlSy.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2d80-UtOolf2i4qs/7xuTb/z9ZszjqHE\"",
+    "mtime": "2026-11-29T14:22:53.221Z",
+    "size": 11648,
+    "path": "../public/_nuxt/C_UpHlSy.js.gz"
   },
   "/_nuxt/CfYFMnge.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"3049-yosPVpmCPdUBFMCgzeGn3xpCmOM\"",
-    "mtime": "2026-11-29T10:30:11.089Z",
+    "mtime": "2026-11-29T14:22:53.238Z",
     "size": 12361,
     "path": "../public/_nuxt/CfYFMnge.js.br"
   },
   "/_nuxt/CfYFMnge.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3598-ifdByFVvyNockwvBmwQJTTJ12NY\"",
-    "mtime": "2026-11-29T10:30:11.019Z",
-    "size": 13720,
+    "etag": "\"357f-OjfARjsRrQ7x7B1z1frSW+XTVsk\"",
+    "mtime": "2026-11-29T14:22:53.222Z",
+    "size": 13695,
     "path": "../public/_nuxt/CfYFMnge.js.gz"
   },
-  "/_nuxt/ChXSpJNc.js": {
+  "/_nuxt/CfavsHn5.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"8293-1KKuBmuqlUzGZwQuVC7MorG+hro\"",
-    "mtime": "2026-11-29T10:30:09.846Z",
-    "size": 33427,
-    "path": "../public/_nuxt/ChXSpJNc.js"
+    "etag": "\"1da8-F/25xaP1qchzHNRKkj8xFOYDfHQ\"",
+    "mtime": "2026-11-29T14:22:52.817Z",
+    "size": 7592,
+    "path": "../public/_nuxt/CfavsHn5.js"
   },
-  "/_nuxt/ChXSpJNc.js.br": {
+  "/_nuxt/CglcUpcD.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1f74-3OxlHw6Baai21JmbnqRNrVpa9S0\"",
-    "mtime": "2026-11-29T10:30:11.089Z",
-    "size": 8052,
-    "path": "../public/_nuxt/ChXSpJNc.js.br"
+    "etag": "\"63-z/jxE4beVnswmYA/bymEkSZIRWM\"",
+    "mtime": "2026-11-29T14:22:52.817Z",
+    "size": 99,
+    "path": "../public/_nuxt/CglcUpcD.js"
   },
-  "/_nuxt/ChXSpJNc.js.gz": {
+  "/_nuxt/Cgzr1CR2.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"5215-H8mD9elXdfGOZS6diP8Ki/X4Zdw\"",
+    "mtime": "2026-11-29T14:22:52.818Z",
+    "size": 21013,
+    "path": "../public/_nuxt/Cgzr1CR2.js"
+  },
+  "/_nuxt/CfavsHn5.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"259d-DcmlfTWVDkECjfLzgg9dG3Kn+aE\"",
-    "mtime": "2026-11-29T10:30:11.035Z",
-    "size": 9629,
-    "path": "../public/_nuxt/ChXSpJNc.js.gz"
+    "etag": "\"ba5-q5+mDy02QOeu7VXQxexU9T2iqsc\"",
+    "mtime": "2026-11-29T14:22:53.222Z",
+    "size": 2981,
+    "path": "../public/_nuxt/CfavsHn5.js.gz"
   },
-  "/_nuxt/Ci40Fttj.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"244-3xPG7x0pQEzZm71nck0lUofyFNA\"",
-    "mtime": "2026-11-29T10:30:09.843Z",
-    "size": 580,
-    "path": "../public/_nuxt/Ci40Fttj.js"
-  },
-  "/_nuxt/CiXB3Q3K.js": {
+  "/_nuxt/CmpPNTPt.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1304-vpRAE2FL+h0t6PGwZPEpuSkFQd0\"",
-    "mtime": "2026-11-29T10:30:09.871Z",
-    "size": 4868,
-    "path": "../public/_nuxt/CiXB3Q3K.js"
+    "etag": "\"1778-XOVf+lI+rAKS/0rmqCfOvrLnLoM\"",
+    "mtime": "2026-11-29T14:22:52.818Z",
+    "size": 6008,
+    "path": "../public/_nuxt/CmpPNTPt.js"
   },
-  "/_nuxt/CiXB3Q3K.js.br": {
+  "/_nuxt/CfavsHn5.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"711-ChSKBEFUCQ1A5TMnKqdwdsRjyUU\"",
-    "mtime": "2026-11-29T10:30:11.089Z",
-    "size": 1809,
-    "path": "../public/_nuxt/CiXB3Q3K.js.br"
+    "etag": "\"a44-NbC7mMklFgj7Qu69q7UkTJTmT1E\"",
+    "mtime": "2026-11-29T14:22:53.222Z",
+    "size": 2628,
+    "path": "../public/_nuxt/CfavsHn5.js.br"
   },
-  "/_nuxt/CiXB3Q3K.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7d6-sCQI75IaT4TP35ngj8j7jVof3nM\"",
-    "mtime": "2026-11-29T10:30:11.089Z",
-    "size": 2006,
-    "path": "../public/_nuxt/CiXB3Q3K.js.gz"
-  },
-  "/_nuxt/CigCa39G.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6607-f62sWSwHvw1ki8a927/GboaG2/s\"",
-    "mtime": "2026-11-29T10:30:09.846Z",
-    "size": 26119,
-    "path": "../public/_nuxt/CigCa39G.js"
-  },
-  "/_nuxt/CfYFMnge.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"cafc-6glbFNdkx2TnW0jbFvrPBgV/CwY\"",
-    "mtime": "2026-11-29T10:30:09.846Z",
-    "size": 51964,
-    "path": "../public/_nuxt/CfYFMnge.js"
-  },
-  "/_nuxt/CigCa39G.js.br": {
+  "/_nuxt/CmpPNTPt.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"19d9-Lih0bCsaVujlFsdasgiSVyQ3Dqc\"",
-    "mtime": "2026-11-29T10:30:11.097Z",
-    "size": 6617,
-    "path": "../public/_nuxt/CigCa39G.js.br"
+    "etag": "\"597-qavd3s/A/ofZAAvfLtG6n7Frbs8\"",
+    "mtime": "2026-11-29T14:22:53.238Z",
+    "size": 1431,
+    "path": "../public/_nuxt/CmpPNTPt.js.br"
   },
-  "/_nuxt/CmC-Nj8b.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"13a-hlvzq/5nG7XgYUuTkzh52p9/EqM\"",
-    "mtime": "2026-11-29T10:30:09.851Z",
-    "size": 314,
-    "path": "../public/_nuxt/CmC-Nj8b.js"
-  },
-  "/_nuxt/CigCa39G.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1e84-edw6dG+k4wB0ecfbouXGAZ8pgAo\"",
-    "mtime": "2026-11-29T10:30:11.089Z",
-    "size": 7812,
-    "path": "../public/_nuxt/CigCa39G.js.gz"
-  },
-  "/_nuxt/CnbURT2H.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"f71-Mam2QmBI2zMo50QBdPTN0q4VzXY\"",
-    "mtime": "2026-11-29T10:30:09.846Z",
-    "size": 3953,
-    "path": "../public/_nuxt/CnbURT2H.js"
-  },
-  "/_nuxt/Cp5Ysnor.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"202c-ypuh3q9t8c5d3Ca3PezTv5sDZ/4\"",
-    "mtime": "2026-11-29T10:30:09.847Z",
-    "size": 8236,
-    "path": "../public/_nuxt/Cp5Ysnor.js"
-  },
-  "/_nuxt/CnbURT2H.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"568-Y09a9/zPZy5IWu0Zax76oeazP3k\"",
-    "mtime": "2026-11-29T10:30:11.161Z",
-    "size": 1384,
-    "path": "../public/_nuxt/CnbURT2H.js.gz"
-  },
-  "/_nuxt/CnbURT2H.js.br": {
+  "/_nuxt/Cgzr1CR2.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"4c8-NEUgednYKKhTwxzyhrzFEUEorLM\"",
-    "mtime": "2026-11-29T10:30:11.164Z",
-    "size": 1224,
-    "path": "../public/_nuxt/CnbURT2H.js.br"
+    "etag": "\"1767-cPuyolEgVcF/uwM0UWhG5ndF1Z4\"",
+    "mtime": "2026-11-29T14:22:53.238Z",
+    "size": 5991,
+    "path": "../public/_nuxt/Cgzr1CR2.js.br"
   },
-  "/_nuxt/Cp5Ysnor.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"7b0-qcBVYh3DgjOsmRtZFUd4cX/bW2U\"",
-    "mtime": "2026-11-29T10:30:11.164Z",
-    "size": 1968,
-    "path": "../public/_nuxt/Cp5Ysnor.js.br"
-  },
-  "/_nuxt/Cp5Ysnor.js.gz": {
+  "/_nuxt/Cgzr1CR2.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"8b5-PkoKX1ynBnnOoQYGjBRh8weh+D0\"",
-    "mtime": "2026-11-29T10:30:11.164Z",
-    "size": 2229,
-    "path": "../public/_nuxt/Cp5Ysnor.js.gz"
+    "etag": "\"1bb9-drIRiUnNKZ1hhQSemDgHENWPuUY\"",
+    "mtime": "2026-11-29T14:22:53.238Z",
+    "size": 7097,
+    "path": "../public/_nuxt/Cgzr1CR2.js.gz"
   },
-  "/_nuxt/CrVRRqp9.js": {
+  "/_nuxt/CnPE5JcL.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"214-5wyblui4pcHttSRM9p9UZ0DPZIM\"",
+    "mtime": "2026-11-29T14:22:52.818Z",
+    "size": 532,
+    "path": "../public/_nuxt/CnPE5JcL.js"
+  },
+  "/_nuxt/CpQ12L5c.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"88e3-vn/SmaOeM3hdHPG91+JhtDNm08g\"",
-    "mtime": "2026-11-29T10:30:09.847Z",
+    "etag": "\"170a-TVDkamdEnuXkD0VYXHqhpKkYe1Q\"",
+    "mtime": "2026-11-29T14:22:52.818Z",
+    "size": 5898,
+    "path": "../public/_nuxt/CpQ12L5c.js"
+  },
+  "/_nuxt/CqDFd2xf.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"20e-1UkShXUuHD1BzIEtVIg6smNWqaM\"",
+    "mtime": "2026-11-29T14:22:52.823Z",
+    "size": 526,
+    "path": "../public/_nuxt/CqDFd2xf.js"
+  },
+  "/_nuxt/CrWGYrCF.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"88e3-UvCqo4TQXpa+iMijOSmejLTmf1o\"",
+    "mtime": "2026-11-29T14:22:52.820Z",
     "size": 35043,
-    "path": "../public/_nuxt/CrVRRqp9.js"
+    "path": "../public/_nuxt/CrWGYrCF.js"
   },
-  "/_nuxt/CuCMzYIn.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2a05-09NLEBWHEXAALuZ9v6DC2EVZG6g\"",
-    "mtime": "2026-11-29T10:30:09.851Z",
-    "size": 10757,
-    "path": "../public/_nuxt/CuCMzYIn.js"
-  },
-  "/_nuxt/CrVe2fjT.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"d0-DQ2zgT51ryjyV/S28x9QoIPHzVM\"",
-    "mtime": "2026-11-29T10:30:09.848Z",
-    "size": 208,
-    "path": "../public/_nuxt/CrVe2fjT.js"
-  },
-  "/_nuxt/CrVRRqp9.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"236c-wS92mv0AMn7e2WpWLR2MetOwiJs\"",
-    "mtime": "2026-11-29T10:30:11.296Z",
-    "size": 9068,
-    "path": "../public/_nuxt/CrVRRqp9.js.br"
-  },
-  "/_nuxt/CrVRRqp9.js.gz": {
+  "/_nuxt/CmpPNTPt.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"28bb-UBU0ks6SZxX478hq8iNwIS7AR+g\"",
-    "mtime": "2026-11-29T10:30:11.296Z",
-    "size": 10427,
-    "path": "../public/_nuxt/CrVRRqp9.js.gz"
+    "etag": "\"689-Gz1zE5znK3eCEVOo7Q2zXHt8ZX4\"",
+    "mtime": "2026-11-29T14:22:53.238Z",
+    "size": 1673,
+    "path": "../public/_nuxt/CmpPNTPt.js.gz"
   },
-  "/_nuxt/CuCMzYIn.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"997-cXhKhOv9u9SPOSKpoP3iei6kHLA\"",
-    "mtime": "2026-11-29T10:30:11.379Z",
-    "size": 2455,
-    "path": "../public/_nuxt/CuCMzYIn.js.br"
-  },
-  "/_nuxt/CuCMzYIn.js.gz": {
+  "/_nuxt/CpQ12L5c.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"b13-O4effBea0APnHVgQ9VIhbLqlnns\"",
-    "mtime": "2026-11-29T10:30:11.373Z",
-    "size": 2835,
-    "path": "../public/_nuxt/CuCMzYIn.js.gz"
+    "etag": "\"8d9-XbFjQi1qDJNb9O55GN8KMZSpo7c\"",
+    "mtime": "2026-11-29T14:22:53.238Z",
+    "size": 2265,
+    "path": "../public/_nuxt/CpQ12L5c.js.gz"
   },
-  "/_nuxt/CusPQ8AN.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"255-Mh/1K19UsDp9VtJnKNly5aSxH30\"",
-    "mtime": "2026-11-29T10:30:09.847Z",
-    "size": 597,
-    "path": "../public/_nuxt/CusPQ8AN.js"
-  },
-  "/_nuxt/CuxIPxjC.js": {
+  "/_nuxt/CsSSCRna.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"3889-oD14fT1KBnckJTFoSrpC04WTvfM\"",
-    "mtime": "2026-11-29T10:30:09.847Z",
-    "size": 14473,
-    "path": "../public/_nuxt/CuxIPxjC.js"
+    "etag": "\"29ca-H29fgkV9e2Q5j7z/NjCrRUcEg5g\"",
+    "mtime": "2026-11-29T14:22:52.819Z",
+    "size": 10698,
+    "path": "../public/_nuxt/CsSSCRna.js"
   },
-  "/_nuxt/Cv414QWh.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"7fd8-rXvS9Pp4PdE1pYe6uOB2WA2Pd4g\"",
-    "mtime": "2026-11-29T10:30:09.848Z",
-    "size": 32728,
-    "path": "../public/_nuxt/Cv414QWh.js"
-  },
-  "/_nuxt/CuxIPxjC.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"f1a-MOcFtgnYg2OCoMhLMIjGKvL/VzU\"",
-    "mtime": "2026-11-29T10:30:11.379Z",
-    "size": 3866,
-    "path": "../public/_nuxt/CuxIPxjC.js.gz"
-  },
-  "/_nuxt/CuxIPxjC.js.br": {
+  "/_nuxt/CpQ12L5c.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"d4f-GYK/aGJopFzgKWO6DzGcN7Aj9ek\"",
-    "mtime": "2026-11-29T10:30:11.379Z",
-    "size": 3407,
-    "path": "../public/_nuxt/CuxIPxjC.js.br"
+    "etag": "\"7db-khyyEJOpl+EidOc7gE3I3GieYsI\"",
+    "mtime": "2026-11-29T14:22:53.264Z",
+    "size": 2011,
+    "path": "../public/_nuxt/CpQ12L5c.js.br"
   },
-  "/_nuxt/Cv5EMyuJ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"37c4-3BuSSSY8C4HNZZPmeK1KltHto7c\"",
-    "mtime": "2026-11-29T10:30:09.850Z",
-    "size": 14276,
-    "path": "../public/_nuxt/Cv5EMyuJ.js"
-  },
-  "/_nuxt/Cv414QWh.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"218a-jyGNrrTrdC4SSkS/iP8QxHWrDuY\"",
-    "mtime": "2026-11-29T10:30:11.379Z",
-    "size": 8586,
-    "path": "../public/_nuxt/Cv414QWh.js.gz"
-  },
-  "/_nuxt/Cv414QWh.js.br": {
+  "/_nuxt/CrWGYrCF.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1da2-cQufx5ookSww/F7/Br4JbqaKKZA\"",
-    "mtime": "2026-11-29T10:30:11.379Z",
-    "size": 7586,
-    "path": "../public/_nuxt/Cv414QWh.js.br"
+    "etag": "\"2352-JRglCDFhlGt/5PaXlp4WndNHwZA\"",
+    "mtime": "2026-11-29T14:22:53.264Z",
+    "size": 9042,
+    "path": "../public/_nuxt/CrWGYrCF.js.br"
   },
-  "/_nuxt/Cv5EMyuJ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"12b7-Y1aqJ/PNomaJYMBDJ5zzio+rZXU\"",
-    "mtime": "2026-11-29T10:30:11.401Z",
-    "size": 4791,
-    "path": "../public/_nuxt/Cv5EMyuJ.js.br"
-  },
-  "/_nuxt/CvYGDBsR.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1602-mAFsLoCzReNPgB8KWxSVnEuqWDo\"",
-    "mtime": "2026-11-29T10:30:09.851Z",
-    "size": 5634,
-    "path": "../public/_nuxt/CvYGDBsR.js"
-  },
-  "/_nuxt/Cv5EMyuJ.js.gz": {
+  "/_nuxt/CrWGYrCF.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"14db-4hfSUHTbIkPNB6PZgTGiUpb7zvI\"",
-    "mtime": "2026-11-29T10:30:11.383Z",
-    "size": 5339,
-    "path": "../public/_nuxt/Cv5EMyuJ.js.gz"
+    "etag": "\"28e3-wX/Ft9qKZ5Jb+Pw1PKxGBr+9zyc\"",
+    "mtime": "2026-11-29T14:22:53.264Z",
+    "size": 10467,
+    "path": "../public/_nuxt/CrWGYrCF.js.gz"
   },
-  "/_nuxt/CvYGDBsR.js.br": {
+  "/_nuxt/CsSSCRna.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"72e-JaKe9Vs7KOYGQFvuGMaiMKWbnLg\"",
-    "mtime": "2026-11-29T10:30:11.391Z",
-    "size": 1838,
-    "path": "../public/_nuxt/CvYGDBsR.js.br"
+    "etag": "\"bce-WIXpMlSRR4jTe2zMvZ4cuhrfn00\"",
+    "mtime": "2026-11-29T14:22:53.264Z",
+    "size": 3022,
+    "path": "../public/_nuxt/CsSSCRna.js.br"
   },
-  "/_nuxt/Cxij-AKx.js": {
+  "/_nuxt/CtCuN-f9.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"13e3-Lay/6zekNBA2o6joOFvjAoU3UOk\"",
-    "mtime": "2026-11-29T10:30:09.851Z",
-    "size": 5091,
-    "path": "../public/_nuxt/Cxij-AKx.js"
+    "etag": "\"22d81-fuIb4t/awGYUzlkoXQalnQZAM1M\"",
+    "mtime": "2026-11-29T14:22:52.821Z",
+    "size": 142721,
+    "path": "../public/_nuxt/CtCuN-f9.js"
   },
-  "/_nuxt/CvYGDBsR.js.gz": {
+  "/_nuxt/CsSSCRna.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"82c-CPH9p4QqLOOYtRgeML8gTjcHhA0\"",
-    "mtime": "2026-11-29T10:30:11.390Z",
-    "size": 2092,
-    "path": "../public/_nuxt/CvYGDBsR.js.gz"
+    "etag": "\"df2-kH5d+SMYqsPxd4MIjzTpMadIE1s\"",
+    "mtime": "2026-11-29T14:22:53.264Z",
+    "size": 3570,
+    "path": "../public/_nuxt/CsSSCRna.js.gz"
   },
-  "/_nuxt/Cxij-AKx.js.gz": {
+  "/_nuxt/Cthb-FD8.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2c6-C6jTO69tzg12H8WBDkg8MfuAyrk\"",
+    "mtime": "2026-11-29T14:22:52.820Z",
+    "size": 710,
+    "path": "../public/_nuxt/Cthb-FD8.js"
+  },
+  "/_nuxt/CtCuN-f9.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"7c9-MDKCRblVAIARb6eqSp6fOhdxIRM\"",
-    "mtime": "2026-11-29T10:30:11.391Z",
-    "size": 1993,
-    "path": "../public/_nuxt/Cxij-AKx.js.gz"
+    "etag": "\"8b13-PgjNxWlzTRtZ4/O8VCzN1fdpjJ8\"",
+    "mtime": "2026-11-29T14:22:53.264Z",
+    "size": 35603,
+    "path": "../public/_nuxt/CtCuN-f9.js.gz"
   },
-  "/_nuxt/Cxij-AKx.js.br": {
+  "/_nuxt/CtCuN-f9.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"703-uL+5Sfl3iMYlM4rBLObEPn5SeGU\"",
-    "mtime": "2026-11-29T10:30:11.396Z",
-    "size": 1795,
-    "path": "../public/_nuxt/Cxij-AKx.js.br"
+    "etag": "\"70cc-1jBe0Te1HYSbiVvpy6SQakOrlX4\"",
+    "mtime": "2026-11-29T14:22:53.362Z",
+    "size": 28876,
+    "path": "../public/_nuxt/CtCuN-f9.js.br"
   },
-  "/_nuxt/Cy5lgoqS.js": {
+  "/_nuxt/Czxy8vTq.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"81b-RVDw9aBjSIe47qxTuPaGLpGnrYA\"",
-    "mtime": "2026-11-29T10:30:09.851Z",
-    "size": 2075,
-    "path": "../public/_nuxt/Cy5lgoqS.js"
-  },
-  "/_nuxt/Cy5lgoqS.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"26c-DLSiIp3VH7MD3Tr7qPaUberDGAM\"",
-    "mtime": "2026-11-29T10:30:11.393Z",
-    "size": 620,
-    "path": "../public/_nuxt/Cy5lgoqS.js.br"
-  },
-  "/_nuxt/Cy5lgoqS.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2ce-M1EYhOSxNJ3WZTBvItFSP0H09Xk\"",
-    "mtime": "2026-11-29T10:30:11.391Z",
-    "size": 718,
-    "path": "../public/_nuxt/Cy5lgoqS.js.gz"
-  },
-  "/_nuxt/CzdBFCJD.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"440a-ftW8MJ0V0meoFh9cySb7lJQV668\"",
-    "mtime": "2026-11-29T10:30:09.851Z",
-    "size": 17418,
-    "path": "../public/_nuxt/CzdBFCJD.js"
+    "etag": "\"1b1-cYLc3miRC9lNeNFyZYcI3yHddJ8\"",
+    "mtime": "2026-11-29T14:22:52.820Z",
+    "size": 433,
+    "path": "../public/_nuxt/Czxy8vTq.js"
   },
   "/_nuxt/D-pctMGk.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"412-inEFlcCql3bPPdHGI/Nq8giKjX8\"",
-    "mtime": "2026-11-29T10:30:09.854Z",
+    "mtime": "2026-11-29T14:22:52.820Z",
     "size": 1042,
     "path": "../public/_nuxt/D-pctMGk.js"
   },
-  "/_nuxt/CzdBFCJD.js.br": {
+  "/_nuxt/D0RMEd96.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"13d6-BqzEmKEMx08amlSwvKZ2DphvLwg\"",
-    "mtime": "2026-11-29T10:30:11.419Z",
-    "size": 5078,
-    "path": "../public/_nuxt/CzdBFCJD.js.br"
+    "etag": "\"283-WakOrxlztqoO0p11Zm5+b0HpZGY\"",
+    "mtime": "2026-11-29T14:22:52.820Z",
+    "size": 643,
+    "path": "../public/_nuxt/D0RMEd96.js"
   },
-  "/_nuxt/CzdBFCJD.js.gz": {
+  "/_nuxt/D3QnqFef.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"17f5-54v2wgTq1EuQjMslN9a6RmmJvuw\"",
-    "mtime": "2026-11-29T10:30:11.393Z",
-    "size": 6133,
-    "path": "../public/_nuxt/CzdBFCJD.js.gz"
+    "encoding": null,
+    "etag": "\"64e-87QM+oV4NTOZ3nuULZNJ6sRBeFk\"",
+    "mtime": "2026-11-29T14:22:52.820Z",
+    "size": 1614,
+    "path": "../public/_nuxt/D3QnqFef.js"
   },
   "/_nuxt/D-pctMGk.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"20c-vWDGzzbCCYRsBpBNHCu2oSEFT0c\"",
-    "mtime": "2026-11-29T10:30:11.397Z",
+    "mtime": "2026-11-29T14:22:53.265Z",
     "size": 524,
     "path": "../public/_nuxt/D-pctMGk.js.br"
+  },
+  "/_nuxt/D8UO9rPF.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"255-voL3w+G8Pm3Gf6u1Nq2gXNarZcM\"",
+    "mtime": "2026-11-29T14:22:52.820Z",
+    "size": 597,
+    "path": "../public/_nuxt/D8UO9rPF.js"
   },
   "/_nuxt/D-pctMGk.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"264-4YC/adMV2yIG7eIyFzWy47Zz5j8\"",
-    "mtime": "2026-11-29T10:30:11.397Z",
-    "size": 612,
+    "etag": "\"262-k3/DKAZFqzgnMNNuEbtYpUVDYaE\"",
+    "mtime": "2026-11-29T14:22:53.265Z",
+    "size": 610,
     "path": "../public/_nuxt/D-pctMGk.js.gz"
   },
-  "/_nuxt/D0RMEd96.js": {
+  "/_nuxt/DASSuFhb.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"283-WakOrxlztqoO0p11Zm5+b0HpZGY\"",
-    "mtime": "2026-11-29T10:30:09.862Z",
-    "size": 643,
-    "path": "../public/_nuxt/D0RMEd96.js"
+    "etag": "\"2b1-w3XX86P5HqCCopvh99F3h8t+2Vk\"",
+    "mtime": "2026-11-29T14:22:52.820Z",
+    "size": 689,
+    "path": "../public/_nuxt/DASSuFhb.js"
   },
-  "/_nuxt/D2jYWsdC.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1207e-w6vGYhFHVNSuQ/69/Vuwnj854ZA\"",
-    "mtime": "2026-11-29T10:30:09.851Z",
-    "size": 73854,
-    "path": "../public/_nuxt/D2jYWsdC.js"
-  },
-  "/_nuxt/D5uUB_vO.js": {
+  "/_nuxt/DC4wlg4r.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"52c-w7HHFNho//FiEM3j6+xZlCNQDDI\"",
-    "mtime": "2026-11-29T10:30:09.854Z",
-    "size": 1324,
-    "path": "../public/_nuxt/D5uUB_vO.js"
+    "etag": "\"1edb-tAiZf3/+0AG/Ph7A6pToT6Ao0EE\"",
+    "mtime": "2026-11-29T14:22:52.821Z",
+    "size": 7899,
+    "path": "../public/_nuxt/DC4wlg4r.js"
   },
-  "/_nuxt/D2jYWsdC.js.br": {
+  "/_nuxt/D3QnqFef.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"4ed2-sgriMg5M7G9YoyxbSFRFws4lXfM\"",
-    "mtime": "2026-11-29T10:30:11.581Z",
-    "size": 20178,
-    "path": "../public/_nuxt/D2jYWsdC.js.br"
+    "etag": "\"2fc-u5W9WwMuYS0FPGSV74Rm+oFDdBY\"",
+    "mtime": "2026-11-29T14:22:53.281Z",
+    "size": 764,
+    "path": "../public/_nuxt/D3QnqFef.js.br"
   },
-  "/_nuxt/D2jYWsdC.js.gz": {
+  "/_nuxt/DDUXx4Ld.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"151c-Tc4uzYTbs3wKxYEzzErz5IWf0OE\"",
+    "mtime": "2026-11-29T14:22:52.821Z",
+    "size": 5404,
+    "path": "../public/_nuxt/DDUXx4Ld.js"
+  },
+  "/_nuxt/D3QnqFef.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"5a44-403feGOKFdhzzGSMSENJoKASYqE\"",
-    "mtime": "2026-11-29T10:30:11.410Z",
-    "size": 23108,
-    "path": "../public/_nuxt/D2jYWsdC.js.gz"
+    "etag": "\"364-QCxuItF5eSSiljQTNKWhWlxU+lE\"",
+    "mtime": "2026-11-29T14:22:53.281Z",
+    "size": 868,
+    "path": "../public/_nuxt/D3QnqFef.js.gz"
   },
-  "/_nuxt/D5uUB_vO.js.gz": {
+  "/_nuxt/DC4wlg4r.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"892-eOvDIjIQ/0CJcSDKQEIfK/8ohNA\"",
+    "mtime": "2026-11-29T14:22:53.281Z",
+    "size": 2194,
+    "path": "../public/_nuxt/DC4wlg4r.js.br"
+  },
+  "/_nuxt/DC4wlg4r.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"2fa-9dLfI+2jTBvabC+FTPWqBjf1lRg\"",
-    "mtime": "2026-11-29T10:30:11.400Z",
-    "size": 762,
-    "path": "../public/_nuxt/D5uUB_vO.js.gz"
+    "etag": "\"986-OHFXxRpr7ZKWuXgre2toozQ1PPg\"",
+    "mtime": "2026-11-29T14:22:53.281Z",
+    "size": 2438,
+    "path": "../public/_nuxt/DC4wlg4r.js.gz"
   },
-  "/_nuxt/D5uUB_vO.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2b7-+E5kF6E+PvOmJwCqNaSkDeOZJvY\"",
-    "mtime": "2026-11-29T10:30:11.406Z",
-    "size": 695,
-    "path": "../public/_nuxt/D5uUB_vO.js.br"
-  },
-  "/_nuxt/D6AxPzWe.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"dfc-DWIZHxRBQXRds6KPaq6f9uSTdZo\"",
-    "mtime": "2026-11-29T10:30:09.853Z",
-    "size": 3580,
-    "path": "../public/_nuxt/D6AxPzWe.js"
-  },
-  "/_nuxt/D7wvSMN3.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"296-UuGGAaBhqAmo9P+F9cA5u9jdxR4\"",
-    "mtime": "2026-11-29T10:30:09.854Z",
-    "size": 662,
-    "path": "../public/_nuxt/D7wvSMN3.js"
-  },
-  "/_nuxt/D9T9wjv4.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6dd-f7evATjUWIqt3MYGECujr30KxcQ\"",
-    "mtime": "2026-11-29T10:30:09.856Z",
-    "size": 1757,
-    "path": "../public/_nuxt/D9T9wjv4.js"
-  },
-  "/_nuxt/D6AxPzWe.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"4c5-yH+v/OYpzNsQtEaRLSMITmoQPMY\"",
-    "mtime": "2026-11-29T10:30:11.410Z",
-    "size": 1221,
-    "path": "../public/_nuxt/D6AxPzWe.js.br"
-  },
-  "/_nuxt/D9T9wjv4.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2d4-GtOwjdkMOARlK/NJDeFEe45/gdc\"",
-    "mtime": "2026-11-29T10:30:11.418Z",
-    "size": 724,
-    "path": "../public/_nuxt/D9T9wjv4.js.br"
-  },
-  "/_nuxt/D6AxPzWe.js.gz": {
+  "/_nuxt/DDUXx4Ld.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"56c-FlTm6PsY/V3N08ISOHoScCcF92E\"",
-    "mtime": "2026-11-29T10:30:11.406Z",
-    "size": 1388,
-    "path": "../public/_nuxt/D6AxPzWe.js.gz"
+    "etag": "\"880-8m4AmWgL35B2jawUN4ypgwlkuX4\"",
+    "mtime": "2026-11-29T14:22:53.281Z",
+    "size": 2176,
+    "path": "../public/_nuxt/DDUXx4Ld.js.gz"
   },
-  "/_nuxt/D9T9wjv4.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"31e-bNlU7W+JeirK8JJNOzbD2OkqvdE\"",
-    "mtime": "2026-11-29T10:30:11.411Z",
-    "size": 798,
-    "path": "../public/_nuxt/D9T9wjv4.js.gz"
-  },
-  "/_nuxt/DApg3Psu.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"5215-+iDyEjMjWWOac9CE5zSTRgrbT+Q\"",
-    "mtime": "2026-11-29T10:30:09.866Z",
-    "size": 21013,
-    "path": "../public/_nuxt/DApg3Psu.js"
-  },
-  "/_nuxt/DApg3Psu.js.br": {
+  "/_nuxt/DDUXx4Ld.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1775-k3GKaPeRgujij8S+fOJa+DQF53I\"",
-    "mtime": "2026-11-29T10:30:11.447Z",
-    "size": 6005,
-    "path": "../public/_nuxt/DApg3Psu.js.br"
-  },
-  "/_nuxt/DCXz_n6Y.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"d879-ORCHVxwdZ0Es0cY69/ztzhxprjc\"",
-    "mtime": "2026-11-29T10:30:09.859Z",
-    "size": 55417,
-    "path": "../public/_nuxt/DCXz_n6Y.js"
-  },
-  "/_nuxt/DApg3Psu.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1b4c-XPcog8nUeoP0F2Hf3tqWQQpNagw\"",
-    "mtime": "2026-11-29T10:30:11.417Z",
-    "size": 6988,
-    "path": "../public/_nuxt/DApg3Psu.js.gz"
-  },
-  "/_nuxt/DCXz_n6Y.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2fa8-nBAloRy6/PbGO9JhSINhi9NuyH0\"",
-    "mtime": "2026-11-29T10:30:11.513Z",
-    "size": 12200,
-    "path": "../public/_nuxt/DCXz_n6Y.js.br"
-  },
-  "/_nuxt/DDmfJBMq.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6ef-PFE4l6bi8gWa85HRNBlow+6M3Dg\"",
-    "mtime": "2026-11-29T10:30:09.857Z",
-    "size": 1775,
-    "path": "../public/_nuxt/DDmfJBMq.js"
+    "etag": "\"785-9WXkMprHF43tjXXKsW0snui65Ig\"",
+    "mtime": "2026-11-29T14:22:53.281Z",
+    "size": 1925,
+    "path": "../public/_nuxt/DDUXx4Ld.js.br"
   },
   "/_nuxt/DFhgoXCT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"19d1-pbhQOOmEugoSRiBUxofqjhrhZbE\"",
-    "mtime": "2026-11-29T10:30:09.857Z",
+    "mtime": "2026-11-29T14:22:52.821Z",
     "size": 6609,
     "path": "../public/_nuxt/DFhgoXCT.js"
-  },
-  "/_nuxt/DCXz_n6Y.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"36f7-hfULmDD3pMZE2PjBzxy4qZT+Htw\"",
-    "mtime": "2026-11-29T10:30:11.419Z",
-    "size": 14071,
-    "path": "../public/_nuxt/DCXz_n6Y.js.gz"
-  },
-  "/_nuxt/DDmfJBMq.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"37a-NIpJ9g+n7UmO51OLIL3YlLDHWqI\"",
-    "mtime": "2026-11-29T10:30:11.421Z",
-    "size": 890,
-    "path": "../public/_nuxt/DDmfJBMq.js.gz"
-  },
-  "/_nuxt/DDmfJBMq.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"325-T8GHApSbzNbzZ6HZSUFIk9Injm0\"",
-    "mtime": "2026-11-29T10:30:11.421Z",
-    "size": 805,
-    "path": "../public/_nuxt/DDmfJBMq.js.br"
   },
   "/_nuxt/DFhgoXCT.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"a7c-tChhPBJGOPSeT9NPptTof3tHMxE\"",
-    "mtime": "2026-11-29T10:30:11.446Z",
+    "mtime": "2026-11-29T14:22:53.281Z",
     "size": 2684,
     "path": "../public/_nuxt/DFhgoXCT.js.br"
-  },
-  "/_nuxt/DGgu_GQl.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"151c-nMLeu3AgVi+zWXILsqUmbHatjYM\"",
-    "mtime": "2026-11-29T10:30:09.864Z",
-    "size": 5404,
-    "path": "../public/_nuxt/DGgu_GQl.js"
   },
   "/_nuxt/DFhgoXCT.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"b6d-VSVqmVnpsoJz3Euy3BwZKKTj+KM\"",
-    "mtime": "2026-11-29T10:30:11.446Z",
-    "size": 2925,
+    "etag": "\"b93-cxCkrqJciXdavs7Q/TjF9l/ISHE\"",
+    "mtime": "2026-11-29T14:22:53.281Z",
+    "size": 2963,
     "path": "../public/_nuxt/DFhgoXCT.js.gz"
   },
-  "/_nuxt/DGgu_GQl.js.br": {
+  "/_nuxt/DGG2BwYy.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"f3b-3f5uRDQS2ZpRoBMzEmc76seFME4\"",
+    "mtime": "2026-11-29T14:22:52.821Z",
+    "size": 3899,
+    "path": "../public/_nuxt/DGG2BwYy.js"
+  },
+  "/_nuxt/DGG2BwYy.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"784-q8yj0wlF0BOxXlqs+05+PEVZOiE\"",
-    "mtime": "2026-11-29T10:30:11.451Z",
-    "size": 1924,
-    "path": "../public/_nuxt/DGgu_GQl.js.br"
+    "etag": "\"653-s1tptsxlRyBtbxq3WudlsKXW3TE\"",
+    "mtime": "2026-11-29T14:22:53.296Z",
+    "size": 1619,
+    "path": "../public/_nuxt/DGG2BwYy.js.br"
   },
-  "/_nuxt/DGgu_GQl.js.gz": {
+  "/_nuxt/DGG2BwYy.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"87f-682ReQBBCcw40v4td37qHtmxdJw\"",
-    "mtime": "2026-11-29T10:30:11.447Z",
-    "size": 2175,
-    "path": "../public/_nuxt/DGgu_GQl.js.gz"
+    "etag": "\"79f-geOAewPWT40NTcYpUNpHy5LqH2U\"",
+    "mtime": "2026-11-29T14:22:53.296Z",
+    "size": 1951,
+    "path": "../public/_nuxt/DGG2BwYy.js.gz"
   },
   "/_nuxt/DGmfF0zg.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"43a2-L8mMjv3uSn32id5sFB3TtwxCNKI\"",
-    "mtime": "2026-11-29T10:30:09.866Z",
+    "mtime": "2026-11-29T14:22:52.821Z",
     "size": 17314,
     "path": "../public/_nuxt/DGmfF0zg.js"
   },
@@ -41048,23 +41644,23 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"1020-AFVR4nNXo5jNXyU8HeeWN1YD7SQ\"",
-    "mtime": "2026-11-29T10:30:11.463Z",
+    "mtime": "2026-11-29T14:22:53.357Z",
     "size": 4128,
     "path": "../public/_nuxt/DGmfF0zg.js.br"
   },
   "/_nuxt/DGmfF0zg.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"140f-MH5K+BF1C0POEsios9l5IR/QvNo\"",
-    "mtime": "2026-11-29T10:30:11.451Z",
-    "size": 5135,
+    "etag": "\"1459-CsLQLWxyfMtd5QMxI4p4waYIE70\"",
+    "mtime": "2026-11-29T14:22:53.357Z",
+    "size": 5209,
     "path": "../public/_nuxt/DGmfF0zg.js.gz"
   },
   "/_nuxt/DGuwjjjZ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"204ca-q1sVnB6r3WFf7B+pH2K10d0yIHo\"",
-    "mtime": "2026-11-29T10:30:09.861Z",
+    "mtime": "2026-11-29T14:22:52.822Z",
     "size": 132298,
     "path": "../public/_nuxt/DGuwjjjZ.js"
   },
@@ -41072,1147 +41668,1164 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"19f7-UzMvop+6YdGKa1ULZpwziNsjY4A\"",
-    "mtime": "2026-11-29T10:30:09.862Z",
+    "mtime": "2026-11-29T14:22:52.821Z",
     "size": 6647,
     "path": "../public/_nuxt/DIqsPpJ0.js"
   },
-  "/_nuxt/DGuwjjjZ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"98d8-1t2wMAnERxr8LXSS75vcdFxthJI\"",
-    "mtime": "2026-11-29T10:30:11.733Z",
-    "size": 39128,
-    "path": "../public/_nuxt/DGuwjjjZ.js.br"
-  },
-  "/_nuxt/DGuwjjjZ.js.gz": {
+  "/_nuxt/DIqsPpJ0.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"ac94-OuVtE5fOYHwwofJJdJWFdeM3y/E\"",
-    "mtime": "2026-11-29T10:30:11.536Z",
-    "size": 44180,
-    "path": "../public/_nuxt/DGuwjjjZ.js.gz"
-  },
-  "/_nuxt/DO71VL-h.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"204d-j/1KTQM3Jh8e3AouIfGpifio2UQ\"",
-    "mtime": "2026-11-29T10:30:09.857Z",
-    "size": 8269,
-    "path": "../public/_nuxt/DO71VL-h.js"
+    "etag": "\"612-Zqd0766hcuAUDFNx1QazTYorTIA\"",
+    "mtime": "2026-11-29T14:22:53.375Z",
+    "size": 1554,
+    "path": "../public/_nuxt/DIqsPpJ0.js.gz"
   },
   "/_nuxt/DIqsPpJ0.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"514-2Zpf90bcSWaXaMdde8t9bIJaHes\"",
-    "mtime": "2026-11-29T10:30:11.510Z",
+    "mtime": "2026-11-29T14:22:53.375Z",
     "size": 1300,
     "path": "../public/_nuxt/DIqsPpJ0.js.br"
   },
-  "/_nuxt/DIqsPpJ0.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"625-oFwyUOa/535kwfhcl/T9MEWpPKQ\"",
-    "mtime": "2026-11-29T10:30:11.510Z",
-    "size": 1573,
-    "path": "../public/_nuxt/DIqsPpJ0.js.gz"
-  },
-  "/_nuxt/DO71VL-h.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8f6-MIa4qBQ+1RacIlTmaKNICl4HeTw\"",
-    "mtime": "2026-11-29T10:30:11.510Z",
-    "size": 2294,
-    "path": "../public/_nuxt/DO71VL-h.js.br"
-  },
-  "/_nuxt/DO71VL-h.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"a21-HNOKDvPePFB/SrHS8PzhF5R911g\"",
-    "mtime": "2026-11-29T10:30:11.510Z",
-    "size": 2593,
-    "path": "../public/_nuxt/DO71VL-h.js.gz"
-  },
-  "/_nuxt/DOLppwsX.js": {
+  "/_nuxt/DKSdwZpe.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"c5bc-qz5+53IaDZKsWBe0xRzsRqnezXk\"",
-    "mtime": "2026-11-29T10:30:09.861Z",
-    "size": 50620,
-    "path": "../public/_nuxt/DOLppwsX.js"
+    "etag": "\"1c5b-o6mj2+FU+0uHsPNsqqp/LytGXmM\"",
+    "mtime": "2026-11-29T14:22:52.822Z",
+    "size": 7259,
+    "path": "../public/_nuxt/DKSdwZpe.js"
   },
-  "/_nuxt/DOLppwsX.js.br": {
+  "/_nuxt/DGuwjjjZ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2661-2JDsd/TmCUAiMIV/5ZFIgZIiEIs\"",
-    "mtime": "2026-11-29T10:30:11.591Z",
-    "size": 9825,
-    "path": "../public/_nuxt/DOLppwsX.js.br"
+    "etag": "\"98d8-1t2wMAnERxr8LXSS75vcdFxthJI\"",
+    "mtime": "2026-11-29T14:22:53.433Z",
+    "size": 39128,
+    "path": "../public/_nuxt/DGuwjjjZ.js.br"
   },
-  "/_nuxt/DOLppwsX.js.gz": {
+  "/_nuxt/DN2GWqYH.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6f0-LNpwipw95jb3cK0XYEP1r6a6wAo\"",
+    "mtime": "2026-11-29T14:22:52.822Z",
+    "size": 1776,
+    "path": "../public/_nuxt/DN2GWqYH.js"
+  },
+  "/_nuxt/DGuwjjjZ.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"2aed-DL+Okcyh74U2AaFJOqfiBI8bIFo\"",
-    "mtime": "2026-11-29T10:30:11.513Z",
-    "size": 10989,
-    "path": "../public/_nuxt/DOLppwsX.js.gz"
+    "etag": "\"ad03-e8T8wgKTV1NRwi73FnTkFPCkaDA\"",
+    "mtime": "2026-11-29T14:22:53.363Z",
+    "size": 44291,
+    "path": "../public/_nuxt/DGuwjjjZ.js.gz"
+  },
+  "/_nuxt/DKSdwZpe.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"9cc-nky8cHvAB0RBn1D+ZpSXTDOTJeo\"",
+    "mtime": "2026-11-29T14:22:53.376Z",
+    "size": 2508,
+    "path": "../public/_nuxt/DKSdwZpe.js.br"
+  },
+  "/_nuxt/DKSdwZpe.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"b8b-yOgiQtpOUtGNfIuDGDUirzM7Byc\"",
+    "mtime": "2026-11-29T14:22:53.376Z",
+    "size": 2955,
+    "path": "../public/_nuxt/DKSdwZpe.js.gz"
   },
   "/_nuxt/DOOt-YQg.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"1dd8-jJiqRnFpRyKd8JCkDCRQ2I5rCAM\"",
-    "mtime": "2026-11-29T10:30:09.858Z",
+    "mtime": "2026-11-29T14:22:52.822Z",
     "size": 7640,
     "path": "../public/_nuxt/DOOt-YQg.js"
+  },
+  "/_nuxt/DN2GWqYH.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"348-9db23i58IVPsPDGtUYLVeve3pUU\"",
+    "mtime": "2026-11-29T14:22:53.376Z",
+    "size": 840,
+    "path": "../public/_nuxt/DN2GWqYH.js.br"
+  },
+  "/_nuxt/DPi16zIK.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"29d-YSO+yrOSbdN2jm7LjMgFCVy2apU\"",
+    "mtime": "2026-11-29T14:22:52.822Z",
+    "size": 669,
+    "path": "../public/_nuxt/DPi16zIK.js"
+  },
+  "/_nuxt/DQ0FSQhp.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6607-ykPghe8Nil69nOoa6SkRYzlzKv4\"",
+    "mtime": "2026-11-29T14:22:52.822Z",
+    "size": 26119,
+    "path": "../public/_nuxt/DQ0FSQhp.js"
   },
   "/_nuxt/DOOt-YQg.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"6d8-uXywjlMM9TPJprP5qZzdfGjuqCA\"",
-    "mtime": "2026-11-29T10:30:11.569Z",
+    "mtime": "2026-11-29T14:22:53.376Z",
     "size": 1752,
     "path": "../public/_nuxt/DOOt-YQg.js.br"
-  },
-  "/_nuxt/DPeB5kwm.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"149-uws4du41R1m5yFsvRFGo43QtUwU\"",
-    "mtime": "2026-11-29T10:30:09.863Z",
-    "size": 329,
-    "path": "../public/_nuxt/DPeB5kwm.js"
   },
   "/_nuxt/DOOt-YQg.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"828-CO7/4zyZUj78EgoCF3yomBqiW7w\"",
-    "mtime": "2026-11-29T10:30:11.546Z",
-    "size": 2088,
+    "etag": "\"83a-ot9p6yrjcUOpoLVL+DtTwF3OtxQ\"",
+    "mtime": "2026-11-29T14:22:53.376Z",
+    "size": 2106,
     "path": "../public/_nuxt/DOOt-YQg.js.gz"
   },
-  "/_nuxt/DRuQkI6e.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"312a-Bi7zLb7ZqEwybnFXepqe5v+edQQ\"",
-    "mtime": "2026-11-29T10:30:09.862Z",
-    "size": 12586,
-    "path": "../public/_nuxt/DRuQkI6e.js"
-  },
-  "/_nuxt/DSCEu4rq.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"91b6-AWVnpbZzgHRrxfKeoZjL3glQeMs\"",
-    "mtime": "2026-11-29T10:30:09.862Z",
-    "size": 37302,
-    "path": "../public/_nuxt/DSCEu4rq.js"
-  },
-  "/_nuxt/DRuQkI6e.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"10a2-AZPAanx44wqOzjTNINPu2kcWkgc\"",
-    "mtime": "2026-11-29T10:30:11.586Z",
-    "size": 4258,
-    "path": "../public/_nuxt/DRuQkI6e.js.br"
-  },
-  "/_nuxt/DRuQkI6e.js.gz": {
+  "/_nuxt/DQ0FSQhp.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1239-vABPcrtHOPm4dlueqw8HFbaTUO8\"",
-    "mtime": "2026-11-29T10:30:11.581Z",
-    "size": 4665,
-    "path": "../public/_nuxt/DRuQkI6e.js.gz"
+    "etag": "\"1ed3-1CTZL95ToaenWPlt4x/9sbTtz1Y\"",
+    "mtime": "2026-11-29T14:22:53.394Z",
+    "size": 7891,
+    "path": "../public/_nuxt/DQ0FSQhp.js.gz"
   },
-  "/_nuxt/DU7j1elP.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"3443-l24S+7L+AU8xs5C9DdvgMOrYGOg\"",
-    "mtime": "2026-11-29T10:30:09.872Z",
-    "size": 13379,
-    "path": "../public/_nuxt/DU7j1elP.js"
-  },
-  "/_nuxt/DSCEu4rq.js.br": {
+  "/_nuxt/DQ0FSQhp.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"255c-f0tuaUk7oMagtQwZh9MmjJc8sWA\"",
-    "mtime": "2026-11-29T10:30:11.682Z",
-    "size": 9564,
-    "path": "../public/_nuxt/DSCEu4rq.js.br"
+    "etag": "\"19d8-lfrd340M23ho0HFKnzZ6801qzFI\"",
+    "mtime": "2026-11-29T14:22:53.394Z",
+    "size": 6616,
+    "path": "../public/_nuxt/DQ0FSQhp.js.br"
   },
-  "/_nuxt/DSCEu4rq.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2cdd-+fQHFUFq2a96WEcyxtauGIpfvj0\"",
-    "mtime": "2026-11-29T10:30:11.586Z",
-    "size": 11485,
-    "path": "../public/_nuxt/DSCEu4rq.js.gz"
-  },
-  "/_nuxt/DU7j1elP.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"f0b-ITO1nceSSYtTAK5AL9cQrwwHhx4\"",
-    "mtime": "2026-11-29T10:30:11.586Z",
-    "size": 3851,
-    "path": "../public/_nuxt/DU7j1elP.js.br"
-  },
-  "/_nuxt/DU7j1elP.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"10c4-3unzkFvzmrRHuJdW3t+syDa4j9o\"",
-    "mtime": "2026-11-29T10:30:11.588Z",
-    "size": 4292,
-    "path": "../public/_nuxt/DU7j1elP.js.gz"
-  },
-  "/_nuxt/DUc5ZaFk.js": {
+  "/_nuxt/DSUGSUvW.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1da8-3fYZMC00zwW4YrnnDq5PBeMZZu4\"",
-    "mtime": "2026-11-29T10:30:09.865Z",
-    "size": 7592,
-    "path": "../public/_nuxt/DUc5ZaFk.js"
+    "etag": "\"bbf-KodNRRjv94xAMWYRW/CcgHZZ4Sg\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 3007,
+    "path": "../public/_nuxt/DSUGSUvW.js"
   },
-  "/_nuxt/DWQGDeVl.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1653c-NPTiMWlxBYMPTVCWIzXAFdST5dU\"",
-    "mtime": "2026-11-29T10:30:09.863Z",
-    "size": 91452,
-    "path": "../public/_nuxt/DWQGDeVl.js"
-  },
-  "/_nuxt/DWQGDeVl.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"482c-Gp6cZ0pABj87dbZideLu0ByGXdE\"",
-    "mtime": "2026-11-29T10:30:11.749Z",
-    "size": 18476,
-    "path": "../public/_nuxt/DWQGDeVl.js.br"
-  },
-  "/_nuxt/DUc5ZaFk.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"a44-2bmoypkwvCP7FLX+57Hgax5XYz8\"",
-    "mtime": "2026-11-29T10:30:11.591Z",
-    "size": 2628,
-    "path": "../public/_nuxt/DUc5ZaFk.js.br"
-  },
-  "/_nuxt/DUc5ZaFk.js.gz": {
+  "/_nuxt/DN2GWqYH.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"b9f-swdDc5D1A15XxVswrbAkzr3qRkQ\"",
-    "mtime": "2026-11-29T10:30:11.591Z",
-    "size": 2975,
-    "path": "../public/_nuxt/DUc5ZaFk.js.gz"
+    "etag": "\"3d2-AVrRkwapeLDnY2DlhbLPIeo7jZI\"",
+    "mtime": "2026-11-29T14:22:53.376Z",
+    "size": 978,
+    "path": "../public/_nuxt/DN2GWqYH.js.gz"
   },
-  "/_nuxt/DWQGDeVl.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"54e7-iGDp61eaQneejIJiX0+HaD4jCbQ\"",
-    "mtime": "2026-11-29T10:30:11.616Z",
-    "size": 21735,
-    "path": "../public/_nuxt/DWQGDeVl.js.gz"
-  },
-  "/_nuxt/DZS4zeeE.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"a14-6HjNNeqo6F3lm0R/L4MjE3GKuzQ\"",
-    "mtime": "2026-11-29T10:30:09.863Z",
-    "size": 2580,
-    "path": "../public/_nuxt/DZS4zeeE.js"
-  },
-  "/_nuxt/DZS4zeeE.js.br": {
+  "/_nuxt/DSUGSUvW.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"47a-ZaM6wD733runq7YQMm6k8N5sQK0\"",
-    "mtime": "2026-11-29T10:30:11.604Z",
-    "size": 1146,
-    "path": "../public/_nuxt/DZS4zeeE.js.br"
+    "etag": "\"504-NIAvnvPdXI2tDwLPOXK+SbS+1wQ\"",
+    "mtime": "2026-11-29T14:22:53.413Z",
+    "size": 1284,
+    "path": "../public/_nuxt/DSUGSUvW.js.br"
   },
-  "/_nuxt/DZS4zeeE.js.gz": {
+  "/_nuxt/DSUGSUvW.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"4f5-F0YxX8gl7GWj0d+uU0jn8BfneW0\"",
-    "mtime": "2026-11-29T10:30:11.604Z",
-    "size": 1269,
-    "path": "../public/_nuxt/DZS4zeeE.js.gz"
+    "etag": "\"58d-2UY17XrNCbxvP6BnuCV7oVgdZc4\"",
+    "mtime": "2026-11-29T14:22:53.413Z",
+    "size": 1421,
+    "path": "../public/_nuxt/DSUGSUvW.js.gz"
   },
-  "/_nuxt/DZ_af-_Q.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"f1-dvbBH/eyT1Cx1RFvuTE00MrX6TA\"",
-    "mtime": "2026-11-29T10:30:09.863Z",
-    "size": 241,
-    "path": "../public/_nuxt/DZ_af-_Q.js"
-  },
-  "/_nuxt/D_85tVb_.js": {
+  "/_nuxt/DT_69Wr8.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1ffa-Qb7zYmcs3S75CsqDeDZy2/dLJQ0\"",
-    "mtime": "2026-11-29T10:30:09.877Z",
-    "size": 8186,
-    "path": "../public/_nuxt/D_85tVb_.js"
+    "etag": "\"e24a-AbdbSgBcJplY+Y6M/AlJJ/x49kQ\"",
+    "mtime": "2026-11-29T14:22:52.823Z",
+    "size": 57930,
+    "path": "../public/_nuxt/DT_69Wr8.js"
   },
-  "/_nuxt/D_85tVb_.js.br": {
+  "/_nuxt/DT_69Wr8.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"a7d-bMyUr6wf7YIdkCR4UH6rgGUsz2g\"",
-    "mtime": "2026-11-29T10:30:11.685Z",
-    "size": 2685,
-    "path": "../public/_nuxt/D_85tVb_.js.br"
+    "etag": "\"314f-rwobMnIbQkcPvzHH2BKhbmdF1AE\"",
+    "mtime": "2026-11-29T14:22:53.440Z",
+    "size": 12623,
+    "path": "../public/_nuxt/DT_69Wr8.js.br"
   },
-  "/_nuxt/D_UFNoH-.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"47b-V534bFuf5l2TVD53sxsLKEKEg4w\"",
-    "mtime": "2026-11-29T10:30:09.863Z",
-    "size": 1147,
-    "path": "../public/_nuxt/D_UFNoH-.js"
-  },
-  "/_nuxt/D_85tVb_.js.gz": {
+  "/_nuxt/DT_69Wr8.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"bb9-eybNWzpXH3px58dAwDb2+53bRzU\"",
-    "mtime": "2026-11-29T10:30:11.682Z",
-    "size": 3001,
-    "path": "../public/_nuxt/D_85tVb_.js.gz"
+    "etag": "\"3915-PpMDiT+yTFi7eVnxcRK92jswXVQ\"",
+    "mtime": "2026-11-29T14:22:53.413Z",
+    "size": 14613,
+    "path": "../public/_nuxt/DT_69Wr8.js.gz"
   },
-  "/_nuxt/D_UFNoH-.js.br": {
+  "/_nuxt/DVyG8t6p.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2a956-AIEBIJXq10aGqv0gz9ZqcgZ3ldo\"",
+    "mtime": "2026-11-29T14:22:52.824Z",
+    "size": 174422,
+    "path": "../public/_nuxt/DVyG8t6p.js"
+  },
+  "/_nuxt/DYJ3CvJa.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"5de9-P51Et9gnp/380gu7+ggVk4DGVzs\"",
+    "mtime": "2026-11-29T14:22:52.823Z",
+    "size": 24041,
+    "path": "../public/_nuxt/DYJ3CvJa.js"
+  },
+  "/_nuxt/DVyG8t6p.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"d033-qkdf+Gq0hvfzi0U7DsDkN8m3WIU\"",
+    "mtime": "2026-11-29T14:22:53.434Z",
+    "size": 53299,
+    "path": "../public/_nuxt/DVyG8t6p.js.gz"
+  },
+  "/_nuxt/DVyG8t6p.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"20e-prmffET5SMTXpNFpZ0om6G61F+4\"",
-    "mtime": "2026-11-29T10:30:11.685Z",
-    "size": 526,
-    "path": "../public/_nuxt/D_UFNoH-.js.br"
+    "etag": "\"b377-WSWPtCt0KhX9uCZU8HJJ08Cewts\"",
+    "mtime": "2026-11-29T14:22:53.629Z",
+    "size": 45943,
+    "path": "../public/_nuxt/DVyG8t6p.js.br"
   },
-  "/_nuxt/D_UFNoH-.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"241-a1RTj3LmOYOclpe2L4mgqCR0FBE\"",
-    "mtime": "2026-11-29T10:30:11.685Z",
-    "size": 577,
-    "path": "../public/_nuxt/D_UFNoH-.js.gz"
-  },
-  "/_nuxt/DaPgFhYS.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1090e-9uTw2igowkNrcf25kV7/qsO8FFM\"",
-    "mtime": "2026-11-29T10:30:09.873Z",
-    "size": 67854,
-    "path": "../public/_nuxt/DaPgFhYS.js"
-  },
-  "/_nuxt/DaPgFhYS.js.br": {
+  "/_nuxt/DYJ3CvJa.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"36c0-X/r4tOUpiZt+RlY1nJd/8flLyW8\"",
-    "mtime": "2026-11-29T10:30:11.700Z",
-    "size": 14016,
-    "path": "../public/_nuxt/DaPgFhYS.js.br"
+    "etag": "\"1626-ElIwgXriEPrO7X5FybHcVmUPiXs\"",
+    "mtime": "2026-11-29T14:22:53.433Z",
+    "size": 5670,
+    "path": "../public/_nuxt/DYJ3CvJa.js.br"
   },
-  "/_nuxt/DbwIGPed.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6732-yJWVmUTGMmmUVjrWMTK7ndEunmY\"",
-    "mtime": "2026-11-29T10:30:09.864Z",
-    "size": 26418,
-    "path": "../public/_nuxt/DbwIGPed.js"
-  },
-  "/_nuxt/DaPgFhYS.js.gz": {
+  "/_nuxt/DYJ3CvJa.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3f43-aOGklvgV/M57+CLuNS6KP+eWJ14\"",
-    "mtime": "2026-11-29T10:30:11.685Z",
-    "size": 16195,
-    "path": "../public/_nuxt/DaPgFhYS.js.gz"
+    "etag": "\"19e8-DF3vrgTQeeN0YepUoIC9FOgEJe0\"",
+    "mtime": "2026-11-29T14:22:53.433Z",
+    "size": 6632,
+    "path": "../public/_nuxt/DYJ3CvJa.js.gz"
   },
-  "/_nuxt/DbwIGPed.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"182b-QeN1dnY77MErfzZG0pGC8RXJ5cE\"",
-    "mtime": "2026-11-29T10:30:11.699Z",
-    "size": 6187,
-    "path": "../public/_nuxt/DbwIGPed.js.br"
-  },
-  "/_nuxt/DbwIGPed.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1bd9-YEfkoRqgBwtNAxolErPuncixQFI\"",
-    "mtime": "2026-11-29T10:30:11.699Z",
-    "size": 7129,
-    "path": "../public/_nuxt/DbwIGPed.js.gz"
-  },
-  "/_nuxt/DdOEqcPa.js": {
+  "/_nuxt/DcbJu3AQ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"98c-r/YWLYvMU7uwM8Q6pMcMvdZ1kQk\"",
-    "mtime": "2026-11-29T10:30:09.863Z",
-    "size": 2444,
-    "path": "../public/_nuxt/DdOEqcPa.js"
+    "etag": "\"12d9-JjEdZ2pRO5PX13rywe3bVrt5Ff0\"",
+    "mtime": "2026-11-29T14:22:52.823Z",
+    "size": 4825,
+    "path": "../public/_nuxt/DcbJu3AQ.js"
   },
-  "/_nuxt/DdOEqcPa.js.br": {
+  "/_nuxt/DdCdMG0E.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"40c-u85Avg3p5lopR8F76Xu52FMOzJ0\"",
-    "mtime": "2026-11-29T10:30:11.700Z",
-    "size": 1036,
-    "path": "../public/_nuxt/DdOEqcPa.js.br"
-  },
-  "/_nuxt/DdY7HQ1n.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"4944-4qmeBBWDRYIriGW/75QTNDqaHtM\"",
-    "mtime": "2026-11-29T10:30:09.864Z",
-    "size": 18756,
-    "path": "../public/_nuxt/DdY7HQ1n.js"
-  },
-  "/_nuxt/DdOEqcPa.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"482-0vgRuUwDlP4S1gckAmSPJQenyPk\"",
-    "mtime": "2026-11-29T10:30:11.700Z",
-    "size": 1154,
-    "path": "../public/_nuxt/DdOEqcPa.js.gz"
+    "etag": "\"197-NOwBsrXjLfFNfnS+ipyJ0txAi9g\"",
+    "mtime": "2026-11-29T14:22:52.823Z",
+    "size": 407,
+    "path": "../public/_nuxt/DdCdMG0E.js"
   },
   "/_nuxt/Ddyvc1_j.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"27e-aqzSgGJEtNFfsMqWSz8/NYcn5T8\"",
-    "mtime": "2026-11-29T10:30:09.863Z",
+    "mtime": "2026-11-29T14:22:52.823Z",
     "size": 638,
     "path": "../public/_nuxt/Ddyvc1_j.js"
   },
-  "/_nuxt/DdY7HQ1n.js.br": {
+  "/_nuxt/DgwR6duh.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"204d-fr6u9PF671d9+e5psTCvbVCZuHQ\"",
+    "mtime": "2026-11-29T14:22:52.824Z",
+    "size": 8269,
+    "path": "../public/_nuxt/DgwR6duh.js"
+  },
+  "/_nuxt/DcbJu3AQ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"19af-YZAIcJhZQWg1yJaYDIubBwSqVp8\"",
-    "mtime": "2026-11-29T10:30:11.711Z",
-    "size": 6575,
-    "path": "../public/_nuxt/DdY7HQ1n.js.br"
+    "etag": "\"75f-0RuHN5AmXD6fU/0kEzDMxtgl+Cc\"",
+    "mtime": "2026-11-29T14:22:53.433Z",
+    "size": 1887,
+    "path": "../public/_nuxt/DcbJu3AQ.js.br"
+  },
+  "/_nuxt/DcbJu3AQ.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"8a6-4+aXlW5cM2Yke4vpF+k+D0gbNzI\"",
+    "mtime": "2026-11-29T14:22:53.433Z",
+    "size": 2214,
+    "path": "../public/_nuxt/DcbJu3AQ.js.gz"
+  },
+  "/_nuxt/Dh0aClhP.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"dfc-rJYPh2f7O4BeWjHofBWTi9REEes\"",
+    "mtime": "2026-11-29T14:22:52.824Z",
+    "size": 3580,
+    "path": "../public/_nuxt/Dh0aClhP.js"
+  },
+  "/_nuxt/DgwR6duh.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"8f9-QAKkYAs+U7Qm96z5LnLB2fy+HYg\"",
+    "mtime": "2026-11-29T14:22:53.458Z",
+    "size": 2297,
+    "path": "../public/_nuxt/DgwR6duh.js.br"
+  },
+  "/_nuxt/DhKdXof-.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"aab-mWsxHfX5CTnPrfRu81bvNWOPQHA\"",
+    "mtime": "2026-11-29T14:22:52.824Z",
+    "size": 2731,
+    "path": "../public/_nuxt/DhKdXof-.js"
+  },
+  "/_nuxt/Dh0aClhP.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4c6-56EA2IeAy0sNV8RmEzJGcr+ZMiQ\"",
+    "mtime": "2026-11-29T14:22:53.459Z",
+    "size": 1222,
+    "path": "../public/_nuxt/Dh0aClhP.js.br"
+  },
+  "/_nuxt/DhPJxZIM.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3a3-vO/flSpeB+Fj9RDgqxmDILyyV9Q\"",
+    "mtime": "2026-11-29T14:22:52.824Z",
+    "size": 931,
+    "path": "../public/_nuxt/DhPJxZIM.js"
   },
   "/_nuxt/DhmSR7aP.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"5427-0JVZAmvXutM9Os9fpsMq/VLUrN8\"",
-    "mtime": "2026-11-29T10:30:09.865Z",
+    "mtime": "2026-11-29T14:22:52.825Z",
     "size": 21543,
     "path": "../public/_nuxt/DhmSR7aP.js"
   },
-  "/_nuxt/DgY75Nz4.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"29d-iIl3ZEJDogs55iFsG6x/fKNHRPs\"",
-    "mtime": "2026-11-29T10:30:09.864Z",
-    "size": 669,
-    "path": "../public/_nuxt/DgY75Nz4.js"
-  },
-  "/_nuxt/DdY7HQ1n.js.gz": {
+  "/_nuxt/Dh0aClhP.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1d23-5um/m/fKW5qXaXW1XRw434xzoXA\"",
-    "mtime": "2026-11-29T10:30:11.700Z",
-    "size": 7459,
-    "path": "../public/_nuxt/DdY7HQ1n.js.gz"
+    "etag": "\"570-Fkw4OMqdjzYX/Fqf45vt8fsIzlU\"",
+    "mtime": "2026-11-29T14:22:53.458Z",
+    "size": 1392,
+    "path": "../public/_nuxt/Dh0aClhP.js.gz"
+  },
+  "/_nuxt/DhKdXof-.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"4b3-kFwHSFCDzpnjcEaPztm59sbDN3s\"",
+    "mtime": "2026-11-29T14:22:53.459Z",
+    "size": 1203,
+    "path": "../public/_nuxt/DhKdXof-.js.gz"
+  },
+  "/_nuxt/Dj8foN9p.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"212-XJ8yMKpvK8AE35yXhLMNxSVekeg\"",
+    "mtime": "2026-11-29T14:22:52.824Z",
+    "size": 530,
+    "path": "../public/_nuxt/Dj8foN9p.js"
+  },
+  "/_nuxt/DgwR6duh.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"a14-Z01OBz8zvxLLaMqGXQgsJDMI0Ng\"",
+    "mtime": "2026-11-29T14:22:53.440Z",
+    "size": 2580,
+    "path": "../public/_nuxt/DgwR6duh.js.gz"
+  },
+  "/_nuxt/DhKdXof-.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"437-3d4idJWwB1g3KY2vs9W8j5iP6XY\"",
+    "mtime": "2026-11-29T14:22:53.459Z",
+    "size": 1079,
+    "path": "../public/_nuxt/DhKdXof-.js.br"
   },
   "/_nuxt/DhmSR7aP.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"1367-xpWAK0O3D4ixPMgr1Ta1enahmco\"",
-    "mtime": "2026-11-29T10:30:11.730Z",
+    "mtime": "2026-11-29T14:22:53.491Z",
     "size": 4967,
     "path": "../public/_nuxt/DhmSR7aP.js.br"
-  },
-  "/_nuxt/DkqG4jF6.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"244-8I9vQpJDM6MX+SK6dFxrftsD2dE\"",
-    "mtime": "2026-11-29T10:30:09.864Z",
-    "size": 580,
-    "path": "../public/_nuxt/DkqG4jF6.js"
   },
   "/_nuxt/DhmSR7aP.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"166f-mCpwmKIO75+Gr3A80Fy4i/6sl5A\"",
-    "mtime": "2026-11-29T10:30:11.711Z",
-    "size": 5743,
+    "etag": "\"1688-YQN7NPqfdbQo1WKbjEb2anm44Oc\"",
+    "mtime": "2026-11-29T14:22:53.459Z",
+    "size": 5768,
     "path": "../public/_nuxt/DhmSR7aP.js.gz"
   },
-  "/_nuxt/Dm4tN1PD.js": {
+  "/_nuxt/Dqgnv5tI.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"9a36-wtYKNs0I8JqnZ1h09jIc5xLDvkQ\"",
-    "mtime": "2026-11-29T10:30:09.865Z",
-    "size": 39478,
-    "path": "../public/_nuxt/Dm4tN1PD.js"
+    "etag": "\"4914-9Ght9jZt/t0WRBdQPok+lcYjbAw\"",
+    "mtime": "2026-11-29T14:22:52.825Z",
+    "size": 18708,
+    "path": "../public/_nuxt/Dqgnv5tI.js"
   },
-  "/_nuxt/Dm4tN1PD.js.br": {
+  "/_nuxt/Dszcrb5S.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2f4e-HtwLEgsITz8atDkiDi0AHBbRUG0\"",
-    "mtime": "2026-11-29T10:30:11.751Z",
-    "size": 12110,
-    "path": "../public/_nuxt/Dm4tN1PD.js.br"
-  },
-  "/_nuxt/Dm4tN1PD.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"33fa-sccLgvAmOs/mhxIEOUa8RFzkheg\"",
-    "mtime": "2026-11-29T10:30:11.725Z",
-    "size": 13306,
-    "path": "../public/_nuxt/Dm4tN1PD.js.gz"
-  },
-  "/_nuxt/DsOS5BVc.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"40609-fRWKJujpRWARYNviRdfmVfMVEMc\"",
-    "mtime": "2026-11-29T10:30:14.066Z",
-    "size": 263689,
-    "path": "../public/_nuxt/DsOS5BVc.js.br"
+    "encoding": null,
+    "etag": "\"1653c-C049BJ5Sxm/U9GR/6pZsiVgPdpA\"",
+    "mtime": "2026-11-29T14:22:52.825Z",
+    "size": 91452,
+    "path": "../public/_nuxt/Dszcrb5S.js"
   },
   "/_nuxt/Dtrtw0zj.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"8ec-t/8yON9u9zlH31H2vzAFCzU+lvo\"",
-    "mtime": "2026-11-29T10:30:09.865Z",
+    "mtime": "2026-11-29T14:22:52.824Z",
     "size": 2284,
     "path": "../public/_nuxt/Dtrtw0zj.js"
   },
-  "/_nuxt/DsOS5BVc.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"528ad-49LGj/4wlIKfPREYa5ik1wnjiLQ\"",
-    "mtime": "2026-11-29T10:30:12.303Z",
-    "size": 338093,
-    "path": "../public/_nuxt/DsOS5BVc.js.gz"
-  },
-  "/_nuxt/Dtrtw0zj.js.br": {
+  "/_nuxt/Dqgnv5tI.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"387-AScbTNuNpMswOBV6e5UZF0lDcYg\"",
-    "mtime": "2026-11-29T10:30:11.726Z",
-    "size": 903,
-    "path": "../public/_nuxt/Dtrtw0zj.js.br"
+    "etag": "\"15d3-1OJhBczHN/OC1Pa/lWPYSEga+pM\"",
+    "mtime": "2026-11-29T14:22:53.530Z",
+    "size": 5587,
+    "path": "../public/_nuxt/Dqgnv5tI.js.br"
   },
-  "/_nuxt/Dtrtw0zj.js.gz": {
+  "/_nuxt/Dqgnv5tI.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3f9-FVRRlfjvig2JfF8kbnsUrucqHvU\"",
-    "mtime": "2026-11-29T10:30:11.726Z",
-    "size": 1017,
-    "path": "../public/_nuxt/Dtrtw0zj.js.gz"
+    "etag": "\"1be5-B+wQ0Gc3Q8pFiEmvNc4dTAg+zUI\"",
+    "mtime": "2026-11-29T14:22:53.491Z",
+    "size": 7141,
+    "path": "../public/_nuxt/Dqgnv5tI.js.gz"
   },
-  "/_nuxt/DuPiYVIL.js": {
+  "/_nuxt/Dszcrb5S.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"3f2-CHj3E78+G+fQgQXZph7sgEW1WaQ\"",
-    "mtime": "2026-11-29T10:30:09.864Z",
-    "size": 1010,
-    "path": "../public/_nuxt/DuPiYVIL.js"
+    "encoding": "gzip",
+    "etag": "\"553e-cw8XTueRYaVEtepL36BDovvKv/A\"",
+    "mtime": "2026-11-29T14:22:53.530Z",
+    "size": 21822,
+    "path": "../public/_nuxt/Dszcrb5S.js.gz"
+  },
+  "/_nuxt/Dszcrb5S.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4836-mgNSTISSmbW1+b8JYRZDrSuAMxU\"",
+    "mtime": "2026-11-29T14:22:53.559Z",
+    "size": 18486,
+    "path": "../public/_nuxt/Dszcrb5S.js.br"
   },
   "/_nuxt/Durot5E0.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"47e6-TzTxYRKmBz4w13I3LSJ+QSI2yBM\"",
-    "mtime": "2026-11-29T10:30:09.865Z",
+    "mtime": "2026-11-29T14:22:52.825Z",
     "size": 18406,
     "path": "../public/_nuxt/Durot5E0.js"
   },
-  "/_nuxt/Duu1EdZx.js": {
+  "/_nuxt/Dtrtw0zj.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"169-cAt6/Yf1qQ9wYL690ISyic+R9WA\"",
-    "mtime": "2026-11-29T10:30:09.866Z",
-    "size": 361,
-    "path": "../public/_nuxt/Duu1EdZx.js"
+    "encoding": "gzip",
+    "etag": "\"3f5-KKkRhANAOwhjYXFyh/i13F5noVE\"",
+    "mtime": "2026-11-29T14:22:53.530Z",
+    "size": 1013,
+    "path": "../public/_nuxt/Dtrtw0zj.js.gz"
+  },
+  "/_nuxt/Dtrtw0zj.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"387-AScbTNuNpMswOBV6e5UZF0lDcYg\"",
+    "mtime": "2026-11-29T14:22:53.530Z",
+    "size": 903,
+    "path": "../public/_nuxt/Dtrtw0zj.js.br"
   },
   "/_nuxt/Durot5E0.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"fd0-TJeTmB4g358daQvZF/5n5a1ge2A\"",
-    "mtime": "2026-11-29T10:30:11.733Z",
+    "mtime": "2026-11-29T14:22:53.530Z",
     "size": 4048,
     "path": "../public/_nuxt/Durot5E0.js.br"
   },
-  "/_nuxt/DyEoMOcW.js": {
+  "/_nuxt/DyES3oAN.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1929-2MFIhif9p8YdnDMzA1oREOpPx+4\"",
-    "mtime": "2026-11-29T10:30:09.868Z",
-    "size": 6441,
-    "path": "../public/_nuxt/DyEoMOcW.js"
+    "etag": "\"856c-gWZCmU3S3WQ5o1e3k8oNJ5dEAOo\"",
+    "mtime": "2026-11-29T14:22:52.825Z",
+    "size": 34156,
+    "path": "../public/_nuxt/DyES3oAN.js"
+  },
+  "/_nuxt/EHZ_Q8L6.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"202c-cxw0lRHGuQmQasaykiHguoPkyII\"",
+    "mtime": "2026-11-29T14:22:52.825Z",
+    "size": 8236,
+    "path": "../public/_nuxt/EHZ_Q8L6.js"
   },
   "/_nuxt/Durot5E0.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1327-OboXf1WmVqGnakjCCJXH5qgfh8k\"",
-    "mtime": "2026-11-29T10:30:11.730Z",
-    "size": 4903,
+    "etag": "\"12fc-sVfonyBaZ+oggbIb52LkqsSEKWE\"",
+    "mtime": "2026-11-29T14:22:53.530Z",
+    "size": 4860,
     "path": "../public/_nuxt/Durot5E0.js.gz"
   },
-  "/_nuxt/DyEoMOcW.js.br": {
+  "/_nuxt/EHZ_Q8L6.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"7bc-i36gzvrXQ4JAtlqCseOuFWujvS4\"",
-    "mtime": "2026-11-29T10:30:11.739Z",
-    "size": 1980,
-    "path": "../public/_nuxt/DyEoMOcW.js.br"
+    "etag": "\"7a6-W3NAiZpxh3uXuAPVcz0r4BeVT2M\"",
+    "mtime": "2026-11-29T14:22:53.558Z",
+    "size": 1958,
+    "path": "../public/_nuxt/EHZ_Q8L6.js.br"
   },
-  "/_nuxt/DyEoMOcW.js.gz": {
+  "/_nuxt/DyES3oAN.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"21c2-JL6M7TL5ND7qZmuJuxfvjHQ/Ru4\"",
+    "mtime": "2026-11-29T14:22:53.537Z",
+    "size": 8642,
+    "path": "../public/_nuxt/DyES3oAN.js.br"
+  },
+  "/_nuxt/EHZ_Q8L6.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"8cd-u2mkstpAz+tDoMKmByS8WGErz/g\"",
-    "mtime": "2026-11-29T10:30:11.733Z",
-    "size": 2253,
-    "path": "../public/_nuxt/DyEoMOcW.js.gz"
+    "etag": "\"8a8-OJ61jyfqU5ZXu8aaAJulC27vGHk\"",
+    "mtime": "2026-11-29T14:22:53.558Z",
+    "size": 2216,
+    "path": "../public/_nuxt/EHZ_Q8L6.js.gz"
+  },
+  "/_nuxt/ExRZJVW3.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"12a-BVlhGxKyFEeTQBqYNe3SKyNNSgE\"",
+    "mtime": "2026-11-29T14:22:52.825Z",
+    "size": 298,
+    "path": "../public/_nuxt/ExRZJVW3.js"
+  },
+  "/_nuxt/Fqj54frx.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"d01-I16LxdYlFvdq7ArSCOYi0wcTVOI\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 3329,
+    "path": "../public/_nuxt/Fqj54frx.js"
+  },
+  "/_nuxt/E_paJPBq.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"7fd8-PjL4yvTHBH4IZpsgA6Vmc/wOArw\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 32728,
+    "path": "../public/_nuxt/E_paJPBq.js"
+  },
+  "/_nuxt/DyES3oAN.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"26f1-pMzUksHIlBSrR0AcqwBTHL75lbo\"",
+    "mtime": "2026-11-29T14:22:53.537Z",
+    "size": 9969,
+    "path": "../public/_nuxt/DyES3oAN.js.gz"
+  },
+  "/_nuxt/E_paJPBq.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1da1-rpzZsSVrQlZWE30/p8W5QTJPWN4\"",
+    "mtime": "2026-11-29T14:22:53.573Z",
+    "size": 7585,
+    "path": "../public/_nuxt/E_paJPBq.js.br"
+  },
+  "/_nuxt/E_paJPBq.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"21c7-zv+TyGk4LlFZk6OIKGwV6Bdp3JI\"",
+    "mtime": "2026-11-29T14:22:53.559Z",
+    "size": 8647,
+    "path": "../public/_nuxt/E_paJPBq.js.gz"
+  },
+  "/_nuxt/Fqj54frx.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"470-q5iAAqckYVl7ItC1EStUXL2awIY\"",
+    "mtime": "2026-11-29T14:22:53.573Z",
+    "size": 1136,
+    "path": "../public/_nuxt/Fqj54frx.js.br"
+  },
+  "/_nuxt/Fqj54frx.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"519-uzHtqy1/wJlAQd6nnbrsAbxoVVo\"",
+    "mtime": "2026-11-29T14:22:53.573Z",
+    "size": 1305,
+    "path": "../public/_nuxt/Fqj54frx.js.gz"
+  },
+  "/_nuxt/Hs_IBnIA.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1a0-CnF1+PalEadqt77QQMswLepsR8s\"",
+    "mtime": "2026-11-29T14:22:52.825Z",
+    "size": 416,
+    "path": "../public/_nuxt/Hs_IBnIA.js"
+  },
+  "/_nuxt/IT41LxM4.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"3443-L0VhS87Sizvm7HCOhV2eJk3BLBQ\"",
+    "mtime": "2026-11-29T14:22:52.825Z",
+    "size": 13379,
+    "path": "../public/_nuxt/IT41LxM4.js"
+  },
+  "/_nuxt/IoEu1X5c.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"9a36-fI8HBz9uRV8LHEnqh4uePnJ+N5c\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 39478,
+    "path": "../public/_nuxt/IoEu1X5c.js"
+  },
+  "/_nuxt/IT41LxM4.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"f0a-D13rAtO1HHwy3Fdnbl0KTRcRSA4\"",
+    "mtime": "2026-11-29T14:22:53.579Z",
+    "size": 3850,
+    "path": "../public/_nuxt/IT41LxM4.js.br"
   },
   "/_nuxt/J5b7rhvv.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"1a16-b+B3e57swF2zX+/K9ke3HDe55co\"",
-    "mtime": "2026-11-29T10:30:09.866Z",
+    "mtime": "2026-11-29T14:22:52.826Z",
     "size": 6678,
     "path": "../public/_nuxt/J5b7rhvv.js"
   },
-  "/_nuxt/L8a3OKQM.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"1ab-tbC7fW4eC3Lm/aISRFDy/KEdd+4\"",
-    "mtime": "2026-11-29T10:30:09.867Z",
-    "size": 427,
-    "path": "../public/_nuxt/L8a3OKQM.js"
-  },
-  "/_nuxt/J5b7rhvv.js.gz": {
+  "/_nuxt/IoEu1X5c.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"75a-qp/lvE56R6h6ZjEcaNirKYSyJh4\"",
-    "mtime": "2026-11-29T10:30:11.739Z",
-    "size": 1882,
-    "path": "../public/_nuxt/J5b7rhvv.js.gz"
+    "etag": "\"3405-Sz6IltUt+H8EhXcxKG/jqZke//Q\"",
+    "mtime": "2026-11-29T14:22:53.579Z",
+    "size": 13317,
+    "path": "../public/_nuxt/IoEu1X5c.js.gz"
   },
-  "/_nuxt/J5b7rhvv.js.br": {
+  "/_nuxt/Jl3Kz2kd.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1f8-j98rkbOxXFByHnHZPYakQmrHJBQ\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 504,
+    "path": "../public/_nuxt/Jl3Kz2kd.js"
+  },
+  "/_nuxt/IT41LxM4.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"10c2-YR1U7Ge/QILpQIATTw5NbwB5y8M\"",
+    "mtime": "2026-11-29T14:22:53.573Z",
+    "size": 4290,
+    "path": "../public/_nuxt/IT41LxM4.js.gz"
+  },
+  "/_nuxt/IoEu1X5c.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"594-gpCvwx3ul71v2aRzW/C+5hpGCMI\"",
-    "mtime": "2026-11-29T10:30:11.740Z",
-    "size": 1428,
-    "path": "../public/_nuxt/J5b7rhvv.js.br"
+    "etag": "\"2f4b-K+vo+SYS/J69Y4TWNoIvE7VfG3w\"",
+    "mtime": "2026-11-29T14:22:53.598Z",
+    "size": 12107,
+    "path": "../public/_nuxt/IoEu1X5c.js.br"
   },
-  "/_nuxt/LBW54FUL.js": {
+  "/_nuxt/K3LV_ksI.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"14fc-V6b+VxH3Pv+2CT6i4seIdCX2zrQ\"",
-    "mtime": "2026-11-29T10:30:09.866Z",
-    "size": 5372,
-    "path": "../public/_nuxt/LBW54FUL.js"
-  },
-  "/_nuxt/LBW54FUL.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"6e0-+3y9DQo65S9M4iu+UwyFtm/DQdk\"",
-    "mtime": "2026-11-29T10:30:11.750Z",
-    "size": 1760,
-    "path": "../public/_nuxt/LBW54FUL.js.br"
-  },
-  "/_nuxt/LJc2kXNs.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"370f-nul6IgC8AQovMyROAD1J2E7mKPc\"",
-    "mtime": "2026-11-29T10:30:09.867Z",
-    "size": 14095,
-    "path": "../public/_nuxt/LJc2kXNs.js"
-  },
-  "/_nuxt/LBW54FUL.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7a9-mf7lN2immFfRXPgOAzvmgBIz3So\"",
-    "mtime": "2026-11-29T10:30:11.750Z",
-    "size": 1961,
-    "path": "../public/_nuxt/LBW54FUL.js.gz"
-  },
-  "/_nuxt/LJc2kXNs.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"10a4-2MHaCk/LYr7Tb2tuFngD8sZlO68\"",
-    "mtime": "2026-11-29T10:30:11.773Z",
-    "size": 4260,
-    "path": "../public/_nuxt/LJc2kXNs.js.br"
-  },
-  "/_nuxt/LJc2kXNs.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1336-N/pJydfKlgE8PgC8mOg2yPv5UtM\"",
-    "mtime": "2026-11-29T10:30:11.751Z",
-    "size": 4918,
-    "path": "../public/_nuxt/LJc2kXNs.js.gz"
+    "etag": "\"699-gLbPJd2xPPqxt55dJzs643SomE0\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 1689,
+    "path": "../public/_nuxt/K3LV_ksI.js"
   },
   "/_nuxt/LVG_eY9u.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"948-QG26pf/JC91P4klg7Q49eOHG5Bc\"",
-    "mtime": "2026-11-29T10:30:09.866Z",
+    "mtime": "2026-11-29T14:22:52.826Z",
     "size": 2376,
     "path": "../public/_nuxt/LVG_eY9u.js"
+  },
+  "/_nuxt/J5b7rhvv.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"594-gpCvwx3ul71v2aRzW/C+5hpGCMI\"",
+    "mtime": "2026-11-29T14:22:53.581Z",
+    "size": 1428,
+    "path": "../public/_nuxt/J5b7rhvv.js.br"
+  },
+  "/_nuxt/J5b7rhvv.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"77d-RIJJDbPNvdk/RpHxAgRBL0T6D3U\"",
+    "mtime": "2026-11-29T14:22:53.581Z",
+    "size": 1917,
+    "path": "../public/_nuxt/J5b7rhvv.js.gz"
+  },
+  "/_nuxt/K3LV_ksI.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3b5-GopKrOo/huqaLvdt/zY3KlVtt7g\"",
+    "mtime": "2026-11-29T14:22:53.583Z",
+    "size": 949,
+    "path": "../public/_nuxt/K3LV_ksI.js.gz"
+  },
+  "/_nuxt/Nav.i2QDemxK.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"9a-Iw6vkapJneP10fcSvbSmE2Oa1sI\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 154,
+    "path": "../public/_nuxt/Nav.i2QDemxK.css"
+  },
+  "/_nuxt/RichEditor.CAjjQC0A.css": {
+    "type": "text/css; charset=utf-8",
+    "encoding": null,
+    "etag": "\"790-U+C3txmyoC5Z3UB+thY148e+S20\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 1936,
+    "path": "../public/_nuxt/RichEditor.CAjjQC0A.css"
+  },
+  "/_nuxt/K3LV_ksI.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"34c-M3YwWI/0/F0Vt7T9UYiDdygM7dk\"",
+    "mtime": "2026-11-29T14:22:53.583Z",
+    "size": 844,
+    "path": "../public/_nuxt/K3LV_ksI.js.br"
   },
   "/_nuxt/LVG_eY9u.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"3f5-66YP/yRhRrOr4FQ7a6zfJeVzOuI\"",
-    "mtime": "2026-11-29T10:30:11.753Z",
+    "mtime": "2026-11-29T14:22:53.584Z",
     "size": 1013,
     "path": "../public/_nuxt/LVG_eY9u.js.br"
   },
   "/_nuxt/LVG_eY9u.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"466-CdMFGmoJQy5vM2msUW/erXYlxaM\"",
-    "mtime": "2026-11-29T10:30:11.751Z",
-    "size": 1126,
+    "etag": "\"463-FowHLYMAYpWofCAednDKD7Dy/sg\"",
+    "mtime": "2026-11-29T14:22:53.584Z",
+    "size": 1123,
     "path": "../public/_nuxt/LVG_eY9u.js.gz"
-  },
-  "/_nuxt/M9mFL3B5.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"21c-krymwXUP6pvivaMCCR5IvPSsH0A\"",
-    "mtime": "2026-11-29T10:30:09.869Z",
-    "size": 540,
-    "path": "../public/_nuxt/M9mFL3B5.js"
-  },
-  "/_nuxt/NNXDeFoQ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"22d81-xiEK9nLCDlIJrLrWVJT8muWBdzk\"",
-    "mtime": "2026-11-29T10:30:09.870Z",
-    "size": 142721,
-    "path": "../public/_nuxt/NNXDeFoQ.js"
-  },
-  "/_nuxt/NNXDeFoQ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"70b1-5A4RnguxZhl+nTMGhEpVjVJlh/8\"",
-    "mtime": "2026-11-29T10:30:12.133Z",
-    "size": 28849,
-    "path": "../public/_nuxt/NNXDeFoQ.js.br"
-  },
-  "/_nuxt/NTtb04Hu.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"155-3qGlnXUwJHXFUtVeixVDKlmVSm0\"",
-    "mtime": "2026-11-29T10:30:09.866Z",
-    "size": 341,
-    "path": "../public/_nuxt/NTtb04Hu.js"
-  },
-  "/_nuxt/Nav.i2QDemxK.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"9a-Iw6vkapJneP10fcSvbSmE2Oa1sI\"",
-    "mtime": "2026-11-29T10:30:09.868Z",
-    "size": 154,
-    "path": "../public/_nuxt/Nav.i2QDemxK.css"
-  },
-  "/_nuxt/NNXDeFoQ.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"89bb-ioEdzx0c0EII5Y9SFDZcmS3PwY8\"",
-    "mtime": "2026-11-29T10:30:11.777Z",
-    "size": 35259,
-    "path": "../public/_nuxt/NNXDeFoQ.js.gz"
-  },
-  "/_nuxt/O9wOg3dy.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"226-YN1nfIAk93WIn7A7rBcfwMpnc60\"",
-    "mtime": "2026-11-29T10:30:09.867Z",
-    "size": 550,
-    "path": "../public/_nuxt/O9wOg3dy.js"
-  },
-  "/_nuxt/OE88Xytu.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"5de9-HEQm2yb99qFJcY66WUtgf/fU6WU\"",
-    "mtime": "2026-11-29T10:30:09.872Z",
-    "size": 24041,
-    "path": "../public/_nuxt/OE88Xytu.js"
-  },
-  "/_nuxt/RichEditor.CAjjQC0A.css": {
-    "type": "text/css; charset=utf-8",
-    "encoding": null,
-    "etag": "\"790-U+C3txmyoC5Z3UB+thY148e+S20\"",
-    "mtime": "2026-11-29T10:30:09.869Z",
-    "size": 1936,
-    "path": "../public/_nuxt/RichEditor.CAjjQC0A.css"
-  },
-  "/_nuxt/OE88Xytu.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1629-/MBwiEFxI9+GPZIgISstwgnM/zQ\"",
-    "mtime": "2026-11-29T10:30:11.786Z",
-    "size": 5673,
-    "path": "../public/_nuxt/OE88Xytu.js.br"
-  },
-  "/_nuxt/OE88Xytu.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"19da-ZWUSCygIVp5swpaNnrepTknzwN8\"",
-    "mtime": "2026-11-29T10:30:11.773Z",
-    "size": 6618,
-    "path": "../public/_nuxt/OE88Xytu.js.gz"
   },
   "/_nuxt/RichEditor.CAjjQC0A.css.br": {
     "type": "text/css; charset=utf-8",
     "encoding": "br",
     "etag": "\"1cc-EEFhETXCQSu9bIgiNQZSxTsaBDU\"",
-    "mtime": "2026-11-29T10:30:11.777Z",
+    "mtime": "2026-11-29T14:22:53.590Z",
     "size": 460,
     "path": "../public/_nuxt/RichEditor.CAjjQC0A.css.br"
   },
   "/_nuxt/RichEditor.CAjjQC0A.css.gz": {
     "type": "text/css; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"237-nPwKmwFBMamwhB4SrbhSZlDg6OE\"",
-    "mtime": "2026-11-29T10:30:11.777Z",
-    "size": 567,
+    "etag": "\"238-aG/aqfcaD9Ytmd5t5CiclXzlKYg\"",
+    "mtime": "2026-11-29T14:22:53.590Z",
+    "size": 568,
     "path": "../public/_nuxt/RichEditor.CAjjQC0A.css.gz"
   },
-  "/_nuxt/Sm45bwKy.js": {
+  "/_nuxt/UblzOFnI.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"20a-CVS18FB1EIOtlU6Lue1580IDpus\"",
+    "mtime": "2026-11-29T14:22:52.826Z",
+    "size": 522,
+    "path": "../public/_nuxt/UblzOFnI.js"
+  },
+  "/_nuxt/VJImgXrB.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"64e-OwxmvRfk5LTpnrk3CsA1Fgp7L+s\"",
-    "mtime": "2026-11-29T10:30:09.869Z",
-    "size": 1614,
-    "path": "../public/_nuxt/Sm45bwKy.js"
+    "etag": "\"16e1-uJga158VzIRny9+3RUneUsmUNFY\"",
+    "mtime": "2026-11-29T14:22:52.827Z",
+    "size": 5857,
+    "path": "../public/_nuxt/VJImgXrB.js"
   },
-  "/_nuxt/Sm45bwKy.js.br": {
+  "/_nuxt/VJImgXrB.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2fa-+gw5r+6NqrSR6lVFl/2Wea9pJQA\"",
-    "mtime": "2026-11-29T10:30:11.777Z",
-    "size": 762,
-    "path": "../public/_nuxt/Sm45bwKy.js.br"
+    "etag": "\"8a3-xip7+vOh8Ek9s4/LwG3oznB0qUI\"",
+    "mtime": "2026-11-29T14:22:53.592Z",
+    "size": 2211,
+    "path": "../public/_nuxt/VJImgXrB.js.br"
   },
-  "/_nuxt/Sm45bwKy.js.gz": {
+  "/_nuxt/VJImgXrB.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"35f-XmCSjzdYdspMaLFWsnuNlL/O61E\"",
-    "mtime": "2026-11-29T10:30:11.777Z",
-    "size": 863,
-    "path": "../public/_nuxt/Sm45bwKy.js.gz"
+    "etag": "\"9e7-hWpzjdm85rN7prRs4fL34Zv6j2c\"",
+    "mtime": "2026-11-29T14:22:53.592Z",
+    "size": 2535,
+    "path": "../public/_nuxt/VJImgXrB.js.gz"
   },
-  "/_nuxt/TJlNnP2v.js": {
+  "/_nuxt/WfYenHaa.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"29a-FdcNofWlf0ZEuujb/S2b5s0vaMU\"",
+    "mtime": "2026-11-29T14:22:52.827Z",
+    "size": 666,
+    "path": "../public/_nuxt/WfYenHaa.js"
+  },
+  "/_nuxt/ZSmSuZ6b.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"d01-ppe9tmdOhPzQF1GyyhRXbUJIKak\"",
-    "mtime": "2026-11-29T10:30:09.869Z",
-    "size": 3329,
-    "path": "../public/_nuxt/TJlNnP2v.js"
+    "etag": "\"484-c9L9j7b7Q49SEU6pSlZp8QTBqQY\"",
+    "mtime": "2026-11-29T14:22:52.827Z",
+    "size": 1156,
+    "path": "../public/_nuxt/ZSmSuZ6b.js"
   },
-  "/_nuxt/TL4WvEpV.js": {
+  "/_nuxt/_NkMrjPV.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"f3b-F3NCauWzDUm6gETRrhM6nQG7nxk\"",
-    "mtime": "2026-11-29T10:30:09.869Z",
-    "size": 3899,
-    "path": "../public/_nuxt/TL4WvEpV.js"
-  },
-  "/_nuxt/TJlNnP2v.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"50e-ujS2JeWx47UZAGWfjWv1HhjuL8E\"",
-    "mtime": "2026-11-29T10:30:11.778Z",
-    "size": 1294,
-    "path": "../public/_nuxt/TJlNnP2v.js.gz"
-  },
-  "/_nuxt/TJlNnP2v.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"472-TmYIxD/JBNCCY2hZCmzEFpqJeQ4\"",
-    "mtime": "2026-11-29T10:30:11.778Z",
-    "size": 1138,
-    "path": "../public/_nuxt/TJlNnP2v.js.br"
-  },
-  "/_nuxt/TL4WvEpV.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"653-ZhKu+MHlznP9kzJsoFERJITiQ8c\"",
-    "mtime": "2026-11-29T10:30:11.779Z",
-    "size": 1619,
-    "path": "../public/_nuxt/TL4WvEpV.js.br"
-  },
-  "/_nuxt/TL4WvEpV.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"792-xSIrndJxFIWqYsfXpc8BpTCdAR4\"",
-    "mtime": "2026-11-29T10:30:11.779Z",
-    "size": 1938,
-    "path": "../public/_nuxt/TL4WvEpV.js.gz"
-  },
-  "/_nuxt/TlcZONwN.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3ce-hB3a5hNp9IfbEl1Em+POyBVbcFo\"",
-    "mtime": "2026-11-29T10:30:09.878Z",
-    "size": 974,
-    "path": "../public/_nuxt/TlcZONwN.js"
-  },
-  "/_nuxt/UKuuRi39.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"214-OL0j2bLylU2gWoU5Xp0cB3ROFxE\"",
-    "mtime": "2026-11-29T10:30:09.871Z",
-    "size": 532,
-    "path": "../public/_nuxt/UKuuRi39.js"
-  },
-  "/_nuxt/VowEDG6c.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"875-bLIiCb3baSbDArr0XZ1kdj6IpJo\"",
-    "mtime": "2026-11-29T10:30:09.872Z",
-    "size": 2165,
-    "path": "../public/_nuxt/VowEDG6c.js"
-  },
-  "/_nuxt/WBito2DE.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"fe8b-SGlPBswH+IOXHYl5bmf6dQoPMkY\"",
-    "mtime": "2026-11-29T10:30:09.871Z",
-    "size": 65163,
-    "path": "../public/_nuxt/WBito2DE.js"
-  },
-  "/_nuxt/VowEDG6c.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"3b5-Oz5lm6T8FhhexWBfGsMLV2hPz5U\"",
-    "mtime": "2026-11-29T10:30:11.785Z",
-    "size": 949,
-    "path": "../public/_nuxt/VowEDG6c.js.br"
-  },
-  "/_nuxt/VowEDG6c.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"425-yIBfaMVk58ukItTfsiuyAblzYDQ\"",
-    "mtime": "2026-11-29T10:30:11.785Z",
-    "size": 1061,
-    "path": "../public/_nuxt/VowEDG6c.js.gz"
-  },
-  "/_nuxt/WBito2DE.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2cd8-X+nzn9Pv6Em8mjU8tzxQajm5A6w\"",
-    "mtime": "2026-11-29T10:30:12.006Z",
-    "size": 11480,
-    "path": "../public/_nuxt/WBito2DE.js.br"
-  },
-  "/_nuxt/_XuY4yaW.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6fa-tkoK0sL9ZCI2FmO3BxGLz4fJhCU\"",
-    "mtime": "2026-11-29T10:30:09.870Z",
-    "size": 1786,
-    "path": "../public/_nuxt/_XuY4yaW.js"
-  },
-  "/_nuxt/WBito2DE.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"33ec-bQWnXOzc3moCxe0ZpsTYDgrC4to\"",
-    "mtime": "2026-11-29T10:30:11.789Z",
-    "size": 13292,
-    "path": "../public/_nuxt/WBito2DE.js.gz"
-  },
-  "/_nuxt/_XuY4yaW.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"32b-OIRyWCursjSjUlPgJRbgauhzFSU\"",
-    "mtime": "2026-11-29T10:30:11.795Z",
-    "size": 811,
-    "path": "../public/_nuxt/_XuY4yaW.js.br"
+    "etag": "\"169-Za9g5vZU15ezjoJhC08Mz2bHakM\"",
+    "mtime": "2026-11-29T14:22:52.827Z",
+    "size": 361,
+    "path": "../public/_nuxt/_NkMrjPV.js"
   },
   "/_nuxt/_slug_.Cew4cUIK.css": {
     "type": "text/css; charset=utf-8",
     "encoding": null,
     "etag": "\"4b2-fGQ+i44JZzDv/trd7tF193Pz0KQ\"",
-    "mtime": "2026-11-29T10:30:09.871Z",
+    "mtime": "2026-11-29T14:22:52.827Z",
     "size": 1202,
     "path": "../public/_nuxt/_slug_.Cew4cUIK.css"
   },
-  "/_nuxt/_XuY4yaW.js.gz": {
+  "/_nuxt/ZSmSuZ6b.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"384-GOS2d13IoxQkbz2dgCi+I36EWe8\"",
-    "mtime": "2026-11-29T10:30:11.795Z",
-    "size": 900,
-    "path": "../public/_nuxt/_XuY4yaW.js.gz"
+    "etag": "\"250-2Mbt5arnKbg2sBraDfdjjWNaZHQ\"",
+    "mtime": "2026-11-29T14:22:53.593Z",
+    "size": 592,
+    "path": "../public/_nuxt/ZSmSuZ6b.js.gz"
+  },
+  "/_nuxt/aLNekuh2.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2a05-KyzkE9YhH/N++RGHOKILG4YQsSo\"",
+    "mtime": "2026-11-29T14:22:52.827Z",
+    "size": 10757,
+    "path": "../public/_nuxt/aLNekuh2.js"
+  },
+  "/_nuxt/ZSmSuZ6b.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1f9-/Pnw/39tbO8kjJKmmelTdLaI9VI\"",
+    "mtime": "2026-11-29T14:22:53.593Z",
+    "size": 505,
+    "path": "../public/_nuxt/ZSmSuZ6b.js.br"
   },
   "/_nuxt/_slug_.Cew4cUIK.css.br": {
     "type": "text/css; charset=utf-8",
     "encoding": "br",
     "etag": "\"13b-8vQXp92l6b++/GxdTV8fyk9ZJ+4\"",
-    "mtime": "2026-11-29T10:30:11.838Z",
+    "mtime": "2026-11-29T14:22:53.598Z",
     "size": 315,
     "path": "../public/_nuxt/_slug_.Cew4cUIK.css.br"
-  },
-  "/_nuxt/aUrNu4dP.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"29a-DFR6H7ikPOxRGh7ScOcF3oVxirA\"",
-    "mtime": "2026-11-29T10:30:09.871Z",
-    "size": 666,
-    "path": "../public/_nuxt/aUrNu4dP.js"
-  },
-  "/_nuxt/_slug_.Cew4cUIK.css.gz": {
-    "type": "text/css; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"198-JZ+ZXYqDwkLcOOFXPgUeOazfVcs\"",
-    "mtime": "2026-11-29T10:30:11.838Z",
-    "size": 408,
-    "path": "../public/_nuxt/_slug_.Cew4cUIK.css.gz"
   },
   "/_nuxt/admin.DuGxMKaJ.css": {
     "type": "text/css; charset=utf-8",
     "etag": "\"29a-f8cBY4ic+ZI14xDVMYnlSSNPOLY\"",
-    "mtime": "2026-11-29T10:30:09.871Z",
+    "mtime": "2026-11-29T14:22:52.827Z",
     "size": 666,
     "path": "../public/_nuxt/admin.DuGxMKaJ.css"
   },
-  "/_nuxt/bWlDGVua.js": {
+  "/_nuxt/bZVzVzMs.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"2b1-w09z8hH1o7f0vJc9wXkU53bipAo\"",
-    "mtime": "2026-11-29T10:30:09.871Z",
-    "size": 689,
-    "path": "../public/_nuxt/bWlDGVua.js"
+    "etag": "\"361-nkPqGCvqMSamFhm6mMbJrYXRbzQ\"",
+    "mtime": "2026-11-29T14:22:52.827Z",
+    "size": 865,
+    "path": "../public/_nuxt/bZVzVzMs.js"
   },
-  "/_nuxt/c26Za-6Y.js": {
+  "/_nuxt/c0r8CIpS.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"bb35-gcaUZmEQqHcyshLMFk6HY3xEhDY\"",
-    "mtime": "2026-11-29T10:30:09.873Z",
-    "size": 47925,
-    "path": "../public/_nuxt/c26Za-6Y.js"
-  },
-  "/_nuxt/c26Za-6Y.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2a3b-zwusNPnzhEVqKu9m88XNPL3gvnI\"",
-    "mtime": "2026-11-29T10:30:12.016Z",
-    "size": 10811,
-    "path": "../public/_nuxt/c26Za-6Y.js.br"
-  },
-  "/_nuxt/c4NzlUAt.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"170a-WjjHnxZFaVbngef/yyT0qjIgbSk\"",
-    "mtime": "2026-11-29T10:30:09.872Z",
-    "size": 5898,
-    "path": "../public/_nuxt/c4NzlUAt.js"
-  },
-  "/_nuxt/c26Za-6Y.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3150-Gzh19C53dNw4ElV7xPL8426OYrE\"",
-    "mtime": "2026-11-29T10:30:12.012Z",
-    "size": 12624,
-    "path": "../public/_nuxt/c26Za-6Y.js.gz"
-  },
-  "/_nuxt/c4NzlUAt.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"7db-XUGSWpplgelGjl0snAG2OsWLvtQ\"",
-    "mtime": "2026-11-29T10:30:12.013Z",
-    "size": 2011,
-    "path": "../public/_nuxt/c4NzlUAt.js.br"
-  },
-  "/_nuxt/c4NzlUAt.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"8e3-KAQ1wXbW2hQTDMW67gCnJ6zc5IQ\"",
-    "mtime": "2026-11-29T10:30:12.012Z",
-    "size": 2275,
-    "path": "../public/_nuxt/c4NzlUAt.js.gz"
+    "etag": "\"201-n+MWzzHK74eJ+0naVP9hiHFAiJ0\"",
+    "mtime": "2026-11-29T14:22:52.827Z",
+    "size": 513,
+    "path": "../public/_nuxt/c0r8CIpS.js"
   },
   "/_nuxt/cpVCuZ5F.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"17a7f-knBvgaz+z6aVJ2fUcOZrNaJQNNw\"",
-    "mtime": "2026-11-29T10:30:09.874Z",
+    "mtime": "2026-11-29T14:22:52.829Z",
     "size": 96895,
     "path": "../public/_nuxt/cpVCuZ5F.js"
+  },
+  "/_nuxt/aLNekuh2.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"995-Qg9Qhlvr52lldVK1ajpH8arkvs0\"",
+    "mtime": "2026-11-29T14:22:53.629Z",
+    "size": 2453,
+    "path": "../public/_nuxt/aLNekuh2.js.br"
+  },
+  "/_nuxt/_slug_.Cew4cUIK.css.gz": {
+    "type": "text/css; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"198-60lK9NFFH8bE9OGgMSft6b0n5Ik\"",
+    "mtime": "2026-11-29T14:22:53.598Z",
+    "size": 408,
+    "path": "../public/_nuxt/_slug_.Cew4cUIK.css.gz"
+  },
+  "/_nuxt/dashboard.PAwA8xaz.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"152-eh5AU3OJf8cJAkgghwKRPC22up8\"",
+    "mtime": "2026-11-29T14:22:52.828Z",
+    "size": 338,
+    "path": "../public/_nuxt/dashboard.PAwA8xaz.css"
+  },
+  "/_nuxt/eF8I2Z_F.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"155-LeekmdfhaVrQMJDyUWxeAdkzlog\"",
+    "mtime": "2026-11-29T14:22:52.830Z",
+    "size": 341,
+    "path": "../public/_nuxt/eF8I2Z_F.js"
+  },
+  "/_nuxt/enYtNxcb.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"5414-tqGJohXAfxeB2juEpHOHoakpQ78\"",
+    "mtime": "2026-11-29T14:22:52.829Z",
+    "size": 21524,
+    "path": "../public/_nuxt/enYtNxcb.js"
   },
   "/_nuxt/cpVCuZ5F.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"552c-3T3lQNIShauZcfh2dJt4EkEB6tc\"",
-    "mtime": "2026-11-29T10:30:12.172Z",
+    "mtime": "2026-11-29T14:22:53.712Z",
     "size": 21804,
     "path": "../public/_nuxt/cpVCuZ5F.js.br"
-  },
-  "/_nuxt/dashboard.PAwA8xaz.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"152-eh5AU3OJf8cJAkgghwKRPC22up8\"",
-    "mtime": "2026-11-29T10:30:09.872Z",
-    "size": 338,
-    "path": "../public/_nuxt/dashboard.PAwA8xaz.css"
   },
   "/_nuxt/cpVCuZ5F.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"660e-Rhlon6Yx8nRaKP570bO5kEzkHOk\"",
-    "mtime": "2026-11-29T10:30:12.150Z",
-    "size": 26126,
+    "etag": "\"6666-eA2V+l7UV2SR4+vlE3K9RCgOKkA\"",
+    "mtime": "2026-11-29T14:22:53.629Z",
+    "size": 26214,
     "path": "../public/_nuxt/cpVCuZ5F.js.gz"
   },
-  "/_nuxt/entry.2Bpwp9zY.css": {
-    "type": "text/css; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6ab97-okK/dfyWMcibH8FGPnDyDekYJz4\"",
-    "mtime": "2026-11-29T10:30:09.876Z",
-    "size": 437143,
-    "path": "../public/_nuxt/entry.2Bpwp9zY.css"
-  },
-  "/_nuxt/entry.2Bpwp9zY.css.br": {
-    "type": "text/css; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"99a6-9BjzrPWfNK1DXvARja/MR0vWJ/4\"",
-    "mtime": "2026-11-29T10:30:12.506Z",
-    "size": 39334,
-    "path": "../public/_nuxt/entry.2Bpwp9zY.css.br"
-  },
-  "/_nuxt/entry.2Bpwp9zY.css.gz": {
-    "type": "text/css; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"cb98-73lV5VJnICQme11QlUMygC545a0\"",
-    "mtime": "2026-11-29T10:30:12.261Z",
-    "size": 52120,
-    "path": "../public/_nuxt/entry.2Bpwp9zY.css.gz"
-  },
-  "/_nuxt/fyHoUH04.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2a951-kNdnsfdPJ6g7gsHVEmAios1V2Ck\"",
-    "mtime": "2026-11-29T10:30:09.877Z",
-    "size": 174417,
-    "path": "../public/_nuxt/fyHoUH04.js"
-  },
-  "/_nuxt/fyHoUH04.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"b319-Igt31LsV9SADjVnbf4/uSj2yx5g\"",
-    "mtime": "2026-11-29T10:30:12.294Z",
-    "size": 45849,
-    "path": "../public/_nuxt/fyHoUH04.js.br"
-  },
-  "/_nuxt/fyHoUH04.js.gz": {
+  "/_nuxt/aLNekuh2.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"cf5b-VjbOWIZRfYkElrQkdI8pZWypXj4\"",
-    "mtime": "2026-11-29T10:30:12.269Z",
-    "size": 53083,
-    "path": "../public/_nuxt/fyHoUH04.js.gz"
+    "etag": "\"b19-QCRLqWM1MBnJjAmr0doLKEB0/Rk\"",
+    "mtime": "2026-11-29T14:22:53.598Z",
+    "size": 2841,
+    "path": "../public/_nuxt/aLNekuh2.js.gz"
   },
-  "/_nuxt/i3P64ZXR.js": {
+  "/_nuxt/enYtNxcb.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1483-mb0F34XJaVucI3hqQgFhDjGUFvY\"",
+    "mtime": "2026-11-29T14:22:53.629Z",
+    "size": 5251,
+    "path": "../public/_nuxt/enYtNxcb.js.br"
+  },
+  "/_nuxt/enavZxug.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1edb-jSdR/P9eWXLKtbjteNE0FutmkxA\"",
-    "mtime": "2026-11-29T10:30:09.876Z",
-    "size": 7899,
-    "path": "../public/_nuxt/i3P64ZXR.js"
+    "etag": "\"26e7-WfAGxgJfZjnb3DWTOjICCo6crro\"",
+    "mtime": "2026-11-29T14:22:52.828Z",
+    "size": 9959,
+    "path": "../public/_nuxt/enavZxug.js"
   },
-  "/_nuxt/iH0c5_mL.js": {
+  "/_nuxt/enYtNxcb.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"12a-VhuEiI4s1mvj8mH25KbDxJ32cFE\"",
-    "mtime": "2026-11-29T10:30:09.876Z",
-    "size": 298,
-    "path": "../public/_nuxt/iH0c5_mL.js"
+    "encoding": "gzip",
+    "etag": "\"175b-YE5S7IT1WS5Wj4ALenV6Ns8C+so\"",
+    "mtime": "2026-11-29T14:22:53.629Z",
+    "size": 5979,
+    "path": "../public/_nuxt/enYtNxcb.js.gz"
   },
-  "/_nuxt/k5v5oH9A.js": {
+  "/_nuxt/enavZxug.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"1f8-3PVEownLsloWcHn59CsWlhopawU\"",
-    "mtime": "2026-11-29T10:30:09.874Z",
-    "size": 504,
-    "path": "../public/_nuxt/k5v5oH9A.js"
+    "encoding": "br",
+    "etag": "\"b8d-RT1NlqQljcg0DwSLvpY7RDAUrdQ\"",
+    "mtime": "2026-11-29T14:22:53.630Z",
+    "size": 2957,
+    "path": "../public/_nuxt/enavZxug.js.br"
+  },
+  "/_nuxt/enavZxug.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"cb2-3yhnaAVqV21EWf1y9ppAPbXyN5Q\"",
+    "mtime": "2026-11-29T14:22:53.630Z",
+    "size": 3250,
+    "path": "../public/_nuxt/enavZxug.js.gz"
+  },
+  "/_nuxt/entry.NZU9OERw.css": {
+    "type": "text/css; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6ad0f-7oVLOsl/P1I3WWP/bgLYnzp3KCE\"",
+    "mtime": "2026-11-29T14:22:52.830Z",
+    "size": 437519,
+    "path": "../public/_nuxt/entry.NZU9OERw.css"
+  },
+  "/_nuxt/fJgMYfEw.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"244-J/tqK1dAiEajVv/BWrkCnBtuPQw\"",
+    "mtime": "2026-11-29T14:22:52.828Z",
+    "size": 580,
+    "path": "../public/_nuxt/fJgMYfEw.js"
+  },
+  "/_nuxt/fYeN58IB.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6ef-EDVB4exErz8WFv3RMXoGjWu6g+8\"",
+    "mtime": "2026-11-29T14:22:52.828Z",
+    "size": 1775,
+    "path": "../public/_nuxt/fYeN58IB.js"
+  },
+  "/_nuxt/entry.NZU9OERw.css.br": {
+    "type": "text/css; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"996e-++Go07/d5dnR3E/xnNeH6B50ePQ\"",
+    "mtime": "2026-11-29T14:22:54.229Z",
+    "size": 39278,
+    "path": "../public/_nuxt/entry.NZU9OERw.css.br"
+  },
+  "/_nuxt/g5LmjXIZ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"bd81-Pary9VfW8EDwd70ORlw45XI/zbk\"",
+    "mtime": "2026-11-29T14:22:52.829Z",
+    "size": 48513,
+    "path": "../public/_nuxt/g5LmjXIZ.js"
+  },
+  "/_nuxt/entry.NZU9OERw.css.gz": {
+    "type": "text/css; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"cc2c-VYx4DJY/E3R0idq3Ie+15xP8G+Y\"",
+    "mtime": "2026-11-29T14:22:53.666Z",
+    "size": 52268,
+    "path": "../public/_nuxt/entry.NZU9OERw.css.gz"
+  },
+  "/_nuxt/g5LmjXIZ.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2a8c-YUCqIzVZkyAY8kTn4Pfm883wNPQ\"",
+    "mtime": "2026-11-29T14:22:53.666Z",
+    "size": 10892,
+    "path": "../public/_nuxt/g5LmjXIZ.js.br"
+  },
+  "/_nuxt/fYeN58IB.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"37a-rep4HnVl5iOK5STDHWc/Hy0WPtc\"",
+    "mtime": "2026-11-29T14:22:53.665Z",
+    "size": 890,
+    "path": "../public/_nuxt/fYeN58IB.js.gz"
+  },
+  "/_nuxt/iT-aq_IK.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"47b-b6Lnhb87Ymq4DLeZbJx81krApCc\"",
+    "mtime": "2026-11-29T14:22:52.829Z",
+    "size": 1147,
+    "path": "../public/_nuxt/iT-aq_IK.js"
+  },
+  "/_nuxt/fYeN58IB.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"324-3HZv+7KVBp7Rs+8Rxn5c92EnF6Y\"",
+    "mtime": "2026-11-29T14:22:53.665Z",
+    "size": 804,
+    "path": "../public/_nuxt/fYeN58IB.js.br"
+  },
+  "/_nuxt/jVHNJB5E.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"a621-wcpqEUIU/zey4RNynZCsOGQ4V94\"",
+    "mtime": "2026-11-29T14:22:52.829Z",
+    "size": 42529,
+    "path": "../public/_nuxt/jVHNJB5E.js"
+  },
+  "/_nuxt/g5LmjXIZ.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3213-bXWR4DH66mNOh3E4oofh3hHkRcE\"",
+    "mtime": "2026-11-29T14:22:53.666Z",
+    "size": 12819,
+    "path": "../public/_nuxt/g5LmjXIZ.js.gz"
+  },
+  "/_nuxt/iT-aq_IK.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"23e-Yl82yBHaP3hYYZvHFEf+Djiio6w\"",
+    "mtime": "2026-11-29T14:22:53.705Z",
+    "size": 574,
+    "path": "../public/_nuxt/iT-aq_IK.js.gz"
+  },
+  "/_nuxt/iT-aq_IK.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"208-0qtvv1MYAYVGu6c+AkXnZ85vGZk\"",
+    "mtime": "2026-11-29T14:22:53.705Z",
+    "size": 520,
+    "path": "../public/_nuxt/iT-aq_IK.js.br"
+  },
+  "/_nuxt/jVHNJB5E.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2786-ncXObRlE6jAebFqfeyHxEReCyYs\"",
+    "mtime": "2026-11-29T14:22:53.711Z",
+    "size": 10118,
+    "path": "../public/_nuxt/jVHNJB5E.js.br"
+  },
+  "/_nuxt/jVHNJB5E.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2f5e-lohSucpSh1ZMzKM/Doy3Rd1wovY\"",
+    "mtime": "2026-11-29T14:22:53.711Z",
+    "size": 12126,
+    "path": "../public/_nuxt/jVHNJB5E.js.gz"
+  },
+  "/_nuxt/kxACbpiH.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"59171-zVMq5norsmHPMQN8v8+m0UE7Ves\"",
+    "mtime": "2026-11-29T14:22:52.831Z",
+    "size": 364913,
+    "path": "../public/_nuxt/kxACbpiH.js"
+  },
+  "/_nuxt/lguiVh76.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"18c8-WxUNPke0bgZtX6WTB+EcSjPNc9s\"",
+    "mtime": "2026-11-29T14:22:52.829Z",
+    "size": 6344,
+    "path": "../public/_nuxt/lguiVh76.js"
+  },
+  "/_nuxt/l30-dQZp.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"226-PAIGQlE1i8VghvW0FmvB2TTI1QA\"",
+    "mtime": "2026-11-29T14:22:52.830Z",
+    "size": 550,
+    "path": "../public/_nuxt/l30-dQZp.js"
+  },
+  "/_nuxt/kxACbpiH.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"21ce3-H6PxeUR1QTK5co3AAuJY2fg3LHs\"",
+    "mtime": "2026-11-29T14:22:53.811Z",
+    "size": 138467,
+    "path": "../public/_nuxt/kxACbpiH.js.gz"
+  },
+  "/_nuxt/kxACbpiH.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1892a-Qy/t6X1E9fB7qh6DQGggAMU9qRE\"",
+    "mtime": "2026-11-29T14:22:54.232Z",
+    "size": 100650,
+    "path": "../public/_nuxt/kxACbpiH.js.br"
+  },
+  "/_nuxt/lguiVh76.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"958-gJUwWE6IIoXpr3Owtjn9s+IHnQs\"",
+    "mtime": "2026-11-29T14:22:53.720Z",
+    "size": 2392,
+    "path": "../public/_nuxt/lguiVh76.js.gz"
+  },
+  "/_nuxt/lguiVh76.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"856-P4cDJvWlgdPdywpfoZ+PLBrPDEA\"",
+    "mtime": "2026-11-29T14:22:53.720Z",
+    "size": 2134,
+    "path": "../public/_nuxt/lguiVh76.js.br"
   },
   "/_nuxt/logo.amu2WdSZ.svg": {
     "type": "image/svg+xml",
     "encoding": null,
     "etag": "\"28b5-iaE9o/6qMcgcBuvT3KvzWIyiPag\"",
-    "mtime": "2026-11-29T10:30:09.877Z",
+    "mtime": "2026-11-29T14:22:52.830Z",
     "size": 10421,
     "path": "../public/_nuxt/logo.amu2WdSZ.svg"
   },
@@ -42220,181 +42833,260 @@ const assets = {
     "type": "image/svg+xml",
     "encoding": "br",
     "etag": "\"a0f-gDoGzhfA1qO0nGNESwenJeDO8O8\"",
-    "mtime": "2026-11-29T10:30:12.269Z",
+    "mtime": "2026-11-29T14:22:53.735Z",
     "size": 2575,
     "path": "../public/_nuxt/logo.amu2WdSZ.svg.br"
-  },
-  "/_nuxt/i3P64ZXR.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"893-i4xcxJX1Tc9yREIuO1vE6xiV0VM\"",
-    "mtime": "2026-11-29T10:30:12.152Z",
-    "size": 2195,
-    "path": "../public/_nuxt/i3P64ZXR.js.br"
-  },
-  "/_nuxt/i3P64ZXR.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"983-mBV5hbn7KM4N0+iR0W06KNwm+BM\"",
-    "mtime": "2026-11-29T10:30:12.152Z",
-    "size": 2435,
-    "path": "../public/_nuxt/i3P64ZXR.js.gz"
   },
   "/_nuxt/logo.amu2WdSZ.svg.gz": {
     "type": "image/svg+xml",
     "encoding": "gzip",
-    "etag": "\"bb4-0a+NFTh0ZnHz9d7znzgbmX+yUpY\"",
-    "mtime": "2026-11-29T10:30:12.264Z",
-    "size": 2996,
+    "etag": "\"b9c-MxYVmUcYLpxVi+qSnbPCA+nzoFQ\"",
+    "mtime": "2026-11-29T14:22:53.735Z",
+    "size": 2972,
     "path": "../public/_nuxt/logo.amu2WdSZ.svg.gz"
   },
   "/_nuxt/mhJ-osCf.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"63d-k+e6wp4VdGsQZ6xL3ecMKNGnomo\"",
-    "mtime": "2026-11-29T10:30:09.873Z",
+    "mtime": "2026-11-29T14:22:52.831Z",
     "size": 1597,
     "path": "../public/_nuxt/mhJ-osCf.js"
+  },
+  "/_nuxt/myvRzMvy.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"48c6-9ZInrt51t0axwJ8T1yknZQkagJs\"",
+    "mtime": "2026-11-29T14:22:52.830Z",
+    "size": 18630,
+    "path": "../public/_nuxt/myvRzMvy.js"
   },
   "/_nuxt/mhJ-osCf.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"2bd-19X1RH2qYb4xV+/q5rwlWKFTAQo\"",
-    "mtime": "2026-11-29T10:30:12.265Z",
+    "mtime": "2026-11-29T14:22:53.737Z",
     "size": 701,
     "path": "../public/_nuxt/mhJ-osCf.js.br"
   },
   "/_nuxt/mhJ-osCf.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"2fb-kK3B0EucyESaCMJqg5EwyfPjvJQ\"",
-    "mtime": "2026-11-29T10:30:12.265Z",
-    "size": 763,
+    "etag": "\"300-+/5X7ZG3ArU2jvBO8d/qvcls/xs\"",
+    "mtime": "2026-11-29T14:22:53.737Z",
+    "size": 768,
     "path": "../public/_nuxt/mhJ-osCf.js.gz"
+  },
+  "/_nuxt/nwbtZIFe.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2928-6V76NZWBHwZlR0jDHZ5gy/8IFfA\"",
+    "mtime": "2026-11-29T14:22:52.831Z",
+    "size": 10536,
+    "path": "../public/_nuxt/nwbtZIFe.js"
+  },
+  "/_nuxt/myvRzMvy.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"10fa-lPWdjqScCvdtsxfjMgAoGXN5gHs\"",
+    "mtime": "2026-11-29T14:22:53.738Z",
+    "size": 4346,
+    "path": "../public/_nuxt/myvRzMvy.js.br"
   },
   "/_nuxt/rzODOs4m.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"f5d9-XsXGCMA3+YEMAyWA9QmEuRChFcc\"",
-    "mtime": "2026-11-29T10:30:09.874Z",
+    "mtime": "2026-11-29T14:22:52.831Z",
     "size": 62937,
     "path": "../public/_nuxt/rzODOs4m.js"
   },
-  "/_nuxt/rzODOs4m.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"4a34-MC7Pnar7nNoEsDM/zYQdVQk7KNo\"",
-    "mtime": "2026-11-29T10:30:12.295Z",
-    "size": 18996,
-    "path": "../public/_nuxt/rzODOs4m.js.br"
-  },
-  "/_nuxt/rzODOs4m.js.gz": {
+  "/_nuxt/myvRzMvy.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"5874-NeMPEdw/8UHd//2JYMhGc9/xtCM\"",
-    "mtime": "2026-11-29T10:30:12.283Z",
-    "size": 22644,
-    "path": "../public/_nuxt/rzODOs4m.js.gz"
+    "etag": "\"1320-k/b2bDhp/Ngi9Bbho2l9gyKuYEc\"",
+    "mtime": "2026-11-29T14:22:53.738Z",
+    "size": 4896,
+    "path": "../public/_nuxt/myvRzMvy.js.gz"
+  },
+  "/_nuxt/nwbtZIFe.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"9e5-NqcMLSxid046V9jP3/6OJ+WI5PY\"",
+    "mtime": "2026-11-29T14:22:53.794Z",
+    "size": 2533,
+    "path": "../public/_nuxt/nwbtZIFe.js.br"
+  },
+  "/_nuxt/nwbtZIFe.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"b2c-1NadQwKTFK1lI+W1MwHXuLhQAzk\"",
+    "mtime": "2026-11-29T14:22:53.794Z",
+    "size": 2860,
+    "path": "../public/_nuxt/nwbtZIFe.js.gz"
   },
   "/_nuxt/s-H9hyNq.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"c19-aG2d52chQt1T9UV/+T5KdJyBnXo\"",
-    "mtime": "2026-11-29T10:30:09.875Z",
+    "mtime": "2026-11-29T14:22:52.831Z",
     "size": 3097,
     "path": "../public/_nuxt/s-H9hyNq.js"
   },
-  "/_nuxt/DsOS5BVc.js": {
+  "/_nuxt/rzODOs4m.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4a34-MC7Pnar7nNoEsDM/zYQdVQk7KNo\"",
+    "mtime": "2026-11-29T14:22:53.878Z",
+    "size": 18996,
+    "path": "../public/_nuxt/rzODOs4m.js.br"
+  },
+  "/_nuxt/sNtpdXHk.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1116c6-tYMkZOO10LQK2eWrwF/5jgXIkyc\"",
-    "mtime": "2026-11-29T10:30:09.868Z",
-    "size": 1119942,
-    "path": "../public/_nuxt/DsOS5BVc.js"
+    "etag": "\"1207e-pTO2WYlx2qnftYGMXR0YNUU5PWs\"",
+    "mtime": "2026-11-29T14:22:52.832Z",
+    "size": 73854,
+    "path": "../public/_nuxt/sNtpdXHk.js"
+  },
+  "/_nuxt/rzODOs4m.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"59ba-PM4g2AwNc/XH31Kji+VbBCO/hcM\"",
+    "mtime": "2026-11-29T14:22:53.837Z",
+    "size": 22970,
+    "path": "../public/_nuxt/rzODOs4m.js.gz"
   },
   "/_nuxt/s-H9hyNq.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"356-h+R6fWSS3KKrPfXLPrYpNV1CHkE\"",
-    "mtime": "2026-11-29T10:30:12.269Z",
+    "mtime": "2026-11-29T14:22:53.837Z",
     "size": 854,
     "path": "../public/_nuxt/s-H9hyNq.js.br"
+  },
+  "/_nuxt/stats.C5SxQOa2.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"152-3nNYhfqNAnvsL136u6bHnv9svQc\"",
+    "mtime": "2026-11-29T14:22:52.832Z",
+    "size": 338,
+    "path": "../public/_nuxt/stats.C5SxQOa2.css"
+  },
+  "/_nuxt/szI3mFRN.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"f1-PKeV6QvOa+/Tz28OVXH4bI4W8BY\"",
+    "mtime": "2026-11-29T14:22:52.831Z",
+    "size": 241,
+    "path": "../public/_nuxt/szI3mFRN.js"
   },
   "/_nuxt/s-H9hyNq.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3b7-5Ce0AYrCz2SJJBL5dblWrX4/KaY\"",
-    "mtime": "2026-11-29T10:30:12.269Z",
-    "size": 951,
+    "etag": "\"3ad-UOPIDb9RJSVIMNFcB7y0nBqheVg\"",
+    "mtime": "2026-11-29T14:22:53.837Z",
+    "size": 941,
     "path": "../public/_nuxt/s-H9hyNq.js.gz"
   },
-  "/_nuxt/stats.Bfw_m7yE.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"152-G6JcInYkQFs1geUB9NcjGcMXmCY\"",
-    "mtime": "2026-11-29T10:30:09.875Z",
-    "size": 338,
-    "path": "../public/_nuxt/stats.Bfw_m7yE.css"
-  },
-  "/_nuxt/tkdCfHXS.js": {
+  "/_nuxt/tKQsToFf.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"6f0-pGFLsmdblGZXZiI+Mjf5u+jyiQs\"",
-    "mtime": "2026-11-29T10:30:09.875Z",
-    "size": 1776,
-    "path": "../public/_nuxt/tkdCfHXS.js"
+    "etag": "\"3889-dKvXpZrWW0X6l55XeGXwlR0V9vA\"",
+    "mtime": "2026-11-29T14:22:52.831Z",
+    "size": 14473,
+    "path": "../public/_nuxt/tKQsToFf.js"
   },
-  "/_nuxt/tkdCfHXS.js.br": {
+  "/_nuxt/sNtpdXHk.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"34e-kE+Tb8g/N2fwdoNVSRwgd9ZfZ4s\"",
-    "mtime": "2026-11-29T10:30:12.287Z",
-    "size": 846,
-    "path": "../public/_nuxt/tkdCfHXS.js.br"
+    "etag": "\"4e99-WOz6IyhOxgDoX1uZveDR6qBv62o\"",
+    "mtime": "2026-11-29T14:22:54.135Z",
+    "size": 20121,
+    "path": "../public/_nuxt/sNtpdXHk.js.br"
   },
-  "/_nuxt/tkdCfHXS.js.gz": {
+  "/_nuxt/tKQsToFf.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"d53-X+5mF3GApyfKsoMARo0ntXwV4i4\"",
+    "mtime": "2026-11-29T14:22:54.165Z",
+    "size": 3411,
+    "path": "../public/_nuxt/tKQsToFf.js.br"
+  },
+  "/_nuxt/sNtpdXHk.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3ce-dPBNo77cX0OmhnX1toY+aSYeUVg\"",
-    "mtime": "2026-11-29T10:30:12.287Z",
-    "size": 974,
-    "path": "../public/_nuxt/tkdCfHXS.js.gz"
+    "etag": "\"5b03-xMsZePoKa3sVcu7xktJsFaQKMeQ\"",
+    "mtime": "2026-11-29T14:22:53.944Z",
+    "size": 23299,
+    "path": "../public/_nuxt/sNtpdXHk.js.gz"
   },
-  "/_nuxt/usXwnKLt.js": {
+  "/_nuxt/tKQsToFf.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"2a2-u5T1NeztmXQhIk8cFS//4vqIyq0\"",
-    "mtime": "2026-11-29T10:30:09.875Z",
-    "size": 674,
-    "path": "../public/_nuxt/usXwnKLt.js"
+    "encoding": "gzip",
+    "etag": "\"f23-y77rzaqdEyYhdNPm/24kvud/v30\"",
+    "mtime": "2026-11-29T14:22:54.155Z",
+    "size": 3875,
+    "path": "../public/_nuxt/tKQsToFf.js.gz"
   },
-  "/_nuxt/vj3Pcg_5.js": {
+  "/_nuxt/thK3fZv5.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"244-/8VZwlhN2ebwDEt6xkbNfy9Glog\"",
+    "mtime": "2026-11-29T14:22:52.832Z",
+    "size": 580,
+    "path": "../public/_nuxt/thK3fZv5.js"
+  },
+  "/_nuxt/uWopDMR5.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"91ae-6Ma5o/m5L40aWCx3RC4DeINOWiA\"",
-    "mtime": "2026-11-29T10:30:09.876Z",
-    "size": 37294,
-    "path": "../public/_nuxt/vj3Pcg_5.js"
+    "etag": "\"62f-vfj9rvdSWnhzKy8Rm2hlK8ArFhs\"",
+    "mtime": "2026-11-29T14:22:52.832Z",
+    "size": 1583,
+    "path": "../public/_nuxt/uWopDMR5.js"
   },
-  "/_nuxt/vj3Pcg_5.js.br": {
+  "/_nuxt/vsfT1vlm.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"113f-e95icS+c6Pp1F3jXdZ5043Gn6LY\"",
+    "mtime": "2026-11-29T14:22:52.832Z",
+    "size": 4415,
+    "path": "../public/_nuxt/vsfT1vlm.js"
+  },
+  "/_nuxt/uWopDMR5.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"22d9-5kvdVJeUzL9avjxa97eAMoNaeUc\"",
-    "mtime": "2026-11-29T10:30:12.488Z",
-    "size": 8921,
-    "path": "../public/_nuxt/vj3Pcg_5.js.br"
+    "etag": "\"28c-WCAWRYjIuHogzcP9vnCWf4USrZo\"",
+    "mtime": "2026-11-29T14:22:54.229Z",
+    "size": 652,
+    "path": "../public/_nuxt/uWopDMR5.js.br"
   },
-  "/_nuxt/vj3Pcg_5.js.gz": {
+  "/_nuxt/wpoySuDg.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"875-mTI1RwQMLGccks1LHlEeOVYSb3Q\"",
+    "mtime": "2026-11-29T14:22:52.832Z",
+    "size": 2165,
+    "path": "../public/_nuxt/wpoySuDg.js"
+  },
+  "/_nuxt/uWopDMR5.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"26c9-haXCAdFezKOi3bgTUYd6GtoxOAU\"",
-    "mtime": "2026-11-29T10:30:12.294Z",
-    "size": 9929,
-    "path": "../public/_nuxt/vj3Pcg_5.js.gz"
+    "etag": "\"2d5-f9fjCKUo15alz7Tqw+EccQVyWmo\"",
+    "mtime": "2026-11-29T14:22:54.229Z",
+    "size": 725,
+    "path": "../public/_nuxt/uWopDMR5.js.gz"
+  },
+  "/_nuxt/vsfT1vlm.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6e0-BS7JiU7f3x0gUCJqPm8AMBeIIBA\"",
+    "mtime": "2026-11-29T14:22:54.232Z",
+    "size": 1760,
+    "path": "../public/_nuxt/vsfT1vlm.js.br"
   },
   "/_nuxt/wrqBHFeW.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"b27-wdlq5AEpSpfKVKeSlqdiD6+4u10\"",
-    "mtime": "2026-11-29T10:30:09.875Z",
+    "mtime": "2026-11-29T14:22:52.832Z",
     "size": 2855,
     "path": "../public/_nuxt/wrqBHFeW.js"
   },
@@ -42402,161 +43094,178 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"4a4-d5pquh/yETALe+rhk+eIXETB88M\"",
-    "mtime": "2026-11-29T10:30:12.294Z",
+    "mtime": "2026-11-29T14:22:54.232Z",
     "size": 1188,
     "path": "../public/_nuxt/wrqBHFeW.js.br"
   },
-  "/_nuxt/wrqBHFeW.js.gz": {
+  "/_nuxt/xDKEl5BV.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"c3-CgSnuwnNVXs7OplG2AqvIUlkZBw\"",
+    "mtime": "2026-11-29T14:22:52.832Z",
+    "size": 195,
+    "path": "../public/_nuxt/xDKEl5BV.js"
+  },
+  "/_nuxt/wpoySuDg.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"3b7-hPKQLF7AM6I3Ozo7dxizPZSiKfw\"",
+    "mtime": "2026-11-29T14:22:54.232Z",
+    "size": 951,
+    "path": "../public/_nuxt/wpoySuDg.js.br"
+  },
+  "/_nuxt/wpoySuDg.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"522-OJ0MmPP2iinPcE6j5jgaoj5E32c\"",
-    "mtime": "2026-11-29T10:30:12.294Z",
-    "size": 1314,
-    "path": "../public/_nuxt/wrqBHFeW.js.gz"
-  },
-  "/_nuxt/xNtI5ML-.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"63-yh0QQfSmZS0IKI4hKhfFU65p1IQ\"",
-    "mtime": "2026-11-29T10:30:09.876Z",
-    "size": 99,
-    "path": "../public/_nuxt/xNtI5ML-.js"
-  },
-  "/_nuxt/xtCWUDx9.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"275-4qBINcvlLbSmP1Z/7Z+2XSy9BoU\"",
-    "mtime": "2026-11-29T10:30:09.876Z",
-    "size": 629,
-    "path": "../public/_nuxt/xtCWUDx9.js"
+    "etag": "\"422-0lZntorLYAVIwkjt7SzUWyMX6Tc\"",
+    "mtime": "2026-11-29T14:22:54.231Z",
+    "size": 1058,
+    "path": "../public/_nuxt/wpoySuDg.js.gz"
   },
   "/themes/panel/preview.png": {
     "type": "image/png",
     "etag": "\"61d40-k3pukbnsvpMdJlYxecT5yJHlqoI\"",
-    "mtime": "2026-11-29T10:30:09.891Z",
+    "mtime": "2026-11-29T14:22:52.839Z",
     "size": 400704,
     "path": "../public/themes/panel/preview.png"
   },
-  "/__nuxt_content/docs_en/sql_dump.txt": {
-    "type": "text/plain; charset=utf-8",
-    "encoding": null,
-    "etag": "\"28d24-m5rUk0DxZWbH6S+A+ObLTUpZN8I\"",
-    "mtime": "2026-11-29T10:30:09.442Z",
-    "size": 167204,
-    "path": "../public/__nuxt_content/docs_en/sql_dump.txt"
-  },
-  "/__nuxt_content/docs_en/sql_dump.txt.br": {
-    "type": "text/plain; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1ea75-E7IK4V6f/3W7NIUS3y1IGmXf6fs\"",
-    "mtime": "2026-11-29T10:30:09.681Z",
-    "size": 125557,
-    "path": "../public/__nuxt_content/docs_en/sql_dump.txt.br"
-  },
-  "/__nuxt_content/docs_zh/sql_dump.txt": {
-    "type": "text/plain; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2b2ec-/19mEeBmc/xfj1qdLt6ee5VgY1g\"",
-    "mtime": "2026-11-29T10:30:09.441Z",
-    "size": 176876,
-    "path": "../public/__nuxt_content/docs_zh/sql_dump.txt"
-  },
-  "/__nuxt_content/docs_en/sql_dump.txt.gz": {
-    "type": "text/plain; charset=utf-8",
+  "/_nuxt/vsfT1vlm.js.gz": {
+    "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1ee97-/c+4Nubkgpd7flZhFNPB/ojhW78\"",
-    "mtime": "2026-11-29T10:30:09.492Z",
-    "size": 126615,
-    "path": "../public/__nuxt_content/docs_en/sql_dump.txt.gz"
+    "etag": "\"794-Rnbs59ExLM3p8lpBuNaqhGnpwvs\"",
+    "mtime": "2026-11-29T14:22:54.231Z",
+    "size": 1940,
+    "path": "../public/_nuxt/vsfT1vlm.js.gz"
+  },
+  "/_nuxt/wrqBHFeW.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"521-9TT4j6PIv0RvuzYp1WyC2I5FW5c\"",
+    "mtime": "2026-11-29T14:22:54.232Z",
+    "size": 1313,
+    "path": "../public/_nuxt/wrqBHFeW.js.gz"
   },
   "/__nuxt_content/docs_zh/sql_dump.txt.br": {
     "type": "text/plain; charset=utf-8",
     "encoding": "br",
-    "etag": "\"206e6-MA/yRPibhPW/yYhiJPzAKEhT2Mg\"",
-    "mtime": "2026-11-29T10:30:09.709Z",
-    "size": 132838,
+    "etag": "\"20f82-mjHmPxxncpi9idy9bpka42/Q1uo\"",
+    "mtime": "2026-11-29T14:22:52.739Z",
+    "size": 135042,
     "path": "../public/__nuxt_content/docs_zh/sql_dump.txt.br"
+  },
+  "/__nuxt_content/docs_en/sql_dump.txt": {
+    "type": "text/plain; charset=utf-8",
+    "encoding": null,
+    "etag": "\"28ec4-cdS0WFYRkFzlaDV/ahQCkcSk52w\"",
+    "mtime": "2026-11-29T14:22:52.620Z",
+    "size": 167620,
+    "path": "../public/__nuxt_content/docs_en/sql_dump.txt"
+  },
+  "/__nuxt_content/docs_zh/sql_dump.txt": {
+    "type": "text/plain; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2be2c-ZZ0DoVr9VsMXYwhgEs/3j2sYmeE\"",
+    "mtime": "2026-11-29T14:22:52.620Z",
+    "size": 179756,
+    "path": "../public/__nuxt_content/docs_zh/sql_dump.txt"
   },
   "/__nuxt_content/docs_zh/sql_dump.txt.gz": {
     "type": "text/plain; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"20b08-wWu1GaXvjNc/6RgWaagZvpJFQzs\"",
-    "mtime": "2026-11-29T10:30:09.495Z",
-    "size": 133896,
+    "etag": "\"2106d-FN/7LNICa5jv6dmOq0DpiqFjpfU\"",
+    "mtime": "2026-11-29T14:22:52.624Z",
+    "size": 135277,
     "path": "../public/__nuxt_content/docs_zh/sql_dump.txt.gz"
   },
   "/_nuxt/builds/latest.json": {
     "type": "application/json",
-    "etag": "\"47-PXnSBizQn98M2QuzvCNdyGQQIO0\"",
-    "mtime": "2026-11-29T10:30:09.784Z",
+    "etag": "\"47-4+mkKo73VqWMaKpvQRIMZeaEIsQ\"",
+    "mtime": "2026-11-29T14:22:52.771Z",
     "size": 71,
     "path": "../public/_nuxt/builds/latest.json"
   },
   "/themes/panel/apps/1panel.json.br": {
     "type": "application/json",
     "encoding": "br",
-    "etag": "\"4f5da-jEZOnUmMt2RQdq1g9udutpHvR5A\"",
-    "mtime": "2026-11-29T10:30:17.289Z",
-    "size": 325082,
+    "etag": "\"5bb79-W28F+yrpOi/tzBqyTlHWfrQk2QM\"",
+    "mtime": "2026-11-29T14:22:57.230Z",
+    "size": 375673,
     "path": "../public/themes/panel/apps/1panel.json.br"
   },
-  "/themes/panel/apps/gopanel.json.br": {
-    "type": "application/json",
+  "/__nuxt_content/docs_en/sql_dump.txt.br": {
+    "type": "text/plain; charset=utf-8",
     "encoding": "br",
-    "etag": "\"4f5da-jEZOnUmMt2RQdq1g9udutpHvR5A\"",
-    "mtime": "2026-11-29T10:30:17.283Z",
-    "size": 325082,
-    "path": "../public/themes/panel/apps/gopanel.json.br"
+    "etag": "\"1ec39-gZ8VFMJGrvpWt1o4dlBBe+8RyW4\"",
+    "mtime": "2026-11-29T14:22:52.726Z",
+    "size": 126009,
+    "path": "../public/__nuxt_content/docs_en/sql_dump.txt.br"
   },
-  "/_nuxt/builds/meta/b8a91683-a636-4f38-8522-dca868d7a579.json": {
-    "type": "application/json",
-    "etag": "\"58-WVD4Vzm7LTYWE0e9inxVMLCcuwQ\"",
-    "mtime": "2026-11-29T10:30:09.781Z",
-    "size": 88,
-    "path": "../public/_nuxt/builds/meta/b8a91683-a636-4f38-8522-dca868d7a579.json"
+  "/__nuxt_content/docs_en/sql_dump.txt.gz": {
+    "type": "text/plain; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1ed1e-uHU4isaz9e/qE2U/XA6eZyWuO+g\"",
+    "mtime": "2026-11-29T14:22:52.624Z",
+    "size": 126238,
+    "path": "../public/__nuxt_content/docs_en/sql_dump.txt.gz"
+  },
+  "/themes/panel/apps/1panel.json.zip": {
+    "type": "application/zip",
+    "etag": "\"a3bc0-YF7BcfX8omj1a9IpxrDr7l7CasI\"",
+    "mtime": "2026-11-29T14:22:52.841Z",
+    "size": 670656,
+    "path": "../public/themes/panel/apps/1panel.json.zip"
   },
   "/themes/panel/apps/1panel.json.gz": {
     "type": "application/json",
     "encoding": "gzip",
-    "etag": "\"8d10d-zZJEC6vmFOLk5dkUCby2/lF+ELw\"",
-    "mtime": "2026-11-29T10:30:12.702Z",
-    "size": 577805,
+    "etag": "\"a6647-SgvFs6rqm5SXdAoWZST47QKgeos\"",
+    "mtime": "2026-11-29T14:22:54.309Z",
+    "size": 681543,
     "path": "../public/themes/panel/apps/1panel.json.gz"
   },
-  "/themes/panel/apps/1panel.json.zip": {
+  "/_nuxt/builds/meta/f8d91f49-2738-4b5d-9b86-81292fa12719.json": {
+    "type": "application/json",
+    "etag": "\"58-gZjQr6WAkzSBARtuGL1zPPriPNo\"",
+    "mtime": "2026-11-29T14:22:52.766Z",
+    "size": 88,
+    "path": "../public/_nuxt/builds/meta/f8d91f49-2738-4b5d-9b86-81292fa12719.json"
+  },
+  "/themes/panel/apps/gopanel.json.br": {
+    "type": "application/json",
+    "encoding": "br",
+    "etag": "\"5bb79-W28F+yrpOi/tzBqyTlHWfrQk2QM\"",
+    "mtime": "2026-11-29T14:22:57.230Z",
+    "size": 375673,
+    "path": "../public/themes/panel/apps/gopanel.json.br"
+  },
+  "/themes/panel/apps/gopanel.json.zip": {
     "type": "application/zip",
-    "etag": "\"8db5b-WZsfhqrp9fH3Zk5Nxn0STl2UYb4\"",
-    "mtime": "2026-11-29T10:30:09.897Z",
-    "size": 580443,
-    "path": "../public/themes/panel/apps/1panel.json.zip"
+    "etag": "\"a3bc2-91bOGUPguLxNxvZx68C7fx6anZI\"",
+    "mtime": "2026-11-29T14:22:52.841Z",
+    "size": 670658,
+    "path": "../public/themes/panel/apps/gopanel.json.zip"
   },
   "/themes/panel/apps/gopanel.json.gz": {
     "type": "application/json",
     "encoding": "gzip",
-    "etag": "\"8d10d-zZJEC6vmFOLk5dkUCby2/lF+ELw\"",
-    "mtime": "2026-11-29T10:30:12.702Z",
-    "size": 577805,
+    "etag": "\"a6647-SgvFs6rqm5SXdAoWZST47QKgeos\"",
+    "mtime": "2026-11-29T14:22:54.309Z",
+    "size": 681543,
     "path": "../public/themes/panel/apps/gopanel.json.gz"
-  },
-  "/themes/panel/apps/gopanel.json.zip": {
-    "type": "application/zip",
-    "etag": "\"8db5d-OOyPerNMHQNA4JyLuH9D+SngxpY\"",
-    "mtime": "2026-11-29T10:30:09.892Z",
-    "size": 580445,
-    "path": "../public/themes/panel/apps/gopanel.json.zip"
   },
   "/themes/panel/apps/1panel.json": {
     "type": "application/json",
     "encoding": null,
-    "etag": "\"450bda-R8eLJL/sJcSoZDhe7OYArm0z/2k\"",
-    "mtime": "2026-11-29T10:30:09.904Z",
-    "size": 4525018,
+    "etag": "\"63c0f3-ZQ1rEZwm2VpuI2uwczqEwSwAShI\"",
+    "mtime": "2026-11-29T14:22:52.855Z",
+    "size": 6537459,
     "path": "../public/themes/panel/apps/1panel.json"
   },
   "/themes/panel/apps/gopanel.json": {
     "type": "application/json",
     "encoding": null,
-    "etag": "\"450bda-R8eLJL/sJcSoZDhe7OYArm0z/2k\"",
-    "mtime": "2026-11-29T10:30:09.905Z",
-    "size": 4525018,
+    "etag": "\"63c0f3-ZQ1rEZwm2VpuI2uwczqEwSwAShI\"",
+    "mtime": "2026-11-29T14:22:52.856Z",
+    "size": 6537459,
     "path": "../public/themes/panel/apps/gopanel.json"
   }
 };
@@ -43422,6 +44131,17 @@ const _uS9B3Z = defineEventHandler(async (event) => {
       }
     }
   }
+});
+
+const STATIC_OR_INTERNAL_ASSET_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp|woff2?|ttf|otf|eot|css|js|mjs|map|mp4|webm|mp3|wav|json|xml|txt|md)$/i;
+const _G5Wwmg = defineEventHandler((event) => {
+  if (getMethod(event) !== "GET") return;
+  const path = getRequestPath(event);
+  if (!path || path.startsWith("/api/") || path.startsWith("/_nuxt/") || path.startsWith("/_ipx/") || path.startsWith("/__nuxt") || path.startsWith("/favicon") || STATIC_OR_INTERNAL_ASSET_RE.test(path) || isGeoCorpusRequestPath(path) || !isTrackableVisitorPath(path)) {
+    return;
+  }
+  if (isBotRequest(event)) return;
+  issueVisitorCookies(event);
 });
 
 const _SxA8c9 = defineEventHandler(() => {});
@@ -51648,9 +52368,79 @@ dist.stringify = publicApi.stringify;
 dist.visit = visit.visit;
 dist.visitAsync = visit.visitAsync;
 
+const PROTECTED_TOKEN_RE = /https?:\/\/[^\s"'`<>)\]]+|(?<![/\w.-])(?:(?:docker\.io|ghcr\.io|quay\.io)\/)?1panel\/[a-z0-9][a-z0-9._/:@${}-]*/gi;
+const LEGACY_CORRUPTION_RE = /(?:image:\s*['"]?(?:docker\.io\/)?|FROM\s+|_IMAGE\s*[:=]\s*['"]?)gopanel\/[a-z0-9][a-z0-9._-]+|\/nginx\/modules\/gopanel\//i;
+function hasLegacyBrandCleanCorruption(content) {
+  if (!content) return false;
+  return LEGACY_CORRUPTION_RE.test(content);
+}
+function sanitizeYamlTrailingWhitespace(content) {
+  if (!content) return content;
+  return content.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "");
+}
+function cleanRuntimeFileContent(content, filePath = "") {
+  if (!content) return content;
+  let out = content.replace(/\/opt\/1panel/g, "/opt/gopanel").replace(/1panel-network/g, "gopanel-network").replace(/(createdBy\s*:\s*['"]?)1Panel(['"]?)/g, "$1GoPanel$2");
+  const base = path$2.basename(filePath).toLowerCase();
+  const ext = path$2.extname(base);
+  if (ext === ".yml" || ext === ".yaml") {
+    out = sanitizeYamlTrailingWhitespace(out);
+  } else if (ext === ".sh") {
+    out = out.replace(/\r\n/g, "\n");
+  }
+  return out;
+}
+function cleanCatalogBrandString(str) {
+  if (!str || typeof str !== "string") return str;
+  const placeholders = [];
+  const masked = str.replace(PROTECTED_TOKEN_RE, (match) => {
+    const idx = placeholders.length;
+    placeholders.push(match);
+    return `__GOPANEL_PROTECTED_${idx}__`;
+  });
+  const cleaned = masked.replace(/\/opt\/1panel/g, "/opt/gopanel").replace(/1panel-network/g, "gopanel-network").replace(/1Panel/g, "GoPanel").replace(/1panel/g, "gopanel");
+  return cleaned.replace(/__GOPANEL_PROTECTED_(\d+)__/g, (_, i) => {
+    var _a;
+    return (_a = placeholders[Number(i)]) != null ? _a : "";
+  });
+}
+function cleanCatalogFormFields(fields) {
+  if (fields == null) return fields;
+  if (typeof fields === "string") {
+    return cleanCatalogBrandString(fields);
+  }
+  if (Array.isArray(fields)) {
+    return fields.map((item) => cleanCatalogFormFields(item));
+  }
+  if (typeof fields === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(fields)) {
+      if (k === "envKey" || k === "key" || k === "type" || k === "rule") {
+        out[k] = v;
+      } else {
+        out[k] = cleanCatalogFormFields(v);
+      }
+    }
+    return out;
+  }
+  return fields;
+}
+function cleanPackageFileContent(content, filePath) {
+  if (!content) return content;
+  const base = path$2.basename(filePath).toLowerCase();
+  const ext = path$2.extname(base);
+  if (base === "data.yml" || base === "data.yaml") {
+    return sanitizeYamlTrailingWhitespace(cleanCatalogBrandString(content));
+  }
+  if (ext === ".md" || ext === ".txt") {
+    return cleanCatalogBrandString(content);
+  }
+  return cleanRuntimeFileContent(content, filePath);
+}
+
 const PACKAGE_SEGMENT_PATTERN$1 = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-const MAX_TAR_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
-const MAX_ZIP_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
+const MAX_TAR_UNCOMPRESSED_BYTES = 256 * 1024 * 1024;
+const MAX_ZIP_UNCOMPRESSED_BYTES = 256 * 1024 * 1024;
 const ARCHIVE_EXEC_TIMEOUT_MS = 6e4;
 function assertSafePackageSegment(value, label) {
   const trimmed = String(value || "").trim();
@@ -51835,8 +52625,7 @@ function hasLocalPackage(key, version) {
   return fs$1.existsSync(getPackageFilePath(key, version));
 }
 function cleanTextContent(content) {
-  if (!content) return content;
-  return content.replace(/\/opt\/1panel/g, "/opt/gopanel").replace(/1panel-network/g, "gopanel-network").replace(/1Panel/g, "GoPanel").replace(/1panel/g, "gopanel");
+  return cleanRuntimeFileContent(content, "docker-compose.yml");
 }
 function cleanDirectoryContents(dir) {
   const walk = (currentDir) => {
@@ -51865,7 +52654,7 @@ function cleanDirectoryContents(dir) {
         if (isTextFile) {
           try {
             const original = fs$1.readFileSync(fullPath, "utf-8");
-            const cleaned = cleanTextContent(original);
+            const cleaned = cleanPackageFileContent(original, fullPath);
             if (cleaned !== original) {
               fs$1.writeFileSync(fullPath, cleaned, "utf-8");
             }
@@ -51912,11 +52701,21 @@ function findComposeFile(dir, key, version) {
   walk(dir);
   return found;
 }
+function cachedPackageNeedsRepair(archivePath) {
+  try {
+    const stat = fs$1.statSync(archivePath);
+    if (stat.size <= 0 || stat.size > 5 * 1024 * 1024) return false;
+    const raw = zlib.gunzipSync(fs$1.readFileSync(archivePath), { maxOutputLength: MAX_TAR_UNCOMPRESSED_BYTES });
+    return hasLegacyBrandCleanCorruption(raw.toString("utf-8"));
+  } catch {
+    return false;
+  }
+}
 async function ensureCleanedPackage(key, version, options = {}) {
   const safeKey = assertSafePackageSegment(key, "key");
   const safeVersion = assertSafePackageSegment(version, "version");
   const destPath = getPackageFilePath(safeKey, safeVersion);
-  if (!options.force && fs$1.existsSync(destPath)) {
+  if (!options.force && fs$1.existsSync(destPath) && !cachedPackageNeedsRepair(destPath)) {
     return { filePath: destPath, isFromCache: true };
   }
   try {
@@ -53141,8 +53940,7 @@ function resolveDirs() {
   return { themeRoot, dataDir, publicAppsDir, packagesDir };
 }
 function cleanBrandString(str) {
-  if (!str || typeof str !== "string") return str;
-  return str.replace(/1Panel/g, "GoPanel").replace(/1panel/g, "gopanel");
+  return cleanCatalogBrandString(str);
 }
 function cleanDescriptionObject(descObj) {
   if (!descObj || typeof descObj !== "object") return descObj;
@@ -53153,10 +53951,7 @@ function cleanDescriptionObject(descObj) {
   return res;
 }
 function cleanFormFields(fields) {
-  if (!fields) return fields;
-  let jsonStr = JSON.stringify(fields);
-  jsonStr = jsonStr.replace(/\/opt\/1panel/g, "/opt/gopanel").replace(/1panel-network/g, "gopanel-network").replace(/1Panel/g, "GoPanel").replace(/1panel/g, "gopanel");
-  return JSON.parse(jsonStr);
+  return cleanCatalogFormFields(fields);
 }
 async function buildAppStore(options = {}) {
   const logs = [];
@@ -53244,9 +54039,6 @@ async function buildAppStore(options = {}) {
   data.id = "gopanel";
   data.name = "GoPanel";
   data.title = "GoPanel \u5B98\u65B9\u5E94\u7528\u5546\u5E97";
-  if (data.icon && data.icon.includes("1panel")) {
-    data.icon = data.icon.replace(/1panel/g, "gopanel");
-  }
   let totalApps = 0;
   let totalVersions = 0;
   if (Array.isArray(data.apps)) {
@@ -56632,6 +57424,7 @@ const handlers = [
   { route: '', handler: _XLJYDk, lazy: false, middleware: true, method: undefined },
   { route: '', handler: _KI6Anz, lazy: false, middleware: true, method: undefined },
   { route: '', handler: _uS9B3Z, lazy: false, middleware: true, method: undefined },
+  { route: '', handler: _G5Wwmg, lazy: false, middleware: true, method: undefined },
   { route: '/api/admin/access-logs', handler: _lazy_o4qVCM, lazy: true, middleware: false, method: "get" },
   { route: '/api/admin/admins/:id', handler: _lazy_cVhlFE, lazy: true, middleware: false, method: "delete" },
   { route: '/api/admin/admins/:id', handler: _lazy_f5POSu, lazy: true, middleware: false, method: "put" },
@@ -57440,5 +58233,5 @@ trapUnhandledNodeErrors();
 setupGracefulShutdown(listener, nitroApp);
 const nodeServer = {};
 
-export { paymentMethods as $, ticketUnreadCounts as A, serializeTicketReadState as B, ticketReadSnapshot as C, notifications as D, getRequestURL as E, sendEmail as F, comments as G, syncPostCommentCount as H, getCommentAvatarUrl as I, commentSyncSources as J, syncExternalComments as K, runAutoCommentSync as L, orders as M, aggregateOrderAccountingTotals as N, visitorProfiles as O, getConfiguredTimezone as P, getStartOfDayUtc as Q, shiftZonedDay as R, getRequestHost as S, subscriptions as T, topups as U, newsletterSubscribers as V, promoInviteRelations as W, promoApplications as X, emailLogs as Y, logs as Z, paymentFailures as _, accessLogs as a, buildMinimalCheckoutBridgeMeta as a$, emailProviders as a0, buildLocaleCurrencyQuote as a1, ORDER_PAY_STATUS as a2, resolveOrderCurrencyAmounts as a3, getCurrencyTotal as a4, toZonedDateKey as a5, getCurrentHour as a6, buildApayDashboardTelemetry as a7, isVisitorRollupEnabled as a8, resolveRollupSiteHost as a9, refunds as aA, getAffectedRows as aB, isMinimalCheckoutRelayOrder as aC, readMinimalCheckoutBridgeMeta as aD, createOrderAttribution as aE, settlePaidTopup as aF, recoverCreditedApayTopup as aG, fulfillMinimalCheckoutRelay as aH, fulfillOrder as aI, settlePromoCommission as aJ, emitEvent as aK, cancelPromoCommission as aL, ORDER_STATUS as aM, reconcileOrder as aN, setHeader as aO, getUserSession as aP, requestOrderRefund as aQ, rejectOrderRefund as aR, reconcileRefund as aS, approveOrderRefund as aT, requireTrustedRequestOrigin as aU, ensurePromoMember as aV, getSiteLocaleConfig as aW, resolveRequestLocale as aX, resolveCurrencyRate as aY, roundCurrencyAmount as aZ, getMinimalCheckoutAdminConfig as a_, ensureRollupRange as aa, loadRollupDashboardTraffic as ab, buildRawDashboardTraffic as ac, loadVisitorReport as ad, createRollupBackgroundScheduler as ae, broadcastNewsletter as af, defaultEmailTemplates as ag, deliverEmail as ah, buildNewsletterTopicCondition as ai, subscribeNewsletter as aj, getLocalizedSettingValue as ak, eventRules as al, loadActiveThemeEventRules as am, resolveClientIp as an, checkIpRateLimit as ao, getAdminLoginSecurityState as ap, consumeCaptchaTicket as aq, verifyPassword as ar, clearAdminLoginFailure as as, recordOperationFromEvent as at, recordAdminLoginFailure as au, clearUserSession as av, operationLogs as aw, getOrderRefund as ax, orderMetaPathUpdate as ay, captureRefundAssetPolicy as az, db$1 as b, migrateExtensionDatabase as b$, mergeMinimalCheckoutMeta as b0, prepareOrderMetaForInsert as b1, ensureTopupRecordForOrder as b2, sweepPendingOrders as b3, normalizePaymentPluginOverrides as b4, failures as b5, readLocalPaymentPluginTemplates as b6, applyLocalPaymentPluginDefaults as b7, dispatchExtensionApi as b8, posts as b9, deleteReleaseRecordById as bA, normalizeAppKey as bB, normalizeReleaseChannel as bC, saveCustomReleaseApp as bD, updateReleaseRecordById as bE, updateReleaseStatusById as bF, releases as bG, mapDbRowToReleaseEntry as bH, compareSemVer as bI, listReleaseApps as bJ, deleteCustomReleaseApp as bK, discoverBundledReleaseApps as bL, getBundledReleasesForApp as bM, seedBundledReleasesForApp as bN, isValidAppKey as bO, normalizeReleaseVersion as bP, isValidSemVer as bQ, versionToCode as bR, upsertReleaseRecord as bS, listSchedulerStatus as bT, isSafeInternalSchedulerPath as bU, saveSchedulerJobs as bV, loadSchedulerJobs as bW, runSchedulerJob as bX, extensionManifests as bY, readExtensionMigrationStatus as bZ, readEnabledExtensionIds as b_, assertPostMutable as ba, normalizePostLocale as bb, notifyIndexNowEntityChange as bc, notifySubscribersOnPostPublished as bd, findUniqueViolation as be, postCategories as bf, parsePostCategoryLocales as bg, normalizePostCategorySlug as bh, normalizePostCategoryLocalesInput as bi, normalizeProductLocalePrices as bj, promoMembers as bk, PROMO_ROLE as bl, listPromoAgents as bm, assignPromoAgentByUserId as bn, promoCommissions as bo, listPromoCommissions as bp, ensureDefaultPromoTiers as bq, getPromoOverview as br, listPromoAttributions as bs, listPromoAgentRelations as bt, disablePromoAgentRelation as bu, updatePromoAgentRelation as bv, invalidatePublicSettingsCache as bw, listMasterAgentTeamOrders as bx, getMasterAgentTeamReport as by, promoAgentTiers as bz, getRequestLocale as c, getHeader as c$, normalizeEnabledExtensionIds as c0, ENABLED_EXTENSIONS_SETTING_KEY as c1, EMAIL_VERIFY_POLICY_KEY as c2, invalidateEmailVerifyPolicyCache as c3, SINGLE_WEB_SESSION_POLICY_KEY as c4, invalidateSingleWebSessionPolicyCache as c5, runtimeExtensionSettingPrefixes as c6, runtimeThemeSettingPrefixes as c7, runtimeExtensionSettingKeys as c8, runtimeThemeSettingKeys as c9, buildRollupStatsInput as cA, loadVisitorTrafficSummary as cB, buildRawStatsInput as cC, loadCachedVisitorTrafficSummary as cD, resolveSafeEventCleanupCutoff as cE, visitorEvents as cF, markRawEventsCleanedBefore as cG, clampStatsPage as cH, clampStatsPageSize as cI, toIsoTimestampOrEpoch as cJ, isExternalReferrer as cK, formatSourceBrand as cL, visitorSourceLabel as cM, VISITOR_REPORT_ACTIVITY_EVENTS as cN, loadRollupVisitorTouches as cO, zonedDayBounds as cP, loadRawEventsCompleteSince as cQ, isRawDayComplete as cR, computeRollupDay as cS, loadRollupVisitorList as cT, matchesVisitorReportRow as cU, usesExternalWallet as cV, appendRevokedPeriod as cW, syncWalletTierFromRemaining as cX, userWallets as cY, fromScaled as cZ, getWalletBackend as c_, AI_CRAWLER_SIGNATURES as ca, resolveServerSeoContext as cb, detectAiCrawler as cc, normalizeGeoKeySpecs as cd, normalizeGeoFaqs as ce, normalizeGeoRelatedLinks as cf, evaluateGeoSeoReadiness as cg, isPostFrozen as ch, classifySeoRoute as ci, seoRouteRegistry as cj, generateEntityGeoCitations as ck, submitIndexNowUrls as cl, localeSeoUrl as cm, collectAllPublicIndexNowUrls as cn, isGeoCorpusRequestPath as co, zonedDayStartUtc as cp, zonedDateKeysBetween as cq, ensureRollupDays as cr, loadRollupAggregates as cs, loadRollupPaidOverlay as ct, buildRollupGeoConversions as cu, buildVisitorGeoConversions as cv, isUniqueViolation as cw, parseStatsRange as cx, loadRollupTrafficSummary as cy, assembleStatsResponse as cz, defineEventHandler as d, sendRedirect as d$, creditExternalWalletCompensation as d0, changeBalance as d1, requireTicketReadAccess as d2, advanceTicketRead as d3, parseCustomerPushDevice as d4, pushHash as d5, customerPushDevices as d6, customerApnsConfigured as d7, uploadTicketAttachment as d8, balanceLogs as d9, listAdminAccountDeletionRequests as dA, getTopupRules as dB, compareCurrencySpendTotals as dC, normalizeAccountingCurrency as dD, activeApiTokenConditions as dE, isTrackableVisitorPath as dF, isBotRequest as dG, trackVisitorEvent as dH, verifyCaptchaChallengeToken as dI, issueCaptchaTicket as dJ, createCaptchaChallengeToken as dK, generateCaptchaBackgroundWithSlot as dL, generateCaptchaPiece as dM, PUZZLE_PATH as dN, CAPTCHA_BACKGROUNDS as dO, validateUsername as dP, getUsernameErrorMessage as dQ, isUserStatusActive as dR, createAccountUnavailableError as dS, getIntegrationToken as dT, eventHandler as dU, logger as dV, sendLocalizedRedirect as dW, getCookie as dX, deleteCookie as dY, beginAppOAuth as dZ, setCookie as d_, BALANCE_SCALE as da, getTopupArchiveVersion as db, getTopupManagementActions as dc, adminHasPermission as dd, manageTopupRecord as de, TOPUP_MANAGEMENT_ACTIONS as df, retryIncompleteTopups as dg, readFormData as dh, archiveUserAccount as di, oauthAccounts as dj, userTokens as dk, apiTokenScope as dl, accountDeletionRequests as dm, formatDeletionRequestRow as dn, PASSWORD_MIN_LENGTH as dp, isUserStatusArchived as dq, validateEmail as dr, normalizeEmail as ds, revokeEmailVerifyTokens as dt, EMAIL_VERIFY_TOKEN_NAME as du, MCP_OAUTH_CODE_TOKEN_NAME as dv, MCP_OAUTH_REFRESH_TOKEN_NAME as dw, revokeAllUserCredentials as dx, loadActiveProxyAdapter as dy, reviewAccountDeletionRequest as dz, createError$1 as e, isValidPkceCodeVerifier as e$, withQuery as e0, validateAppOAuth as e1, appAuthorizationFailurePath as e2, handleOAuthLogin as e3, useRuntimeConfig as e4, validateLoginAuthorization as e5, getUserLoginSecurityState as e6, normalizeUsername as e7, clearUserLoginFailure as e8, issueLoginSession as e9, diagnoseTicketIssue as eA, likes as eB, syncLikesCount as eC, applyMcpPublicCors as eD, resolveMcpServerOrigin as eE, setResponseStatus as eF, setResponseHeader as eG, getActiveThemeName as eH, dispatchMcpJsonRpcRequest as eI, buildMcpWwwAuthenticateHeader as eJ, normalizeSubscriberChannel as eK, normalizeSubscriberTopic as eL, validateAndNormalizeTarget as eM, resubscribeByToken as eN, unsubscribeByToken as eO, normalizeMcpScopes as eP, resolveAndValidateMcpClient as eQ, isValidPkceCodeChallenge as eR, MCP_DEFAULT_SCOPES as eS, MCP_SCOPE_DEFINITIONS as eT, createMcpAuthorizationCodeEnvelope as eU, hashMcpOAuthSecret as eV, registerDynamicMcpClient as eW, isMcpAccessTokenValue as eX, hashMcpAccessToken as eY, verifyMcpAuthorizationCodeEnvelope as eZ, verifyPkceS256 as e_, ensureVisitorId as ea, recordUserLoginFailure as eb, endWebSession as ec, requireUserSession as ed, overwriteSessionUser as ee, mergePromoTracking as ef, capturePromoTracking as eg, readPromoTracking as eh, isUniqueConstraintError as ei, bindInviteRelation as ej, requestPromoAgentJoin as ek, promoAgentRelations as el, ACCOUNT_ARCHIVED_CODE as em, getEmailVerifySendCooldown as en, issueEmailVerification as eo, EMAIL_VERIFY_SEND_COOLDOWN_SECONDS as ep, getRequestIP as eq, checkCommentRateLimit as er, sanitizeComment as es, getRequestHeader as et, sweepRefunds as eu, generateRenewalInvoices as ev, RENEWAL_LEAD_DAYS as ew, runVisitorRollupMaintenance as ex, queryCollection as ey, notifyCustomerMessage as ez, getRouterParam as f, approvePendingPromoAgentRelation as f$, computePkceS256Challenge as f0, generateMcpAccessToken as f1, generateMcpRefreshToken as f2, setResponseHeaders as f3, MCP_ACCESS_TOKEN_TTL_SECONDS as f4, MCP_REFRESH_TOKEN_TTL_MS as f5, themeEventLoaders as f6, getProductPricingContext as f7, quoteProductPrice as f8, ProductPricingError as f9, resolvePostLocaleContext as fA, localizePostCategory as fB, proxyExternalRequest as fC, getAIGatewayUrl as fD, normalizeImageProxyUrl as fE, getImageProxyReferer as fF, normalizeReleaseLang as fG, listReleases as fH, buildSparkleAppcastXml as fI, checkReleaseUpgrade as fJ, buildTauriUpdateManifest as fK, pickLatestReleaseForTarget as fL, resolveExpectedReleaseKey as fM, matchesReleasePublishKey as fN, readPublicSettingRows as fO, cancelAccountDeletionRequest as fP, getAccountDeletionSummaryForUser as fQ, submitAccountDeletionRequest as fR, getOrCreateUserWallet as fS, requireOrderOwnership as fT, requireAuthenticatedMember as fU, publicRefund as fV, checkUserPromoAccess as fW, listUserPromoCommissions as fX, listUserPromoInviteRelations as fY, getUserPromoOverview as fZ, listPendingPromoAgentRelations as f_, roundPrice as fa, stripReservedOrderMeta as fb, MINIMAL_CHECKOUT_SOURCE as fc, isMultiSeatSubscriptionProduct as fd, resolveCheckoutCurrentSubscriptionLevel as fe, getSubscriptionEntitlement as ff, matchesCheckoutSubscriptionTarget as fg, createNotification as fh, createFreeOrderCompletionHandler as fi, resolveOrderAccess as fj, buildTopupQuote as fk, TopupValidationError as fl, ensureTopupCarrierProduct as fm, createTopupRecord as fn, lockLegacyPendingOrderCurrency as fo, isPaymentMethodAvailableForLocale as fp, resolvePaymentPluginConfig as fq, isPaymentMethodCurrencySupported as fr, renderPaymentMethodHtml as fs, sortPaymentMethodsByGeo as ft, toPublicPaymentMethodView as fu, getPaymentAdapter as fv, resolvePaymentMethodCurrencies as fw, getRequestHeaders as fx, defineCachedEventHandler as fy, resolvePostRequestLocaleHint as fz, getQuery as g, localeDomainUrl as g$, rejectPendingPromoAgentRelation as g0, listUserPromoTeam as g1, API_TOKEN_PREFIX as g2, isSingleUseTokenName as g3, TOPUP_STATUSES as g4, listBalanceLogs as g5, listUserTopups as g6, readRawBody as g7, markOrderPaid as g8, markTopupPaymentFailed as g9, defu as gA, isEqual as gB, SEO_LOCALE_LANGUAGE as gC, getErrorRequestId as gD, resolveActiveTheme as gE, upperFirst as gF, defuFn as gG, REFUND_EFFECTS_COMPLETE as gH, htmlToCleanMarkdown as gI, appendResponseHeader as gJ, resolveLocalizedSetting as gK, parse as gL, errorRecord as gM, errorData as gN, sanitizeStatusCode as gO, getContext as gP, $fetch$1 as gQ, baseURL as gR, hash$1 as gS, createHooks as gT, executeAsync as gU, normalizeSiteOrigin as gV, filterSeoLocales as gW, stripLocalePrefix as gX, localePathForSeo as gY, isMarkdownMirrorPath as gZ, safeJsonLd as g_, recordGatewayFullRefund as ga, MCP_SUPPORTED_SCOPES as gb, collectGeoCorpus as gc, renderLlmsFullTxt as gd, renderLlmsTxt as ge, readGeoAiBotsPolicy as gf, renderRobotsTxt as gg, collectRssFeed as gh, renderRssXml as gi, generateAdaptiveSitemapXml as gj, parseSitemapShardParam as gk, generateSitemapShardXml as gl, sendStream as gm, buildAssetsURL as gn, getResponseStatusText as go, getResponseStatus as gp, defineRenderHandler as gq, publicAssetsURL as gr, destr as gs, getRouteRules as gt, joinURL as gu, useNitroApp as gv, ensurePanelCollectorScheduler as gw, evaluateMonitors as gx, serialize$1 as gy, createPricingContext as gz, admins as h, getRequestProtocol as h0, themeHostConfigs as h1, renderMarkdownDocument as h2, themeImageProxyDirectHostIncludes as h3, validateLocalePrices as h4, normalizePricingLocale as h5, productMetadata as h6, nodeServer as h7, isSuperAdmin as i, canGrantPermissions as j, adminTokens as k, hashPassword as l, setUserSession as m, normalizePermissions as n, summarizeAdminPermissions as o, cards as p, products as q, readBody as r, setAuditMeta as s, toIsoTimestamp as t, ticketReadColumns as u, tickets as v, users as w, settings as x, ticketMessages as y, normalizeTicketAttachments as z };
+export { paymentMethods as $, ticketUnreadCounts as A, serializeTicketReadState as B, ticketReadSnapshot as C, notifications as D, getRequestURL as E, sendEmail as F, comments as G, syncPostCommentCount as H, getCommentAvatarUrl as I, commentSyncSources as J, syncExternalComments as K, runAutoCommentSync as L, orders as M, aggregateOrderAccountingTotals as N, visitorProfiles as O, getConfiguredTimezone as P, getStartOfDayUtc as Q, shiftZonedDay as R, getRequestHost as S, subscriptions as T, topups as U, newsletterSubscribers as V, promoInviteRelations as W, promoApplications as X, emailLogs as Y, logs as Z, paymentFailures as _, accessLogs as a, buildMinimalCheckoutBridgeMeta as a$, emailProviders as a0, buildLocaleCurrencyQuote as a1, ORDER_PAY_STATUS as a2, resolveOrderCurrencyAmounts as a3, getCurrencyTotal as a4, toZonedDateKey as a5, getCurrentHour as a6, buildApayDashboardTelemetry as a7, isVisitorRollupEnabled as a8, resolveRollupSiteHost as a9, refunds as aA, getAffectedRows as aB, isMinimalCheckoutRelayOrder as aC, readMinimalCheckoutBridgeMeta as aD, createOrderAttribution as aE, settlePaidTopup as aF, recoverCreditedApayTopup as aG, fulfillMinimalCheckoutRelay as aH, fulfillOrder as aI, settlePromoCommission as aJ, emitEvent as aK, cancelPromoCommission as aL, ORDER_STATUS as aM, reconcileOrder as aN, setHeader as aO, getUserSession as aP, requestOrderRefund as aQ, rejectOrderRefund as aR, reconcileRefund as aS, approveOrderRefund as aT, requireTrustedRequestOrigin as aU, ensurePromoMember as aV, getSiteLocaleConfig as aW, resolveRequestLocale as aX, resolveCurrencyRate as aY, roundCurrencyAmount as aZ, getMinimalCheckoutAdminConfig as a_, ensureRollupRange as aa, loadRollupDashboardTraffic as ab, buildRawDashboardTraffic as ac, loadVisitorReport as ad, createRollupBackgroundScheduler as ae, broadcastNewsletter as af, defaultEmailTemplates as ag, deliverEmail as ah, buildNewsletterTopicCondition as ai, subscribeNewsletter as aj, getLocalizedSettingValue as ak, eventRules as al, loadActiveThemeEventRules as am, resolveClientIp as an, checkIpRateLimit as ao, getAdminLoginSecurityState as ap, consumeCaptchaTicket as aq, verifyPassword as ar, clearAdminLoginFailure as as, recordOperationFromEvent as at, recordAdminLoginFailure as au, clearUserSession as av, operationLogs as aw, getOrderRefund as ax, orderMetaPathUpdate as ay, captureRefundAssetPolicy as az, db$1 as b, migrateExtensionDatabase as b$, mergeMinimalCheckoutMeta as b0, prepareOrderMetaForInsert as b1, ensureTopupRecordForOrder as b2, sweepPendingOrders as b3, normalizePaymentPluginOverrides as b4, failures as b5, readLocalPaymentPluginTemplates as b6, applyLocalPaymentPluginDefaults as b7, dispatchExtensionApi as b8, posts as b9, deleteReleaseRecordById as bA, normalizeAppKey as bB, normalizeReleaseChannel as bC, saveCustomReleaseApp as bD, updateReleaseRecordById as bE, updateReleaseStatusById as bF, releases as bG, mapDbRowToReleaseEntry as bH, compareSemVer as bI, listReleaseApps as bJ, deleteCustomReleaseApp as bK, discoverBundledReleaseApps as bL, getBundledReleasesForApp as bM, seedBundledReleasesForApp as bN, isValidAppKey as bO, normalizeReleaseVersion as bP, isValidSemVer as bQ, versionToCode as bR, upsertReleaseRecord as bS, listSchedulerStatus as bT, isSafeInternalSchedulerPath as bU, saveSchedulerJobs as bV, loadSchedulerJobs as bW, runSchedulerJob as bX, extensionManifests as bY, readExtensionMigrationStatus as bZ, readEnabledExtensionIds as b_, assertPostMutable as ba, normalizePostLocale as bb, notifyIndexNowEntityChange as bc, notifySubscribersOnPostPublished as bd, findUniqueViolation as be, postCategories as bf, parsePostCategoryLocales as bg, normalizePostCategorySlug as bh, normalizePostCategoryLocalesInput as bi, normalizeProductLocalePrices as bj, promoMembers as bk, PROMO_ROLE as bl, listPromoAgents as bm, assignPromoAgentByUserId as bn, promoCommissions as bo, listPromoCommissions as bp, ensureDefaultPromoTiers as bq, getPromoOverview as br, listPromoAttributions as bs, listPromoAgentRelations as bt, disablePromoAgentRelation as bu, updatePromoAgentRelation as bv, invalidatePublicSettingsCache as bw, listMasterAgentTeamOrders as bx, getMasterAgentTeamReport as by, promoAgentTiers as bz, getRequestLocale as c, getWalletBackend as c$, normalizeEnabledExtensionIds as c0, ENABLED_EXTENSIONS_SETTING_KEY as c1, EMAIL_VERIFY_POLICY_KEY as c2, invalidateEmailVerifyPolicyCache as c3, SINGLE_WEB_SESSION_POLICY_KEY as c4, invalidateSingleWebSessionPolicyCache as c5, runtimeExtensionSettingPrefixes as c6, runtimeThemeSettingPrefixes as c7, runtimeExtensionSettingKeys as c8, runtimeThemeSettingKeys as c9, buildRollupStatsInput as cA, loadVisitorTrafficSummary as cB, buildRawStatsInput as cC, loadCachedVisitorTrafficSummary as cD, resolveSafeEventCleanupCutoff as cE, visitorEvents as cF, markRawEventsCleanedBefore as cG, clampStatsPage as cH, clampStatsPageSize as cI, toIsoTimestampOrEpoch as cJ, isExternalReferrer as cK, formatSourceBrand as cL, visitorSourceLabel as cM, VISITOR_REPORT_ACTIVITY_EVENTS as cN, loadRollupVisitorTouches as cO, zonedDayBounds as cP, loadRawEventsCompleteSince as cQ, isRawDayComplete as cR, computeRollupDay as cS, loadRollupVisitorList as cT, isVisitorRowVerifiedInRange as cU, matchesVisitorReportRow as cV, usesExternalWallet as cW, appendRevokedPeriod as cX, syncWalletTierFromRemaining as cY, userWallets as cZ, fromScaled as c_, AI_CRAWLER_SIGNATURES as ca, resolveServerSeoContext as cb, detectAiCrawler as cc, normalizeGeoKeySpecs as cd, normalizeGeoFaqs as ce, normalizeGeoRelatedLinks as cf, evaluateGeoSeoReadiness as cg, isPostFrozen as ch, classifySeoRoute as ci, seoRouteRegistry as cj, generateEntityGeoCitations as ck, submitIndexNowUrls as cl, localeSeoUrl as cm, collectAllPublicIndexNowUrls as cn, isGeoCorpusRequestPath as co, zonedDayStartUtc as cp, zonedDateKeysBetween as cq, ensureRollupDays as cr, loadRollupAggregates as cs, loadRollupPaidOverlay as ct, buildRollupGeoConversions as cu, buildVisitorGeoConversions as cv, isUniqueViolation as cw, parseStatsRange as cx, loadRollupTrafficSummary as cy, assembleStatsResponse as cz, defineEventHandler as d, logger as d$, getHeader as d0, creditExternalWalletCompensation as d1, changeBalance as d2, requireTicketReadAccess as d3, advanceTicketRead as d4, parseCustomerPushDevice as d5, pushHash as d6, customerPushDevices as d7, customerApnsConfigured as d8, uploadTicketAttachment as d9, reviewAccountDeletionRequest as dA, listAdminAccountDeletionRequests as dB, getTopupRules as dC, compareCurrencySpendTotals as dD, normalizeAccountingCurrency as dE, activeApiTokenConditions as dF, isTrackableVisitorPath as dG, isBotRequest as dH, getCookie as dI, VISITOR_ID_PATTERN as dJ, verifyVisitorTicket as dK, trackVisitorEvent as dL, VISITOR_ID_COOKIE as dM, VISITOR_SIG_COOKIE as dN, verifyCaptchaChallengeToken as dO, issueCaptchaTicket as dP, createCaptchaChallengeToken as dQ, generateCaptchaBackgroundWithSlot as dR, generateCaptchaPiece as dS, PUZZLE_PATH as dT, CAPTCHA_BACKGROUNDS as dU, validateUsername as dV, getUsernameErrorMessage as dW, isUserStatusActive as dX, createAccountUnavailableError as dY, getIntegrationToken as dZ, eventHandler as d_, balanceLogs as da, BALANCE_SCALE as db, getTopupArchiveVersion as dc, getTopupManagementActions as dd, adminHasPermission as de, manageTopupRecord as df, TOPUP_MANAGEMENT_ACTIONS as dg, retryIncompleteTopups as dh, readFormData as di, archiveUserAccount as dj, oauthAccounts as dk, userTokens as dl, apiTokenScope as dm, accountDeletionRequests as dn, formatDeletionRequestRow as dp, PASSWORD_MIN_LENGTH as dq, isUserStatusArchived as dr, validateEmail as ds, normalizeEmail as dt, revokeEmailVerifyTokens as du, EMAIL_VERIFY_TOKEN_NAME as dv, MCP_OAUTH_CODE_TOKEN_NAME as dw, MCP_OAUTH_REFRESH_TOKEN_NAME as dx, revokeAllUserCredentials as dy, loadActiveProxyAdapter as dz, createError$1 as e, isMcpAccessTokenValue as e$, sendLocalizedRedirect as e0, deleteCookie as e1, beginAppOAuth as e2, setCookie as e3, sendRedirect as e4, withQuery as e5, validateAppOAuth as e6, appAuthorizationFailurePath as e7, handleOAuthLogin as e8, useRuntimeConfig as e9, RENEWAL_LEAD_DAYS as eA, runVisitorRollupMaintenance as eB, queryCollection as eC, notifyCustomerMessage as eD, diagnoseTicketIssue as eE, likes as eF, syncLikesCount as eG, applyMcpPublicCors as eH, resolveMcpServerOrigin as eI, setResponseStatus as eJ, setResponseHeader as eK, getActiveThemeName as eL, dispatchMcpJsonRpcRequest as eM, buildMcpWwwAuthenticateHeader as eN, normalizeSubscriberChannel as eO, normalizeSubscriberTopic as eP, validateAndNormalizeTarget as eQ, resubscribeByToken as eR, unsubscribeByToken as eS, normalizeMcpScopes as eT, resolveAndValidateMcpClient as eU, isValidPkceCodeChallenge as eV, MCP_DEFAULT_SCOPES as eW, MCP_SCOPE_DEFINITIONS as eX, createMcpAuthorizationCodeEnvelope as eY, hashMcpOAuthSecret as eZ, registerDynamicMcpClient as e_, validateLoginAuthorization as ea, getUserLoginSecurityState as eb, normalizeUsername as ec, clearUserLoginFailure as ed, issueLoginSession as ee, ensureVisitorId as ef, recordUserLoginFailure as eg, endWebSession as eh, requireUserSession as ei, overwriteSessionUser as ej, mergePromoTracking as ek, capturePromoTracking as el, readPromoTracking as em, bindInviteRelation as en, requestPromoAgentJoin as eo, promoAgentRelations as ep, ACCOUNT_ARCHIVED_CODE as eq, getEmailVerifySendCooldown as er, issueEmailVerification as es, EMAIL_VERIFY_SEND_COOLDOWN_SECONDS as et, getRequestIP as eu, checkCommentRateLimit as ev, sanitizeComment as ew, getRequestHeader as ex, sweepRefunds as ey, generateRenewalInvoices as ez, getRouterParam as f, listUserPromoCommissions as f$, hashMcpAccessToken as f0, verifyMcpAuthorizationCodeEnvelope as f1, verifyPkceS256 as f2, isValidPkceCodeVerifier as f3, computePkceS256Challenge as f4, generateMcpAccessToken as f5, generateMcpRefreshToken as f6, setResponseHeaders as f7, MCP_ACCESS_TOKEN_TTL_SECONDS as f8, MCP_REFRESH_TOKEN_TTL_MS as f9, resolvePaymentMethodCurrencies as fA, getRequestHeaders as fB, defineCachedEventHandler as fC, resolvePostRequestLocaleHint as fD, resolvePostLocaleContext as fE, localizePostCategory as fF, proxyExternalRequest as fG, getAIGatewayUrl as fH, normalizeImageProxyUrl as fI, getImageProxyReferer as fJ, normalizeReleaseLang as fK, listReleases as fL, buildSparkleAppcastXml as fM, checkReleaseUpgrade as fN, buildTauriUpdateManifest as fO, pickLatestReleaseForTarget as fP, resolveExpectedReleaseKey as fQ, matchesReleasePublishKey as fR, readPublicSettingRows as fS, cancelAccountDeletionRequest as fT, getAccountDeletionSummaryForUser as fU, submitAccountDeletionRequest as fV, getOrCreateUserWallet as fW, requireOrderOwnership as fX, requireAuthenticatedMember as fY, publicRefund as fZ, checkUserPromoAccess as f_, themeEventLoaders as fa, getProductPricingContext as fb, quoteProductPrice as fc, ProductPricingError as fd, roundPrice as fe, stripReservedOrderMeta as ff, MINIMAL_CHECKOUT_SOURCE as fg, isMultiSeatSubscriptionProduct as fh, resolveCheckoutCurrentSubscriptionLevel as fi, getSubscriptionEntitlement as fj, matchesCheckoutSubscriptionTarget as fk, createNotification as fl, createFreeOrderCompletionHandler as fm, resolveOrderAccess as fn, buildTopupQuote as fo, TopupValidationError as fp, ensureTopupCarrierProduct as fq, createTopupRecord as fr, lockLegacyPendingOrderCurrency as fs, isPaymentMethodAvailableForLocale as ft, resolvePaymentPluginConfig as fu, isPaymentMethodCurrencySupported as fv, renderPaymentMethodHtml as fw, sortPaymentMethodsByGeo as fx, toPublicPaymentMethodView as fy, getPaymentAdapter as fz, getQuery as g, stripLocalePrefix as g$, listUserPromoInviteRelations as g0, getUserPromoOverview as g1, listPendingPromoAgentRelations as g2, approvePendingPromoAgentRelation as g3, rejectPendingPromoAgentRelation as g4, listUserPromoTeam as g5, API_TOKEN_PREFIX as g6, isSingleUseTokenName as g7, TOPUP_STATUSES as g8, listBalanceLogs as g9, ensurePanelCollectorScheduler as gA, evaluateMonitors as gB, serialize$1 as gC, createPricingContext as gD, defu as gE, isEqual as gF, SEO_LOCALE_LANGUAGE as gG, getErrorRequestId as gH, resolveActiveTheme as gI, upperFirst as gJ, defuFn as gK, REFUND_EFFECTS_COMPLETE as gL, htmlToCleanMarkdown as gM, appendResponseHeader as gN, resolveLocalizedSetting as gO, parse as gP, errorRecord as gQ, errorData as gR, sanitizeStatusCode as gS, getContext as gT, $fetch$1 as gU, baseURL as gV, hash$1 as gW, createHooks as gX, executeAsync as gY, normalizeSiteOrigin as gZ, filterSeoLocales as g_, listUserTopups as ga, readRawBody as gb, markOrderPaid as gc, markTopupPaymentFailed as gd, recordGatewayFullRefund as ge, MCP_SUPPORTED_SCOPES as gf, collectGeoCorpus as gg, renderLlmsFullTxt as gh, renderLlmsTxt as gi, readGeoAiBotsPolicy as gj, renderRobotsTxt as gk, collectRssFeed as gl, renderRssXml as gm, generateAdaptiveSitemapXml as gn, parseSitemapShardParam as go, generateSitemapShardXml as gp, sendStream as gq, buildAssetsURL as gr, getResponseStatusText as gs, getResponseStatus as gt, defineRenderHandler as gu, publicAssetsURL as gv, destr as gw, getRouteRules as gx, joinURL as gy, useNitroApp as gz, admins as h, localePathForSeo as h0, isMarkdownMirrorPath as h1, safeJsonLd as h2, localeDomainUrl as h3, getRequestProtocol as h4, themeHostConfigs as h5, renderMarkdownDocument as h6, themeImageProxyDirectHostIncludes as h7, validateLocalePrices as h8, normalizePricingLocale as h9, productMetadata as ha, nodeServer as hb, isSuperAdmin as i, canGrantPermissions as j, adminTokens as k, hashPassword as l, setUserSession as m, normalizePermissions as n, summarizeAdminPermissions as o, cards as p, products as q, readBody as r, setAuditMeta as s, toIsoTimestamp as t, ticketReadColumns as u, tickets as v, users as w, settings as x, ticketMessages as y, normalizeTicketAttachments as z };
 //# sourceMappingURL=nitro.mjs.map

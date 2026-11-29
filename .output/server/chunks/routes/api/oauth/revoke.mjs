@@ -1,4 +1,4 @@
-import { d as defineEventHandler, ey as applyMcpPublicCors, e as createError, r as readBody, eS as isMcpAccessTokenValue, eT as hashMcpAccessToken, b as db, dj as userTokens, eQ as hashMcpOAuthSecret } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, eD as applyMcpPublicCors, e as createError, r as readBody, eX as isMcpAccessTokenValue, eY as hashMcpAccessToken, b as db, dk as userTokens, eV as hashMcpOAuthSecret } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

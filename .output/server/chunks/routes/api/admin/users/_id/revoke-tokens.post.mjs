@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, b as db, w as users, dj as userTokens, du as MCP_OAUTH_CODE_TOKEN_NAME, dv as MCP_OAUTH_REFRESH_TOKEN_NAME } from '../../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, b as db, w as users, dk as userTokens, dv as MCP_OAUTH_CODE_TOKEN_NAME, dw as MCP_OAUTH_REFRESH_TOKEN_NAME } from '../../../../../nitro/nitro.mjs';
 import { eq, and, inArray } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

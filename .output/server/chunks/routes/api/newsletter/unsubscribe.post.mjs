@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, r as readBody, e as createError, eI as resubscribeByToken, eJ as unsubscribeByToken } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, r as readBody, e as createError, eN as resubscribeByToken, eO as unsubscribeByToken } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

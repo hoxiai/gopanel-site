@@ -1,4 +1,4 @@
-import { d as defineEventHandler, r as readBody, e as createError, aP as getUserSession, e6 as ensureVisitorId, el as getRequestIP, c$ as getHeader, b as db, ew as likes, ex as syncLikesCount, aK as emitEvent } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, r as readBody, e as createError, aP as getUserSession, ea as ensureVisitorId, eq as getRequestIP, c$ as getHeader, b as db, eB as likes, eC as syncLikesCount, aK as emitEvent } from '../../../nitro/nitro.mjs';
 import { and, eq, or, isNull } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

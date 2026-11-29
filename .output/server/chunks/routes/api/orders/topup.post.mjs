@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, e9 as requireUserSession, e as createError, b as db, w as users, av as clearUserSession, el as getRequestIP, r as readBody, dA as getTopupRules, fe as buildTopupQuote, ff as TopupValidationError, fg as ensureTopupCarrierProduct, e6 as ensureVisitorId, eb as mergePromoTracking, ec as capturePromoTracking, ed as readPromoTracking, a_ as getMinimalCheckoutAdminConfig, a$ as buildMinimalCheckoutBridgeMeta, b0 as mergeMinimalCheckoutMeta, M as orders, a2 as ORDER_PAY_STATUS, aM as ORDER_STATUS, b1 as prepareOrderMetaForInsert, fh as createTopupRecord, aE as createOrderAttribution, dG as trackVisitorEvent, fb as createNotification } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, ed as requireUserSession, e as createError, b as db, w as users, av as clearUserSession, eq as getRequestIP, r as readBody, dB as getTopupRules, fk as buildTopupQuote, fl as TopupValidationError, fm as ensureTopupCarrierProduct, ea as ensureVisitorId, ef as mergePromoTracking, eg as capturePromoTracking, eh as readPromoTracking, a_ as getMinimalCheckoutAdminConfig, a$ as buildMinimalCheckoutBridgeMeta, b0 as mergeMinimalCheckoutMeta, M as orders, a2 as ORDER_PAY_STATUS, aM as ORDER_STATUS, b1 as prepareOrderMetaForInsert, fn as createTopupRecord, aE as createOrderAttribution, dH as trackVisitorEvent, fh as createNotification } from '../../../nitro/nitro.mjs';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

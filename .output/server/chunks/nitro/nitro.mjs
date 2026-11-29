@@ -30,9 +30,10 @@ import path$1 from 'path';
 import { fileURLToPath } from 'node:url';
 import { getIcons } from '@iconify/utils';
 import { consola } from 'consola';
-import { execSync, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import * as require$$0$2 from 'process';
 import * as require$$0$1$1 from 'buffer';
+import zlib from 'node:zlib';
 import { lookup as lookup$1 } from 'node:dns/promises';
 import net from 'node:net';
 
@@ -5033,7 +5034,7 @@ const appConfig0 = defineAppConfig({
 });
 
 const inlineAppConfig = {
-  "appVersion": "1.1.12",
+  "appVersion": "1.1.13",
   "nuxt": {},
   "ui": {
     "colors": {
@@ -5216,7 +5217,7 @@ function _expandFromEnv(value) {
 const _inlineRuntimeConfig = {
   "app": {
     "baseURL": "/",
-    "buildId": "f7dda7be-5301-47a5-8c8b-e4cb233a733e",
+    "buildId": "ad8d213f-2eaf-45c4-97ce-8b78c3104ee8",
     "buildAssetsDir": "/_nuxt/",
     "cdnURL": ""
   },
@@ -6556,6 +6557,7 @@ const users$3 = pgTable("users", {
   id: serial("id").primaryKey(),
   // 原 APay 用户属性
   email: text$4("email").notNull().unique(),
+  username: text$4("username").unique(),
   passwordHash: text$4("password_hash"),
   nickname: text$4("nickname"),
   avatarUrl: text$4("avatar_url"),
@@ -7576,6 +7578,7 @@ const users$2 = sqliteTable("users", {
   id: integer$1("id").primaryKey({ autoIncrement: true }),
   // 原 APay 用户属性
   email: text$5("email").notNull().unique(),
+  username: text$5("username").unique(),
   passwordHash: text$5("password_hash"),
   // Nullable for OAuth users
   nickname: text$5("nickname"),
@@ -8614,6 +8617,7 @@ const users$1 = mysqlTable("users", {
   id: int$7("id").autoincrement().primaryKey(),
   // 原 APay 用户属性
   email: varchar$1("email", { length: 191 }).notNull().unique(),
+  username: varchar$1("username", { length: 64 }).unique(),
   passwordHash: text$6("password_hash"),
   nickname: text$6("nickname"),
   avatarUrl: text$6("avatar_url"),
@@ -9943,8 +9947,8 @@ const db$1 = new Proxy({}, {
 });
 
 const checksums = {
-  "docs_en": "v3.5.0--jlnHoNS9KSenmL8Xj0_edhtQErPGdF4ZFlbzm5AZdFw",
-  "docs_zh": "v3.5.0--_LJfnW1cf7pFwq9yOVtMmLhkEkI8QB1ozVk7OAZjxsA"
+  "docs_en": "v3.5.0---AKDzIH2BYJeZ9gcC_NpNvUAu7kN1lm51tJd7KLDuv8",
+  "docs_zh": "v3.5.0--hJjKgX7kusyj4YS8DjEfl-SEJErhBR27Nq5NzJj_CbU"
 };
 const checksumsStructure = {
   "docs_en": "cy_1qLaeWI1lOzadnjMfccwj9bEAwhqVsVUzTB-hjNI",
@@ -10526,6 +10530,9 @@ const themeHostConfigs = {
       "license_effective_date",
       "monitor_free_limit"
     ],
+    "seoSources": {
+      "panel-docs": "server/seo.ts"
+    },
     "adminApiPermissions": {
       "apps": {
         "permission": "ext:panel:appstore"
@@ -10539,7 +10546,8 @@ const themeHostConfigs = {
     },
     "buildChecks": [
       "scripts/check-upgrade-contract.mjs",
-      "scripts/check-i18n-keys.mjs"
+      "scripts/check-i18n-keys.mjs",
+      "scripts/check-custom-app-config.mjs"
     ],
     "display": {
       "name": "Analytics Panel",
@@ -10548,7 +10556,9 @@ const themeHostConfigs = {
   }
 };
 const themeSeoLoaders = {
-  "panel": {}
+  "panel": {
+    "panel-docs": () => import('../_/seo.mjs') 
+  }
 };
 
 const canonicalAdminApiPath = (pathname) => pathname.replace(/^\/api\/([a-z0-9_-]+)\/admin(?=\/|$)/i, "/api/admin/$1");
@@ -13592,7 +13602,7 @@ let listCache$1 = null;
 const detailCache$1 = /* @__PURE__ */ new Map();
 const isCompetitorImageUrl = (url) => {
   if (!url) return false;
-  return /ueeshop\.com/i.test(url);
+  return /ueeshop\.com/i.test(url) || /(?:^|\/\/)cdn\.shoply\.page(?:[/?#:]|$)/i.test(url);
 };
 const normalizeCatalogImageUrl = (url, baseOrigin = "") => {
   const trimmed = String(url || "").trim();
@@ -14071,8 +14081,10 @@ const loadLocalPublishedAppBySlug = async (target) => {
   }
 };
 const queryPublishedApps = async (options = {}) => {
-  const page = Math.max(1, Number(options.page || 1));
-  const pageSize = Math.min(200, Math.max(1, Number(options.pageSize || 15)));
+  const rawPage = Number(options.page);
+  const rawPageSize = Number(options.pageSize);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const pageSize = Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.min(200, Math.floor(rawPageSize)) : 15;
   const keyword = typeof options.keyword === "string" ? options.keyword.trim().toLowerCase() : "";
   const category = typeof options.category === "string" && options.category !== "all" ? options.category.trim().toLowerCase() : "";
   const mainType = typeof options.mainType === "string" && options.mainType !== "all" ? options.mainType.trim().toLowerCase() : "";
@@ -14120,17 +14132,19 @@ const getPublishedAppBySlug = async (slugOrId, options = {}) => {
 };
 
 const handler9 = defineEventHandler(async (event) => {
-  var _a, _b;
+  var _a, _b, _c;
   const query = getQuery(event);
-  const page = Math.max(1, Number(query.page || 1));
-  const pageSize = Math.max(1, Number(query.pageSize || query.limit || 20));
+  const rawPage = Number(query.page);
+  const rawPageSize = Number((_a = query.pageSize) != null ? _a : query.limit);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const pageSize = Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.floor(rawPageSize) : 20;
   return await queryPublishedApps({
     page,
     pageSize,
     keyword: typeof query.keyword === "string" ? query.keyword : "",
     category: typeof query.category === "string" ? query.category : "",
     mainType: typeof query.mainType === "string" ? query.mainType : "",
-    headers: (_b = (_a = event.node) == null ? void 0 : _a.req) == null ? void 0 : _b.headers
+    headers: (_c = (_b = event.node) == null ? void 0 : _b.req) == null ? void 0 : _c.headers
   });
 });
 
@@ -16206,21 +16220,80 @@ async function runLicenseReconciliation() {
   }
 }
 
-const LICENSE_SYNC_PATH$1 = "/api/shopark/cron/license-sync";
-const EXPIRY_REMINDERS_PATH$1 = "/api/shopark/cron/expiry-reminders";
-const BLOG_PLAN_PATH$1 = "/api/shopark/cron/blog-plan";
-const BLOG_PUBLISH_PATH$1 = "/api/shopark/cron/blog-publish";
-const sanitizeDomain$1 = (raw) => {
-  const input = typeof raw === "string" ? raw.trim() : "";
+const trimStr = (val) => typeof val === "string" ? val.trim() : "";
+const AUTOFILL_GARBAGE_MODELS = /* @__PURE__ */ new Set([
+  "admin",
+  "administrator",
+  "root",
+  "user",
+  "username",
+  "password"
+]);
+const SHOPARK_BLOG_PUBLISH_SCHEDULE = 360;
+const sanitizeSchedulerDomain = (raw) => {
+  const input = trimStr(raw);
   if (!input) return "";
   const withoutProto = input.replace(/^https?:\/\//i, "");
   const domainOnly = (withoutProto.split("/")[0] || "").trim().toLowerCase();
   if (!domainOnly || /[^a-z0-9.:-]/.test(domainOnly)) return "";
   return domainOnly;
 };
+const buildDomainHeaders = (domain, existing) => {
+  const base = {};
+  if (existing && typeof existing === "object") {
+    for (const [k, v] of Object.entries(existing)) {
+      const lower = k.trim().toLowerCase();
+      if (lower === "host" || lower === "x-forwarded-host") continue;
+      if (typeof v === "string" && v.trim()) base[k] = v.trim();
+    }
+  }
+  const cleanDomain = sanitizeSchedulerDomain(domain);
+  if (!cleanDomain) return Object.keys(base).length ? base : void 0;
+  return { ...base, host: cleanDomain, "x-forwarded-host": cleanDomain };
+};
+const isValidHttpUrl = (raw) => {
+  const text = trimStr(raw).replace(/\/+$/, "");
+  if (!text) return false;
+  try {
+    const parsed = new URL(text);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+const isPlausibleReadinessAiKey = (raw) => {
+  const text = trimStr(raw);
+  return text.length >= 10 && !/\s/.test(text);
+};
+const isSuspectedAutofillModel = (raw) => {
+  const text = trimStr(raw).toLowerCase();
+  return Boolean(text) && AUTOFILL_GARBAGE_MODELS.has(text);
+};
+function resolveReadinessBlogAiReady(input) {
+  const db = input.dbSettings || {};
+  const env = input.env || {};
+  const assistantKeyRaw = trimStr(
+    env.SHOPARK_ASSISTANT_FALLBACK_API_KEY || env.AINODE_PLATFORM_FALLBACK_KEY || env.OPENAI_API_KEY
+  );
+  const hasValidBlogKey = isPlausibleReadinessAiKey(db.shopark_blog_ai_api_key) && !isSuspectedAutofillModel(db.shopark_blog_ai_model);
+  const hasValidBlogEnvKey = isPlausibleReadinessAiKey(env.SHOPARK_BLOG_AI_API_KEY);
+  const hasValidGlobalKey = isPlausibleReadinessAiKey(db.ai_api_key) && !isSuspectedAutofillModel(db.ai_model);
+  const hasValidAssistantEnvKey = isPlausibleReadinessAiKey(assistantKeyRaw);
+  const hasAnyValidKey = hasValidBlogKey || hasValidBlogEnvKey || hasValidGlobalKey || hasValidAssistantEnvKey;
+  if (!hasAnyValidKey) return false;
+  const hasBlogBase = isValidHttpUrl(trimStr(db.shopark_blog_ai_base_url) || trimStr(env.SHOPARK_BLOG_AI_BASE_URL));
+  const hasGlobalBase = isValidHttpUrl(trimStr(db.ai_gateway_url) || trimStr(env.AI_GATEWAY_URL));
+  const hasAssistantBase = Boolean(assistantKeyRaw) && isValidHttpUrl(trimStr(env.SHOPARK_ASSISTANT_BASE_URL) || "https://api.openai.com/v1");
+  return hasBlogBase || hasGlobalBase || hasAssistantBase;
+}
+
+const LICENSE_SYNC_PATH$1 = "/api/shopark/cron/license-sync";
+const EXPIRY_REMINDERS_PATH$1 = "/api/shopark/cron/expiry-reminders";
+const BLOG_PLAN_PATH$1 = "/api/shopark/cron/blog-plan";
+const BLOG_PUBLISH_PATH$1 = "/api/shopark/cron/blog-publish";
 function resolveShoparkSchedulerDomain$1(env = process.env) {
   var _a;
-  const explicit = sanitizeDomain$1(env.SHOPARK_SCHEDULER_HOST || env.SHOPARK_MAIN_DOMAIN);
+  const explicit = sanitizeSchedulerDomain(env.SHOPARK_SCHEDULER_HOST || env.SHOPARK_MAIN_DOMAIN);
   if (explicit) return explicit;
   const map = {};
   try {
@@ -16228,7 +16301,7 @@ function resolveShoparkSchedulerDomain$1(env = process.env) {
     const raw = (_a = cfg == null ? void 0 : cfg.public) == null ? void 0 : _a.apayDomainLocales;
     if (raw && typeof raw === "object") {
       for (const [k, v] of Object.entries(raw)) {
-        const d = sanitizeDomain$1(k);
+        const d = sanitizeSchedulerDomain(k);
         if (d && typeof v === "string" && v.trim()) map[d] = v.trim();
       }
     }
@@ -16237,7 +16310,7 @@ function resolveShoparkSchedulerDomain$1(env = process.env) {
   if (!Object.keys(map).length && env.APAY_DOMAIN_LOCALES) {
     for (const pair of String(env.APAY_DOMAIN_LOCALES).split(",")) {
       const [rawDomain, rawLocale] = pair.split("=");
-      const d = sanitizeDomain$1(rawDomain);
+      const d = sanitizeSchedulerDomain(rawDomain);
       const loc = String(rawLocale || "").trim();
       if (d && loc) map[d] = loc;
     }
@@ -16353,17 +16426,18 @@ const checkBlogCron$1 = async (allJobs) => {
   const settingRows = await db$1.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, [
     "shopark_blog_enabled",
     "shopark_blog_ai_api_key",
+    "shopark_blog_ai_model",
+    "shopark_blog_ai_base_url",
     "ai_api_key",
+    "ai_model",
+    "ai_gateway_url",
     publishJob ? `scheduler_state.${publishJob.name}` : "scheduler_state.shopark-blog-publish"
   ]));
   const map = {};
   for (const row of settingRows) {
     map[String(row.key)] = String(row.value || "").trim();
   }
-  const hasEnvAi = Boolean(
-    (process.env.SHOPARK_BLOG_AI_API_KEY || "").trim() || (process.env.SHOPARK_ASSISTANT_FALLBACK_API_KEY || "").trim() || (process.env.AINODE_PLATFORM_FALLBACK_KEY || "").trim() || (process.env.OPENAI_API_KEY || "").trim()
-  );
-  const aiReady = Boolean(map.shopark_blog_ai_api_key || map.ai_api_key || hasEnvAi);
+  const aiReady = resolveReadinessBlogAiReady({ dbSettings: map, env: process.env });
   const explicitlyDisabled = ((_a = map.shopark_blog_enabled) == null ? void 0 : _a.toLowerCase()) === "false" || process.env.SHOPARK_BLOG_ENABLED === "false";
   let lastRun = null;
   let lastResult = "";
@@ -16591,17 +16665,9 @@ const LICENSE_SYNC_PATH = "/api/shopark/cron/license-sync";
 const EXPIRY_REMINDERS_PATH = "/api/shopark/cron/expiry-reminders";
 const BLOG_PLAN_PATH = "/api/shopark/cron/blog-plan";
 const BLOG_PUBLISH_PATH = "/api/shopark/cron/blog-publish";
-const sanitizeDomain = (raw) => {
-  const input = typeof raw === "string" ? raw.trim() : "";
-  if (!input) return "";
-  const withoutProto = input.replace(/^https?:\/\//i, "");
-  const domainOnly = (withoutProto.split("/")[0] || "").trim().toLowerCase();
-  if (!domainOnly || /[^a-z0-9.:-]/.test(domainOnly)) return "";
-  return domainOnly;
-};
 function resolveShoparkSchedulerDomain(env = process.env) {
   var _a;
-  const explicit = sanitizeDomain(env.SHOPARK_SCHEDULER_HOST || env.SHOPARK_MAIN_DOMAIN);
+  const explicit = sanitizeSchedulerDomain(env.SHOPARK_SCHEDULER_HOST || env.SHOPARK_MAIN_DOMAIN);
   if (explicit) return explicit;
   const map = {};
   try {
@@ -16609,7 +16675,7 @@ function resolveShoparkSchedulerDomain(env = process.env) {
     const raw = (_a = cfg == null ? void 0 : cfg.public) == null ? void 0 : _a.apayDomainLocales;
     if (raw && typeof raw === "object") {
       for (const [k, v] of Object.entries(raw)) {
-        const d = sanitizeDomain(k);
+        const d = sanitizeSchedulerDomain(k);
         if (d && typeof v === "string" && v.trim()) map[d] = v.trim();
       }
     }
@@ -16618,7 +16684,7 @@ function resolveShoparkSchedulerDomain(env = process.env) {
   if (!Object.keys(map).length && env.APAY_DOMAIN_LOCALES) {
     for (const pair of String(env.APAY_DOMAIN_LOCALES).split(",")) {
       const [rawDomain, rawLocale] = pair.split("=");
-      const d = sanitizeDomain(rawDomain);
+      const d = sanitizeSchedulerDomain(rawDomain);
       const loc = String(rawLocale || "").trim();
       if (d && loc) map[d] = loc;
     }
@@ -16628,18 +16694,6 @@ function resolveShoparkSchedulerDomain(env = process.env) {
   const enEntry = entries.find(([, loc]) => loc.toLowerCase() === "en");
   return enEntry ? enEntry[0] : entries[0][0];
 }
-const buildDomainHeaders = (domain, existing) => {
-  const base = {};
-  if (existing && typeof existing === "object") {
-    for (const [k, v] of Object.entries(existing)) {
-      const lower = k.trim().toLowerCase();
-      if (lower === "host" || lower === "x-forwarded-host") continue;
-      if (typeof v === "string" && v.trim()) base[k] = v.trim();
-    }
-  }
-  if (!domain) return Object.keys(base).length ? base : void 0;
-  return { ...base, host: domain, "x-forwarded-host": domain };
-};
 const findJobByPath = (jobs, targetPath) => jobs.find((job) => job.path.split("?")[0] === targetPath) || null;
 const checkPartner = () => {
   const view = getPublicShoparkPartnerConnection();
@@ -16746,17 +16800,18 @@ const checkBlogCron = async (allJobs) => {
   const settingRows = await db$1.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, [
     "shopark_blog_enabled",
     "shopark_blog_ai_api_key",
+    "shopark_blog_ai_model",
+    "shopark_blog_ai_base_url",
     "ai_api_key",
+    "ai_model",
+    "ai_gateway_url",
     publishJob ? `scheduler_state.${publishJob.name}` : "scheduler_state.shopark-blog-publish"
   ]));
   const map = {};
   for (const row of settingRows) {
     map[String(row.key)] = String(row.value || "").trim();
   }
-  const hasEnvAi = Boolean(
-    (process.env.SHOPARK_BLOG_AI_API_KEY || "").trim() || (process.env.SHOPARK_ASSISTANT_FALLBACK_API_KEY || "").trim() || (process.env.AINODE_PLATFORM_FALLBACK_KEY || "").trim() || (process.env.OPENAI_API_KEY || "").trim()
-  );
-  const aiReady = Boolean(map.shopark_blog_ai_api_key || map.ai_api_key || hasEnvAi);
+  const aiReady = resolveReadinessBlogAiReady({ dbSettings: map, env: process.env });
   const explicitlyDisabled = ((_a = map.shopark_blog_enabled) == null ? void 0 : _a.toLowerCase()) === "false" || process.env.SHOPARK_BLOG_ENABLED === "false";
   let lastRun = null;
   let lastResult = "";
@@ -16857,10 +16912,12 @@ async function ensureShoparkSchedulerJobs() {
     if (idx >= 0) {
       const existing = next[idx];
       const headers = buildDomainHeaders(domain, existing.headers);
+      const upgradePublishCadence = defaults.name === "shopark-blog-publish" && existing.schedule === "daily";
       next[idx] = {
         ...existing,
         path: targetPath,
         method: defaults.method,
+        ...upgradePublishCadence ? { schedule: defaults.schedule } : {},
         enabled: true,
         useCronSecret: true,
         ...headers ? { headers } : {}
@@ -16901,7 +16958,7 @@ async function ensureShoparkSchedulerJobs() {
     name: "shopark-blog-publish",
     path: BLOG_PUBLISH_PATH,
     method: "POST",
-    schedule: "daily",
+    schedule: SHOPARK_BLOG_PUBLISH_SCHEDULE,
     enabled: true,
     useCronSecret: true
   });
@@ -19767,7 +19824,7 @@ let listCache = null;
 const detailCache = /* @__PURE__ */ new Map();
 const isDisallowedThemeImageUrl = (url) => {
   if (!url) return false;
-  return /ueeshop\.com/i.test(url) || url.includes("/uploads/themes/apparelx/preview.png");
+  return /ueeshop\.com/i.test(url) || /(?:^|\/\/)cdn\.shoply\.page(?:[/?#:]|$)/i.test(url) || url.includes("/uploads/themes/apparelx/preview.png");
 };
 const normalizeThemeImageUrl = (url, baseOrigin = "") => {
   const trimmed = String(url || "").trim();
@@ -20221,8 +20278,10 @@ const loadLocalPublishedThemeBySlug = async (target) => {
   }
 };
 const queryPublishedThemes = async (options = {}) => {
-  const page = Math.max(1, Number(options.page || 1));
-  const pageSize = Math.min(200, Math.max(1, Number(options.pageSize || 15)));
+  const rawPage = Number(options.page);
+  const rawPageSize = Number(options.pageSize);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const pageSize = Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.min(200, Math.floor(rawPageSize)) : 15;
   const keyword = typeof options.keyword === "string" ? options.keyword.trim().toLowerCase() : "";
   const category = typeof options.category === "string" && options.category !== "all" ? options.category.trim().toLowerCase() : "";
   const [upstreamItems, localItems] = await Promise.all([
@@ -20266,16 +20325,18 @@ const getPublishedThemeBySlug = async (slugOrId, options = {}) => {
 };
 
 const handler43 = defineEventHandler(async (event) => {
-  var _a, _b;
+  var _a, _b, _c;
   const query = getQuery(event);
-  const page = Math.max(1, Number(query.page || 1));
-  const pageSize = Math.max(1, Number(query.pageSize || query.limit || 20));
+  const rawPage = Number(query.page);
+  const rawPageSize = Number((_a = query.pageSize) != null ? _a : query.limit);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const pageSize = Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.floor(rawPageSize) : 20;
   return await queryPublishedThemes({
     page,
     pageSize,
     keyword: typeof query.keyword === "string" ? query.keyword : "",
     category: typeof query.category === "string" ? query.category : "",
-    headers: (_b = (_a = event.node) == null ? void 0 : _a.req) == null ? void 0 : _b.headers
+    headers: (_c = (_b = event.node) == null ? void 0 : _b.req) == null ? void 0 : _c.headers
   });
 });
 
@@ -23233,6 +23294,7 @@ function sessionUserData(user) {
   return {
     id: user.id,
     email: user.email,
+    username: user.username || null,
     nickname: user.nickname,
     avatarUrl: user.avatarUrl,
     emailVerified: Boolean(user.emailVerifiedAt || user.emailVerified),
@@ -24153,6 +24215,7 @@ async function handleOAuthLogin(event, providerName, profile, options = {}) {
   ).limit(1);
   let finalUserId;
   let finalUserEmail = profile.email;
+  let finalUsername = null;
   let finalUserNickname = profile.name || profile.email.split("@")[0];
   let finalUserAvatar = profile.avatar || "";
   let finalEmailVerifiedAt = null;
@@ -24170,6 +24233,7 @@ async function handleOAuthLogin(event, providerName, profile, options = {}) {
       return sendLocalizedRedirect(event, await appAuthorizationFailurePath(event, errKey));
     }
     finalUserEmail = existingUser[0].email;
+    finalUsername = existingUser[0].username || null;
     finalUserNickname = existingUser[0].nickname || finalUserNickname;
     finalUserAvatar = existingUser[0].avatarUrl || finalUserAvatar;
     finalEmailVerifiedAt = existingUser[0].emailVerifiedAt || null;
@@ -24193,6 +24257,7 @@ async function handleOAuthLogin(event, providerName, profile, options = {}) {
       }
       finalUserId = existingUserByEmail[0].id;
       finalUserEmail = existingUserByEmail[0].email;
+      finalUsername = existingUserByEmail[0].username || null;
       finalUserNickname = existingUserByEmail[0].nickname || finalUserNickname;
       finalUserAvatar = existingUserByEmail[0].avatarUrl || finalUserAvatar;
       finalEmailVerifiedAt = existingUserByEmail[0].emailVerifiedAt || null;
@@ -24231,6 +24296,7 @@ async function handleOAuthLogin(event, providerName, profile, options = {}) {
   const loginResult = await issueLoginSession(event, {
     id: finalUserId,
     email: finalUserEmail,
+    username: finalUsername,
     nickname: finalUserNickname,
     avatarUrl: finalUserAvatar,
     emailVerified: Boolean(finalEmailVerifiedAt),
@@ -24263,6 +24329,7 @@ async function handleOAuthLogin(event, providerName, profile, options = {}) {
       user: {
         id: finalUserId,
         email: finalUserEmail,
+        username: finalUsername,
         nickname: finalUserNickname,
         avatarUrl: finalUserAvatar,
         emailVerified: Boolean(finalEmailVerifiedAt)
@@ -27898,7 +27965,8 @@ const seoRouteRegistry = {
           "source": "posts"
         },
         {
-          "pattern": "/docs/:slug"
+          "pattern": "/docs/:slug",
+          "source": "panel-docs"
         }
       ],
       "private": [
@@ -28037,8 +28105,48 @@ function localeSeoUrl(path, locale, origin, defaultLocale, options = {}) {
   return absoluteSeoUrl((owner == null ? void 0 : owner.origin) || origin, localePathForSeo(path, locale, (owner == null ? void 0 : owner.defaultLocale) || defaultLocale));
 }
 
+function cleanJsonLdValue(value, stripContext = false) {
+  if (value === null || value === void 0) return void 0;
+  if (typeof value === "number") return Number.isFinite(value) ? value : void 0;
+  if (typeof value === "string") return value;
+  if (typeof value === "boolean") return value;
+  if (Array.isArray(value)) {
+    const cleaned = value.map((item) => cleanJsonLdValue(item, stripContext)).filter((item) => item !== void 0);
+    return cleaned;
+  }
+  if (typeof value === "object") {
+    const out = {};
+    for (const [key, raw] of Object.entries(value)) {
+      if (stripContext && key === "@context") continue;
+      const next = cleanJsonLdValue(raw, true);
+      if (next === void 0) continue;
+      out[key] = next;
+    }
+    return out;
+  }
+  return void 0;
+}
+function sanitizeJsonLdPayload(value) {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const root = value;
+    if (Array.isArray(root["@graph"])) {
+      const cleanedGraph = root["@graph"].map((node) => cleanJsonLdValue(node, true)).filter((node) => node !== void 0);
+      const out = {};
+      for (const [k, v] of Object.entries(root)) {
+        if (k === "@graph") {
+          out["@graph"] = cleanedGraph;
+          continue;
+        }
+        const cleaned = cleanJsonLdValue(v, false);
+        if (cleaned !== void 0) out[k] = cleaned;
+      }
+      return out;
+    }
+  }
+  return cleanJsonLdValue(value, false);
+}
 function safeJsonLd(value) {
-  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return JSON.stringify(sanitizeJsonLdPayload(value)).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
 function escapeXml$1(value) {
   return String(value != null ? value : "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -28386,15 +28494,111 @@ const AI_CRAWLER_SIGNATURES = [
   { bot: "Claude-SearchBot", family: "Anthropic", pattern: "claude-searchbot" },
   { bot: "Claude-User", family: "Anthropic", pattern: "claude-user" },
   { bot: "ClaudeBot", family: "Anthropic", pattern: "claudebot" },
+  { bot: "Anthropic-AI", family: "Anthropic", pattern: "anthropic-ai" },
   { bot: "Google-Extended", family: "Google AI", pattern: "google-extended" },
+  { bot: "Google-CloudVertexBot", family: "Google AI", pattern: "google-cloudvertexbot" },
   { bot: "Applebot-Extended", family: "Apple Intelligence", pattern: "applebot-extended" },
   { bot: "Amazonbot", family: "Amazon AI", pattern: "amazonbot" },
   { bot: "DuckAssistBot", family: "DuckDuckGo AI", pattern: "duckassistbot" },
   { bot: "YouBot", family: "You.com", pattern: "youbot" },
   { bot: "Bytespider", family: "ByteDance AI", pattern: "bytespider" },
   { bot: "Meta-ExternalAgent", family: "Meta AI", pattern: "meta-externalagent" },
+  { bot: "Meta-ExternalFetcher", family: "Meta AI", pattern: "meta-externalfetcher" },
+  { bot: "MistralAI-User", family: "Mistral AI", pattern: "mistralai-user" },
+  { bot: "Cohere-AI", family: "Cohere", pattern: "cohere-ai" },
+  { bot: "DeepSeekBot", family: "DeepSeek", pattern: "deepseekbot" },
+  { bot: "Diffbot", family: "Diffbot", pattern: "diffbot" },
+  { bot: "Timpibot", family: "Timpi", pattern: "timpibot" },
+  { bot: "AI2Bot", family: "AllenAI", pattern: "ai2bot" },
   { bot: "CCBot", family: "CommonCrawl", pattern: "ccbot" }
 ];
+const SEARCH_ENGINE_CRAWLER_SIGNATURES = [
+  { bot: "Googlebot", family: "Google", category: "search", pattern: "googlebot" },
+  { bot: "Google-InspectionTool", family: "Google", category: "search", pattern: "google-inspectiontool" },
+  { bot: "GoogleOther", family: "Google", category: "search", pattern: "googleother" },
+  { bot: "AdsBot-Google", family: "Google", category: "search", pattern: "adsbot-google" },
+  { bot: "Mediapartners-Google", family: "Google", category: "search", pattern: "mediapartners-google" },
+  { bot: "Storebot-Google", family: "Google", category: "search", pattern: "storebot-google" },
+  { bot: "Chrome-Lighthouse", family: "Google", category: "search", pattern: "chrome-lighthouse" },
+  { bot: "Bingbot", family: "Microsoft Bing", category: "search", pattern: "bingbot" },
+  { bot: "BingPreview", family: "Microsoft Bing", category: "search", pattern: "bingpreview" },
+  { bot: "msnbot", family: "Microsoft Bing", category: "search", pattern: "msnbot" },
+  { bot: "AdIdxBot", family: "Microsoft Bing", category: "search", pattern: "adidxbot" },
+  { bot: "Baiduspider", family: "Baidu", category: "search", pattern: "baiduspider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou web spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou inst spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou news spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou orion spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou head spider" },
+  { bot: "Sogou Spider", family: "Sogou", category: "search", pattern: "sogou spider" },
+  { bot: "360Spider", family: "360 Search", category: "search", pattern: "360spider" },
+  { bot: "HaosouSpider", family: "360 Search", category: "search", pattern: "haosouspider" },
+  { bot: "YisouSpider", family: "Shenma", category: "search", pattern: "yisouspider" },
+  { bot: "PetalBot", family: "Huawei Petal", category: "search", pattern: "petalbot" },
+  { bot: "YandexBot", family: "Yandex", category: "search", pattern: "yandexbot" },
+  { bot: "YandexMobileBot", family: "Yandex", category: "search", pattern: "yandexmobilebot" },
+  { bot: "YandexBot", family: "Yandex", category: "search", pattern: "yandex.com/bots" },
+  { bot: "DuckDuckBot", family: "DuckDuckGo", category: "search", pattern: "duckduckbot" },
+  { bot: "Applebot", family: "Apple", category: "search", pattern: "applebot" },
+  { bot: "Yahoo! Slurp", family: "Yahoo", category: "search", pattern: "slurp" },
+  { bot: "Naver Yeti", family: "Naver", category: "search", pattern: "yeti/" },
+  { bot: "NaverBot", family: "Naver", category: "search", pattern: "naverbot" },
+  { bot: "Daum", family: "Daum", category: "search", pattern: "daumoa" },
+  { bot: "Qwantify", family: "Qwant", category: "search", pattern: "qwantify" },
+  { bot: "Qwantbot", family: "Qwant", category: "search", pattern: "qwantbot" },
+  { bot: "MojeekBot", family: "Mojeek", category: "search", pattern: "mojeekbot" },
+  { bot: "SeznamBot", family: "Seznam", category: "search", pattern: "seznambot" },
+  { bot: "KagiBot", family: "Kagi", category: "search", pattern: "kagibot" },
+  { bot: "BraveBot", family: "Brave", category: "search", pattern: "bravebot" }
+];
+const SOCIAL_PREVIEW_CRAWLER_SIGNATURES = [
+  { bot: "Twitterbot", family: "X / Twitter", category: "social", pattern: "twitterbot" },
+  { bot: "facebookexternalhit", family: "Meta", category: "social", pattern: "facebookexternalhit" },
+  { bot: "Facebot", family: "Meta", category: "social", pattern: "facebot" },
+  { bot: "FacebookBot", family: "Meta", category: "social", pattern: "facebookbot" },
+  { bot: "LinkedInBot", family: "LinkedIn", category: "social", pattern: "linkedinbot" },
+  { bot: "Slackbot", family: "Slack", category: "social", pattern: "slackbot" },
+  { bot: "TelegramBot", family: "Telegram", category: "social", pattern: "telegrambot" },
+  { bot: "Discordbot", family: "Discord", category: "social", pattern: "discordbot" },
+  { bot: "WhatsApp", family: "WhatsApp", category: "social", pattern: "whatsapp/" },
+  { bot: "Pinterestbot", family: "Pinterest", category: "social", pattern: "pinterestbot" },
+  { bot: "Redditbot", family: "Reddit", category: "social", pattern: "redditbot" },
+  { bot: "LINE-Poker", family: "LINE", category: "social", pattern: "line-poker" },
+  { bot: "LineSpider", family: "LINE", category: "social", pattern: "linespider" },
+  { bot: "LarkURL", family: "Lark / Feishu", category: "social", pattern: "larkurl" },
+  { bot: "Embedly", family: "Embedly", category: "social", pattern: "embedly" },
+  { bot: "Iframely", family: "Iframely", category: "social", pattern: "iframely" },
+  { bot: "vkShare", family: "VK", category: "social", pattern: "vkshare" },
+  { bot: "SkypeUriPreview", family: "Skype", category: "social", pattern: "skypeuripreview" },
+  { bot: "Feedly", family: "Feedly", category: "social", pattern: "feedly" }
+];
+const GEO_REDIRECT_EXEMPT_CRAWLER_SIGNATURES = [
+  ...AI_CRAWLER_SIGNATURES.map((sig) => ({
+    bot: sig.bot,
+    family: sig.family,
+    category: "ai",
+    pattern: sig.pattern
+  })),
+  ...SEARCH_ENGINE_CRAWLER_SIGNATURES,
+  ...SOCIAL_PREVIEW_CRAWLER_SIGNATURES
+];
+function detectGeoExemptCrawler(userAgent) {
+  const ua = String(userAgent || "").trim().toLowerCase();
+  if (!ua) return null;
+  for (const sig of GEO_REDIRECT_EXEMPT_CRAWLER_SIGNATURES) {
+    if (ua.includes(sig.pattern)) {
+      return {
+        bot: sig.bot,
+        family: sig.family,
+        category: sig.category
+      };
+    }
+  }
+  return null;
+}
+function isGeoRedirectExemptCrawler(userAgent) {
+  return detectGeoExemptCrawler(userAgent) !== null;
+}
 function detectAiCrawler(userAgent) {
   const ua = String(userAgent || "").trim().toLowerCase();
   if (!ua) return null;
@@ -30710,7 +30914,7 @@ async function resolveSessionOrBearerTokenUser(event, db2) {
   return { userId: 0, sessionUser: null };
 }
 async function requireAuthenticatedMember(event, dbOrOptions, maybeOptions) {
-  var _a;
+  var _a, _b, _c;
   const { targetDb, options } = normalizeDbAndOptions();
   const isZh = safeLocale(event) === "zh";
   const { userId: rawId, sessionUser } = await resolveSessionOrBearerTokenUser(event, targetDb);
@@ -30723,7 +30927,7 @@ async function requireAuthenticatedMember(event, dbOrOptions, maybeOptions) {
   }
   const rows = await queryRows$1(
     targetDb,
-    sql`SELECT id, email, nickname, avatar_url, status, email_verified_at FROM users WHERE id = ${rawId} LIMIT 1`
+    sql`SELECT id, email, username, nickname, avatar_url, status, email_verified_at FROM users WHERE id = ${rawId} LIMIT 1`
   ).catch(() => []);
   const row = rows == null ? void 0 : rows[0];
   if (!row) {
@@ -30754,9 +30958,11 @@ async function requireAuthenticatedMember(event, dbOrOptions, maybeOptions) {
       data: { code: "EMAIL_NOT_VERIFIED" }
     });
   }
+  const rawUsername = (_c = (_b = row.username) != null ? _b : sessionUser == null ? void 0 : sessionUser.username) != null ? _c : null;
   return {
     id: Number(row.id),
     email: String(row.email || (sessionUser == null ? void 0 : sessionUser.email) || "").trim().toLowerCase(),
+    username: rawUsername ? String(rawUsername).trim().toLowerCase() : null,
     nickname: String(row.nickname || (sessionUser == null ? void 0 : sessionUser.nickname) || "").trim(),
     avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
     status,
@@ -36333,6 +36539,17 @@ async function ensureTopupCarrierProduct() {
   return reread[0];
 }
 
+function getTopupArchiveVersion(row) {
+  var _a, _b;
+  return createHash("sha256").update(JSON.stringify([
+    row.id,
+    row.updatedAt.getTime(),
+    row.status,
+    String(row.shortfallCents),
+    row.lastError,
+    (_b = (_a = row.archivedAt) == null ? void 0 : _a.getTime()) != null ? _b : null
+  ])).digest("hex");
+}
 function getTopupManagementActions(row) {
   if (row.archivedAt) return ["restore"];
   if (Number(row.shortfallCents) > 0) return [];
@@ -36344,7 +36561,7 @@ function getTopupManagementActions(row) {
   return actions;
 }
 
-async function manageTopupRecord(id, action, reason, adminId) {
+async function manageTopupRecord(id, action, reason, adminId, expectedArchiveVersion) {
   const [row] = await db$1.select({
     topup: topups,
     orderPayStatus: orders.payStatus,
@@ -36356,6 +36573,9 @@ async function manageTopupRecord(id, action, reason, adminId) {
   const { topup } = row;
   const identity = { id, orderId: topup.orderId };
   if (action === "restore" && !topup.archivedAt || action === "archive" && topup.archivedAt || action === "close" && topup.status === TOPUP_STATUSES.CLOSED && topup.archivedAt) return { ...identity, outcome: "unchanged" };
+  if (expectedArchiveVersion !== void 0 && (action !== "archive" || topup.status !== TOPUP_STATUSES.REVIEW_REQUIRED || getTopupArchiveVersion(topup) !== expectedArchiveVersion)) {
+    return { ...identity, outcome: "skipped", reason: "changed" };
+  }
   if (!getTopupManagementActions({ ...row, ...topup }).includes(action)) {
     return { ...identity, outcome: "skipped", reason: "not_allowed" };
   }
@@ -36500,6 +36720,134 @@ const activeApiTokenConditions = (now = /* @__PURE__ */ new Date()) => and(
     gt(userTokens.expiresAt, now)
   )
 );
+
+const USERNAME_MIN_LENGTH = 3;
+const USERNAME_MAX_LENGTH = 32;
+const USERNAME_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/;
+const RESERVED_USERNAMES = /* @__PURE__ */ new Set([
+  "account",
+  "accounts",
+  "admin",
+  "api",
+  "app",
+  "assets",
+  "auth",
+  "billing",
+  "blog",
+  "cdn",
+  "cloud",
+  "console",
+  "dashboard",
+  "dev",
+  "dns",
+  "docs",
+  "download",
+  "downloads",
+  "edge",
+  "ftp",
+  "gateway",
+  "health",
+  "healthz",
+  "help",
+  "imap",
+  "internal",
+  "link",
+  "local",
+  "localhost",
+  "login",
+  "logout",
+  "mail",
+  "market",
+  "mcp",
+  "metrics",
+  "mx",
+  "node",
+  "nodes",
+  "ns1",
+  "ns2",
+  "oauth",
+  "official",
+  "panel",
+  "pay",
+  "portal",
+  "prod",
+  "proxy",
+  "qa",
+  "relay",
+  "release",
+  "releases",
+  "root",
+  "security",
+  "shop",
+  "smtp",
+  "staging",
+  "static",
+  "status",
+  "store",
+  "support",
+  "system",
+  "telemetry",
+  "test",
+  "tunnel",
+  "update",
+  "updates",
+  "user",
+  "users",
+  "v1",
+  "v2",
+  "vpn",
+  "webhook",
+  "webhooks",
+  "webmail",
+  "work",
+  "ws",
+  "wss",
+  "www"
+]);
+function normalizeUsername(raw) {
+  return String(raw || "").trim().toLowerCase();
+}
+function validateUsername(raw) {
+  if (typeof raw !== "string") {
+    return { valid: false, errorKey: "username_required" };
+  }
+  const normalized = normalizeUsername(raw);
+  if (!normalized) {
+    return { valid: false, errorKey: "username_required" };
+  }
+  if (normalized.length < USERNAME_MIN_LENGTH || normalized.length > USERNAME_MAX_LENGTH || normalized.includes("--") || !USERNAME_LABEL_RE.test(normalized)) {
+    return { valid: false, errorKey: "username_invalid_format" };
+  }
+  if (RESERVED_USERNAMES.has(normalized)) {
+    return { valid: false, errorKey: "username_reserved" };
+  }
+  return { valid: true, normalizedUsername: normalized };
+}
+function getUsernameErrorMessage(errorKey, locale) {
+  const isZh = String(locale || "").toLowerCase().startsWith("zh");
+  switch (errorKey) {
+    case "username_required":
+      return isZh ? "\u7528\u6237\u540D\u4E0D\u80FD\u4E3A\u7A7A" : "Username is required";
+    case "username_reserved":
+      return isZh ? "\u8BE5\u7528\u6237\u540D\u4E3A\u7CFB\u7EDF\u4FDD\u7559\u540D\u79F0\uFF0C\u8BF7\u6362\u4E00\u4E2A" : "This username is reserved";
+    case "username_taken":
+      return isZh ? "\u8BE5\u7528\u6237\u540D\u5DF2\u88AB\u5360\u7528\uFF0C\u8BF7\u6362\u4E00\u4E2A" : "This username is already taken";
+    case "username_invalid_format":
+    default:
+      return isZh ? "\u7528\u6237\u540D\u9700\u4E3A 3\u201332 \u4F4D\u5C0F\u5199\u5B57\u6BCD\u3001\u6570\u5B57\u6216\u5355\u4E2A\u8FDE\u5B57\u7B26\uFF08\u4E0D\u80FD\u4EE5\u8FDE\u5B57\u7B26\u5F00\u5934\u6216\u7ED3\u5C3E\uFF09" : "Username must be 3-32 lowercase letters, digits, or single hyphens without leading/trailing hyphens";
+  }
+}
+function isUniqueConstraintError(error) {
+  var _a, _b;
+  const err = error;
+  if (!err || typeof err !== "object") return false;
+  const code = String(err.code || ((_a = err.cause) == null ? void 0 : _a.code) || "");
+  if (code === "23505" || code === "ER_DUP_ENTRY" || code === "SQLITE_CONSTRAINT_UNIQUE" || code === "SQLITE_CONSTRAINT") {
+    return true;
+  }
+  const message = `${err.message || ""} ${((_b = err.cause) == null ? void 0 : _b.message) || ""}`.toLowerCase();
+  return message.includes("unique constraint") || message.includes("duplicate key") || message.includes("duplicate entry");
+}
 
 const listColumns = {
   id: visitorDayFacts.id,
@@ -37491,7 +37839,7 @@ const _DXeVSQOMWQzodd_fizKaSZm0e0fOFaFGJ7YGgj5UsE = defineNitroPlugin((nitroApp)
   });
 });
 
-const bundledSources = [{"id":"core","origin":"server/db/migrations","kind":"versioned","files":{"sqlite":[{"name":"0000_wild_doctor_strange","sql":"CREATE TABLE `admins` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`username` text NOT NULL,\n\t`password_hash` text NOT NULL,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `admins_username_unique` ON `admins` (`username`);--> statement-breakpoint\nCREATE TABLE `cards` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`card_number` text NOT NULL,\n\t`is_used` integer DEFAULT false NOT NULL,\n\t`order_id` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `failures` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`card_bin` text,\n\t`reason` text NOT NULL,\n\t`amount` real,\n\t`pay_method` text,\n\t`contact_email` text,\n\t`raw_response` text,\n\t`visitor_id` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE `logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`level` text DEFAULT 'info' NOT NULL,\n\t`message` text NOT NULL,\n\t`details` text,\n\t`source` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE `oauth_accounts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`provider` text NOT NULL,\n\t`provider_account_id` text NOT NULL,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `provider_account_idx` ON `oauth_accounts` (`provider`,`provider_account_id`);--> statement-breakpoint\nCREATE TABLE `orders` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`amount` real NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`user_id` integer,\n\t`contact_email` text NOT NULL,\n\t`pay_method` text,\n\t`trade_no` text,\n\t`status` text DEFAULT 'none' NOT NULL,\n\t`delivery_info` text,\n\t`meta_data` text,\n\t`visitor_id` text,\n\t`subscription_id` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\t`paid_at` integer,\n\t`pay_status` text DEFAULT 'pending' NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `payment_methods` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`icon_url` text,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`config_json` text,\n\t`info` text,\n\t`create` text,\n\t`callback` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `payment_methods_code_unique` ON `payment_methods` (`code`);--> statement-breakpoint\nCREATE TABLE `posts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text DEFAULT 'blog' NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\t`updated_at` integer DEFAULT CURRENT_TIMESTAMP\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `posts_slug_unique` ON `posts` (`slug`);--> statement-breakpoint\nCREATE TABLE `products` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text,\n\t`name` text NOT NULL,\n\t`price` real NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`image_urls` text,\n\t`resource` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `products_slug_unique` ON `products` (`slug`);--> statement-breakpoint\nCREATE TABLE `settings` (\n\t`key` text PRIMARY KEY NOT NULL,\n\t`value` text NOT NULL,\n\t`description` text,\n\t`updated_at` integer DEFAULT (unixepoch() * 1000)\n);\n--> statement-breakpoint\nCREATE TABLE `subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`gateway_sub_id` text,\n\t`user_id` integer,\n\t`product_id` integer NOT NULL,\n\t`pay_method` text NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`interval` text NOT NULL,\n\t`interval_count` integer DEFAULT 1 NOT NULL,\n\t`amount` real NOT NULL,\n\t`currency` text DEFAULT 'USD' NOT NULL,\n\t`current_period_start` integer,\n\t`current_period_end` integer,\n\t`cancel_at_period_end` integer DEFAULT false,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\t`updated_at` integer DEFAULT CURRENT_TIMESTAMP,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `users` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`email` text NOT NULL,\n\t`password_hash` text,\n\t`nickname` text,\n\t`avatar_url` text,\n\t`last_login_at` integer,\n\t`cash_balance` integer DEFAULT 0,\n\t`grant_balance` integer DEFAULT 0,\n\t`sub_balance` integer DEFAULT 0,\n\t`sub_expires_at` integer,\n\t`tier_level` integer DEFAULT 0,\n\t`status` integer DEFAULT 1,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);--> statement-breakpoint\nCREATE TABLE `webhooks` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`url` text NOT NULL,\n\t`events` text,\n\t`secret` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n"},{"name":"0001_brave_longshot","sql":"DROP INDEX `payment_methods_code_unique`;"},{"name":"0002_mysterious_snowbird","sql":"DROP INDEX `provider_account_idx`;--> statement-breakpoint\n"},{"name":"0003_adorable_cargill","sql":"CREATE TABLE `access_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`referrer` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`status_code` integer,\n\t`duration` real,\n\t`visitor_id` text,\n\t`user_id` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `email_providers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`config_json` text,\n\t`send_script` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_events` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`visitor_id` text NOT NULL,\n\t`ip` text,\n\t`user_id` integer,\n\t`order_id` text,\n\t`product_id` integer,\n\t`event_name` text NOT NULL,\n\t`event_action` text,\n\t`path` text,\n\t`referrer` text,\n\t`source_type` text,\n\t`source` text,\n\t`medium` text,\n\t`campaign` text,\n\t`content` text,\n\t`term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_profiles` (\n\t`visitor_id` text PRIMARY KEY NOT NULL,\n\t`user_id` integer,\n\t`first_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`last_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`landing_path` text,\n\t`first_path` text,\n\t`last_path` text,\n\t`first_referrer` text,\n\t`last_referrer` text,\n\t`first_source_type` text,\n\t`last_source_type` text,\n\t`first_source` text,\n\t`last_source` text,\n\t`first_medium` text,\n\t`last_medium` text,\n\t`first_campaign` text,\n\t`last_campaign` text,\n\t`first_content` text,\n\t`last_content` text,\n\t`first_term` text,\n\t`last_term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nPRAGMA foreign_keys=OFF;--> statement-breakpoint\nCREATE TABLE `__new_admins` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`username` text NOT NULL,\n\t`password_hash` text NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_admins`(\"id\", \"username\", \"password_hash\", \"created_at\") SELECT \"id\", \"username\", \"password_hash\", \"created_at\" FROM `admins`;--> statement-breakpoint\nDROP TABLE `admins`;--> statement-breakpoint\nALTER TABLE `__new_admins` RENAME TO `admins`;--> statement-breakpoint\nPRAGMA foreign_keys=ON;--> statement-breakpoint\nCREATE UNIQUE INDEX `admins_username_unique` ON `admins` (`username`);--> statement-breakpoint\nCREATE TABLE `__new_cards` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`card_number` text NOT NULL,\n\t`is_used` integer DEFAULT false NOT NULL,\n\t`order_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_cards`(\"id\", \"product_id\", \"card_number\", \"is_used\", \"order_id\", \"created_at\") SELECT \"id\", \"product_id\", \"card_number\", \"is_used\", \"order_id\", \"created_at\" FROM `cards`;--> statement-breakpoint\nDROP TABLE `cards`;--> statement-breakpoint\nALTER TABLE `__new_cards` RENAME TO `cards`;--> statement-breakpoint\nCREATE TABLE `__new_failures` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`card_bin` text,\n\t`reason` text NOT NULL,\n\t`amount` real,\n\t`pay_method` text,\n\t`contact_email` text,\n\t`raw_response` text,\n\t`visitor_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_failures`(\"id\", \"order_id\", \"card_bin\", \"reason\", \"amount\", \"pay_method\", \"contact_email\", \"raw_response\", \"visitor_id\", \"created_at\") SELECT \"id\", \"order_id\", \"card_bin\", \"reason\", \"amount\", \"pay_method\", \"contact_email\", \"raw_response\", \"visitor_id\", \"created_at\" FROM `failures`;--> statement-breakpoint\nDROP TABLE `failures`;--> statement-breakpoint\nALTER TABLE `__new_failures` RENAME TO `failures`;--> statement-breakpoint\nCREATE TABLE `__new_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`level` text DEFAULT 'info' NOT NULL,\n\t`message` text NOT NULL,\n\t`details` text,\n\t`source` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_logs`(\"id\", \"level\", \"message\", \"details\", \"source\", \"created_at\") SELECT \"id\", \"level\", \"message\", \"details\", \"source\", \"created_at\" FROM `logs`;--> statement-breakpoint\nDROP TABLE `logs`;--> statement-breakpoint\nALTER TABLE `__new_logs` RENAME TO `logs`;--> statement-breakpoint\nCREATE TABLE `__new_oauth_accounts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`provider` text NOT NULL,\n\t`provider_account_id` text NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_oauth_accounts`(\"id\", \"user_id\", \"provider\", \"provider_account_id\", \"created_at\") SELECT \"id\", \"user_id\", \"provider\", \"provider_account_id\", \"created_at\" FROM `oauth_accounts`;--> statement-breakpoint\nDROP TABLE `oauth_accounts`;--> statement-breakpoint\nALTER TABLE `__new_oauth_accounts` RENAME TO `oauth_accounts`;--> statement-breakpoint\nCREATE TABLE `__new_orders` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`amount` real NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`user_id` integer,\n\t`contact_email` text NOT NULL,\n\t`pay_method` text,\n\t`trade_no` text,\n\t`status` text DEFAULT 'none' NOT NULL,\n\t`delivery_info` text,\n\t`meta_data` text,\n\t`visitor_id` text,\n\t`subscription_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`paid_at` integer,\n\t`pay_status` text DEFAULT 'pending' NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_orders`(\"id\", \"amount\", \"product_id\", \"user_id\", \"contact_email\", \"pay_method\", \"trade_no\", \"status\", \"delivery_info\", \"meta_data\", \"visitor_id\", \"subscription_id\", \"created_at\", \"paid_at\", \"pay_status\") SELECT \"id\", \"amount\", \"product_id\", \"user_id\", \"contact_email\", \"pay_method\", \"trade_no\", \"status\", \"delivery_info\", \"meta_data\", \"visitor_id\", \"subscription_id\", \"created_at\", \"paid_at\", \"pay_status\" FROM `orders`;--> statement-breakpoint\nDROP TABLE `orders`;--> statement-breakpoint\nALTER TABLE `__new_orders` RENAME TO `orders`;--> statement-breakpoint\nCREATE TABLE `__new_payment_methods` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`icon_url` text,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`config_json` text,\n\t`info` text,\n\t`create` text,\n\t`callback` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_payment_methods`(\"id\", \"name\", \"code\", \"icon_url\", \"is_active\", \"config_json\", \"info\", \"create\", \"callback\", \"created_at\") SELECT \"id\", \"name\", \"code\", \"icon_url\", \"is_active\", \"config_json\", \"info\", \"create\", \"callback\", \"created_at\" FROM `payment_methods`;--> statement-breakpoint\nDROP TABLE `payment_methods`;--> statement-breakpoint\nALTER TABLE `__new_payment_methods` RENAME TO `payment_methods`;--> statement-breakpoint\nCREATE TABLE `__new_posts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`key` text,\n\t`sort` integer,\n\t`slug` text NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text DEFAULT 'blog' NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n--> statement-breakpoint\nINSERT INTO `__new_posts`(\"id\", \"key\", \"sort\", \"slug\", \"title\", \"description\", \"content\", \"type\", \"image_url\", \"views\", \"is_active\", \"meta_data\", \"created_at\", \"updated_at\") SELECT \"id\", \"key\", \"sort\", \"slug\", \"title\", \"description\", \"content\", \"type\", \"image_url\", \"views\", \"is_active\", \"meta_data\", \"created_at\", \"updated_at\" FROM `posts`;--> statement-breakpoint\nDROP TABLE `posts`;--> statement-breakpoint\nALTER TABLE `__new_posts` RENAME TO `posts`;--> statement-breakpoint\nCREATE UNIQUE INDEX `posts_slug_unique` ON `posts` (`slug`);--> statement-breakpoint\nCREATE TABLE `__new_products` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text,\n\t`name` text NOT NULL,\n\t`price` real NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`image_urls` text,\n\t`resource` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_products`(\"id\", \"slug\", \"name\", \"price\", \"description\", \"content\", \"type\", \"image_url\", \"views\", \"image_urls\", \"resource\", \"is_active\", \"meta_data\", \"sort_order\", \"created_at\") SELECT \"id\", \"slug\", \"name\", \"price\", \"description\", \"content\", \"type\", \"image_url\", \"views\", \"image_urls\", \"resource\", \"is_active\", \"meta_data\", \"sort_order\", \"created_at\" FROM `products`;--> statement-breakpoint\nDROP TABLE `products`;--> statement-breakpoint\nALTER TABLE `__new_products` RENAME TO `products`;--> statement-breakpoint\nCREATE UNIQUE INDEX `products_slug_unique` ON `products` (`slug`);--> statement-breakpoint\nCREATE TABLE `__new_subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`gateway_sub_id` text,\n\t`user_id` integer,\n\t`product_id` integer NOT NULL,\n\t`pay_method` text NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`interval` text NOT NULL,\n\t`interval_count` integer DEFAULT 1 NOT NULL,\n\t`amount` real NOT NULL,\n\t`currency` text DEFAULT 'USD' NOT NULL,\n\t`current_period_start` integer,\n\t`current_period_end` integer,\n\t`cancel_at_period_end` integer DEFAULT false,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()),\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_subscriptions`(\"id\", \"gateway_sub_id\", \"user_id\", \"product_id\", \"pay_method\", \"status\", \"interval\", \"interval_count\", \"amount\", \"currency\", \"current_period_start\", \"current_period_end\", \"cancel_at_period_end\", \"meta_data\", \"created_at\", \"updated_at\") SELECT \"id\", \"gateway_sub_id\", \"user_id\", \"product_id\", \"pay_method\", \"status\", \"interval\", \"interval_count\", \"amount\", \"currency\", \"current_period_start\", \"current_period_end\", \"cancel_at_period_end\", \"meta_data\", \"created_at\", \"updated_at\" FROM `subscriptions`;--> statement-breakpoint\nDROP TABLE `subscriptions`;--> statement-breakpoint\nALTER TABLE `__new_subscriptions` RENAME TO `subscriptions`;--> statement-breakpoint\nCREATE TABLE `__new_users` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`email` text NOT NULL,\n\t`password_hash` text,\n\t`nickname` text,\n\t`avatar_url` text,\n\t`last_login_at` integer,\n\t`cash_balance` integer DEFAULT 0,\n\t`grant_balance` integer DEFAULT 0,\n\t`sub_balance` integer DEFAULT 0,\n\t`sub_expires_at` integer,\n\t`tier_level` integer DEFAULT 0,\n\t`status` integer DEFAULT 1,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_users`(\"id\", \"email\", \"password_hash\", \"nickname\", \"avatar_url\", \"last_login_at\", \"cash_balance\", \"grant_balance\", \"sub_balance\", \"sub_expires_at\", \"tier_level\", \"status\", \"created_at\") SELECT \"id\", \"email\", \"password_hash\", \"nickname\", \"avatar_url\", \"last_login_at\", \"cash_balance\", \"grant_balance\", \"sub_balance\", \"sub_expires_at\", \"tier_level\", \"status\", \"created_at\" FROM `users`;--> statement-breakpoint\nDROP TABLE `users`;--> statement-breakpoint\nALTER TABLE `__new_users` RENAME TO `users`;--> statement-breakpoint\nCREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);--> statement-breakpoint\nCREATE TABLE `__new_webhooks` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`url` text NOT NULL,\n\t`events` text,\n\t`secret` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_webhooks`(\"id\", \"name\", \"url\", \"events\", \"secret\", \"is_active\", \"created_at\") SELECT \"id\", \"name\", \"url\", \"events\", \"secret\", \"is_active\", \"created_at\" FROM `webhooks`;--> statement-breakpoint\nDROP TABLE `webhooks`;--> statement-breakpoint\nALTER TABLE `__new_webhooks` RENAME TO `webhooks`;"},{"name":"0004_premium_wildside","sql":"ALTER TABLE `visitor_profiles` ADD `ip` text;"},{"name":"0005_add_notifications","sql":"CREATE TABLE `notifications` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer REFERENCES `users`(`id`),\n  `visitor_id` text,\n  `type` text NOT NULL,\n  `title` text NOT NULL,\n  `message` text NOT NULL,\n  `data` text,\n  `is_read` integer DEFAULT 0 NOT NULL,\n  `created_at` integer NOT NULL DEFAULT (unixepoch())\n);\n"},{"name":"0006_add_users_email_verify","sql":"ALTER TABLE `users` ADD COLUMN `email_verified_at` integer;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `email_verify_token` text;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `email_verify_expires_at` integer;\n"},{"name":"0007_add_promo","sql":"CREATE TABLE `promo_agent_tiers` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `code` text NOT NULL,\n  `name` text NOT NULL,\n  `role_scope` text DEFAULT 'agent' NOT NULL,\n  `level` integer DEFAULT 1 NOT NULL,\n  `discount_rate` real DEFAULT 1 NOT NULL,\n  `sales_threshold` real DEFAULT 0 NOT NULL,\n  `is_fixed` integer DEFAULT 0 NOT NULL,\n  `is_active` integer DEFAULT 1 NOT NULL,\n  `description` text,\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  `updated_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_agent_tiers_code_unique` UNIQUE(`code`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_members` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `role` text DEFAULT 'member' NOT NULL,\n  `status` text DEFAULT 'active' NOT NULL,\n  `promo_code` text NOT NULL,\n  `invite_code` text NOT NULL,\n  `agent_code` text,\n  `current_agent_tier_id` integer REFERENCES `promo_agent_tiers`(`id`),\n  `joined_at` integer NOT NULL DEFAULT (unixepoch()),\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  `updated_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_members_user_id_unique` UNIQUE(`user_id`),\n  CONSTRAINT `promo_members_promo_code_unique` UNIQUE(`promo_code`),\n  CONSTRAINT `promo_members_invite_code_unique` UNIQUE(`invite_code`),\n  CONSTRAINT `promo_members_agent_code_unique` UNIQUE(`agent_code`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_invite_relations` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `invitee_user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `inviter_user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `source` text DEFAULT 'register' NOT NULL,\n  `code_snapshot` text,\n  `bound_at` integer NOT NULL DEFAULT (unixepoch()),\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_invite_relations_invitee_user_id_unique` UNIQUE(`invitee_user_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_agent_relations` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `agent_user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `parent_agent_user_id` integer REFERENCES `users`(`id`),\n  `master_agent_user_id` integer REFERENCES `users`(`id`),\n  `depth` integer DEFAULT 1 NOT NULL,\n  `status` text DEFAULT 'active' NOT NULL,\n  `bound_at` integer NOT NULL DEFAULT (unixepoch()),\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  `updated_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_agent_relations_agent_user_id_unique` UNIQUE(`agent_user_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_order_attributions` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `order_id` text NOT NULL REFERENCES `orders`(`id`),\n  `buyer_user_id` integer REFERENCES `users`(`id`),\n  `buyer_promo_member_id` integer REFERENCES `promo_members`(`id`),\n  `invite_user_id` integer REFERENCES `users`(`id`),\n  `agent_user_id` integer REFERENCES `users`(`id`),\n  `parent_agent_user_id` integer REFERENCES `users`(`id`),\n  `master_agent_user_id` integer REFERENCES `users`(`id`),\n  `agent_tier_id_snapshot` integer,\n  `agent_tier_name_snapshot` text,\n  `discount_rate_snapshot` real,\n  `source_type` text DEFAULT 'direct' NOT NULL,\n  `meta_data` text,\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_order_attributions_order_id_unique` UNIQUE(`order_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_commissions` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `order_id` text NOT NULL REFERENCES `orders`(`id`),\n  `owner_user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `owner_promo_member_id` integer REFERENCES `promo_members`(`id`),\n  `type` text NOT NULL,\n  `source_type` text DEFAULT 'direct' NOT NULL,\n  `amount` real NOT NULL,\n  `rate` real,\n  `status` text DEFAULT 'pending' NOT NULL,\n  `remark` text,\n  `meta_data` text,\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  `updated_at` integer NOT NULL DEFAULT (unixepoch())\n);\n"},{"name":"0008_add_payment_method_locales","sql":"ALTER TABLE `payment_methods` ADD COLUMN `supported_locales` text;\n"},{"name":"0009_add_orders_currency","sql":"ALTER TABLE `orders` ADD COLUMN `currency` text DEFAULT 'USD' NOT NULL;\n"},{"name":"0010_add_payment_failures","sql":"CREATE TABLE IF NOT EXISTS `payment_failures` (\n        `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n        `order_id` text NOT NULL,\n        `card_bin` text,\n        `reason` text NOT NULL,\n        `amount` real,\n        `pay_method` text,\n        `contact_email` text,\n        `raw_response` text,\n        `visitor_id` text,\n        `created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT OR IGNORE INTO `payment_failures` (\n        `id`,\n        `order_id`,\n        `card_bin`,\n        `reason`,\n        `amount`,\n        `pay_method`,\n        `contact_email`,\n        `raw_response`,\n        `visitor_id`,\n        `created_at`\n)\nSELECT\n        `id`,\n        `order_id`,\n        `card_bin`,\n        `reason`,\n        `amount`,\n        `pay_method`,\n        `contact_email`,\n        `raw_response`,\n        `visitor_id`,\n        `created_at`\nFROM `failures`;\n"},{"name":"0011_add_auth_and_event_rules","sql":"INSERT OR IGNORE INTO `payment_failures` (\n        `id`,\n        `order_id`,\n        `card_bin`,\n        `reason`,\n        `amount`,\n        `pay_method`,\n        `contact_email`,\n        `raw_response`,\n        `visitor_id`,\n        `created_at`\n)\nSELECT\n        `id`,\n        `order_id`,\n        `card_bin`,\n        `reason`,\n        `amount`,\n        `pay_method`,\n        `contact_email`,\n        `raw_response`,\n        `visitor_id`,\n        `created_at`\nFROM `failures`;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `current_session_id` text;\n--> statement-breakpoint\nCREATE TABLE `user_tokens` (\n        `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n        `user_id` integer NOT NULL,\n        `token` text NOT NULL,\n        `name` text,\n        `expires_at` integer,\n        `last_used_at` integer,\n        `revoked` integer DEFAULT 0 NOT NULL,\n        `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n        FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n        CONSTRAINT `user_tokens_token_unique` UNIQUE(`token`)\n);\n--> statement-breakpoint\nCREATE TABLE `event_rules` (\n        `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n        `event` text NOT NULL,\n        `action` text NOT NULL,\n        `config` text,\n        `enabled` integer DEFAULT true NOT NULL,\n        `remark` text,\n        `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n        `updated_at` integer\n);\n"},{"name":"0012_add_admin_permissions","sql":"ALTER TABLE `admins` ADD COLUMN `permissions` text;\n"},{"name":"0013_add_operation_logs","sql":"CREATE TABLE IF NOT EXISTS `operation_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`actor_type` text DEFAULT 'admin' NOT NULL,\n\t`actor_id` integer,\n\t`actor_name` text,\n\t`action` text NOT NULL,\n\t`resource` text NOT NULL,\n\t`resource_id` text,\n\t`summary` text,\n\t`details` text,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`status_code` integer,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `operation_logs_created_at_idx` ON `operation_logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `operation_logs_actor_idx` ON `operation_logs` (`actor_id`,`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `operation_logs_resource_idx` ON `operation_logs` (`resource`,`resource_id`);\n"},{"name":"0014_add_admin_tokens","sql":"CREATE TABLE `admin_tokens` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`admin_id` integer NOT NULL,\n\t`token` text NOT NULL,\n\t`name` text,\n\t`permissions` text,\n\t`expires_at` integer,\n\t`last_used_at` integer,\n\t`revoked` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON UPDATE no action ON DELETE no action,\n\tCONSTRAINT `admin_tokens_token_unique` UNIQUE(`token`)\n);\n"},{"name":"0015_add_balance_logs","sql":"CREATE TABLE IF NOT EXISTS `balance_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`balance_type` text NOT NULL,\n\t`action_type` text DEFAULT 'topup' NOT NULL,\n\t`amount_cents` integer NOT NULL,\n\t`before_balance_cents` integer NOT NULL,\n\t`after_balance_cents` integer NOT NULL,\n\t`event_id` text NOT NULL,\n\t`source_type` text DEFAULT 'system' NOT NULL,\n\t`source_id` text,\n\t`operator_admin_id` integer,\n\t`operator_name` text DEFAULT '' NOT NULL,\n\t`remark` text DEFAULT '' NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `balance_logs_event_id_unique` ON `balance_logs` (`event_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `idx_balance_logs_user_created_at` ON `balance_logs` (`user_id`,`created_at`);\n"},{"name":"0016_add_order_source_idempotency","sql":"ALTER TABLE `orders` ADD `source` text;\n--> statement-breakpoint\nALTER TABLE `orders` ADD `external_order_id` text;\n--> statement-breakpoint\nCREATE UNIQUE INDEX `orders_source_external_order_unique` ON `orders` (`source`,`external_order_id`);\n"},{"name":"0017_add_user_sessions","sql":"CREATE TABLE IF NOT EXISTS `user_sessions` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL,\n  `session_id_hash` text NOT NULL UNIQUE,\n  `status` text DEFAULT 'active' NOT NULL,\n  `auth_method` text DEFAULT 'password' NOT NULL,\n  `device_type` text,\n  `browser` text,\n  `os` text,\n  `user_agent` text,\n  `ip` text,\n  `country` text,\n  `region` text,\n  `city` text,\n  `logged_in_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `last_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `ended_at` integer,\n  `replaced_by_session_id` text,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `user_sessions_user_status_idx` ON `user_sessions` (`user_id`, `status`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `user_sessions_last_seen_idx` ON `user_sessions` (`last_seen_at`);\n"},{"name":"0018_add_user_wallets","sql":"CREATE TABLE `user_wallets` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL UNIQUE,\n  `cash_balance` integer DEFAULT 0 NOT NULL,\n  `grant_balance` integer DEFAULT 0 NOT NULL,\n  `sub_balance` integer DEFAULT 0 NOT NULL,\n  `points_balance` integer DEFAULT 0 NOT NULL,\n  `tier_level` integer DEFAULT 0 NOT NULL,\n  `sub_expires_at` integer,\n  `status` integer DEFAULT 1 NOT NULL,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade\n);\n--> statement-breakpoint\nINSERT INTO `user_wallets` (\n  `user_id`, `cash_balance`, `grant_balance`, `sub_balance`, `points_balance`,\n  `tier_level`, `sub_expires_at`, `status`, `created_at`\n)\nSELECT\n  `id`, COALESCE(`cash_balance`, 0), COALESCE(`grant_balance`, 0), COALESCE(`sub_balance`, 0), 0,\n  COALESCE(`tier_level`, 0), `sub_expires_at`, COALESCE(`status`, 1), `created_at`\nFROM `users`;\n--> statement-breakpoint\nCREATE TABLE `__new_balance_logs` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL,\n  `wallet_id` integer NOT NULL,\n  `balance_type` text NOT NULL,\n  `action_type` text DEFAULT 'topup' NOT NULL,\n  `amount_cents` integer NOT NULL,\n  `before_balance_cents` integer NOT NULL,\n  `after_balance_cents` integer NOT NULL,\n  `event_id` text NOT NULL,\n  `source_type` text DEFAULT 'system' NOT NULL,\n  `source_id` text,\n  `operator_admin_id` integer,\n  `operator_name` text DEFAULT '' NOT NULL,\n  `remark` text DEFAULT '' NOT NULL,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n  FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_balance_logs` (\n  `id`, `user_id`, `wallet_id`, `balance_type`, `action_type`, `amount_cents`,\n  `before_balance_cents`, `after_balance_cents`, `event_id`, `source_type`, `source_id`,\n  `operator_admin_id`, `operator_name`, `remark`, `created_at`\n)\nSELECT\n  log.`id`, log.`user_id`, wallet.`id`, log.`balance_type`, log.`action_type`, log.`amount_cents`,\n  log.`before_balance_cents`, log.`after_balance_cents`, log.`event_id`, log.`source_type`, log.`source_id`,\n  log.`operator_admin_id`, log.`operator_name`, log.`remark`, log.`created_at`\nFROM `balance_logs` log\nJOIN `user_wallets` wallet ON wallet.`user_id` = log.`user_id`;\n--> statement-breakpoint\nDROP TABLE `balance_logs`;\n--> statement-breakpoint\nALTER TABLE `__new_balance_logs` RENAME TO `balance_logs`;\n--> statement-breakpoint\nCREATE UNIQUE INDEX `balance_logs_event_id_unique` ON `balance_logs` (`event_id`);\nCREATE INDEX `idx_balance_logs_user_created_at` ON `balance_logs` (`user_id`, `created_at`);\nCREATE INDEX `idx_balance_logs_wallet_created_at` ON `balance_logs` (`wallet_id`, `created_at`);\n--> statement-breakpoint\nALTER TABLE `users` DROP COLUMN `cash_balance`;\nALTER TABLE `users` DROP COLUMN `grant_balance`;\nALTER TABLE `users` DROP COLUMN `sub_balance`;\nALTER TABLE `users` DROP COLUMN `sub_expires_at`;\nALTER TABLE `users` DROP COLUMN `tier_level`;\n"},{"name":"0019_add_topups","sql":"CREATE TABLE `topups` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `order_id` text NOT NULL UNIQUE,\n  `user_id` integer NOT NULL,\n  `wallet_id` integer NOT NULL,\n  `source` text DEFAULT 'order' NOT NULL,\n  `payment_amount` real NOT NULL,\n  `payment_currency` text NOT NULL,\n  `credit_amount_cents` integer NOT NULL,\n  `credit_currency` text NOT NULL,\n  `exchange_rate` real DEFAULT 1 NOT NULL,\n  `balance_type` text DEFAULT 'cash' NOT NULL,\n  `status` text DEFAULT 'pending' NOT NULL,\n  `credit_event_id` text NOT NULL UNIQUE,\n  `refund_event_id` text UNIQUE,\n  `retry_count` integer DEFAULT 0 NOT NULL,\n  `shortfall_cents` integer DEFAULT 0 NOT NULL,\n  `last_error` text,\n  `paid_at` integer,\n  `credited_at` integer,\n  `refunded_at` integer,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE cascade,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n  FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `topups` (\n  `order_id`, `user_id`, `wallet_id`, `source`, `payment_amount`, `payment_currency`,\n  `credit_amount_cents`, `credit_currency`, `exchange_rate`, `balance_type`, `status`,\n  `credit_event_id`, `refund_event_id`, `retry_count`, `shortfall_cents`, `last_error`,\n  `paid_at`, `credited_at`, `refunded_at`, `created_at`, `updated_at`\n)\nSELECT\n  orders.`id`, orders.`user_id`, wallets.`id`, COALESCE(orders.`source`, 'order'),\n  orders.`amount`, COALESCE(orders.`currency`, 'USD'),\n  COALESCE(credit_log.`amount_cents`, CAST(ROUND(COALESCE(json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.recharge_amount'), orders.`amount`) * 100000000) AS integer)),\n  COALESCE(json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.display_unit'), orders.`currency`, 'USD'),\n  COALESCE(json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.currencySnapshot.exchangeRate'), 1),\n  COALESCE(credit_log.`balance_type`, json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.balance_type'), 'cash'),\n  CASE\n    WHEN orders.`pay_status` = 'refunded' AND credit_log.`id` IS NOT NULL AND refund_log.`id` IS NOT NULL THEN 'refunded'\n    WHEN refund_log.`id` IS NOT NULL THEN 'review_required'\n    WHEN orders.`pay_status` = 'refunded' THEN 'review_required'\n    WHEN orders.`pay_status` = 'paid' AND credit_log.`id` IS NOT NULL THEN 'credited'\n    WHEN credit_log.`id` IS NOT NULL THEN 'review_required'\n    WHEN orders.`pay_status` = 'paid' THEN 'review_required'\n    WHEN orders.`pay_status` = 'failed' THEN 'payment_failed'\n    ELSE 'pending'\n  END,\n  'topup:' || orders.`id`,\n  CASE WHEN refund_log.`id` IS NOT NULL THEN 'refund:' || orders.`id` ELSE NULL END,\n  0, 0,\n  CASE\n    WHEN refund_log.`id` IS NOT NULL AND (orders.`pay_status` <> 'refunded' OR credit_log.`id` IS NULL) THEN '历史退款流水与订单或到账流水不一致，需人工核对'\n    WHEN orders.`pay_status` = 'refunded' AND refund_log.`id` IS NULL THEN '历史退款订单没有可确认的 APay 退款流水，需人工核对'\n    WHEN credit_log.`id` IS NOT NULL AND orders.`pay_status` <> 'paid' THEN '历史到账流水与订单支付状态不一致，需人工核对'\n    WHEN orders.`pay_status` = 'paid' AND credit_log.`id` IS NULL THEN '历史订单没有可确认的 APay 到账流水，禁止自动补发'\n    ELSE NULL\n  END,\n  orders.`paid_at`, credit_log.`created_at`, refund_log.`created_at`, orders.`created_at`, unixepoch()\nFROM `orders` orders\nJOIN `products` products ON products.`id` = orders.`product_id` AND products.`type` = 'topup'\nJOIN `user_wallets` wallets ON wallets.`user_id` = orders.`user_id`\nLEFT JOIN `balance_logs` credit_log ON credit_log.`event_id` = 'topup:' || orders.`id`\nLEFT JOIN `balance_logs` refund_log ON refund_log.`event_id` = 'refund:' || orders.`id`\nWHERE COALESCE(products.`slug`, '') <> 'minimal-checkout-recharge'\n  OR json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.checkoutBridge.attach.walletOwner') = 'apay';\n--> statement-breakpoint\nCREATE INDEX `idx_topups_user_created_at` ON `topups` (`user_id`, `created_at`);\nCREATE INDEX `idx_topups_status_updated_at` ON `topups` (`status`, `updated_at`);\n"},{"name":"0020_add_email_logs","sql":"CREATE TABLE IF NOT EXISTS `email_logs` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `to` text NOT NULL,\n  `subject` text NOT NULL,\n  `template_code` text,\n  `html` text,\n  `provider` text,\n  `status` text DEFAULT 'success' NOT NULL,\n  `message_id` text,\n  `error` text,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `email_logs_to_idx` ON `email_logs` (`to`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `email_logs_status_idx` ON `email_logs` (`status`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `email_logs_created_at_idx` ON `email_logs` (`created_at`);\n"},{"name":"0021_add_products_status","sql":"ALTER TABLE `products` ADD COLUMN `status` text DEFAULT 'active' NOT NULL;\n--> statement-breakpoint\nUPDATE `products` SET `status` = 'inactive' WHERE `is_active` = 0;\n"},{"name":"0022_add_promo_applications_and_tickets","sql":"CREATE TABLE IF NOT EXISTS `promo_applications` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `status` text DEFAULT 'pending' NOT NULL,\n  `channel_info` text,\n  `contact` text,\n  `reason` text,\n  `review_note` text,\n  `reviewed_by_admin_id` integer,\n  `reviewed_at` integer,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `tickets` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `ticket_no` text NOT NULL,\n  `user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `category` text DEFAULT 'other' NOT NULL,\n  `title` text NOT NULL,\n  `status` text DEFAULT 'open' NOT NULL,\n  `priority` text DEFAULT 'normal' NOT NULL,\n  `context` text,\n  `last_replied_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `last_replied_by` text DEFAULT 'user' NOT NULL,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `tickets_ticket_no_unique` ON `tickets` (`ticket_no`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `tickets_user_id_idx` ON `tickets` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `tickets_status_idx` ON `tickets` (`status`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `tickets_category_idx` ON `tickets` (`category`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `tickets_last_replied_at_idx` ON `tickets` (`last_replied_at`);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `ticket_messages` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `ticket_id` integer NOT NULL REFERENCES `tickets`(`id`) ON DELETE CASCADE,\n  `sender_type` text NOT NULL,\n  `sender_id` integer,\n  `sender_name` text DEFAULT '' NOT NULL,\n  `content` text NOT NULL,\n  `attachments` text,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `ticket_messages_ticket_id_idx` ON `ticket_messages` (`ticket_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `ticket_messages_created_at_idx` ON `ticket_messages` (`created_at`);\n"},{"name":"0023_purge_legacy_password_reset_tokens","sql":"-- 找回密码的令牌口径已收归核心（server/utils/passwordReset.ts，只存 sha256，\n-- name 统一为 'password_reset'）。这里清掉两个主题各自实现时留下的旧行：\n--   qingpu_password_reset —— 曾以**明文**入库。核心鉴权中间件按 user_tokens.token\n--     查 Bearer / X-Api-Key，当时只排除 email_verify，因此这些行同时是一把\n--     有效期 1 小时的全权限 API Key，必须清。\n--   shoply_password_reset —— 存的是哈希，不构成漏洞，但改名后永远不会再被消费。\n-- 在途的重置链接一并作废，用户重新申请即可。\nDELETE FROM \"user_tokens\" WHERE \"name\" IN ('qingpu_password_reset', 'shoply_password_reset');\n"},{"name":"0024_topups_wallet_optional","sql":"-- AINode 钱包模式下充值台账不再绑定钱包：wallet_id 放宽为可空。\n-- SQLite 不能修改列约束，按 drizzle 的重建表方式迁移，数据与索引原样保留。\nPRAGMA foreign_keys=OFF;--> statement-breakpoint\nCREATE TABLE `__new_topups` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `order_id` text NOT NULL UNIQUE,\n  `user_id` integer NOT NULL,\n  `wallet_id` integer,\n  `source` text DEFAULT 'order' NOT NULL,\n  `payment_amount` real NOT NULL,\n  `payment_currency` text NOT NULL,\n  `credit_amount_cents` integer NOT NULL,\n  `credit_currency` text NOT NULL,\n  `exchange_rate` real DEFAULT 1 NOT NULL,\n  `balance_type` text DEFAULT 'cash' NOT NULL,\n  `status` text DEFAULT 'pending' NOT NULL,\n  `credit_event_id` text NOT NULL UNIQUE,\n  `refund_event_id` text UNIQUE,\n  `retry_count` integer DEFAULT 0 NOT NULL,\n  `shortfall_cents` integer DEFAULT 0 NOT NULL,\n  `last_error` text,\n  `paid_at` integer,\n  `credited_at` integer,\n  `refunded_at` integer,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE cascade,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n  FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);--> statement-breakpoint\nINSERT INTO `__new_topups`(\n  `id`, `order_id`, `user_id`, `wallet_id`, `source`, `payment_amount`, `payment_currency`,\n  `credit_amount_cents`, `credit_currency`, `exchange_rate`, `balance_type`, `status`,\n  `credit_event_id`, `refund_event_id`, `retry_count`, `shortfall_cents`, `last_error`,\n  `paid_at`, `credited_at`, `refunded_at`, `created_at`, `updated_at`\n) SELECT\n  `id`, `order_id`, `user_id`, `wallet_id`, `source`, `payment_amount`, `payment_currency`,\n  `credit_amount_cents`, `credit_currency`, `exchange_rate`, `balance_type`, `status`,\n  `credit_event_id`, `refund_event_id`, `retry_count`, `shortfall_cents`, `last_error`,\n  `paid_at`, `credited_at`, `refunded_at`, `created_at`, `updated_at`\nFROM `topups`;--> statement-breakpoint\nDROP TABLE `topups`;--> statement-breakpoint\nALTER TABLE `__new_topups` RENAME TO `topups`;--> statement-breakpoint\nPRAGMA foreign_keys=ON;--> statement-breakpoint\nCREATE INDEX `idx_topups_user_created_at` ON `topups` (`user_id`, `created_at`);--> statement-breakpoint\nCREATE INDEX `idx_topups_status_updated_at` ON `topups` (`status`, `updated_at`);\n"},{"name":"0025_add_comments","sql":"CREATE TABLE IF NOT EXISTS `comments` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`user_id` integer REFERENCES `users`(`id`) ON DELETE set null,\n\t`author_name` text NOT NULL,\n\t`author_email` text,\n\t`author_url` text,\n\t`content` text NOT NULL,\n\t`parent_id` integer,\n\t`status` text DEFAULT 'approved' NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comments_target_status_idx` ON `comments` (`target_type`, `target_id`, `status`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comments_user_id_idx` ON `comments` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comments_parent_id_idx` ON `comments` (`parent_id`);\n"},{"name":"0026_verify_schema_alignment","sql":"-- SQLite already includes these objects; verify the shared schema boundary.\nSELECT ip FROM visitor_profiles LIMIT 0;\n--> statement-breakpoint\nSELECT ip FROM visitor_events LIMIT 0;\n--> statement-breakpoint\nSELECT id, name, code, is_active, config_json, send_script, created_at FROM email_providers LIMIT 0;\n"},{"name":"0027_add_likes_and_interaction_counters","sql":"CREATE TABLE IF NOT EXISTS `likes` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`user_id` integer REFERENCES `users`(`id`) ON DELETE cascade,\n\t`visitor_id` text NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `likes_target_idx` ON `likes` (`target_type`, `target_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `likes_target_user_idx` ON `likes` (`target_type`, `target_id`, `user_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `likes_target_visitor_idx` ON `likes` (`target_type`, `target_id`, `visitor_id`);\n--> statement-breakpoint\nALTER TABLE `products` ADD COLUMN `likes` integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `likes` integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `comments` integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `likes` integer DEFAULT 0 NOT NULL;\n"},{"name":"0028_add_comment_sync_source","sql":"ALTER TABLE `comments` ADD COLUMN `source` text DEFAULT 'local' NOT NULL;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `external_id` text;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `external_url` text;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `extra_data` text;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comments_source_external_idx` ON `comments` (`target_type`, `target_id`, `source`, `external_id`);\n"},{"name":"0029_add_comment_sync_sources","sql":"CREATE TABLE IF NOT EXISTS `comment_sync_sources` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`source` text NOT NULL,\n\t`external_id` text NOT NULL,\n\t`external_url` text,\n\t`auto_sync` integer DEFAULT true NOT NULL,\n\t`sync_interval` integer DEFAULT 60 NOT NULL,\n\t`default_status` text DEFAULT 'approved' NOT NULL,\n\t`last_synced_at` integer,\n\t`last_sync_status` text DEFAULT 'idle' NOT NULL,\n\t`last_error` text,\n\t`total_synced` integer DEFAULT 0 NOT NULL,\n\t`extra_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `comment_sync_sources_target_source_unique` ON `comment_sync_sources` (`target_type`,`target_id`,`source`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comment_sync_sources_auto_sync_idx` ON `comment_sync_sources` (`auto_sync`,`last_synced_at`);\n"},{"name":"0030_add_posts_locale","sql":"ALTER TABLE `posts` ADD COLUMN `locale` text;\n"},{"name":"0031_add_oauth_provider_account_idx","sql":"DELETE FROM `oauth_accounts`\nWHERE `id` NOT IN (\n  SELECT MIN(`id`) FROM `oauth_accounts` GROUP BY `provider`, `provider_account_id`\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `provider_account_idx` ON `oauth_accounts` (`provider`,`provider_account_id`);\n"},{"name":"0032_add_user_tokens_mcp_scopes","sql":"ALTER TABLE `user_tokens` ADD `scopes` text;\n--> statement-breakpoint\nALTER TABLE `user_tokens` ADD `client_id` text;\n--> statement-breakpoint\nALTER TABLE `user_tokens` ADD `client_name` text;\n"},{"name":"0033_add_newsletter_subscribers","sql":"CREATE TABLE IF NOT EXISTS `newsletter_subscribers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`channel` text DEFAULT 'email' NOT NULL,\n\t`target` text NOT NULL,\n\t`topic` text DEFAULT 'general' NOT NULL,\n\t`source` text DEFAULT 'web' NOT NULL,\n\t`locale` text DEFAULT 'zh' NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`unsubscribe_token` text NOT NULL,\n\t`user_id` integer,\n\t`meta_data` text,\n\t`last_notified_at` integer,\n\t`unsubscribed_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `newsletter_subscribers_unsubscribe_token_unique` ON `newsletter_subscribers` (`unsubscribe_token`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `newsletter_subscribers_channel_target_topic_unique` ON `newsletter_subscribers` (`channel`,`target`,`topic`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `newsletter_subscribers_status_topic_idx` ON `newsletter_subscribers` (`status`,`topic`,`channel`);\n"},{"name":"0034_tickets_omnichannel_inquiry","sql":"-- 升级工单表支持未登录访客留言咨询：user_id 放宽为可空，补充访客标识、联系方式与访问令牌字段。\nCREATE TABLE `__new_tickets` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `ticket_no` text NOT NULL,\n  `user_id` integer REFERENCES `users`(`id`),\n  `visitor_id` text,\n  `contact_name` text,\n  `contact_email` text,\n  `contact_info` text,\n  `access_token` text,\n  `category` text DEFAULT 'other' NOT NULL,\n  `title` text NOT NULL,\n  `status` text DEFAULT 'open' NOT NULL,\n  `priority` text DEFAULT 'normal' NOT NULL,\n  `context` text,\n  `last_replied_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `last_replied_by` text DEFAULT 'user' NOT NULL,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);--> statement-breakpoint\nINSERT INTO `__new_tickets`(\n  `id`, `ticket_no`, `user_id`, `category`, `title`, `status`, `priority`,\n  `context`, `last_replied_at`, `last_replied_by`, `created_at`, `updated_at`\n) SELECT\n  `id`, `ticket_no`, `user_id`, `category`, `title`, `status`, `priority`,\n  `context`, `last_replied_at`, `last_replied_by`, `created_at`, `updated_at`\nFROM `tickets`;--> statement-breakpoint\nDROP TABLE `tickets`;--> statement-breakpoint\nALTER TABLE `__new_tickets` RENAME TO `tickets`;--> statement-breakpoint\nCREATE UNIQUE INDEX `tickets_ticket_no_unique` ON `tickets` (`ticket_no`);--> statement-breakpoint\nCREATE INDEX `tickets_user_id_idx` ON `tickets` (`user_id`);--> statement-breakpoint\nCREATE INDEX `tickets_visitor_id_idx` ON `tickets` (`visitor_id`);--> statement-breakpoint\nCREATE INDEX `tickets_status_idx` ON `tickets` (`status`);--> statement-breakpoint\nCREATE INDEX `tickets_category_idx` ON `tickets` (`category`);--> statement-breakpoint\nCREATE INDEX `tickets_last_replied_at_idx` ON `tickets` (`last_replied_at`);\n"},{"name":"0035_add_releases","sql":"CREATE TABLE IF NOT EXISTS `releases` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`app_key` text DEFAULT 'default' NOT NULL,\n\t`channel` text DEFAULT 'stable' NOT NULL,\n\t`version` text NOT NULL,\n\t`version_code` integer DEFAULT 0 NOT NULL,\n\t`tag_name` text DEFAULT '' NOT NULL,\n\t`name` text DEFAULT '' NOT NULL,\n\t`commit` text DEFAULT '' NOT NULL,\n\t`html_url` text DEFAULT '' NOT NULL,\n\t`highlights` text,\n\t`locales` text,\n\t`assets` text,\n\t`mandatory` integer DEFAULT 0 NOT NULL,\n\t`min_upgrade_version` text,\n\t`is_active` integer DEFAULT 1 NOT NULL,\n\t`meta_data` text,\n\t`released_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`withdrawn_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `releases_app_channel_version_unique` ON `releases` (`app_key`,`channel`,`version`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `releases_app_version_code_idx` ON `releases` (`app_key`,`channel`,`is_active`,`version_code`);\n"},{"name":"0037_add_visitor_stats_indexes","sql":"-- 统计/访客报表按时间区间读取访客事件、访客资料与已支付订单,补齐区间查询索引。\nCREATE INDEX IF NOT EXISTS `visitor_events_created_at_idx` ON `visitor_events` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_profiles_last_seen_at_idx` ON `visitor_profiles` (`last_seen_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_profiles_user_id_idx` ON `visitor_profiles` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `orders_paid_at_idx` ON `orders` (`paid_at`);\n"},{"name":"0038_add_visitor_stats_rollup","sql":"-- 访客统计日汇总:visitor_rollup_days(每日指针 + 去重集合)、visitor_day_facts(每访客每天)、visitor_daily_stats(每天 × 维度)。纯新增。\nCREATE TABLE IF NOT EXISTS `visitor_rollup_days` (\n\t`stat_date` text PRIMARY KEY NOT NULL,\n\t`run_id` text NOT NULL,\n\t`timezone` text NOT NULL,\n\t`site_host` text NOT NULL,\n\t`rollup_version` integer NOT NULL,\n\t`is_final` integer DEFAULT false NOT NULL,\n\t`day_start` integer NOT NULL,\n\t`day_end` integer NOT NULL,\n\t`computed_at` integer NOT NULL,\n\t`set_visitors` text,\n\t`set_ips` text,\n\t`set_page_views` text,\n\t`set_products` text,\n\t`set_checkouts` text,\n\t`set_auth` text,\n\t`set_login` text,\n\t`set_register` text,\n\t`set_external` text,\n\t`set_campaign` text\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `visitor_day_facts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`stat_date` text NOT NULL,\n\t`run_id` text NOT NULL,\n\t`visitor_id` text NOT NULL,\n\t`user_id` integer,\n\t`first_source_hash` integer DEFAULT 0 NOT NULL,\n\t`first_source_key` text NOT NULL,\n\t`first_source_type` text NOT NULL,\n\t`first_source` text NOT NULL,\n\t`first_medium` text,\n\t`first_campaign` text,\n\t`first_content` text,\n\t`first_term` text,\n\t`first_referrer` text,\n\t`first_source_label` text NOT NULL,\n\t`last_source_hash` integer DEFAULT 0 NOT NULL,\n\t`last_source_key` text NOT NULL,\n\t`last_source_type` text NOT NULL,\n\t`last_source` text NOT NULL,\n\t`last_medium` text,\n\t`last_campaign` text,\n\t`last_content` text,\n\t`last_term` text,\n\t`last_referrer` text,\n\t`last_source_label` text NOT NULL,\n\t`page_views` integer DEFAULT 0 NOT NULL,\n\t`product_views` integer DEFAULT 0 NOT NULL,\n\t`checkouts` integer DEFAULT 0 NOT NULL,\n\t`auth_count` integer DEFAULT 0 NOT NULL,\n\t`registered` integer DEFAULT false NOT NULL,\n\t`logged_in` integer DEFAULT false NOT NULL,\n\t`external` integer DEFAULT false NOT NULL,\n\t`tagged` integer DEFAULT false NOT NULL,\n\t`has_events` integer DEFAULT false NOT NULL,\n\t`active_hours` integer DEFAULT 0 NOT NULL,\n\t`ip` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`landing_path` text NOT NULL,\n\t`last_path` text NOT NULL,\n\t`first_seen_at` integer,\n\t`last_seen_at` integer NOT NULL,\n\t`order_ids` text,\n\t`has_orders` integer DEFAULT false NOT NULL,\n\t`search_text` text\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `visitor_day_facts_run_visitor_unique` ON `visitor_day_facts` (`stat_date`,`run_id`,`visitor_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_date_seen_idx` ON `visitor_day_facts` (`stat_date`,`last_seen_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_visitor_date_idx` ON `visitor_day_facts` (`visitor_id`,`stat_date`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_date_last_source_idx` ON `visitor_day_facts` (`stat_date`,`last_source_hash`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_date_first_source_idx` ON `visitor_day_facts` (`stat_date`,`first_source_hash`);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `visitor_daily_stats` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`stat_date` text NOT NULL,\n\t`run_id` text NOT NULL,\n\t`dimension` text NOT NULL,\n\t`dim_key` text NOT NULL,\n\t`visitors` integer DEFAULT 0 NOT NULL,\n\t`event_visitors` integer DEFAULT 0 NOT NULL,\n\t`page_views` integer DEFAULT 0 NOT NULL,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`page_view_visitors` integer DEFAULT 0 NOT NULL,\n\t`product_visitors` integer DEFAULT 0 NOT NULL,\n\t`checkout_visitors` integer DEFAULT 0 NOT NULL,\n\t`auth_visitors` integer DEFAULT 0 NOT NULL,\n\t`login_visitors` integer DEFAULT 0 NOT NULL,\n\t`register_visitors` integer DEFAULT 0 NOT NULL,\n\t`external_visitors` integer DEFAULT 0 NOT NULL,\n\t`campaign_visitors` integer DEFAULT 0 NOT NULL,\n\t`ai_visitors` integer DEFAULT 0 NOT NULL,\n\t`search_visitors` integer DEFAULT 0 NOT NULL,\n\t`samples` text\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_daily_stats_date_run_dim_idx` ON `visitor_daily_stats` (`stat_date`,`run_id`,`dimension`);\n"},{"name":"0039_add_perf_indexes","sql":"-- 性能索引:卡密按商品+可用状态分组统计;访客日事实按 has_orders 前置过滤已支付叠加。\nCREATE INDEX IF NOT EXISTS `cards_product_id_is_used_idx` ON `cards` (`product_id`, `is_used`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_has_orders_date_idx` ON `visitor_day_facts` (`has_orders`, `stat_date`);\n"},{"name":"0040_add_post_categories","sql":"CREATE TABLE IF NOT EXISTS `post_categories` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text NOT NULL,\n\t`name` text DEFAULT '' NOT NULL,\n\t`description` text,\n\t`locales` text,\n\t`sort` integer DEFAULT 0 NOT NULL,\n\t`is_active` integer DEFAULT 1 NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `post_categories_slug_unique` ON `post_categories` (`slug`);\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `category_id` integer REFERENCES `post_categories`(`id`) ON UPDATE no action ON DELETE set null;\n"},{"name":"0041_add_native_sessions","sql":"ALTER TABLE user_sessions ADD COLUMN session_kind text NOT NULL DEFAULT 'web';\n--> statement-breakpoint\nALTER TABLE user_sessions ADD COLUMN expires_at integer;\n"},{"name":"0042_customer_push_devices","sql":"CREATE TABLE IF NOT EXISTS customer_push_devices (\n  id TEXT PRIMARY KEY NOT NULL,\n  admin_token_id INTEGER NOT NULL,\n  token TEXT NOT NULL,\n  environment TEXT NOT NULL,\n  server_id TEXT NOT NULL,\n  revoke_hash TEXT NOT NULL,\n  preferences TEXT NOT NULL,\n  expires_at INTEGER NOT NULL\n);\n"},{"name":"0043_topup_archival","sql":"ALTER TABLE \"topups\" ADD COLUMN \"archived_at\" integer;\n--> statement-breakpoint\nALTER TABLE \"topups\" ADD COLUMN \"archived_by\" integer;\n--> statement-breakpoint\nALTER TABLE \"topups\" ADD COLUMN \"archive_reason\" text;\n"},{"name":"0044_account_deletion_requests","sql":"CREATE TABLE `account_deletion_requests` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL,\n  `email_snapshot` text NOT NULL,\n  `nickname_snapshot` text,\n  `status` text DEFAULT 'pending' NOT NULL,\n  `source` text DEFAULT 'user' NOT NULL,\n  `reason` text,\n  `contact_info` text,\n  `account_snapshot` text,\n  `review_note` text,\n  `reviewed_by_admin_id` integer,\n  `reviewed_by_admin_name` text,\n  `reviewed_at` integer,\n  `archived_at` integer,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE INDEX `account_deletion_requests_user_status_idx` ON `account_deletion_requests` (`user_id`,`status`);\n--> statement-breakpoint\nCREATE INDEX `account_deletion_requests_status_created_idx` ON `account_deletion_requests` (`status`,`created_at`);\n"},{"name":"0045_refunds","sql":"CREATE TABLE `refunds` (\n `id` text PRIMARY KEY NOT NULL,\n `order_id` text NOT NULL REFERENCES `orders`(`id`),\n `user_id` integer,\n `amount` real NOT NULL,\n `currency` text NOT NULL,\n `pay_method` text NOT NULL,\n `trade_no` text,\n `reason` text NOT NULL,\n `status` text DEFAULT 'requested' NOT NULL,\n `provider_refund_id` text,\n `provider_fingerprint` text,\n `requested_by` text NOT NULL,\n `reviewed_by` integer,\n `review_note` text,\n `last_error` text,\n `effects_step` integer DEFAULT 0 NOT NULL,\n `effects_error` text,\n `lease_token` text,\n `lease_until` integer,\n `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n `updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n `succeeded_at` integer\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `refunds_order_id_unique` ON `refunds` (`order_id`);\n--> statement-breakpoint\nCREATE INDEX `refunds_status_updated_idx` ON `refunds` (`status`,`updated_at`);\n"},{"name":"0046_ticket_reading","sql":"ALTER TABLE `tickets` ADD `read_baseline_message_id` integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE `tickets` ADD `user_last_read_message_id` integer;\n--> statement-breakpoint\nALTER TABLE `tickets` ADD `admin_last_read_message_id` integer;\n--> statement-breakpoint\nALTER TABLE `tickets` ADD `user_last_read_at` integer;\n--> statement-breakpoint\nALTER TABLE `tickets` ADD `admin_last_read_at` integer;\n--> statement-breakpoint\nUPDATE `tickets` SET `read_baseline_message_id` = coalesce((SELECT max(`id`) FROM `ticket_messages` WHERE `ticket_id` = `tickets`.`id`), 0);\n--> statement-breakpoint\nCREATE INDEX `ticket_messages_read_idx` ON `ticket_messages` (`ticket_id`, `id`, `sender_type`);\n"},{"name":"0047_add_analytics_and_log_indexes","sql":"-- 统计与后台看板性能索引:访客事件复合覆盖索引(PV 明细倒序、UV 子查询、独立 IP 聚合)、多日访客明细活跃时间排序索引,以及访问日志/系统日志/邮件与支付失败时间索引。\nCREATE INDEX IF NOT EXISTS `visitor_events_event_name_created_at_idx` ON `visitor_events` (`event_name`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_events_created_at_visitor_idx` ON `visitor_events` (`created_at`, `visitor_id`, `event_name`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_events_created_at_ip_idx` ON `visitor_events` (`created_at`, `ip`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_seen_visitor_idx` ON `visitor_day_facts` (`last_seen_at`, `visitor_id`, `stat_date`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `access_logs_created_at_idx` ON `access_logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `logs_created_at_idx` ON `logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `logs_level_created_at_idx` ON `logs` (`level`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `email_logs_status_created_at_idx` ON `email_logs` (`status`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `payment_failures_created_at_idx` ON `payment_failures` (`created_at`);\n"}],"postgresql":[{"name":"0000_white_hitman","sql":"CREATE TABLE \"admins\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"username\" text NOT NULL,\n        \"password_hash\" text NOT NULL,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"admins_username_unique\" UNIQUE(\"username\")\n);\n--> statement-breakpoint\nCREATE TABLE \"products\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"slug\" text,\n        \"name\" text NOT NULL,\n        \"price\" real NOT NULL,\n        \"description\" text,\n        \"content\" text,\n        \"type\" text NOT NULL,\n        \"image_url\" text,\n        \"views\" integer DEFAULT 0 NOT NULL,\n        \"image_urls\" jsonb,\n        \"resource\" text,\n        \"is_active\" boolean DEFAULT true NOT NULL,\n        \"meta_data\" jsonb,\n        \"sort_order\" integer DEFAULT 0 NOT NULL,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"products_slug_unique\" UNIQUE(\"slug\")\n);\n--> statement-breakpoint\nCREATE TABLE \"users\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"email\" text NOT NULL,\n        \"password_hash\" text,\n        \"nickname\" text,\n        \"avatar_url\" text,\n        \"last_login_at\" timestamp with time zone,\n        \"cash_balance\" bigint DEFAULT 0,\n        \"grant_balance\" bigint DEFAULT 0,\n        \"sub_balance\" bigint DEFAULT 0,\n        \"tier_level\" integer DEFAULT 0,\n        \"sub_expires_at\" timestamp with time zone,\n        \"status\" integer DEFAULT 1,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"users_email_unique\" UNIQUE(\"email\")\n);\n--> statement-breakpoint\nCREATE TABLE \"cards\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"product_id\" integer NOT NULL,\n        \"card_number\" text NOT NULL,\n        \"is_used\" boolean DEFAULT false NOT NULL,\n        \"order_id\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"cards_product_id_products_id_fk\" FOREIGN KEY (\"product_id\") REFERENCES \"public\".\"products\"(\"id\") ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE \"failures\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"order_id\" text NOT NULL,\n        \"card_bin\" text,\n        \"reason\" text NOT NULL,\n        \"amount\" real,\n        \"pay_method\" text,\n        \"contact_email\" text,\n        \"raw_response\" text,\n        \"visitor_id\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE \"logs\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"level\" text DEFAULT 'info' NOT NULL,\n        \"message\" text NOT NULL,\n        \"details\" text,\n        \"source\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE \"oauth_accounts\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"user_id\" integer NOT NULL,\n        \"provider\" text NOT NULL,\n        \"provider_account_id\" text NOT NULL,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"oauth_accounts_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX \"provider_account_idx\" ON \"oauth_accounts\" USING btree (\"provider\",\"provider_account_id\");\n--> statement-breakpoint\nCREATE TABLE \"orders\" (\n        \"id\" text PRIMARY KEY NOT NULL,\n        \"amount\" real NOT NULL,\n        \"product_id\" integer NOT NULL,\n        \"user_id\" integer,\n        \"contact_email\" text NOT NULL,\n        \"pay_method\" text,\n        \"trade_no\" text,\n        \"status\" text DEFAULT 'none' NOT NULL,\n        \"delivery_info\" text,\n        \"meta_data\" jsonb,\n        \"visitor_id\" text,\n        \"subscription_id\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        \"paid_at\" timestamp with time zone,\n        \"pay_status\" text DEFAULT 'pending' NOT NULL,\n        CONSTRAINT \"orders_product_id_products_id_fk\" FOREIGN KEY (\"product_id\") REFERENCES \"public\".\"products\"(\"id\") ON DELETE no action ON UPDATE no action,\n        CONSTRAINT \"orders_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE \"payment_methods\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"name\" text NOT NULL,\n        \"code\" text NOT NULL,\n        \"icon_url\" text,\n        \"is_active\" boolean DEFAULT false NOT NULL,\n        \"config_json\" text,\n        \"info\" text,\n        \"create\" text,\n        \"callback\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"payment_methods_code_unique\" UNIQUE(\"code\")\n);\n--> statement-breakpoint\nCREATE TABLE \"posts\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"slug\" text NOT NULL,\n        \"title\" text NOT NULL,\n        \"description\" text,\n        \"content\" text,\n        \"type\" text DEFAULT 'blog' NOT NULL,\n        \"image_url\" text,\n        \"views\" integer DEFAULT 0 NOT NULL,\n        \"is_active\" boolean DEFAULT true NOT NULL,\n        \"meta_data\" jsonb,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        \"updated_at\" timestamp with time zone DEFAULT now(),\n        CONSTRAINT \"posts_slug_unique\" UNIQUE(\"slug\")\n);\n--> statement-breakpoint\nCREATE TABLE \"settings\" (\n        \"key\" text PRIMARY KEY NOT NULL,\n        \"value\" text NOT NULL,\n        \"description\" text,\n        \"updated_at\" timestamp with time zone DEFAULT now()\n);\n--> statement-breakpoint\nCREATE TABLE \"subscriptions\" (\n        \"id\" text PRIMARY KEY NOT NULL,\n        \"gateway_sub_id\" text,\n        \"user_id\" integer,\n        \"product_id\" integer NOT NULL,\n        \"pay_method\" text NOT NULL,\n        \"status\" text DEFAULT 'active' NOT NULL,\n        \"interval\" text NOT NULL,\n        \"interval_count\" integer DEFAULT 1 NOT NULL,\n        \"amount\" real NOT NULL,\n        \"currency\" text DEFAULT 'USD' NOT NULL,\n        \"current_period_start\" timestamp with time zone,\n        \"current_period_end\" timestamp with time zone,\n        \"cancel_at_period_end\" boolean DEFAULT false,\n        \"meta_data\" jsonb,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        \"updated_at\" timestamp with time zone DEFAULT now(),\n        CONSTRAINT \"subscriptions_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action,\n        CONSTRAINT \"subscriptions_product_id_products_id_fk\" FOREIGN KEY (\"product_id\") REFERENCES \"public\".\"products\"(\"id\") ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE \"webhooks\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"name\" text NOT NULL,\n        \"url\" text NOT NULL,\n        \"events\" jsonb,\n        \"secret\" text,\n        \"is_active\" boolean DEFAULT true NOT NULL,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n"},{"name":"0001_violet_living_tribunal","sql":"CREATE TABLE \"visitor_events\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"visitor_id\" text NOT NULL,\n\t\"user_id\" integer,\n\t\"order_id\" text,\n\t\"product_id\" integer,\n\t\"event_name\" text NOT NULL,\n\t\"event_action\" text,\n\t\"path\" text,\n\t\"referrer\" text,\n\t\"source_type\" text,\n\t\"source\" text,\n\t\"medium\" text,\n\t\"campaign\" text,\n\t\"content\" text,\n\t\"term\" text,\n\t\"country\" text,\n\t\"region\" text,\n\t\"city\" text,\n\t\"locale\" text,\n\t\"currency\" text,\n\t\"device_type\" text,\n\t\"browser\" text,\n\t\"os\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE \"visitor_profiles\" (\n\t\"visitor_id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" integer,\n\t\"first_seen_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"last_seen_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"landing_path\" text,\n\t\"first_path\" text,\n\t\"last_path\" text,\n\t\"first_referrer\" text,\n\t\"last_referrer\" text,\n\t\"first_source_type\" text,\n\t\"last_source_type\" text,\n\t\"first_source\" text,\n\t\"last_source\" text,\n\t\"first_medium\" text,\n\t\"last_medium\" text,\n\t\"first_campaign\" text,\n\t\"last_campaign\" text,\n\t\"first_content\" text,\n\t\"last_content\" text,\n\t\"first_term\" text,\n\t\"last_term\" text,\n\t\"country\" text,\n\t\"region\" text,\n\t\"city\" text,\n\t\"locale\" text,\n\t\"currency\" text,\n\t\"device_type\" text,\n\t\"browser\" text,\n\t\"os\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nALTER TABLE \"payment_methods\" DROP CONSTRAINT \"payment_methods_code_unique\";--> statement-breakpoint\nALTER TABLE \"users\" ALTER COLUMN \"cash_balance\" SET DEFAULT 0;--> statement-breakpoint\nALTER TABLE \"users\" ALTER COLUMN \"grant_balance\" SET DEFAULT 0;--> statement-breakpoint\nALTER TABLE \"visitor_events\" ADD CONSTRAINT \"visitor_events_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE \"visitor_events\" ADD CONSTRAINT \"visitor_events_order_id_orders_id_fk\" FOREIGN KEY (\"order_id\") REFERENCES \"public\".\"orders\"(\"id\") ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE \"visitor_events\" ADD CONSTRAINT \"visitor_events_product_id_products_id_fk\" FOREIGN KEY (\"product_id\") REFERENCES \"public\".\"products\"(\"id\") ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE \"visitor_profiles\" ADD CONSTRAINT \"visitor_profiles_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\n"},{"name":"0002_add_posts_key","sql":"ALTER TABLE \"posts\" ADD COLUMN \"key\" text;\n--> statement-breakpoint\nCREATE UNIQUE INDEX \"posts_type_key_unique\" ON \"posts\" (\"type\",\"key\");\n"},{"name":"0003_drop_posts_type_key_unique","sql":"DROP INDEX IF EXISTS \"posts_type_key_unique\";\n"},{"name":"0004_add_posts_sort","sql":"ALTER TABLE \"posts\" ADD COLUMN \"sort\" integer;\n"},{"name":"0005_add_visitor_events_ip","sql":"ALTER TABLE \"visitor_events\" ADD COLUMN \"ip\" text;\n"},{"name":"0006_add_notifications","sql":"CREATE TABLE \"notifications\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"visitor_id\" text,\n  \"type\" text NOT NULL,\n  \"title\" text NOT NULL,\n  \"message\" text NOT NULL,\n  \"data\" jsonb,\n  \"is_read\" boolean DEFAULT false NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n"},{"name":"0007_add_access_logs","sql":"CREATE TABLE \"access_logs\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"path\" text NOT NULL,\n\t\"method\" text NOT NULL,\n\t\"ip\" text,\n\t\"user_agent\" text,\n\t\"referrer\" text,\n\t\"country\" text,\n\t\"region\" text,\n\t\"city\" text,\n\t\"status_code\" integer,\n\t\"duration\" real,\n\t\"visitor_id\" text,\n\t\"user_id\" integer,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nALTER TABLE \"access_logs\" ADD CONSTRAINT \"access_logs_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\n"},{"name":"0008_add_users_email_verify","sql":"ALTER TABLE \"users\" ADD COLUMN \"email_verified_at\" timestamp with time zone;\n--> statement-breakpoint\nALTER TABLE \"users\" ADD COLUMN \"email_verify_token\" text;\n--> statement-breakpoint\nALTER TABLE \"users\" ADD COLUMN \"email_verify_expires_at\" timestamp with time zone;\n"},{"name":"0009_sloppy_banshee","sql":"-- 说明：0002~0008 这几个迁移文件是历史上手写补的，当时没有同步生成 meta/snapshot，\n-- 导致 drizzle-kit generate 一直是拿 0001 快照在跟当前 schema.pg.ts 比对，\n-- 把 access_logs / notifications / posts.key,sort / visitor_events.ip 等其实早就\n-- 建过的东西也当成缺失重新吐出来。这里手工核对了生产库实际结构，只保留真正\n-- 还没建过的四项，并加上 IF NOT EXISTS / ADD COLUMN IF NOT EXISTS 兜底，避免\n-- 两边环境状态判断有误时把已存在的对象重建报错。\nCREATE TABLE IF NOT EXISTS \"email_providers\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"name\" text NOT NULL,\n\t\"code\" text NOT NULL,\n\t\"is_active\" boolean DEFAULT false NOT NULL,\n\t\"config_json\" text,\n\t\"send_script\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"event_rules\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"event\" text NOT NULL,\n\t\"action\" text NOT NULL,\n\t\"config\" jsonb,\n\t\"enabled\" boolean DEFAULT true NOT NULL,\n\t\"remark\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now()\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"user_tokens\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"user_id\" integer NOT NULL,\n\t\"token\" text NOT NULL,\n\t\"name\" text,\n\t\"expires_at\" timestamp with time zone,\n\t\"last_used_at\" timestamp with time zone,\n\t\"revoked\" boolean DEFAULT false NOT NULL,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\tCONSTRAINT \"user_tokens_token_unique\" UNIQUE(\"token\")\n);\n--> statement-breakpoint\nALTER TABLE \"users\" ADD COLUMN IF NOT EXISTS \"current_session_id\" text;\n--> statement-breakpoint\nDO $$ BEGIN\n\tALTER TABLE \"user_tokens\" ADD CONSTRAINT \"user_tokens_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n\tWHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\n-- 邮箱验证改用 user_tokens 表存 token（见 server/api/auth/register.post.ts /\n-- verify-email.get.ts），users 表上这两列不再需要。生产库当时是靠某次单独的\n-- db:pg:push 手动加上的，核对过待验证且未过期的行数是 0，可以直接安全丢弃。\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"email_verify_token\";\n--> statement-breakpoint\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"email_verify_expires_at\";\n"},{"name":"0010_add_promo","sql":"CREATE TABLE IF NOT EXISTS \"promo_agent_tiers\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"code\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"role_scope\" text DEFAULT 'agent' NOT NULL,\n  \"level\" integer DEFAULT 1 NOT NULL,\n  \"discount_rate\" real DEFAULT 1 NOT NULL,\n  \"sales_threshold\" real DEFAULT 0 NOT NULL,\n  \"is_fixed\" boolean DEFAULT false NOT NULL,\n  \"is_active\" boolean DEFAULT true NOT NULL,\n  \"description\" text,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now(),\n  CONSTRAINT \"promo_agent_tiers_code_unique\" UNIQUE(\"code\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_members\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"role\" text DEFAULT 'member' NOT NULL,\n  \"status\" text DEFAULT 'active' NOT NULL,\n  \"promo_code\" text NOT NULL,\n  \"invite_code\" text NOT NULL,\n  \"agent_code\" text,\n  \"current_agent_tier_id\" integer REFERENCES \"promo_agent_tiers\"(\"id\"),\n  \"joined_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"promo_members_user_id_unique\" UNIQUE(\"user_id\"),\n  CONSTRAINT \"promo_members_promo_code_unique\" UNIQUE(\"promo_code\"),\n  CONSTRAINT \"promo_members_invite_code_unique\" UNIQUE(\"invite_code\"),\n  CONSTRAINT \"promo_members_agent_code_unique\" UNIQUE(\"agent_code\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_invite_relations\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"invitee_user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"inviter_user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"source\" text DEFAULT 'register' NOT NULL,\n  \"code_snapshot\" text,\n  \"bound_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"promo_invite_relations_invitee_user_id_unique\" UNIQUE(\"invitee_user_id\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_agent_relations\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"agent_user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"parent_agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"master_agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"depth\" integer DEFAULT 1 NOT NULL,\n  \"status\" text DEFAULT 'active' NOT NULL,\n  \"bound_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"promo_agent_relations_agent_user_id_unique\" UNIQUE(\"agent_user_id\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_order_attributions\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"order_id\" text NOT NULL REFERENCES \"orders\"(\"id\"),\n  \"buyer_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"buyer_promo_member_id\" integer REFERENCES \"promo_members\"(\"id\"),\n  \"invite_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"parent_agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"master_agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"agent_tier_id_snapshot\" integer,\n  \"agent_tier_name_snapshot\" text,\n  \"discount_rate_snapshot\" real,\n  \"source_type\" text DEFAULT 'direct' NOT NULL,\n  \"meta_data\" jsonb,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"promo_order_attributions_order_id_unique\" UNIQUE(\"order_id\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_commissions\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"order_id\" text NOT NULL REFERENCES \"orders\"(\"id\"),\n  \"owner_user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"owner_promo_member_id\" integer REFERENCES \"promo_members\"(\"id\"),\n  \"type\" text NOT NULL,\n  \"source_type\" text DEFAULT 'direct' NOT NULL,\n  \"amount\" real NOT NULL,\n  \"rate\" real,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"remark\" text,\n  \"meta_data\" jsonb,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n"},{"name":"0011_add_payment_method_locales","sql":"ALTER TABLE \"payment_methods\" ADD COLUMN IF NOT EXISTS \"supported_locales\" text;\n"},{"name":"0012_add_orders_currency","sql":"ALTER TABLE \"orders\" ADD COLUMN IF NOT EXISTS \"currency\" text DEFAULT 'USD' NOT NULL;\n"},{"name":"0013_add_payment_failures","sql":"CREATE TABLE IF NOT EXISTS \"payment_failures\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"order_id\" text NOT NULL,\n        \"card_bin\" text,\n        \"reason\" text NOT NULL,\n        \"amount\" real,\n        \"pay_method\" text,\n        \"contact_email\" text,\n        \"raw_response\" text,\n        \"visitor_id\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nDO $$\nBEGIN\n        IF to_regclass('public.failures') IS NOT NULL THEN\n                INSERT INTO \"payment_failures\" (\n                        \"id\",\n                        \"order_id\",\n                        \"card_bin\",\n                        \"reason\",\n                        \"amount\",\n                        \"pay_method\",\n                        \"contact_email\",\n                        \"raw_response\",\n                        \"visitor_id\",\n                        \"created_at\"\n                )\n                SELECT\n                        f.\"id\",\n                        f.\"order_id\",\n                        f.\"card_bin\",\n                        f.\"reason\",\n                        f.\"amount\",\n                        f.\"pay_method\",\n                        f.\"contact_email\",\n                        f.\"raw_response\",\n                        f.\"visitor_id\",\n                        f.\"created_at\"\n                FROM \"failures\" f\n                WHERE NOT EXISTS (\n                        SELECT 1\n                        FROM \"payment_failures\" pf\n                        WHERE pf.\"id\" = f.\"id\"\n                );\n        END IF;\nEND $$;\n--> statement-breakpoint\nSELECT setval(\n        pg_get_serial_sequence('\"payment_failures\"', 'id'),\n        COALESCE((SELECT MAX(\"id\") FROM \"payment_failures\"), 0) + 1,\n        false\n);\n"},{"name":"0014_add_admin_permissions","sql":"ALTER TABLE \"admins\" ADD COLUMN IF NOT EXISTS \"permissions\" jsonb;\n"},{"name":"0015_add_operation_logs","sql":"CREATE TABLE IF NOT EXISTS \"operation_logs\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"actor_type\" text DEFAULT 'admin' NOT NULL,\n\t\"actor_id\" integer,\n\t\"actor_name\" text,\n\t\"action\" text NOT NULL,\n\t\"resource\" text NOT NULL,\n\t\"resource_id\" text,\n\t\"summary\" text,\n\t\"details\" text,\n\t\"path\" text NOT NULL,\n\t\"method\" text NOT NULL,\n\t\"status_code\" integer,\n\t\"ip\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"operation_logs_created_at_idx\" ON \"operation_logs\" (\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"operation_logs_actor_idx\" ON \"operation_logs\" (\"actor_id\",\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"operation_logs_resource_idx\" ON \"operation_logs\" (\"resource\",\"resource_id\");\n"},{"name":"0016_add_admin_tokens","sql":"CREATE TABLE IF NOT EXISTS \"admin_tokens\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"admin_id\" integer NOT NULL,\n\t\"token\" text NOT NULL,\n\t\"name\" text,\n\t\"permissions\" jsonb,\n\t\"expires_at\" timestamp with time zone,\n\t\"last_used_at\" timestamp with time zone,\n\t\"revoked\" boolean DEFAULT false NOT NULL,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\tCONSTRAINT \"admin_tokens_token_unique\" UNIQUE(\"token\")\n);\n--> statement-breakpoint\nDO $$ BEGIN\n\tALTER TABLE \"admin_tokens\" ADD CONSTRAINT \"admin_tokens_admin_id_admins_id_fk\" FOREIGN KEY (\"admin_id\") REFERENCES \"public\".\"admins\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n\tWHEN duplicate_object THEN null;\nEND $$;\n"},{"name":"0017_add_balance_logs","sql":"CREATE TABLE IF NOT EXISTS \"balance_logs\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"user_id\" integer NOT NULL,\n\t\"balance_type\" text NOT NULL,\n\t\"action_type\" text DEFAULT 'topup' NOT NULL,\n\t\"amount_cents\" bigint NOT NULL,\n\t\"before_balance_cents\" bigint NOT NULL,\n\t\"after_balance_cents\" bigint NOT NULL,\n\t\"event_id\" text NOT NULL,\n\t\"source_type\" text DEFAULT 'system' NOT NULL,\n\t\"source_id\" text,\n\t\"operator_admin_id\" integer,\n\t\"operator_name\" text DEFAULT '' NOT NULL,\n\t\"remark\" text DEFAULT '' NOT NULL,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\tCONSTRAINT \"balance_logs_event_id_unique\" UNIQUE(\"event_id\")\n);\n--> statement-breakpoint\nDO $$ BEGIN\n\tALTER TABLE \"balance_logs\" ADD CONSTRAINT \"balance_logs_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n\tWHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"idx_balance_logs_user_created_at\" ON \"balance_logs\" (\"user_id\",\"created_at\" DESC);\n"},{"name":"0018_add_order_source_idempotency","sql":"ALTER TABLE \"orders\" ADD COLUMN IF NOT EXISTS \"source\" text;\n--> statement-breakpoint\nALTER TABLE \"orders\" ADD COLUMN IF NOT EXISTS \"external_order_id\" text;\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"orders_source_external_order_unique\" ON \"orders\" (\"source\",\"external_order_id\");\n"},{"name":"0019_add_user_sessions","sql":"CREATE TABLE IF NOT EXISTS \"user_sessions\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"session_id_hash\" text NOT NULL UNIQUE,\n  \"status\" text DEFAULT 'active' NOT NULL,\n  \"auth_method\" text DEFAULT 'password' NOT NULL,\n  \"device_type\" text,\n  \"browser\" text,\n  \"os\" text,\n  \"user_agent\" text,\n  \"ip\" text,\n  \"country\" text,\n  \"region\" text,\n  \"city\" text,\n  \"logged_in_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"last_seen_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"ended_at\" timestamp with time zone,\n  \"replaced_by_session_id\" text,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"user_sessions_user_status_idx\" ON \"user_sessions\" (\"user_id\", \"status\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"user_sessions_last_seen_idx\" ON \"user_sessions\" (\"last_seen_at\");\n"},{"name":"0020_add_user_wallets","sql":"CREATE TABLE IF NOT EXISTS \"user_wallets\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL,\n  \"cash_balance\" bigint DEFAULT 0 NOT NULL,\n  \"grant_balance\" bigint DEFAULT 0 NOT NULL,\n  \"sub_balance\" bigint DEFAULT 0 NOT NULL,\n  \"points_balance\" bigint DEFAULT 0 NOT NULL,\n  \"tier_level\" integer DEFAULT 0 NOT NULL,\n  \"sub_expires_at\" timestamp with time zone,\n  \"status\" integer DEFAULT 1 NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"user_wallets_user_id_unique\" UNIQUE (\"user_id\"),\n  CONSTRAINT \"user_wallets_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE cascade ON UPDATE no action\n);\n--> statement-breakpoint\nINSERT INTO \"user_wallets\" (\n  \"user_id\", \"cash_balance\", \"grant_balance\", \"sub_balance\", \"points_balance\",\n  \"tier_level\", \"sub_expires_at\", \"status\", \"created_at\"\n)\nSELECT\n  \"id\", COALESCE(\"cash_balance\", 0), COALESCE(\"grant_balance\", 0), COALESCE(\"sub_balance\", 0), 0,\n  COALESCE(\"tier_level\", 0), \"sub_expires_at\", COALESCE(\"status\", 1), \"created_at\"\nFROM \"users\"\nON CONFLICT (\"user_id\") DO NOTHING;\n--> statement-breakpoint\nALTER TABLE \"balance_logs\" ADD COLUMN IF NOT EXISTS \"wallet_id\" integer;\n--> statement-breakpoint\nUPDATE \"balance_logs\" AS log\nSET \"wallet_id\" = wallet.\"id\"\nFROM \"user_wallets\" AS wallet\nWHERE log.\"wallet_id\" IS NULL AND wallet.\"user_id\" = log.\"user_id\";\n--> statement-breakpoint\nALTER TABLE \"balance_logs\" ALTER COLUMN \"wallet_id\" SET NOT NULL;\n--> statement-breakpoint\nDO $$ BEGIN\n  ALTER TABLE \"balance_logs\" ADD CONSTRAINT \"balance_logs_wallet_id_user_wallets_id_fk\" FOREIGN KEY (\"wallet_id\") REFERENCES \"public\".\"user_wallets\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n  WHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"idx_balance_logs_wallet_created_at\" ON \"balance_logs\" (\"wallet_id\", \"created_at\" DESC);\n--> statement-breakpoint\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"cash_balance\";\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"grant_balance\";\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"sub_balance\";\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"sub_expires_at\";\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"tier_level\";\n"},{"name":"0021_add_topups","sql":"CREATE TABLE IF NOT EXISTS \"topups\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"order_id\" text NOT NULL UNIQUE REFERENCES \"public\".\"orders\"(\"id\") ON DELETE cascade,\n  \"user_id\" integer NOT NULL REFERENCES \"public\".\"users\"(\"id\"),\n  \"wallet_id\" integer NOT NULL REFERENCES \"public\".\"user_wallets\"(\"id\"),\n  \"source\" text DEFAULT 'order' NOT NULL,\n  \"payment_amount\" real NOT NULL,\n  \"payment_currency\" text NOT NULL,\n  \"credit_amount_cents\" bigint NOT NULL,\n  \"credit_currency\" text NOT NULL,\n  \"exchange_rate\" real DEFAULT 1 NOT NULL,\n  \"balance_type\" text DEFAULT 'cash' NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"credit_event_id\" text NOT NULL UNIQUE,\n  \"refund_event_id\" text UNIQUE,\n  \"retry_count\" integer DEFAULT 0 NOT NULL,\n  \"shortfall_cents\" bigint DEFAULT 0 NOT NULL,\n  \"last_error\" text,\n  \"paid_at\" timestamp with time zone,\n  \"credited_at\" timestamp with time zone,\n  \"refunded_at\" timestamp with time zone,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO \"topups\" (\n  \"order_id\", \"user_id\", \"wallet_id\", \"source\", \"payment_amount\", \"payment_currency\",\n  \"credit_amount_cents\", \"credit_currency\", \"exchange_rate\", \"balance_type\", \"status\",\n  \"credit_event_id\", \"refund_event_id\", \"last_error\", \"paid_at\", \"credited_at\", \"refunded_at\",\n  \"created_at\", \"updated_at\"\n)\nSELECT\n  orders.\"id\", orders.\"user_id\", wallets.\"id\", COALESCE(orders.\"source\", 'order'),\n  orders.\"amount\", COALESCE(orders.\"currency\", 'USD'),\n  COALESCE(credit_log.\"amount_cents\", ROUND(COALESCE(NULLIF(orders.\"meta_data\"->>'recharge_amount', '')::numeric, orders.\"amount\") * 100000000)::bigint),\n  COALESCE(orders.\"meta_data\"->>'display_unit', orders.\"currency\", 'USD'),\n  COALESCE(NULLIF(orders.\"meta_data\"->'currencySnapshot'->>'exchangeRate', '')::real, 1),\n  COALESCE(credit_log.\"balance_type\", orders.\"meta_data\"->>'balance_type', 'cash'),\n  CASE\n    WHEN orders.\"pay_status\" = 'refunded' AND credit_log.\"id\" IS NOT NULL AND refund_log.\"id\" IS NOT NULL THEN 'refunded'\n    WHEN refund_log.\"id\" IS NOT NULL THEN 'review_required'\n    WHEN orders.\"pay_status\" = 'refunded' THEN 'review_required'\n    WHEN orders.\"pay_status\" = 'paid' AND credit_log.\"id\" IS NOT NULL THEN 'credited'\n    WHEN credit_log.\"id\" IS NOT NULL THEN 'review_required'\n    WHEN orders.\"pay_status\" = 'paid' THEN 'review_required'\n    WHEN orders.\"pay_status\" = 'failed' THEN 'payment_failed'\n    ELSE 'pending'\n  END,\n  'topup:' || orders.\"id\",\n  CASE WHEN refund_log.\"id\" IS NOT NULL THEN 'refund:' || orders.\"id\" ELSE NULL END,\n  CASE\n    WHEN refund_log.\"id\" IS NOT NULL AND (orders.\"pay_status\" <> 'refunded' OR credit_log.\"id\" IS NULL) THEN '历史退款流水与订单或到账流水不一致，需人工核对'\n    WHEN orders.\"pay_status\" = 'refunded' AND refund_log.\"id\" IS NULL THEN '历史退款订单没有可确认的 APay 退款流水，需人工核对'\n    WHEN credit_log.\"id\" IS NOT NULL AND orders.\"pay_status\" <> 'paid' THEN '历史到账流水与订单支付状态不一致，需人工核对'\n    WHEN orders.\"pay_status\" = 'paid' AND credit_log.\"id\" IS NULL THEN '历史订单没有可确认的 APay 到账流水，禁止自动补发'\n    ELSE NULL\n  END,\n  orders.\"paid_at\", credit_log.\"created_at\", refund_log.\"created_at\", orders.\"created_at\", now()\nFROM \"orders\" orders\nJOIN \"products\" products ON products.\"id\" = orders.\"product_id\" AND products.\"type\" = 'topup'\nJOIN \"user_wallets\" wallets ON wallets.\"user_id\" = orders.\"user_id\"\nLEFT JOIN \"balance_logs\" credit_log ON credit_log.\"event_id\" = 'topup:' || orders.\"id\"\nLEFT JOIN \"balance_logs\" refund_log ON refund_log.\"event_id\" = 'refund:' || orders.\"id\"\nWHERE COALESCE(products.\"slug\", '') <> 'minimal-checkout-recharge'\n  OR orders.\"meta_data\"->'checkoutBridge'->'attach'->>'walletOwner' = 'apay'\nON CONFLICT (\"order_id\") DO NOTHING;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"idx_topups_user_created_at\" ON \"topups\" (\"user_id\", \"created_at\" DESC);\nCREATE INDEX IF NOT EXISTS \"idx_topups_status_updated_at\" ON \"topups\" (\"status\", \"updated_at\");\n"},{"name":"0022_add_email_logs","sql":"CREATE TABLE IF NOT EXISTS \"email_logs\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"to\" text NOT NULL,\n  \"subject\" text NOT NULL,\n  \"template_code\" text,\n  \"html\" text,\n  \"provider\" text,\n  \"status\" text DEFAULT 'success' NOT NULL,\n  \"message_id\" text,\n  \"error\" text,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"email_logs_to_idx\" ON \"email_logs\" (\"to\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"email_logs_status_idx\" ON \"email_logs\" (\"status\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"email_logs_created_at_idx\" ON \"email_logs\" (\"created_at\");\n"},{"name":"0023_add_products_status","sql":"ALTER TABLE \"products\" ADD COLUMN IF NOT EXISTS \"status\" text DEFAULT 'active' NOT NULL;\n--> statement-breakpoint\nUPDATE \"products\" SET \"status\" = 'inactive' WHERE \"is_active\" = false;\n"},{"name":"0024_add_promo_applications_and_tickets","sql":"CREATE TABLE IF NOT EXISTS \"promo_applications\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"channel_info\" text,\n  \"contact\" text,\n  \"reason\" text,\n  \"review_note\" text,\n  \"reviewed_by_admin_id\" integer,\n  \"reviewed_at\" timestamp with time zone,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"tickets\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"ticket_no\" text NOT NULL UNIQUE,\n  \"user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"category\" text DEFAULT 'other' NOT NULL,\n  \"title\" text NOT NULL,\n  \"status\" text DEFAULT 'open' NOT NULL,\n  \"priority\" text DEFAULT 'normal' NOT NULL,\n  \"context\" jsonb,\n  \"last_replied_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"last_replied_by\" text DEFAULT 'user' NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_user_id_idx\" ON \"tickets\" (\"user_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_status_idx\" ON \"tickets\" (\"status\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_category_idx\" ON \"tickets\" (\"category\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_last_replied_at_idx\" ON \"tickets\" (\"last_replied_at\");\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"ticket_messages\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"ticket_id\" integer NOT NULL REFERENCES \"tickets\"(\"id\") ON DELETE CASCADE,\n  \"sender_type\" text NOT NULL,\n  \"sender_id\" integer,\n  \"sender_name\" text DEFAULT '' NOT NULL,\n  \"content\" text NOT NULL,\n  \"attachments\" jsonb,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"ticket_messages_ticket_id_idx\" ON \"ticket_messages\" (\"ticket_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"ticket_messages_created_at_idx\" ON \"ticket_messages\" (\"created_at\");\n"},{"name":"0025_purge_legacy_password_reset_tokens","sql":"-- 找回密码的令牌口径已收归核心（server/utils/passwordReset.ts，只存 sha256，\n-- name 统一为 'password_reset'）。这里清掉两个主题各自实现时留下的旧行：\n--   qingpu_password_reset —— 曾以**明文**入库。核心鉴权中间件按 user_tokens.token\n--     查 Bearer / X-Api-Key，当时只排除 email_verify，因此这些行同时是一把\n--     有效期 1 小时的全权限 API Key，必须清。\n--   shoply_password_reset —— 存的是哈希，不构成漏洞，但改名后永远不会再被消费。\n-- 在途的重置链接一并作废，用户重新申请即可。\nDELETE FROM \"user_tokens\" WHERE \"name\" IN ('qingpu_password_reset', 'shoply_password_reset');\n"},{"name":"0026_topups_wallet_optional","sql":"-- AINode 钱包模式（APAY_WALLET_BACKEND=ainode）下 user_wallets 归 AINode，充值台账不再绑定钱包。\n-- 只放宽约束、不改数据；本地钱包模式照常写入 wallet_id。IF EXISTS：共库站点可能从未建过台账表。\nALTER TABLE IF EXISTS \"topups\" ALTER COLUMN \"wallet_id\" DROP NOT NULL;\n"},{"name":"0027_add_comments","sql":"CREATE TABLE IF NOT EXISTS \"comments\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"target_type\" text NOT NULL,\n\t\"target_id\" text NOT NULL,\n\t\"user_id\" integer REFERENCES \"users\"(\"id\") ON DELETE set null,\n\t\"author_name\" text NOT NULL,\n\t\"author_email\" text,\n\t\"author_url\" text,\n\t\"content\" text NOT NULL,\n\t\"parent_id\" integer,\n\t\"status\" text DEFAULT 'approved' NOT NULL,\n\t\"ip\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now()\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comments_target_status_idx\" ON \"comments\" (\"target_type\", \"target_id\", \"status\", \"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comments_user_id_idx\" ON \"comments\" (\"user_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comments_parent_id_idx\" ON \"comments\" (\"parent_id\");\n"},{"name":"0028_repair_schema_alignment","sql":"-- Append-only repair for schema fields omitted from the historical chain.\nALTER TABLE \"visitor_profiles\" ADD COLUMN IF NOT EXISTS \"ip\" text;\n"},{"name":"0029_add_likes_and_interaction_counters","sql":"CREATE TABLE IF NOT EXISTS \"likes\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"target_type\" text NOT NULL,\n\t\"target_id\" text NOT NULL,\n\t\"user_id\" integer REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"visitor_id\" text NOT NULL,\n\t\"ip\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"likes_target_idx\" ON \"likes\" (\"target_type\", \"target_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"likes_target_user_idx\" ON \"likes\" (\"target_type\", \"target_id\", \"user_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"likes_target_visitor_idx\" ON \"likes\" (\"target_type\", \"target_id\", \"visitor_id\");\n--> statement-breakpoint\nALTER TABLE \"products\" ADD COLUMN IF NOT EXISTS \"likes\" integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE \"posts\" ADD COLUMN IF NOT EXISTS \"likes\" integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE \"posts\" ADD COLUMN IF NOT EXISTS \"comments\" integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"likes\" integer DEFAULT 0 NOT NULL;\n"},{"name":"0030_add_comment_sync_source","sql":"ALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"source\" text DEFAULT 'local' NOT NULL;\n--> statement-breakpoint\nALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"external_id\" text;\n--> statement-breakpoint\nALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"external_url\" text;\n--> statement-breakpoint\nALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"extra_data\" jsonb;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comments_source_external_idx\" ON \"comments\" (\"target_type\", \"target_id\", \"source\", \"external_id\");\n"},{"name":"0031_add_comment_sync_sources","sql":"CREATE TABLE IF NOT EXISTS \"comment_sync_sources\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"target_type\" text NOT NULL,\n\t\"target_id\" text NOT NULL,\n\t\"source\" text NOT NULL,\n\t\"external_id\" text NOT NULL,\n\t\"external_url\" text,\n\t\"auto_sync\" boolean DEFAULT true NOT NULL,\n\t\"sync_interval\" integer DEFAULT 60 NOT NULL,\n\t\"default_status\" text DEFAULT 'approved' NOT NULL,\n\t\"last_synced_at\" timestamp with time zone,\n\t\"last_sync_status\" text DEFAULT 'idle' NOT NULL,\n\t\"last_error\" text,\n\t\"total_synced\" integer DEFAULT 0 NOT NULL,\n\t\"extra_data\" jsonb,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now()\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"comment_sync_sources_target_source_unique\" ON \"comment_sync_sources\" USING btree (\"target_type\",\"target_id\",\"source\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comment_sync_sources_auto_sync_idx\" ON \"comment_sync_sources\" USING btree (\"auto_sync\",\"last_synced_at\");\n"},{"name":"0032_add_posts_locale","sql":"ALTER TABLE \"posts\" ADD COLUMN IF NOT EXISTS \"locale\" text;\n"},{"name":"0033_add_user_tokens_mcp_scopes","sql":"ALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"scopes\" jsonb;\n--> statement-breakpoint\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"client_id\" text;\n--> statement-breakpoint\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"client_name\" text;\n"},{"name":"0034_add_newsletter_subscribers","sql":"CREATE TABLE IF NOT EXISTS \"newsletter_subscribers\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"channel\" text DEFAULT 'email' NOT NULL,\n\t\"target\" text NOT NULL,\n\t\"topic\" text DEFAULT 'general' NOT NULL,\n\t\"source\" text DEFAULT 'web' NOT NULL,\n\t\"locale\" text DEFAULT 'zh' NOT NULL,\n\t\"status\" text DEFAULT 'active' NOT NULL,\n\t\"unsubscribe_token\" text NOT NULL,\n\t\"user_id\" integer,\n\t\"meta_data\" jsonb,\n\t\"last_notified_at\" timestamp with time zone,\n\t\"unsubscribed_at\" timestamp with time zone,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\tCONSTRAINT \"newsletter_subscribers_unsubscribe_token_unique\" UNIQUE(\"unsubscribe_token\")\n);\n--> statement-breakpoint\nDO $$ BEGIN\n ALTER TABLE \"newsletter_subscribers\" ADD CONSTRAINT \"newsletter_subscribers_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE set null ON UPDATE no action;\nEXCEPTION\n WHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"newsletter_subscribers_channel_target_topic_unique\" ON \"newsletter_subscribers\" USING btree (\"channel\",\"target\",\"topic\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"newsletter_subscribers_status_topic_idx\" ON \"newsletter_subscribers\" USING btree (\"status\",\"topic\",\"channel\");\n"},{"name":"0035_tickets_omnichannel_inquiry","sql":"ALTER TABLE IF EXISTS \"tickets\" ALTER COLUMN \"user_id\" DROP NOT NULL;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"visitor_id\" text;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"contact_name\" text;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"contact_email\" text;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"contact_info\" text;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"access_token\" text;--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_visitor_id_idx\" ON \"tickets\" USING btree (\"visitor_id\");\n"},{"name":"0036_add_releases","sql":"CREATE TABLE IF NOT EXISTS \"releases\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"app_key\" text DEFAULT 'default' NOT NULL,\n\t\"channel\" text DEFAULT 'stable' NOT NULL,\n\t\"version\" text NOT NULL,\n\t\"version_code\" integer DEFAULT 0 NOT NULL,\n\t\"tag_name\" text DEFAULT '' NOT NULL,\n\t\"name\" text DEFAULT '' NOT NULL,\n\t\"commit\" text DEFAULT '' NOT NULL,\n\t\"html_url\" text DEFAULT '' NOT NULL,\n\t\"highlights\" jsonb,\n\t\"locales\" jsonb,\n\t\"assets\" jsonb,\n\t\"mandatory\" boolean DEFAULT false NOT NULL,\n\t\"min_upgrade_version\" text,\n\t\"is_active\" boolean DEFAULT true NOT NULL,\n\t\"meta_data\" jsonb,\n\t\"released_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"withdrawn_at\" timestamp with time zone,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"releases_app_channel_version_unique\" ON \"releases\" USING btree (\"app_key\",\"channel\",\"version\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"releases_app_version_code_idx\" ON \"releases\" USING btree (\"app_key\",\"channel\",\"is_active\",\"version_code\");\n"},{"name":"0038_add_visitor_stats_indexes","sql":"-- 统计/访客报表按时间区间读取访客事件、访客资料与已支付订单,补齐区间查询索引。\nCREATE INDEX IF NOT EXISTS \"visitor_events_created_at_idx\" ON \"visitor_events\" USING btree (\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_profiles_last_seen_at_idx\" ON \"visitor_profiles\" USING btree (\"last_seen_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_profiles_user_id_idx\" ON \"visitor_profiles\" USING btree (\"user_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"orders_paid_at_idx\" ON \"orders\" USING btree (\"paid_at\");\n"},{"name":"0039_add_visitor_stats_rollup","sql":"-- 访客统计日汇总:visitor_rollup_days(每日指针 + 去重集合)、visitor_day_facts(每访客每天)、visitor_daily_stats(每天 × 维度)。纯新增。\nCREATE TABLE IF NOT EXISTS \"visitor_rollup_days\" (\n\t\"stat_date\" text PRIMARY KEY NOT NULL,\n\t\"run_id\" text NOT NULL,\n\t\"timezone\" text NOT NULL,\n\t\"site_host\" text NOT NULL,\n\t\"rollup_version\" integer NOT NULL,\n\t\"is_final\" boolean DEFAULT false NOT NULL,\n\t\"day_start\" timestamp with time zone NOT NULL,\n\t\"day_end\" timestamp with time zone NOT NULL,\n\t\"computed_at\" timestamp with time zone NOT NULL,\n\t\"set_visitors\" text,\n\t\"set_ips\" text,\n\t\"set_page_views\" text,\n\t\"set_products\" text,\n\t\"set_checkouts\" text,\n\t\"set_auth\" text,\n\t\"set_login\" text,\n\t\"set_register\" text,\n\t\"set_external\" text,\n\t\"set_campaign\" text\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"visitor_day_facts\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"stat_date\" text NOT NULL,\n\t\"run_id\" text NOT NULL,\n\t\"visitor_id\" text NOT NULL,\n\t\"user_id\" integer,\n\t\"first_source_hash\" integer DEFAULT 0 NOT NULL,\n\t\"first_source_key\" text NOT NULL,\n\t\"first_source_type\" text NOT NULL,\n\t\"first_source\" text NOT NULL,\n\t\"first_medium\" text,\n\t\"first_campaign\" text,\n\t\"first_content\" text,\n\t\"first_term\" text,\n\t\"first_referrer\" text,\n\t\"first_source_label\" text NOT NULL,\n\t\"last_source_hash\" integer DEFAULT 0 NOT NULL,\n\t\"last_source_key\" text NOT NULL,\n\t\"last_source_type\" text NOT NULL,\n\t\"last_source\" text NOT NULL,\n\t\"last_medium\" text,\n\t\"last_campaign\" text,\n\t\"last_content\" text,\n\t\"last_term\" text,\n\t\"last_referrer\" text,\n\t\"last_source_label\" text NOT NULL,\n\t\"page_views\" integer DEFAULT 0 NOT NULL,\n\t\"product_views\" integer DEFAULT 0 NOT NULL,\n\t\"checkouts\" integer DEFAULT 0 NOT NULL,\n\t\"auth_count\" integer DEFAULT 0 NOT NULL,\n\t\"registered\" boolean DEFAULT false NOT NULL,\n\t\"logged_in\" boolean DEFAULT false NOT NULL,\n\t\"external\" boolean DEFAULT false NOT NULL,\n\t\"tagged\" boolean DEFAULT false NOT NULL,\n\t\"has_events\" boolean DEFAULT false NOT NULL,\n\t\"active_hours\" integer DEFAULT 0 NOT NULL,\n\t\"ip\" text,\n\t\"country\" text,\n\t\"region\" text,\n\t\"city\" text,\n\t\"device_type\" text,\n\t\"browser\" text,\n\t\"os\" text,\n\t\"landing_path\" text NOT NULL,\n\t\"last_path\" text NOT NULL,\n\t\"first_seen_at\" timestamp with time zone,\n\t\"last_seen_at\" timestamp with time zone NOT NULL,\n\t\"order_ids\" text,\n\t\"has_orders\" boolean DEFAULT false NOT NULL,\n\t\"search_text\" text\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"visitor_daily_stats\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"stat_date\" text NOT NULL,\n\t\"run_id\" text NOT NULL,\n\t\"dimension\" text NOT NULL,\n\t\"dim_key\" text NOT NULL,\n\t\"visitors\" integer DEFAULT 0 NOT NULL,\n\t\"event_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"page_views\" integer DEFAULT 0 NOT NULL,\n\t\"views\" integer DEFAULT 0 NOT NULL,\n\t\"page_view_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"product_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"checkout_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"auth_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"login_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"register_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"external_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"campaign_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"ai_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"search_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"samples\" text\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"visitor_day_facts_run_visitor_unique\" ON \"visitor_day_facts\" USING btree (\"stat_date\",\"run_id\",\"visitor_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_date_seen_idx\" ON \"visitor_day_facts\" USING btree (\"stat_date\",\"last_seen_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_visitor_date_idx\" ON \"visitor_day_facts\" USING btree (\"visitor_id\",\"stat_date\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_date_last_source_idx\" ON \"visitor_day_facts\" USING btree (\"stat_date\",\"last_source_hash\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_date_first_source_idx\" ON \"visitor_day_facts\" USING btree (\"stat_date\",\"first_source_hash\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_daily_stats_date_run_dim_idx\" ON \"visitor_daily_stats\" USING btree (\"stat_date\",\"run_id\",\"dimension\");\n"},{"name":"0040_add_perf_indexes","sql":"-- 性能索引:卡密按商品+可用状态分组统计;访客日事实按 has_orders 前置过滤已支付叠加。\nCREATE INDEX IF NOT EXISTS \"cards_product_id_is_used_idx\" ON \"cards\" USING btree (\"product_id\", \"is_used\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_has_orders_date_idx\" ON \"visitor_day_facts\" USING btree (\"has_orders\", \"stat_date\");\n"},{"name":"0041_add_post_categories","sql":"CREATE TABLE IF NOT EXISTS \"post_categories\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"slug\" text NOT NULL,\n\t\"name\" text DEFAULT '' NOT NULL,\n\t\"description\" text,\n\t\"locales\" jsonb,\n\t\"sort\" integer DEFAULT 0 NOT NULL,\n\t\"is_active\" boolean DEFAULT true NOT NULL,\n\t\"meta_data\" jsonb,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now(),\n\tCONSTRAINT \"post_categories_slug_unique\" UNIQUE(\"slug\")\n);\n--> statement-breakpoint\nALTER TABLE \"posts\" ADD COLUMN IF NOT EXISTS \"category_id\" integer;\n--> statement-breakpoint\nDO $$ BEGIN\n ALTER TABLE \"posts\" ADD CONSTRAINT \"posts_category_id_post_categories_id_fk\" FOREIGN KEY (\"category_id\") REFERENCES \"public\".\"post_categories\"(\"id\") ON DELETE set null ON UPDATE no action;\nEXCEPTION\n WHEN duplicate_object THEN null;\nEND $$;\n"},{"name":"0042_ensure_user_tokens_mcp_columns","sql":"-- Append-only repair for environments baselined past 0033 before user_tokens MCP columns were applied.\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"scopes\" jsonb;\n--> statement-breakpoint\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"client_id\" text;\n--> statement-breakpoint\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"client_name\" text;\n"},{"name":"0043_add_native_sessions","sql":"ALTER TABLE user_sessions ADD COLUMN session_kind text NOT NULL DEFAULT 'web';\n--> statement-breakpoint\nALTER TABLE user_sessions ADD COLUMN expires_at timestamp with time zone;\n"},{"name":"0044_customer_push_devices","sql":"CREATE TABLE IF NOT EXISTS customer_push_devices (\n  id VARCHAR(64) PRIMARY KEY,\n  admin_token_id INTEGER NOT NULL,\n  token VARCHAR(200) NOT NULL,\n  environment VARCHAR(16) NOT NULL,\n  server_id VARCHAR(128) NOT NULL,\n  revoke_hash VARCHAR(64) NOT NULL,\n  preferences VARCHAR(512) NOT NULL,\n  expires_at BIGINT NOT NULL\n);\n"},{"name":"0045_topup_archival","sql":"ALTER TABLE \"topups\" ADD COLUMN \"archived_at\" timestamp with time zone;\n--> statement-breakpoint\nALTER TABLE \"topups\" ADD COLUMN \"archived_by\" integer;\n--> statement-breakpoint\nALTER TABLE \"topups\" ADD COLUMN \"archive_reason\" text;\n"},{"name":"0046_account_deletion_requests","sql":"CREATE TABLE IF NOT EXISTS \"account_deletion_requests\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL,\n  \"email_snapshot\" text NOT NULL,\n  \"nickname_snapshot\" text,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"source\" text DEFAULT 'user' NOT NULL,\n  \"reason\" text,\n  \"contact_info\" text,\n  \"account_snapshot\" jsonb,\n  \"review_note\" text,\n  \"reviewed_by_admin_id\" integer,\n  \"reviewed_by_admin_name\" text,\n  \"reviewed_at\" timestamp with time zone,\n  \"archived_at\" timestamp with time zone,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nDO $$ BEGIN\n  ALTER TABLE \"account_deletion_requests\" ADD CONSTRAINT \"account_deletion_requests_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n  WHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"account_deletion_requests_user_status_idx\" ON \"account_deletion_requests\" (\"user_id\",\"status\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"account_deletion_requests_status_created_idx\" ON \"account_deletion_requests\" (\"status\",\"created_at\");\n"},{"name":"0047_refunds","sql":"CREATE TABLE \"refunds\" (\n \"id\" text PRIMARY KEY NOT NULL,\n \"order_id\" text NOT NULL UNIQUE REFERENCES \"orders\"(\"id\"),\n \"user_id\" integer,\n \"amount\" real NOT NULL,\n \"currency\" text NOT NULL,\n \"pay_method\" text NOT NULL,\n \"trade_no\" text,\n \"reason\" text NOT NULL,\n \"status\" text DEFAULT 'requested' NOT NULL,\n \"provider_refund_id\" text,\n \"provider_fingerprint\" text,\n \"requested_by\" text NOT NULL,\n \"reviewed_by\" integer,\n \"review_note\" text,\n \"last_error\" text,\n \"effects_step\" integer DEFAULT 0 NOT NULL,\n \"effects_error\" text,\n \"lease_token\" text,\n \"lease_until\" timestamp with time zone,\n \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL,\n \"succeeded_at\" timestamp with time zone\n);\n--> statement-breakpoint\nCREATE INDEX \"refunds_status_updated_idx\" ON \"refunds\" (\"status\",\"updated_at\");\n"},{"name":"0048_ticket_reading","sql":"ALTER TABLE \"tickets\" ADD COLUMN \"read_baseline_message_id\" integer DEFAULT 0 NOT NULL,\n  ADD COLUMN \"user_last_read_message_id\" integer,\n  ADD COLUMN \"admin_last_read_message_id\" integer,\n  ADD COLUMN \"user_last_read_at\" timestamp with time zone,\n  ADD COLUMN \"admin_last_read_at\" timestamp with time zone;\n--> statement-breakpoint\nUPDATE \"tickets\" SET \"read_baseline_message_id\" = coalesce((SELECT max(\"id\") FROM \"ticket_messages\" WHERE \"ticket_id\" = \"tickets\".\"id\"), 0);\n--> statement-breakpoint\nCREATE INDEX \"ticket_messages_read_idx\" ON \"ticket_messages\" (\"ticket_id\", \"id\", \"sender_type\");\n"},{"name":"0049_add_analytics_and_log_indexes","sql":"-- 统计与后台看板性能索引:访客事件复合覆盖索引(PV 明细倒序、UV 子查询、独立 IP 聚合)、多日访客明细活跃时间排序索引,以及访问日志/系统日志/邮件与支付失败时间索引。\nCREATE INDEX IF NOT EXISTS \"visitor_events_event_name_created_at_idx\" ON \"visitor_events\" USING btree (\"event_name\", \"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_events_created_at_visitor_idx\" ON \"visitor_events\" USING btree (\"created_at\", \"visitor_id\", \"event_name\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_events_created_at_ip_idx\" ON \"visitor_events\" USING btree (\"created_at\", \"ip\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_seen_visitor_idx\" ON \"visitor_day_facts\" USING btree (\"last_seen_at\", \"visitor_id\", \"stat_date\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"access_logs_created_at_idx\" ON \"access_logs\" USING btree (\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"logs_created_at_idx\" ON \"logs\" USING btree (\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"logs_level_created_at_idx\" ON \"logs\" USING btree (\"level\", \"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"email_logs_status_created_at_idx\" ON \"email_logs\" USING btree (\"status\", \"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"payment_failures_created_at_idx\" ON \"payment_failures\" USING btree (\"created_at\");\n"}],"mysql":[{"name":"0000_thin_bucky","sql":"CREATE TABLE `admins` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`username` varchar(191) NOT NULL,\n\t`password_hash` varchar(255) NOT NULL,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `admins_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `admins_username_unique` UNIQUE(`username`)\n);\n--> statement-breakpoint\nCREATE TABLE `cards` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`product_id` int NOT NULL,\n\t`card_number` text NOT NULL,\n\t`is_used` boolean NOT NULL DEFAULT false,\n\t`order_id` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `cards_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `failures` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`card_bin` text,\n\t`reason` text NOT NULL,\n\t`amount` real,\n\t`pay_method` text,\n\t`contact_email` text,\n\t`raw_response` text,\n\t`visitor_id` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `failures_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `logs` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`level` text NOT NULL DEFAULT ('info'),\n\t`message` text NOT NULL,\n\t`details` text,\n\t`source` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `logs_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `oauth_accounts` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`user_id` int NOT NULL,\n\t`provider` varchar(191) NOT NULL,\n\t`provider_account_id` varchar(255) NOT NULL,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `oauth_accounts_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `provider_account_idx` UNIQUE(`provider`,`provider_account_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `orders` (\n\t`id` varchar(191) NOT NULL,\n\t`amount` real NOT NULL,\n\t`product_id` int NOT NULL,\n\t`user_id` int,\n\t`contact_email` text NOT NULL,\n\t`pay_method` text,\n\t`trade_no` text,\n\t`status` text NOT NULL DEFAULT ('none'),\n\t`delivery_info` text,\n\t`meta_data` json,\n\t`visitor_id` text,\n\t`subscription_id` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`paid_at` timestamp,\n\t`pay_status` text NOT NULL DEFAULT ('pending'),\n\tCONSTRAINT `orders_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `payment_methods` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`icon_url` text,\n\t`is_active` boolean NOT NULL DEFAULT false,\n\t`config_json` text,\n\t`info` text,\n\t`create` text,\n\t`callback` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `payment_methods_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `posts` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`key` text,\n\t`sort` int,\n\t`slug` varchar(191) NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL DEFAULT ('blog'),\n\t`image_url` text,\n\t`views` int NOT NULL DEFAULT 0,\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`meta_data` json,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp DEFAULT (now()),\n\tCONSTRAINT `posts_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `posts_slug_unique` UNIQUE(`slug`)\n);\n--> statement-breakpoint\nCREATE TABLE `products` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`slug` varchar(191),\n\t`name` text NOT NULL,\n\t`price` real NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL,\n\t`image_url` text,\n\t`views` int NOT NULL DEFAULT 0,\n\t`image_urls` json,\n\t`resource` text,\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`meta_data` json,\n\t`sort_order` int NOT NULL DEFAULT 0,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `products_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `products_slug_unique` UNIQUE(`slug`)\n);\n--> statement-breakpoint\nCREATE TABLE `settings` (\n\t`key` varchar(191) NOT NULL,\n\t`value` text NOT NULL,\n\t`description` text,\n\t`updated_at` timestamp DEFAULT (now()),\n\tCONSTRAINT `settings_key` PRIMARY KEY(`key`)\n);\n--> statement-breakpoint\nCREATE TABLE `subscriptions` (\n\t`id` varchar(191) NOT NULL,\n\t`gateway_sub_id` text,\n\t`user_id` int,\n\t`product_id` int NOT NULL,\n\t`pay_method` text NOT NULL,\n\t`status` text NOT NULL DEFAULT ('active'),\n\t`interval` text NOT NULL,\n\t`interval_count` int NOT NULL DEFAULT 1,\n\t`amount` real NOT NULL,\n\t`currency` text NOT NULL DEFAULT ('USD'),\n\t`current_period_start` timestamp,\n\t`current_period_end` timestamp,\n\t`cancel_at_period_end` boolean DEFAULT false,\n\t`meta_data` json,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp DEFAULT (now()),\n\tCONSTRAINT `subscriptions_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `users` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`email` varchar(191) NOT NULL,\n\t`password_hash` text,\n\t`nickname` text,\n\t`avatar_url` text,\n\t`last_login_at` timestamp,\n\t`cash_balance` bigint DEFAULT 0,\n\t`grant_balance` bigint DEFAULT 0,\n\t`sub_balance` bigint DEFAULT 0,\n\t`tier_level` int DEFAULT 0,\n\t`sub_expires_at` timestamp,\n\t`status` int DEFAULT 1,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `users_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `users_email_unique` UNIQUE(`email`)\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_events` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`visitor_id` text NOT NULL,\n\t`user_id` int,\n\t`order_id` varchar(191),\n\t`product_id` int,\n\t`event_name` text NOT NULL,\n\t`event_action` text,\n\t`path` text,\n\t`referrer` text,\n\t`source_type` text,\n\t`source` text,\n\t`medium` text,\n\t`campaign` text,\n\t`content` text,\n\t`term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `visitor_events_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_profiles` (\n\t`visitor_id` varchar(191) NOT NULL,\n\t`user_id` int,\n\t`first_seen_at` timestamp NOT NULL DEFAULT (now()),\n\t`last_seen_at` timestamp NOT NULL DEFAULT (now()),\n\t`landing_path` text,\n\t`first_path` text,\n\t`last_path` text,\n\t`first_referrer` text,\n\t`last_referrer` text,\n\t`first_source_type` text,\n\t`last_source_type` text,\n\t`first_source` text,\n\t`last_source` text,\n\t`first_medium` text,\n\t`last_medium` text,\n\t`first_campaign` text,\n\t`last_campaign` text,\n\t`first_content` text,\n\t`last_content` text,\n\t`first_term` text,\n\t`last_term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `visitor_profiles_visitor_id` PRIMARY KEY(`visitor_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `webhooks` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`url` text NOT NULL,\n\t`events` json,\n\t`secret` text,\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `webhooks_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nALTER TABLE `cards` ADD CONSTRAINT `cards_product_id_products_id_fk` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `oauth_accounts` ADD CONSTRAINT `oauth_accounts_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `orders` ADD CONSTRAINT `orders_product_id_products_id_fk` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `orders` ADD CONSTRAINT `orders_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `subscriptions` ADD CONSTRAINT `subscriptions_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `subscriptions` ADD CONSTRAINT `subscriptions_product_id_products_id_fk` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `visitor_events` ADD CONSTRAINT `visitor_events_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `visitor_events` ADD CONSTRAINT `visitor_events_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `visitor_events` ADD CONSTRAINT `visitor_events_product_id_products_id_fk` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `visitor_profiles` ADD CONSTRAINT `visitor_profiles_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;\n"},{"name":"0001_add_notifications","sql":"CREATE TABLE `notifications` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `user_id` int REFERENCES `users`(`id`),\n  `visitor_id` text,\n  `type` text NOT NULL,\n  `title` text NOT NULL,\n  `message` text NOT NULL,\n  `data` json,\n  `is_read` boolean DEFAULT false NOT NULL,\n  `created_at` timestamp DEFAULT now() NOT NULL\n);\n"},{"name":"0002_add_access_logs","sql":"CREATE TABLE `access_logs` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`referrer` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`status_code` int,\n\t`duration` real,\n\t`visitor_id` text,\n\t`user_id` int,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `access_logs_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nALTER TABLE `access_logs` ADD CONSTRAINT `access_logs_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;\n"},{"name":"0003_add_users_email_verify","sql":"ALTER TABLE `users` ADD COLUMN `email_verified_at` timestamp;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `email_verify_token` text;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `email_verify_expires_at` timestamp;\n"},{"name":"0004_add_promo","sql":"CREATE TABLE `promo_agent_tiers` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `code` varchar(191) NOT NULL,\n  `name` varchar(191) NOT NULL,\n  `role_scope` varchar(64) NOT NULL DEFAULT 'agent',\n  `level` int NOT NULL DEFAULT 1,\n  `discount_rate` real NOT NULL DEFAULT 1,\n  `sales_threshold` real NOT NULL DEFAULT 0,\n  `is_fixed` boolean NOT NULL DEFAULT false,\n  `is_active` boolean NOT NULL DEFAULT true,\n  `description` text,\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  `updated_at` timestamp DEFAULT now(),\n  CONSTRAINT `promo_agent_tiers_code_unique` UNIQUE(`code`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_members` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `user_id` int NOT NULL,\n  `role` varchar(64) NOT NULL DEFAULT 'member',\n  `status` varchar(64) NOT NULL DEFAULT 'active',\n  `promo_code` varchar(191) NOT NULL,\n  `invite_code` varchar(191) NOT NULL,\n  `agent_code` varchar(191),\n  `current_agent_tier_id` int,\n  `joined_at` timestamp NOT NULL DEFAULT now(),\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  `updated_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_members_user_id_unique` UNIQUE(`user_id`),\n  CONSTRAINT `promo_members_promo_code_unique` UNIQUE(`promo_code`),\n  CONSTRAINT `promo_members_invite_code_unique` UNIQUE(`invite_code`),\n  CONSTRAINT `promo_members_agent_code_unique` UNIQUE(`agent_code`),\n  CONSTRAINT `promo_members_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_members_current_agent_tier_id_promo_agent_tiers_id_fk` FOREIGN KEY (`current_agent_tier_id`) REFERENCES `promo_agent_tiers`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `promo_invite_relations` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `invitee_user_id` int NOT NULL,\n  `inviter_user_id` int NOT NULL,\n  `source` varchar(64) NOT NULL DEFAULT 'register',\n  `code_snapshot` varchar(191),\n  `bound_at` timestamp NOT NULL DEFAULT now(),\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_invite_relations_invitee_user_id_unique` UNIQUE(`invitee_user_id`),\n  CONSTRAINT `promo_invite_relations_invitee_user_id_users_id_fk` FOREIGN KEY (`invitee_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_invite_relations_inviter_user_id_users_id_fk` FOREIGN KEY (`inviter_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `promo_agent_relations` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `agent_user_id` int NOT NULL,\n  `parent_agent_user_id` int,\n  `master_agent_user_id` int,\n  `depth` int NOT NULL DEFAULT 1,\n  `status` varchar(64) NOT NULL DEFAULT 'active',\n  `bound_at` timestamp NOT NULL DEFAULT now(),\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  `updated_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_agent_relations_agent_user_id_unique` UNIQUE(`agent_user_id`),\n  CONSTRAINT `promo_agent_relations_agent_user_id_users_id_fk` FOREIGN KEY (`agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_agent_relations_parent_agent_user_id_users_id_fk` FOREIGN KEY (`parent_agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_agent_relations_master_agent_user_id_users_id_fk` FOREIGN KEY (`master_agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `promo_order_attributions` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `order_id` varchar(191) NOT NULL,\n  `buyer_user_id` int,\n  `buyer_promo_member_id` int,\n  `invite_user_id` int,\n  `agent_user_id` int,\n  `parent_agent_user_id` int,\n  `master_agent_user_id` int,\n  `agent_tier_id_snapshot` int,\n  `agent_tier_name_snapshot` varchar(191),\n  `discount_rate_snapshot` real,\n  `source_type` varchar(64) NOT NULL DEFAULT 'direct',\n  `meta_data` json,\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_order_attributions_order_id_idx` UNIQUE(`order_id`),\n  CONSTRAINT `promo_order_attributions_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_buyer_user_id_users_id_fk` FOREIGN KEY (`buyer_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attr_buyer_member_fk` FOREIGN KEY (`buyer_promo_member_id`) REFERENCES `promo_members`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_invite_user_id_users_id_fk` FOREIGN KEY (`invite_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_agent_user_id_users_id_fk` FOREIGN KEY (`agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_parent_agent_user_id_users_id_fk` FOREIGN KEY (`parent_agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_master_agent_user_id_users_id_fk` FOREIGN KEY (`master_agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `promo_commissions` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `order_id` varchar(191) NOT NULL,\n  `owner_user_id` int NOT NULL,\n  `owner_promo_member_id` int,\n  `type` varchar(64) NOT NULL,\n  `source_type` varchar(64) NOT NULL DEFAULT 'direct',\n  `amount` real NOT NULL,\n  `rate` real,\n  `status` varchar(64) NOT NULL DEFAULT 'pending',\n  `remark` text,\n  `meta_data` json,\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  `updated_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_commissions_order_type_idx` UNIQUE(`order_id`,`type`),\n  CONSTRAINT `promo_commissions_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_commissions_owner_user_id_users_id_fk` FOREIGN KEY (`owner_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_commissions_owner_promo_member_id_promo_members_id_fk` FOREIGN KEY (`owner_promo_member_id`) REFERENCES `promo_members`(`id`) ON DELETE no action ON UPDATE no action\n);\n"},{"name":"0005_add_payment_method_locales","sql":"ALTER TABLE `payment_methods` ADD COLUMN `supported_locales` text;\n"},{"name":"0006_add_orders_currency","sql":"ALTER TABLE `orders` ADD COLUMN `currency` text NOT NULL DEFAULT ('USD');\n"},{"name":"0007_add_payment_failures","sql":"CREATE TABLE IF NOT EXISTS `payment_failures` (\n        `id` int AUTO_INCREMENT NOT NULL,\n        `order_id` text NOT NULL,\n        `card_bin` text,\n        `reason` text NOT NULL,\n        `amount` real,\n        `pay_method` text,\n        `contact_email` text,\n        `raw_response` text,\n        `visitor_id` text,\n        `created_at` timestamp NOT NULL DEFAULT (now()),\n        CONSTRAINT `payment_failures_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nSET @has_old_payment_failures_source := (\n        SELECT COUNT(*)\n        FROM information_schema.tables\n        WHERE table_schema = DATABASE() AND table_name = 'failures'\n);\n--> statement-breakpoint\nSET @copy_payment_failures_sql := IF(\n        @has_old_payment_failures_source > 0,\n        'INSERT IGNORE INTO `payment_failures` (`id`, `order_id`, `card_bin`, `reason`, `amount`, `pay_method`, `contact_email`, `raw_response`, `visitor_id`, `created_at`) SELECT `id`, `order_id`, `card_bin`, `reason`, `amount`, `pay_method`, `contact_email`, `raw_response`, `visitor_id`, `created_at` FROM `failures`',\n        'SELECT 1'\n);\n--> statement-breakpoint\nPREPARE payment_failures_copy_stmt FROM @copy_payment_failures_sql;\n--> statement-breakpoint\nEXECUTE payment_failures_copy_stmt;\n--> statement-breakpoint\nDEALLOCATE PREPARE payment_failures_copy_stmt;\n--> statement-breakpoint\nSET @next_payment_failures_id := (SELECT COALESCE(MAX(`id`), 0) + 1 FROM `payment_failures`);\n--> statement-breakpoint\nSET @payment_failures_autoinc_sql := CONCAT('ALTER TABLE `payment_failures` AUTO_INCREMENT = ', @next_payment_failures_id);\n--> statement-breakpoint\nPREPARE payment_failures_autoinc_stmt FROM @payment_failures_autoinc_sql;\n--> statement-breakpoint\nEXECUTE payment_failures_autoinc_stmt;\n--> statement-breakpoint\nDEALLOCATE PREPARE payment_failures_autoinc_stmt;\n"},{"name":"0008_add_auth_and_event_rules","sql":"ALTER TABLE `users` ADD COLUMN `current_session_id` text;\n--> statement-breakpoint\nCREATE TABLE `user_tokens` (\n        `id` int AUTO_INCREMENT NOT NULL,\n        `user_id` int NOT NULL,\n        `token` varchar(191) NOT NULL,\n        `name` text,\n        `expires_at` timestamp,\n        `last_used_at` timestamp,\n        `revoked` boolean DEFAULT false NOT NULL,\n        `created_at` timestamp NOT NULL DEFAULT (now()),\n        CONSTRAINT `user_tokens_id` PRIMARY KEY(`id`),\n        CONSTRAINT `user_tokens_token_unique` UNIQUE(`token`),\n        CONSTRAINT `user_tokens_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `event_rules` (\n        `id` int AUTO_INCREMENT NOT NULL,\n        `event` text NOT NULL,\n        `action` text NOT NULL,\n        `config` json,\n        `enabled` boolean DEFAULT true NOT NULL,\n        `remark` text,\n        `created_at` timestamp NOT NULL DEFAULT (now()),\n        `updated_at` timestamp DEFAULT (now()),\n        CONSTRAINT `event_rules_id` PRIMARY KEY(`id`)\n);\n"},{"name":"0009_add_admin_permissions","sql":"ALTER TABLE `admins` ADD COLUMN `permissions` json;\n"},{"name":"0010_add_operation_logs","sql":"CREATE TABLE IF NOT EXISTS `operation_logs` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`actor_type` varchar(32) NOT NULL DEFAULT 'admin',\n\t`actor_id` int,\n\t`actor_name` varchar(191),\n\t`action` varchar(64) NOT NULL,\n\t`resource` varchar(64) NOT NULL,\n\t`resource_id` varchar(191),\n\t`summary` text,\n\t`details` text,\n\t`path` text NOT NULL,\n\t`method` varchar(16) NOT NULL,\n\t`status_code` int,\n\t`ip` varchar(64),\n\t`user_agent` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `operation_logs_id` PRIMARY KEY(`id`),\n\tINDEX `operation_logs_created_at_idx` (`created_at`),\n\tINDEX `operation_logs_actor_idx` (`actor_id`,`created_at`),\n\tINDEX `operation_logs_resource_idx` (`resource`,`resource_id`)\n);\n"},{"name":"0011_add_admin_tokens","sql":"CREATE TABLE `admin_tokens` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`admin_id` int NOT NULL,\n\t`token` varchar(191) NOT NULL,\n\t`name` text,\n\t`permissions` json,\n\t`expires_at` timestamp,\n\t`last_used_at` timestamp,\n\t`revoked` boolean DEFAULT false NOT NULL,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `admin_tokens_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `admin_tokens_token_unique` UNIQUE(`token`),\n\tCONSTRAINT `admin_tokens_admin_id_admins_id_fk` FOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON DELETE no action ON UPDATE no action\n);\n"},{"name":"0012_add_balance_logs","sql":"CREATE TABLE IF NOT EXISTS `balance_logs` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`user_id` int NOT NULL,\n\t`balance_type` varchar(20) NOT NULL,\n\t`action_type` varchar(50) NOT NULL DEFAULT 'topup',\n\t`amount_cents` bigint NOT NULL,\n\t`before_balance_cents` bigint NOT NULL,\n\t`after_balance_cents` bigint NOT NULL,\n\t`event_id` varchar(191) NOT NULL,\n\t`source_type` varchar(32) NOT NULL DEFAULT 'system',\n\t`source_id` varchar(191),\n\t`operator_admin_id` int,\n\t`operator_name` varchar(100) NOT NULL DEFAULT '',\n\t`remark` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `balance_logs_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `balance_logs_event_id_unique` UNIQUE(`event_id`)\n);\n--> statement-breakpoint\nCREATE INDEX `idx_balance_logs_user_created_at` ON `balance_logs` (`user_id`,`created_at`);\n"},{"name":"0013_add_order_source_idempotency","sql":"ALTER TABLE `orders` ADD COLUMN `source` varchar(64);\n--> statement-breakpoint\nALTER TABLE `orders` ADD COLUMN `external_order_id` varchar(128);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `orders_source_external_order_unique` ON `orders` (`source`,`external_order_id`);\n"},{"name":"0014_add_user_sessions","sql":"CREATE TABLE IF NOT EXISTS `user_sessions` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `user_id` int NOT NULL,\n  `session_id_hash` varchar(64) NOT NULL,\n  `status` varchar(32) DEFAULT 'active' NOT NULL,\n  `auth_method` varchar(32) DEFAULT 'password' NOT NULL,\n  `device_type` varchar(32),\n  `browser` varchar(64),\n  `os` varchar(64),\n  `user_agent` text,\n  `ip` varchar(64),\n  `country` varchar(100),\n  `region` varchar(100),\n  `city` varchar(100),\n  `logged_in_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `last_seen_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `ended_at` timestamp NULL,\n  `replaced_by_session_id` varchar(64),\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `user_sessions_session_id_hash_unique` UNIQUE (`session_id_hash`),\n  CONSTRAINT `user_sessions_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)\n);\n--> statement-breakpoint\nCREATE INDEX `user_sessions_user_status_idx` ON `user_sessions` (`user_id`, `status`);\n--> statement-breakpoint\nCREATE INDEX `user_sessions_last_seen_idx` ON `user_sessions` (`last_seen_at`);\n"},{"name":"0015_add_user_wallets","sql":"CREATE TABLE IF NOT EXISTS `user_wallets` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `user_id` int NOT NULL,\n  `cash_balance` bigint DEFAULT 0 NOT NULL,\n  `grant_balance` bigint DEFAULT 0 NOT NULL,\n  `sub_balance` bigint DEFAULT 0 NOT NULL,\n  `points_balance` bigint DEFAULT 0 NOT NULL,\n  `tier_level` int DEFAULT 0 NOT NULL,\n  `sub_expires_at` timestamp NULL,\n  `status` int DEFAULT 1 NOT NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `user_wallets_user_id_unique` UNIQUE (`user_id`),\n  CONSTRAINT `user_wallets_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);\n--> statement-breakpoint\nINSERT IGNORE INTO `user_wallets` (\n  `user_id`, `cash_balance`, `grant_balance`, `sub_balance`, `points_balance`,\n  `tier_level`, `sub_expires_at`, `status`, `created_at`\n)\nSELECT\n  `id`, COALESCE(`cash_balance`, 0), COALESCE(`grant_balance`, 0), COALESCE(`sub_balance`, 0), 0,\n  COALESCE(`tier_level`, 0), `sub_expires_at`, COALESCE(`status`, 1), `created_at`\nFROM `users`;\n--> statement-breakpoint\nALTER TABLE `balance_logs` ADD COLUMN `wallet_id` int NULL;\n--> statement-breakpoint\nUPDATE `balance_logs` log\nJOIN `user_wallets` wallet ON wallet.`user_id` = log.`user_id`\nSET log.`wallet_id` = wallet.`id`\nWHERE log.`wallet_id` IS NULL;\n--> statement-breakpoint\nALTER TABLE `balance_logs` MODIFY COLUMN `wallet_id` int NOT NULL;\n--> statement-breakpoint\nALTER TABLE `balance_logs` ADD CONSTRAINT `balance_logs_wallet_id_user_wallets_id_fk` FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`);\n--> statement-breakpoint\nCREATE INDEX `idx_balance_logs_wallet_created_at` ON `balance_logs` (`wallet_id`, `created_at`);\n--> statement-breakpoint\nALTER TABLE `users`\n  DROP COLUMN `cash_balance`,\n  DROP COLUMN `grant_balance`,\n  DROP COLUMN `sub_balance`,\n  DROP COLUMN `sub_expires_at`,\n  DROP COLUMN `tier_level`;\n"},{"name":"0016_add_topups","sql":"CREATE TABLE IF NOT EXISTS `topups` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `order_id` varchar(191) NOT NULL,\n  `user_id` int NOT NULL,\n  `wallet_id` int NOT NULL,\n  `source` varchar(32) DEFAULT 'order' NOT NULL,\n  `payment_amount` real NOT NULL,\n  `payment_currency` varchar(16) NOT NULL,\n  `credit_amount_cents` bigint NOT NULL,\n  `credit_currency` varchar(16) NOT NULL,\n  `exchange_rate` real DEFAULT 1 NOT NULL,\n  `balance_type` varchar(20) DEFAULT 'cash' NOT NULL,\n  `status` varchar(32) DEFAULT 'pending' NOT NULL,\n  `credit_event_id` varchar(255) NOT NULL,\n  `refund_event_id` varchar(255),\n  `retry_count` int DEFAULT 0 NOT NULL,\n  `shortfall_cents` bigint DEFAULT 0 NOT NULL,\n  `last_error` text,\n  `paid_at` timestamp NULL,\n  `credited_at` timestamp NULL,\n  `refunded_at` timestamp NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `topups_order_id_unique` UNIQUE (`order_id`),\n  CONSTRAINT `topups_credit_event_id_unique` UNIQUE (`credit_event_id`),\n  CONSTRAINT `topups_refund_event_id_unique` UNIQUE (`refund_event_id`),\n  CONSTRAINT `topups_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`),\n  CONSTRAINT `topups_wallet_id_user_wallets_id_fk` FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`)\n);\n--> statement-breakpoint\nINSERT IGNORE INTO `topups` (\n  `order_id`, `user_id`, `wallet_id`, `source`, `payment_amount`, `payment_currency`,\n  `credit_amount_cents`, `credit_currency`, `exchange_rate`, `balance_type`, `status`,\n  `credit_event_id`, `refund_event_id`, `last_error`, `paid_at`, `credited_at`, `refunded_at`,\n  `created_at`, `updated_at`\n)\nSELECT\n  orders.`id`, orders.`user_id`, wallets.`id`, COALESCE(orders.`source`, 'order'),\n  orders.`amount`, COALESCE(orders.`currency`, 'USD'),\n  COALESCE(credit_log.`amount_cents`, ROUND(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.recharge_amount')) + 0, orders.`amount`) * 100000000)),\n  COALESCE(JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.display_unit')), orders.`currency`, 'USD'),\n  COALESCE(JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.currencySnapshot.exchangeRate')) + 0, 1),\n  COALESCE(credit_log.`balance_type`, JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.balance_type')), 'cash'),\n  CASE\n    WHEN orders.`pay_status` = 'refunded' AND credit_log.`id` IS NOT NULL AND refund_log.`id` IS NOT NULL THEN 'refunded'\n    WHEN refund_log.`id` IS NOT NULL THEN 'review_required'\n    WHEN orders.`pay_status` = 'refunded' THEN 'review_required'\n    WHEN orders.`pay_status` = 'paid' AND credit_log.`id` IS NOT NULL THEN 'credited'\n    WHEN credit_log.`id` IS NOT NULL THEN 'review_required'\n    WHEN orders.`pay_status` = 'paid' THEN 'review_required'\n    WHEN orders.`pay_status` = 'failed' THEN 'payment_failed'\n    ELSE 'pending'\n  END,\n  CONCAT('topup:', orders.`id`),\n  CASE WHEN refund_log.`id` IS NOT NULL THEN CONCAT('refund:', orders.`id`) ELSE NULL END,\n  CASE\n    WHEN refund_log.`id` IS NOT NULL AND (orders.`pay_status` <> 'refunded' OR credit_log.`id` IS NULL) THEN '历史退款流水与订单或到账流水不一致，需人工核对'\n    WHEN orders.`pay_status` = 'refunded' AND refund_log.`id` IS NULL THEN '历史退款订单没有可确认的 APay 退款流水，需人工核对'\n    WHEN credit_log.`id` IS NOT NULL AND orders.`pay_status` <> 'paid' THEN '历史到账流水与订单支付状态不一致，需人工核对'\n    WHEN orders.`pay_status` = 'paid' AND credit_log.`id` IS NULL THEN '历史订单没有可确认的 APay 到账流水，禁止自动补发'\n    ELSE NULL\n  END,\n  orders.`paid_at`, credit_log.`created_at`, refund_log.`created_at`, orders.`created_at`, CURRENT_TIMESTAMP\nFROM `orders` orders\nJOIN `products` products ON products.`id` = orders.`product_id` AND products.`type` = 'topup'\nJOIN `user_wallets` wallets ON wallets.`user_id` = orders.`user_id`\nLEFT JOIN `balance_logs` credit_log ON credit_log.`event_id` = CONCAT('topup:', orders.`id`)\nLEFT JOIN `balance_logs` refund_log ON refund_log.`event_id` = CONCAT('refund:', orders.`id`)\nWHERE COALESCE(products.`slug`, '') <> 'minimal-checkout-recharge'\n  OR JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.checkoutBridge.attach.walletOwner')) = 'apay';\n--> statement-breakpoint\nCREATE INDEX `idx_topups_user_created_at` ON `topups` (`user_id`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX `idx_topups_status_updated_at` ON `topups` (`status`, `updated_at`);\n"},{"name":"0017_add_email_logs","sql":"CREATE TABLE IF NOT EXISTS `email_logs` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `to` text NOT NULL,\n  `subject` text NOT NULL,\n  `template_code` text,\n  `html` text,\n  `provider` text,\n  `status` varchar(32) DEFAULT 'success' NOT NULL,\n  `message_id` text,\n  `error` text,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX `email_logs_status_idx` ON `email_logs` (`status`);\n--> statement-breakpoint\nCREATE INDEX `email_logs_created_at_idx` ON `email_logs` (`created_at`);\n"},{"name":"0018_add_products_status","sql":"ALTER TABLE `products` ADD COLUMN `status` text NOT NULL DEFAULT ('active');\n--> statement-breakpoint\nUPDATE `products` SET `status` = 'inactive' WHERE `is_active` = false;\n"},{"name":"0019_add_promo_applications_and_tickets","sql":"CREATE TABLE IF NOT EXISTS `promo_applications` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `user_id` int NOT NULL,\n  `status` varchar(64) DEFAULT 'pending' NOT NULL,\n  `channel_info` text,\n  `contact` text,\n  `reason` text,\n  `review_note` text,\n  `reviewed_by_admin_id` int,\n  `reviewed_at` timestamp NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `promo_applications_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `tickets` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `ticket_no` varchar(64) NOT NULL,\n  `user_id` int NOT NULL,\n  `category` varchar(64) DEFAULT 'other' NOT NULL,\n  `title` text NOT NULL,\n  `status` varchar(32) DEFAULT 'open' NOT NULL,\n  `priority` varchar(32) DEFAULT 'normal' NOT NULL,\n  `context` json,\n  `last_replied_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `last_replied_by` varchar(32) DEFAULT 'user' NOT NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `tickets_ticket_no_unique` UNIQUE (`ticket_no`),\n  CONSTRAINT `tickets_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`),\n  INDEX `tickets_user_id_idx` (`user_id`),\n  INDEX `tickets_status_idx` (`status`),\n  INDEX `tickets_category_idx` (`category`),\n  INDEX `tickets_last_replied_at_idx` (`last_replied_at`)\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `ticket_messages` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `ticket_id` int NOT NULL,\n  `sender_type` varchar(32) NOT NULL,\n  `sender_id` int,\n  `sender_name` varchar(128) DEFAULT '' NOT NULL,\n  `content` text NOT NULL,\n  `attachments` json,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `ticket_messages_ticket_id_tickets_id_fk` FOREIGN KEY (`ticket_id`) REFERENCES `tickets`(`id`) ON DELETE CASCADE,\n  INDEX `ticket_messages_ticket_id_idx` (`ticket_id`),\n  INDEX `ticket_messages_created_at_idx` (`created_at`)\n);\n"},{"name":"0020_purge_legacy_password_reset_tokens","sql":"-- 找回密码的令牌口径已收归核心（server/utils/passwordReset.ts，只存 sha256，\n-- name 统一为 'password_reset'）。这里清掉两个主题各自实现时留下的旧行：\n--   qingpu_password_reset —— 曾以**明文**入库。核心鉴权中间件按 user_tokens.token\n--     查 Bearer / X-Api-Key，当时只排除 email_verify，因此这些行同时是一把\n--     有效期 1 小时的全权限 API Key，必须清。\n--   shoply_password_reset —— 存的是哈希，不构成漏洞，但改名后永远不会再被消费。\n-- 在途的重置链接一并作废，用户重新申请即可。\nDELETE FROM `user_tokens` WHERE `name` IN ('qingpu_password_reset', 'shoply_password_reset');\n"},{"name":"0021_topups_wallet_optional","sql":"-- AINode 钱包模式下充值台账不再绑定钱包：wallet_id 放宽为可空，外键保持不变。\nALTER TABLE `topups` MODIFY `wallet_id` int NULL;\n"},{"name":"0022_add_comments","sql":"CREATE TABLE IF NOT EXISTS `comments` (\n\t`id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n\t`target_type` varchar(32) NOT NULL,\n\t`target_id` varchar(191) NOT NULL,\n\t`user_id` int,\n\t`author_name` varchar(100) NOT NULL,\n\t`author_email` varchar(255),\n\t`author_url` text,\n\t`content` text NOT NULL,\n\t`parent_id` int,\n\t`status` varchar(32) DEFAULT 'approved' NOT NULL,\n\t`ip` varchar(64),\n\t`user_agent` text,\n\t`created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\t`updated_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n\tCONSTRAINT `comments_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL,\n\tINDEX `comments_target_status_idx` (`target_type`, `target_id`, `status`, `created_at`),\n\tINDEX `comments_user_id_idx` (`user_id`),\n\tINDEX `comments_parent_id_idx` (`parent_id`)\n);\n"},{"name":"0023_repair_schema_alignment","sql":"-- Append-only repair; tolerate sites whose schema was already updated via push.\nCREATE TABLE IF NOT EXISTS `email_providers` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `name` text NOT NULL,\n  `code` text NOT NULL,\n  `is_active` boolean NOT NULL DEFAULT false,\n  `config_json` text,\n  `send_script` text,\n  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  CONSTRAINT `email_providers_id` PRIMARY KEY (`id`)\n);\n--> statement-breakpoint\nSET @apay_visitor_events_ip_ddl = (\n  SELECT IF(COUNT(*) = 0, 'ALTER TABLE `visitor_events` ADD COLUMN `ip` text', 'SELECT 1')\n  FROM information_schema.columns\n  WHERE table_schema = DATABASE() AND table_name = 'visitor_events' AND column_name = 'ip'\n);\n--> statement-breakpoint\nPREPARE apay_visitor_events_ip_stmt FROM @apay_visitor_events_ip_ddl;\n--> statement-breakpoint\nEXECUTE apay_visitor_events_ip_stmt;\n--> statement-breakpoint\nDEALLOCATE PREPARE apay_visitor_events_ip_stmt;\n--> statement-breakpoint\nSET @apay_visitor_profiles_ip_ddl = (\n  SELECT IF(COUNT(*) = 0, 'ALTER TABLE `visitor_profiles` ADD COLUMN `ip` text', 'SELECT 1')\n  FROM information_schema.columns\n  WHERE table_schema = DATABASE() AND table_name = 'visitor_profiles' AND column_name = 'ip'\n);\n--> statement-breakpoint\nPREPARE apay_visitor_profiles_ip_stmt FROM @apay_visitor_profiles_ip_ddl;\n--> statement-breakpoint\nEXECUTE apay_visitor_profiles_ip_stmt;\n--> statement-breakpoint\nDEALLOCATE PREPARE apay_visitor_profiles_ip_stmt;\n"},{"name":"0024_add_likes_and_interaction_counters","sql":"CREATE TABLE IF NOT EXISTS `likes` (\n\t`id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n\t`target_type` varchar(32) NOT NULL,\n\t`target_id` varchar(191) NOT NULL,\n\t`user_id` int,\n\t`visitor_id` varchar(191) NOT NULL,\n\t`ip` varchar(64),\n\t`user_agent` text,\n\t`created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\tCONSTRAINT `likes_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,\n\tINDEX `likes_target_idx` (`target_type`, `target_id`),\n\tINDEX `likes_target_user_idx` (`target_type`, `target_id`, `user_id`),\n\tINDEX `likes_target_visitor_idx` (`target_type`, `target_id`, `visitor_id`)\n);\n--> statement-breakpoint\nALTER TABLE `products` ADD COLUMN `likes` int NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `likes` int NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `comments` int NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `likes` int NOT NULL DEFAULT 0;\n"},{"name":"0025_add_comment_sync_source","sql":"ALTER TABLE `comments` ADD COLUMN `source` varchar(32) DEFAULT 'local' NOT NULL;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `external_id` varchar(128);\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `external_url` text;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `extra_data` json;\n--> statement-breakpoint\nCREATE INDEX `comments_source_external_idx` ON `comments` (`target_type`, `target_id`, `source`, `external_id`);\n"},{"name":"0026_add_comment_sync_sources","sql":"CREATE TABLE IF NOT EXISTS `comment_sync_sources` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`target_type` varchar(32) NOT NULL,\n\t`target_id` varchar(191) NOT NULL,\n\t`source` varchar(32) NOT NULL,\n\t`external_id` varchar(128) NOT NULL,\n\t`external_url` text,\n\t`auto_sync` boolean NOT NULL DEFAULT true,\n\t`sync_interval` int NOT NULL DEFAULT 60,\n\t`default_status` varchar(32) NOT NULL DEFAULT 'approved',\n\t`last_synced_at` timestamp,\n\t`last_sync_status` varchar(32) NOT NULL DEFAULT 'idle',\n\t`last_error` text,\n\t`total_synced` int NOT NULL DEFAULT 0,\n\t`extra_data` json,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp DEFAULT (now()),\n\tCONSTRAINT `comment_sync_sources_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `comment_sync_sources_target_source_unique` UNIQUE(`target_type`,`target_id`,`source`)\n);\n--> statement-breakpoint\nCREATE INDEX `comment_sync_sources_auto_sync_idx` ON `comment_sync_sources` (`auto_sync`,`last_synced_at`);\n"},{"name":"0027_add_posts_locale","sql":"ALTER TABLE `posts` ADD COLUMN `locale` varchar(32);\n"},{"name":"0028_add_user_tokens_mcp_scopes","sql":"ALTER TABLE `user_tokens` ADD `scopes` json;\n--> statement-breakpoint\nALTER TABLE `user_tokens` ADD `client_id` varchar(191);\n--> statement-breakpoint\nALTER TABLE `user_tokens` ADD `client_name` varchar(191);\n"},{"name":"0029_add_newsletter_subscribers","sql":"CREATE TABLE IF NOT EXISTS `newsletter_subscribers` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`channel` varchar(32) NOT NULL DEFAULT 'email',\n\t`target` varchar(191) NOT NULL,\n\t`topic` varchar(64) NOT NULL DEFAULT 'general',\n\t`source` varchar(64) NOT NULL DEFAULT 'web',\n\t`locale` varchar(16) NOT NULL DEFAULT 'zh',\n\t`status` varchar(32) NOT NULL DEFAULT 'active',\n\t`unsubscribe_token` varchar(64) NOT NULL,\n\t`user_id` int,\n\t`meta_data` json,\n\t`last_notified_at` timestamp,\n\t`unsubscribed_at` timestamp,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `newsletter_subscribers_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `newsletter_subscribers_unsubscribe_token_unique` UNIQUE(`unsubscribe_token`),\n\tCONSTRAINT `newsletter_subscribers_channel_target_topic_unique` UNIQUE(`channel`,`target`,`topic`),\n\tCONSTRAINT `newsletter_subscribers_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE set null ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE INDEX `newsletter_subscribers_status_topic_idx` ON `newsletter_subscribers` (`status`,`topic`,`channel`);\n"},{"name":"0030_tickets_omnichannel_inquiry","sql":"ALTER TABLE `tickets` MODIFY `user_id` int NULL;--> statement-breakpoint\nALTER TABLE `tickets` ADD `visitor_id` varchar(64);--> statement-breakpoint\nALTER TABLE `tickets` ADD `contact_name` varchar(128);--> statement-breakpoint\nALTER TABLE `tickets` ADD `contact_email` varchar(191);--> statement-breakpoint\nALTER TABLE `tickets` ADD `contact_info` varchar(191);--> statement-breakpoint\nALTER TABLE `tickets` ADD `access_token` varchar(64);--> statement-breakpoint\nCREATE INDEX `tickets_visitor_id_idx` ON `tickets` (`visitor_id`);\n"},{"name":"0031_add_releases","sql":"CREATE TABLE IF NOT EXISTS `releases` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`app_key` varchar(64) NOT NULL DEFAULT 'default',\n\t`channel` varchar(32) NOT NULL DEFAULT 'stable',\n\t`version` varchar(64) NOT NULL,\n\t`version_code` int NOT NULL DEFAULT 0,\n\t`tag_name` varchar(64) NOT NULL DEFAULT '',\n\t`name` varchar(191) NOT NULL DEFAULT '',\n\t`commit` varchar(64) NOT NULL DEFAULT '',\n\t`html_url` text,\n\t`highlights` json,\n\t`locales` json,\n\t`assets` json,\n\t`mandatory` boolean NOT NULL DEFAULT false,\n\t`min_upgrade_version` varchar(64),\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`meta_data` json,\n\t`released_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\t`withdrawn_at` timestamp NULL,\n\t`created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\t`updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\tCONSTRAINT `releases_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `releases_app_channel_version_unique` UNIQUE(`app_key`,`channel`,`version`)\n);\n--> statement-breakpoint\nCREATE INDEX `releases_app_version_code_idx` ON `releases` (`app_key`,`channel`,`is_active`,`version_code`);\n"},{"name":"0033_add_visitor_stats_indexes","sql":"CREATE INDEX `visitor_events_created_at_idx` ON `visitor_events` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX `visitor_profiles_last_seen_at_idx` ON `visitor_profiles` (`last_seen_at`);\n--> statement-breakpoint\nCREATE INDEX `visitor_profiles_user_id_idx` ON `visitor_profiles` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX `orders_paid_at_idx` ON `orders` (`paid_at`);\n"},{"name":"0034_add_visitor_stats_rollup","sql":"CREATE TABLE `visitor_rollup_days` (\n\t`stat_date` varchar(10) NOT NULL,\n\t`run_id` varchar(64) NOT NULL,\n\t`timezone` varchar(64) NOT NULL,\n\t`site_host` varchar(191) NOT NULL,\n\t`rollup_version` int NOT NULL,\n\t`is_final` boolean NOT NULL DEFAULT false,\n\t`day_start` timestamp NOT NULL,\n\t`day_end` timestamp NOT NULL,\n\t`computed_at` timestamp NOT NULL,\n\t`set_visitors` longtext,\n\t`set_ips` longtext,\n\t`set_page_views` longtext,\n\t`set_products` longtext,\n\t`set_checkouts` longtext,\n\t`set_auth` longtext,\n\t`set_login` longtext,\n\t`set_register` longtext,\n\t`set_external` longtext,\n\t`set_campaign` longtext,\n\tCONSTRAINT `visitor_rollup_days_stat_date` PRIMARY KEY(`stat_date`)\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_day_facts` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`stat_date` varchar(10) NOT NULL,\n\t`run_id` varchar(64) NOT NULL,\n\t`visitor_id` varchar(191) NOT NULL,\n\t`user_id` int,\n\t`first_source_hash` int NOT NULL DEFAULT 0,\n\t`first_source_key` text NOT NULL,\n\t`first_source_type` text NOT NULL,\n\t`first_source` text NOT NULL,\n\t`first_medium` text,\n\t`first_campaign` text,\n\t`first_content` text,\n\t`first_term` text,\n\t`first_referrer` text,\n\t`first_source_label` text NOT NULL,\n\t`last_source_hash` int NOT NULL DEFAULT 0,\n\t`last_source_key` text NOT NULL,\n\t`last_source_type` text NOT NULL,\n\t`last_source` text NOT NULL,\n\t`last_medium` text,\n\t`last_campaign` text,\n\t`last_content` text,\n\t`last_term` text,\n\t`last_referrer` text,\n\t`last_source_label` text NOT NULL,\n\t`page_views` int NOT NULL DEFAULT 0,\n\t`product_views` int NOT NULL DEFAULT 0,\n\t`checkouts` int NOT NULL DEFAULT 0,\n\t`auth_count` int NOT NULL DEFAULT 0,\n\t`registered` boolean NOT NULL DEFAULT false,\n\t`logged_in` boolean NOT NULL DEFAULT false,\n\t`external` boolean NOT NULL DEFAULT false,\n\t`tagged` boolean NOT NULL DEFAULT false,\n\t`has_events` boolean NOT NULL DEFAULT false,\n\t`active_hours` int NOT NULL DEFAULT 0,\n\t`ip` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`landing_path` text NOT NULL,\n\t`last_path` text NOT NULL,\n\t`first_seen_at` timestamp,\n\t`last_seen_at` timestamp NOT NULL,\n\t`order_ids` text,\n\t`has_orders` boolean NOT NULL DEFAULT false,\n\t`search_text` text,\n\tCONSTRAINT `visitor_day_facts_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `visitor_day_facts_run_visitor_unique` UNIQUE(`stat_date`,`run_id`,`visitor_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_daily_stats` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`stat_date` varchar(10) NOT NULL,\n\t`run_id` varchar(64) NOT NULL,\n\t`dimension` varchar(32) NOT NULL,\n\t`dim_key` text NOT NULL,\n\t`visitors` int NOT NULL DEFAULT 0,\n\t`event_visitors` int NOT NULL DEFAULT 0,\n\t`page_views` int NOT NULL DEFAULT 0,\n\t`views` int NOT NULL DEFAULT 0,\n\t`page_view_visitors` int NOT NULL DEFAULT 0,\n\t`product_visitors` int NOT NULL DEFAULT 0,\n\t`checkout_visitors` int NOT NULL DEFAULT 0,\n\t`auth_visitors` int NOT NULL DEFAULT 0,\n\t`login_visitors` int NOT NULL DEFAULT 0,\n\t`register_visitors` int NOT NULL DEFAULT 0,\n\t`external_visitors` int NOT NULL DEFAULT 0,\n\t`campaign_visitors` int NOT NULL DEFAULT 0,\n\t`ai_visitors` int NOT NULL DEFAULT 0,\n\t`search_visitors` int NOT NULL DEFAULT 0,\n\t`samples` text,\n\tCONSTRAINT `visitor_daily_stats_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_date_seen_idx` ON `visitor_day_facts` (`stat_date`,`last_seen_at`);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_visitor_date_idx` ON `visitor_day_facts` (`visitor_id`,`stat_date`);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_date_last_source_idx` ON `visitor_day_facts` (`stat_date`,`last_source_hash`);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_date_first_source_idx` ON `visitor_day_facts` (`stat_date`,`first_source_hash`);\n--> statement-breakpoint\nCREATE INDEX `visitor_daily_stats_date_run_dim_idx` ON `visitor_daily_stats` (`stat_date`,`run_id`,`dimension`);\n"},{"name":"0035_add_perf_indexes","sql":"-- 性能索引:卡密按商品+可用状态分组统计;访客日事实按 has_orders 前置过滤已支付叠加。\nCREATE INDEX `cards_product_id_is_used_idx` ON `cards` (`product_id`, `is_used`);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_has_orders_date_idx` ON `visitor_day_facts` (`has_orders`, `stat_date`);\n"},{"name":"0036_add_post_categories","sql":"CREATE TABLE IF NOT EXISTS `post_categories` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`slug` varchar(191) NOT NULL,\n\t`name` varchar(191) NOT NULL DEFAULT '',\n\t`description` text,\n\t`locales` json,\n\t`sort` int NOT NULL DEFAULT 0,\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`meta_data` json,\n\t`created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\t`updated_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n\tCONSTRAINT `post_categories_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `post_categories_slug_unique` UNIQUE(`slug`)\n);\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `category_id` int;\n--> statement-breakpoint\nALTER TABLE `posts` ADD CONSTRAINT `posts_category_id_post_categories_id_fk` FOREIGN KEY (`category_id`) REFERENCES `post_categories`(`id`) ON DELETE set null ON UPDATE no action;\n"},{"name":"0037_add_native_sessions","sql":"ALTER TABLE user_sessions ADD COLUMN session_kind varchar(32) NOT NULL DEFAULT 'web', ADD COLUMN expires_at timestamp NULL;\n"},{"name":"0038_customer_push_devices","sql":"CREATE TABLE IF NOT EXISTS customer_push_devices (\n  id VARCHAR(64) PRIMARY KEY,\n  admin_token_id INTEGER NOT NULL,\n  token VARCHAR(200) NOT NULL,\n  environment VARCHAR(16) NOT NULL,\n  server_id VARCHAR(128) NOT NULL,\n  revoke_hash VARCHAR(64) NOT NULL,\n  preferences VARCHAR(512) NOT NULL,\n  expires_at BIGINT NOT NULL\n);\n"},{"name":"0039_topup_archival","sql":"ALTER TABLE `topups` ADD COLUMN `archived_at` timestamp NULL;\n--> statement-breakpoint\nALTER TABLE `topups` ADD COLUMN `archived_by` int;\n--> statement-breakpoint\nALTER TABLE `topups` ADD COLUMN `archive_reason` text;\n"},{"name":"0040_account_deletion_requests","sql":"CREATE TABLE IF NOT EXISTS `account_deletion_requests` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `user_id` int NOT NULL,\n  `email_snapshot` varchar(191) NOT NULL,\n  `nickname_snapshot` varchar(191),\n  `status` varchar(32) NOT NULL DEFAULT 'pending',\n  `source` varchar(32) NOT NULL DEFAULT 'user',\n  `reason` text,\n  `contact_info` varchar(191),\n  `account_snapshot` json,\n  `review_note` text,\n  `reviewed_by_admin_id` int,\n  `reviewed_by_admin_name` varchar(191),\n  `reviewed_at` timestamp NULL,\n  `archived_at` timestamp NULL,\n  `created_at` timestamp NOT NULL DEFAULT (now()),\n  `updated_at` timestamp NOT NULL DEFAULT (now()),\n  CONSTRAINT `account_deletion_requests_id` PRIMARY KEY(`id`),\n  CONSTRAINT `account_deletion_requests_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE INDEX `account_deletion_requests_user_status_idx` ON `account_deletion_requests` (`user_id`,`status`);\n--> statement-breakpoint\nCREATE INDEX `account_deletion_requests_status_created_idx` ON `account_deletion_requests` (`status`,`created_at`);\n"},{"name":"0041_refunds","sql":"CREATE TABLE `refunds` (\n `id` varchar(64) NOT NULL PRIMARY KEY,\n `order_id` varchar(255) NOT NULL UNIQUE,\n `user_id` int,\n `amount` real NOT NULL,\n `currency` text NOT NULL,\n `pay_method` text NOT NULL,\n `trade_no` text,\n `reason` text NOT NULL,\n `status` varchar(32) DEFAULT 'requested' NOT NULL,\n `provider_refund_id` text,\n `provider_fingerprint` text,\n `requested_by` text NOT NULL,\n `reviewed_by` int,\n `review_note` text,\n `last_error` text,\n `effects_step` int DEFAULT 0 NOT NULL,\n `effects_error` text,\n `lease_token` text,\n `lease_until` timestamp NULL,\n `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n `succeeded_at` timestamp NULL,\n FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`)\n);\n--> statement-breakpoint\nCREATE INDEX `refunds_status_updated_idx` ON `refunds` (`status`,`updated_at`);\n"},{"name":"0042_ticket_reading","sql":"ALTER TABLE `tickets` ADD COLUMN `read_baseline_message_id` int DEFAULT 0 NOT NULL,\n  ADD COLUMN `user_last_read_message_id` int,\n  ADD COLUMN `admin_last_read_message_id` int,\n  ADD COLUMN `user_last_read_at` timestamp NULL,\n  ADD COLUMN `admin_last_read_at` timestamp NULL;\n--> statement-breakpoint\nUPDATE `tickets` SET `read_baseline_message_id` = coalesce((SELECT max(`id`) FROM `ticket_messages` WHERE `ticket_id` = `tickets`.`id`), 0);\n--> statement-breakpoint\nCREATE INDEX `ticket_messages_read_idx` ON `ticket_messages` (`ticket_id`, `id`, `sender_type`);\n"},{"name":"0043_add_analytics_and_log_indexes","sql":"-- 统计与后台看板性能索引:访客事件复合覆盖索引(PV 明细倒序、UV 子查询、独立 IP 聚合)、多日访客明细活跃时间排序索引,以及访问日志/系统日志/邮件与支付失败时间索引。\nCREATE INDEX `visitor_events_event_name_created_at_idx` ON `visitor_events` (`event_name`(64), `created_at`);\n--> statement-breakpoint\nCREATE INDEX `visitor_events_created_at_visitor_idx` ON `visitor_events` (`created_at`, `visitor_id`(191), `event_name`(64));\n--> statement-breakpoint\nCREATE INDEX `visitor_events_created_at_ip_idx` ON `visitor_events` (`created_at`, `ip`(64));\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_seen_visitor_idx` ON `visitor_day_facts` (`last_seen_at`, `visitor_id`, `stat_date`);\n--> statement-breakpoint\nCREATE INDEX `access_logs_created_at_idx` ON `access_logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX `logs_created_at_idx` ON `logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX `logs_level_created_at_idx` ON `logs` (`level`(32), `created_at`);\n--> statement-breakpoint\nCREATE INDEX `email_logs_status_created_at_idx` ON `email_logs` (`status`(32), `created_at`);\n--> statement-breakpoint\nCREATE INDEX `payment_failures_created_at_idx` ON `payment_failures` (`created_at`);\n"}]},"probeTable":"settings","bootstrap":{"sqlite":{"through":"0025_add_comments","sql":"-- Fresh SQLite databases only. Baseline through 0025_add_comments.\nCREATE TABLE `access_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`referrer` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`status_code` integer,\n\t`duration` real,\n\t`visitor_id` text,\n\t`user_id` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `admin_tokens` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`admin_id` integer NOT NULL,\n\t`token` text NOT NULL,\n\t`name` text,\n\t`permissions` text,\n\t`expires_at` integer,\n\t`last_used_at` integer,\n\t`revoked` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `admin_tokens_token_unique` ON `admin_tokens` (`token`);\n--> statement-breakpoint\nCREATE TABLE `admins` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`username` text NOT NULL,\n\t`password_hash` text NOT NULL,\n\t`permissions` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `admins_username_unique` ON `admins` (`username`);\n--> statement-breakpoint\nCREATE TABLE `balance_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`wallet_id` integer NOT NULL,\n\t`balance_type` text NOT NULL,\n\t`action_type` text DEFAULT 'topup' NOT NULL,\n\t`amount_cents` integer NOT NULL,\n\t`before_balance_cents` integer NOT NULL,\n\t`after_balance_cents` integer NOT NULL,\n\t`event_id` text NOT NULL,\n\t`source_type` text DEFAULT 'system' NOT NULL,\n\t`source_id` text,\n\t`operator_admin_id` integer,\n\t`operator_name` text DEFAULT '' NOT NULL,\n\t`remark` text DEFAULT '' NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `balance_logs_event_id_unique` ON `balance_logs` (`event_id`);\n--> statement-breakpoint\nCREATE INDEX `idx_balance_logs_wallet_created_at` ON `balance_logs` (`wallet_id`,`created_at`);\n--> statement-breakpoint\nCREATE TABLE `cards` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`card_number` text NOT NULL,\n\t`is_used` integer DEFAULT false NOT NULL,\n\t`order_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `comments` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`user_id` integer,\n\t`author_name` text NOT NULL,\n\t`author_email` text,\n\t`author_url` text,\n\t`content` text NOT NULL,\n\t`parent_id` integer,\n\t`status` text DEFAULT 'approved' NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()),\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null\n);\n\n--> statement-breakpoint\nCREATE INDEX `comments_target_status_idx` ON `comments` (`target_type`,`target_id`,`status`,`created_at`);\n--> statement-breakpoint\nCREATE INDEX `comments_user_id_idx` ON `comments` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX `comments_parent_id_idx` ON `comments` (`parent_id`);\n--> statement-breakpoint\nCREATE TABLE `email_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`to` text NOT NULL,\n\t`subject` text NOT NULL,\n\t`template_code` text,\n\t`html` text,\n\t`provider` text,\n\t`status` text DEFAULT 'success' NOT NULL,\n\t`message_id` text,\n\t`error` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `email_providers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`config_json` text,\n\t`send_script` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `event_rules` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`event` text NOT NULL,\n\t`action` text NOT NULL,\n\t`config` text,\n\t`enabled` integer DEFAULT true NOT NULL,\n\t`remark` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer\n);\n\n--> statement-breakpoint\nCREATE TABLE `payment_failures` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`card_bin` text,\n\t`reason` text NOT NULL,\n\t`amount` real,\n\t`pay_method` text,\n\t`contact_email` text,\n\t`raw_response` text,\n\t`visitor_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`level` text DEFAULT 'info' NOT NULL,\n\t`message` text NOT NULL,\n\t`details` text,\n\t`source` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `notifications` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer,\n\t`visitor_id` text,\n\t`type` text NOT NULL,\n\t`title` text NOT NULL,\n\t`message` text NOT NULL,\n\t`data` text,\n\t`is_read` integer DEFAULT false NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `oauth_accounts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`provider` text NOT NULL,\n\t`provider_account_id` text NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `operation_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`actor_type` text DEFAULT 'admin' NOT NULL,\n\t`actor_id` integer,\n\t`actor_name` text,\n\t`action` text NOT NULL,\n\t`resource` text NOT NULL,\n\t`resource_id` text,\n\t`summary` text,\n\t`details` text,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`status_code` integer,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE INDEX `operation_logs_created_at_idx` ON `operation_logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX `operation_logs_actor_idx` ON `operation_logs` (`actor_id`,`created_at`);\n--> statement-breakpoint\nCREATE INDEX `operation_logs_resource_idx` ON `operation_logs` (`resource`,`resource_id`);\n--> statement-breakpoint\nCREATE TABLE `orders` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`amount` real NOT NULL,\n\t`currency` text DEFAULT 'USD' NOT NULL,\n\t`source` text,\n\t`external_order_id` text,\n\t`product_id` integer NOT NULL,\n\t`user_id` integer,\n\t`contact_email` text NOT NULL,\n\t`pay_method` text,\n\t`trade_no` text,\n\t`status` text DEFAULT 'none' NOT NULL,\n\t`delivery_info` text,\n\t`meta_data` text,\n\t`visitor_id` text,\n\t`subscription_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`paid_at` integer,\n\t`pay_status` text DEFAULT 'pending' NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `orders_source_external_order_unique` ON `orders` (`source`,`external_order_id`);\n--> statement-breakpoint\nCREATE TABLE `payment_methods` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`icon_url` text,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`supported_locales` text,\n\t`config_json` text,\n\t`info` text,\n\t`create` text,\n\t`callback` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `posts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`key` text,\n\t`sort` integer,\n\t`slug` text NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text DEFAULT 'blog' NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `posts_slug_unique` ON `posts` (`slug`);\n--> statement-breakpoint\nCREATE TABLE `products` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text,\n\t`name` text NOT NULL,\n\t`price` real NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`image_urls` text,\n\t`resource` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`meta_data` text,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `products_slug_unique` ON `products` (`slug`);\n--> statement-breakpoint\nCREATE TABLE `promo_agent_relations` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`agent_user_id` integer NOT NULL,\n\t`parent_agent_user_id` integer,\n\t`master_agent_user_id` integer,\n\t`depth` integer DEFAULT 1 NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`bound_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`parent_agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`master_agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_agent_relations_agent_user_id_unique` ON `promo_agent_relations` (`agent_user_id`);\n--> statement-breakpoint\nCREATE TABLE `promo_agent_tiers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`code` text NOT NULL,\n\t`name` text NOT NULL,\n\t`role_scope` text DEFAULT 'agent' NOT NULL,\n\t`level` integer DEFAULT 1 NOT NULL,\n\t`discount_rate` real DEFAULT 1 NOT NULL,\n\t`sales_threshold` real DEFAULT 0 NOT NULL,\n\t`is_fixed` integer DEFAULT false NOT NULL,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`description` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_agent_tiers_code_unique` ON `promo_agent_tiers` (`code`);\n--> statement-breakpoint\nCREATE TABLE `promo_applications` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`status` text DEFAULT 'pending' NOT NULL,\n\t`channel_info` text,\n\t`contact` text,\n\t`reason` text,\n\t`review_note` text,\n\t`reviewed_by_admin_id` integer,\n\t`reviewed_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `promo_commissions` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`owner_user_id` integer NOT NULL,\n\t`owner_promo_member_id` integer,\n\t`type` text NOT NULL,\n\t`source_type` text DEFAULT 'direct' NOT NULL,\n\t`amount` real NOT NULL,\n\t`rate` real,\n\t`status` text DEFAULT 'pending' NOT NULL,\n\t`remark` text,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`owner_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`owner_promo_member_id`) REFERENCES `promo_members`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_commissions_order_type_idx` ON `promo_commissions` (`order_id`,`type`);\n--> statement-breakpoint\nCREATE TABLE `promo_invite_relations` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`invitee_user_id` integer NOT NULL,\n\t`inviter_user_id` integer NOT NULL,\n\t`source` text DEFAULT 'register' NOT NULL,\n\t`code_snapshot` text,\n\t`bound_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`invitee_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`inviter_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_invite_relations_invitee_user_id_unique` ON `promo_invite_relations` (`invitee_user_id`);\n--> statement-breakpoint\nCREATE TABLE `promo_members` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`role` text DEFAULT 'member' NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`promo_code` text NOT NULL,\n\t`invite_code` text NOT NULL,\n\t`agent_code` text,\n\t`current_agent_tier_id` integer,\n\t`joined_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`current_agent_tier_id`) REFERENCES `promo_agent_tiers`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_members_user_id_unique` ON `promo_members` (`user_id`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_members_promo_code_unique` ON `promo_members` (`promo_code`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_members_invite_code_unique` ON `promo_members` (`invite_code`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_members_agent_code_unique` ON `promo_members` (`agent_code`);\n--> statement-breakpoint\nCREATE TABLE `promo_order_attributions` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`buyer_user_id` integer,\n\t`buyer_promo_member_id` integer,\n\t`invite_user_id` integer,\n\t`agent_user_id` integer,\n\t`parent_agent_user_id` integer,\n\t`master_agent_user_id` integer,\n\t`agent_tier_id_snapshot` integer,\n\t`agent_tier_name_snapshot` text,\n\t`discount_rate_snapshot` real,\n\t`source_type` text DEFAULT 'direct' NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`buyer_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`buyer_promo_member_id`) REFERENCES `promo_members`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`invite_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`parent_agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`master_agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_order_attributions_order_id_unique` ON `promo_order_attributions` (`order_id`);\n--> statement-breakpoint\nCREATE TABLE `settings` (\n\t`key` text PRIMARY KEY NOT NULL,\n\t`value` text NOT NULL,\n\t`description` text,\n\t`updated_at` integer DEFAULT (unixepoch() * 1000)\n);\n\n--> statement-breakpoint\nCREATE TABLE `subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`gateway_sub_id` text,\n\t`user_id` integer,\n\t`product_id` integer NOT NULL,\n\t`pay_method` text NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`interval` text NOT NULL,\n\t`interval_count` integer DEFAULT 1 NOT NULL,\n\t`amount` real NOT NULL,\n\t`currency` text DEFAULT 'USD' NOT NULL,\n\t`current_period_start` integer,\n\t`current_period_end` integer,\n\t`cancel_at_period_end` integer DEFAULT false,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()),\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `ticket_messages` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`ticket_id` integer NOT NULL,\n\t`sender_type` text NOT NULL,\n\t`sender_id` integer,\n\t`sender_name` text DEFAULT '' NOT NULL,\n\t`content` text NOT NULL,\n\t`attachments` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`ticket_id`) REFERENCES `tickets`(`id`) ON UPDATE no action ON DELETE cascade\n);\n\n--> statement-breakpoint\nCREATE INDEX `ticket_messages_ticket_id_idx` ON `ticket_messages` (`ticket_id`);\n--> statement-breakpoint\nCREATE INDEX `ticket_messages_created_at_idx` ON `ticket_messages` (`created_at`);\n--> statement-breakpoint\nCREATE TABLE `tickets` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`ticket_no` text NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`category` text DEFAULT 'other' NOT NULL,\n\t`title` text NOT NULL,\n\t`status` text DEFAULT 'open' NOT NULL,\n\t`priority` text DEFAULT 'normal' NOT NULL,\n\t`context` text,\n\t`last_replied_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`last_replied_by` text DEFAULT 'user' NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `tickets_ticket_no_unique` ON `tickets` (`ticket_no`);\n--> statement-breakpoint\nCREATE INDEX `tickets_user_id_idx` ON `tickets` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX `tickets_status_idx` ON `tickets` (`status`);\n--> statement-breakpoint\nCREATE INDEX `tickets_category_idx` ON `tickets` (`category`);\n--> statement-breakpoint\nCREATE INDEX `tickets_last_replied_at_idx` ON `tickets` (`last_replied_at`);\n--> statement-breakpoint\nCREATE TABLE `topups` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`wallet_id` integer,\n\t`source` text DEFAULT 'order' NOT NULL,\n\t`payment_amount` real NOT NULL,\n\t`payment_currency` text NOT NULL,\n\t`credit_amount_cents` integer NOT NULL,\n\t`credit_currency` text NOT NULL,\n\t`exchange_rate` real DEFAULT 1 NOT NULL,\n\t`balance_type` text DEFAULT 'cash' NOT NULL,\n\t`status` text DEFAULT 'pending' NOT NULL,\n\t`credit_event_id` text NOT NULL,\n\t`refund_event_id` text,\n\t`retry_count` integer DEFAULT 0 NOT NULL,\n\t`shortfall_cents` integer DEFAULT 0 NOT NULL,\n\t`last_error` text,\n\t`paid_at` integer,\n\t`credited_at` integer,\n\t`refunded_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE cascade,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `topups_order_id_unique` ON `topups` (`order_id`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `topups_credit_event_id_unique` ON `topups` (`credit_event_id`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `topups_refund_event_id_unique` ON `topups` (`refund_event_id`);\n--> statement-breakpoint\nCREATE INDEX `idx_topups_user_created_at` ON `topups` (`user_id`,`created_at`);\n--> statement-breakpoint\nCREATE INDEX `idx_topups_status_updated_at` ON `topups` (`status`,`updated_at`);\n--> statement-breakpoint\nCREATE TABLE `user_sessions` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`session_id_hash` text NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`auth_method` text DEFAULT 'password' NOT NULL,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`ip` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`logged_in_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`last_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`ended_at` integer,\n\t`replaced_by_session_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `user_sessions_session_id_hash_unique` ON `user_sessions` (`session_id_hash`);\n--> statement-breakpoint\nCREATE INDEX `user_sessions_user_status_idx` ON `user_sessions` (`user_id`,`status`);\n--> statement-breakpoint\nCREATE INDEX `user_sessions_last_seen_idx` ON `user_sessions` (`last_seen_at`);\n--> statement-breakpoint\nCREATE TABLE `user_tokens` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`token` text NOT NULL,\n\t`name` text,\n\t`expires_at` integer,\n\t`last_used_at` integer,\n\t`revoked` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `user_tokens_token_unique` ON `user_tokens` (`token`);\n--> statement-breakpoint\nCREATE TABLE `user_wallets` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`cash_balance` integer DEFAULT 0 NOT NULL,\n\t`grant_balance` integer DEFAULT 0 NOT NULL,\n\t`sub_balance` integer DEFAULT 0 NOT NULL,\n\t`points_balance` integer DEFAULT 0 NOT NULL,\n\t`tier_level` integer DEFAULT 0 NOT NULL,\n\t`sub_expires_at` integer,\n\t`status` integer DEFAULT 1 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `user_wallets_user_id_unique` ON `user_wallets` (`user_id`);\n--> statement-breakpoint\nCREATE TABLE `users` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`email` text NOT NULL,\n\t`password_hash` text,\n\t`nickname` text,\n\t`avatar_url` text,\n\t`last_login_at` integer,\n\t`current_session_id` text,\n\t`status` integer DEFAULT 1,\n\t`email_verified_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);\n--> statement-breakpoint\nCREATE TABLE `visitor_events` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`visitor_id` text NOT NULL,\n\t`ip` text,\n\t`user_id` integer,\n\t`order_id` text,\n\t`product_id` integer,\n\t`event_name` text NOT NULL,\n\t`event_action` text,\n\t`path` text,\n\t`referrer` text,\n\t`source_type` text,\n\t`source` text,\n\t`medium` text,\n\t`campaign` text,\n\t`content` text,\n\t`term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `visitor_profiles` (\n\t`visitor_id` text PRIMARY KEY NOT NULL,\n\t`user_id` integer,\n\t`ip` text,\n\t`first_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`last_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`landing_path` text,\n\t`first_path` text,\n\t`last_path` text,\n\t`first_referrer` text,\n\t`last_referrer` text,\n\t`first_source_type` text,\n\t`last_source_type` text,\n\t`first_source` text,\n\t`last_source` text,\n\t`first_medium` text,\n\t`last_medium` text,\n\t`first_campaign` text,\n\t`last_campaign` text,\n\t`first_content` text,\n\t`last_content` text,\n\t`first_term` text,\n\t`last_term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `webhooks` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`url` text NOT NULL,\n\t`events` text,\n\t`secret` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n","tables":["access_logs","admin_tokens","admins","balance_logs","cards","comments","email_logs","email_providers","event_rules","logs","notifications","oauth_accounts","operation_logs","orders","payment_failures","payment_methods","posts","products","promo_agent_relations","promo_agent_tiers","promo_applications","promo_commissions","promo_invite_relations","promo_members","promo_order_attributions","settings","subscriptions","ticket_messages","tickets","topups","user_sessions","user_tokens","user_wallets","users","visitor_events","visitor_profiles","webhooks"],"checksum":"7941320c9faf8a18532a13308e682420c77b81696b1edae337d53e463ca11cc9","migrations":{"0000_wild_doctor_strange":"b323997e69916f57bebb3ef0bc7108656ce88fbd02b37bdb3bc647238cfa626e","0001_brave_longshot":"2fddfc5830f4a6d480dc212e05b3e609a05c9b38e520142c25e531baff8c91dc","0002_mysterious_snowbird":"79bea003b686881bb6a8a859bf406b07ed99745c8dc922097e547afc539f31a8","0003_adorable_cargill":"0cab61fc20b80b21f9570ca4b5ee460b9d167f28b6cfad6bf3593333e1288b67","0004_premium_wildside":"ecd191e7eb6f889de497e9c0d98d9d0cbad10427ad7589ffb5d04312039f2c67","0005_add_notifications":"877044dcbf546d725bb3951b5a87b3dc2490610d2503c8cc71a423bf375636a3","0006_add_users_email_verify":"c5cbe6156200f8afc1122fc504bb52732e3e99f041e2113cf08d5ea09c5af0ab","0007_add_promo":"abe21ee5efea2afa8138f96f9135522ba1d7538654dc521f8bf9c54b5fdf4198","0008_add_payment_method_locales":"bbca0758e1c97486789af48d452251e6af5af57b974c6c67374f5beea9e620e6","0009_add_orders_currency":"f9326a7968048ae464290104f098fe6b218d78b6577a45558453b5c659251510","0010_add_payment_failures":"cb80bfd10a0d9db5cc7ab0da35abb0c6560e80326b2978a7b6ead4e701f2fad6","0011_add_auth_and_event_rules":"0e392c686f25b51f390d0aac3b65612d96710baab5fb59dc810752bd7a44e5cc","0012_add_admin_permissions":"553b0f486356401f0cf4ddb452f0a2b2344cc0b3a856a0ab024062ce20110210","0013_add_operation_logs":"70e73faf6a0204c81e0932f0ad3183c18e42f01b4d127ddd894da3f86265c652","0014_add_admin_tokens":"9056aeda1d88de5513b1ec27610b57a49278b88f2b68d7c90c2302c7045cdd22","0015_add_balance_logs":"5bdcf9e0278d0590cbfbe10797a0f37085360767809caf1e21ddef2cb9d3a097","0016_add_order_source_idempotency":"5b6d8245dde40455d8ea45f5f4c63255f822225502519bd2f81095e11b5bbec7","0017_add_user_sessions":"acb58067f2d1bd4d6fd31606cfe9d52afc2812909698afed36cae7a3432a3f1a","0018_add_user_wallets":"3dace91d66c61568fbb7acd97883e808ea67faf48aef57af8d8bef8091ae0ce7","0019_add_topups":"e6edddd2ca61fe66ace7d82fd1169c14bca4f6cdf41a9f0db5aef42896fc5240","0020_add_email_logs":"22bd6f6d03b9cd6f289630d9751d27ddded427a7c9a4a5029b510ecc8fa28bcf","0021_add_products_status":"e10c06129d7a39c3c555e7d69b356a60fb948d34ce5cd62f968acfd943902047","0022_add_promo_applications_and_tickets":"4575cbfced7d9fc94d00e419eaceb5f73a69c75fecf61197c4caafb88c8e9f80","0023_purge_legacy_password_reset_tokens":"e12b640fb1dca7fa5193448afd0a6aeac82b0bd2e2ea51e17f566a39b4336630","0024_topups_wallet_optional":"ad9b448c122158158d121999a32816263a5b4ab4adf8e218c14d109f723df8d5","0025_add_comments":"196d58b2a9b537c1a49498d55674460b266b9950cc6bb8e98e6e9c786f35750f"}}}},{"id":"theme:panel","origin":"app/themes/panel/database","kind":"versioned","files":{"sqlite":[{"name":"0001_panel_installs","sql":"-- GoPanel 安装统计：panel_installs 每台服务器（install_id）一行，panel_install_events 为其子记录。\n-- 时间统一存 UTC ISO 字符串（与运行时 new Date().toISOString() 同格式），可直接按字符串比较。\nCREATE TABLE IF NOT EXISTS panel_installs (\n  package TEXT NOT NULL,\n  install_id TEXT NOT NULL,\n  public_ip TEXT,\n  country TEXT,\n  region TEXT,\n  city TEXT,\n  channel TEXT,\n  source TEXT,\n  first_version TEXT,\n  current_version TEXT,\n  agent_version TEXT,\n  os TEXT,\n  arch TEXT,\n  distro TEXT,\n  machine TEXT,\n  kernel TEXT,\n  runtime TEXT,\n  install_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_failed_count INTEGER NOT NULL DEFAULT 0,\n  first_seen_at TEXT NOT NULL,\n  last_installed_at TEXT,\n  last_upgraded_at TEXT,\n  last_seen_at TEXT NOT NULL,\n  PRIMARY KEY (package, install_id)\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_installs_public_ip_idx ON panel_installs (public_ip);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_installs_last_seen_idx ON panel_installs (package, last_seen_at);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_install_events (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  package TEXT NOT NULL,\n  install_id TEXT NOT NULL,\n  event TEXT NOT NULL,\n  version TEXT,\n  from_version TEXT,\n  source TEXT,\n  public_ip TEXT,\n  country TEXT,\n  region TEXT,\n  city TEXT,\n  channel TEXT,\n  os TEXT,\n  arch TEXT,\n  distro TEXT,\n  machine TEXT,\n  kernel TEXT,\n  runtime TEXT,\n  user_agent TEXT,\n  created_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_install_events_install_idx ON panel_install_events (package, install_id, created_at);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_install_events_event_idx ON panel_install_events (package, event, created_at);\n--> statement-breakpoint\n-- 回填：旧版上报写在核心 logs（source = 'gopanel.install'，details 为 JSON）。\n-- details 先经 json_valid 包一层，非法 JSON 按空对象处理，不会让迁移失败。\nINSERT INTO panel_install_events (\n  package, install_id, event, version, source, public_ip,\n  channel, os, arch, distro, machine, kernel, runtime, user_agent, created_at\n)\nSELECT\n  COALESCE(NULLIF(json_extract(l.d, '$.package'), ''), 'gopanel'),\n  substr(json_extract(l.d, '$.installId'), 1, 64),\n  json_extract(l.d, '$.eventName'),\n  NULLIF(json_extract(l.d, '$.version'), ''),\n  'legacy',\n  NULLIF(json_extract(l.d, '$.ip'), ''),\n  NULLIF(json_extract(l.d, '$.channel'), ''),\n  NULLIF(json_extract(l.d, '$.os'), ''),\n  NULLIF(json_extract(l.d, '$.arch'), ''),\n  NULLIF(json_extract(l.d, '$.distro'), ''),\n  NULLIF(json_extract(l.d, '$.machine'), ''),\n  NULLIF(json_extract(l.d, '$.kernel'), ''),\n  NULLIF(json_extract(l.d, '$.runtime'), ''),\n  substr(NULLIF(json_extract(l.d, '$.userAgent'), ''), 1, 255),\n  strftime('%Y-%m-%dT%H:%M:%fZ', l.created_at, 'unixepoch')\nFROM (\n  SELECT id, CASE WHEN json_valid(details) THEN details ELSE '{}' END AS d, created_at\n  FROM logs\n  WHERE source = 'gopanel.install'\n) AS l\nWHERE COALESCE(json_extract(l.d, '$.installId'), '') <> ''\n  AND COALESCE(json_extract(l.d, '$.eventName'), '') <> ''\nORDER BY l.id;\n--> statement-breakpoint\n-- 与运行时一致：版本号去掉 v 前缀，避免 v1.3.3 / 1.3.3 在分布里拆成两项\nUPDATE panel_install_events SET version = substr(version, 2) WHERE version GLOB 'v[0-9]*';\n--> statement-breakpoint\nINSERT INTO panel_installs (\n  package, install_id, public_ip, channel, source, first_version, current_version,\n  os, arch, distro, machine, kernel, runtime,\n  install_count, upgrade_count, upgrade_failed_count,\n  first_seen_at, last_installed_at, last_upgraded_at, last_seen_at\n)\nSELECT\n  g.package,\n  g.install_id,\n  (SELECT e.public_ip FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.public_ip IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.channel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.channel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  'legacy',\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id ORDER BY e.created_at ASC, e.id ASC LIMIT 1),\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.version IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.os FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.os IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.arch FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.arch IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.distro FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.distro IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.machine FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.machine IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.kernel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.kernel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.runtime FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.runtime IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  g.install_count,\n  g.upgrade_count,\n  0,\n  g.first_seen_at,\n  g.last_installed_at,\n  g.last_upgraded_at,\n  g.last_seen_at\nFROM (\n  SELECT\n    package,\n    install_id,\n    SUM(CASE WHEN event = 'install_success' THEN 1 ELSE 0 END) AS install_count,\n    SUM(CASE WHEN event = 'upgrade_success' THEN 1 ELSE 0 END) AS upgrade_count,\n    MIN(created_at) AS first_seen_at,\n    MAX(CASE WHEN event = 'install_success' THEN created_at END) AS last_installed_at,\n    MAX(CASE WHEN event = 'upgrade_success' THEN created_at END) AS last_upgraded_at,\n    MAX(created_at) AS last_seen_at\n  FROM panel_install_events\n  GROUP BY package, install_id\n) AS g;\n"},{"name":"0002_monitor","sql":"-- GoPanel 服务器/网站监控（免费版）。\n-- panel_monitor_targets：每个被监控对象一行（本任务只落地 heartbeat 心跳类型，其余类型预留 kind）。\n-- panel_monitor_checks：一次上报/探测的结果子记录。\n-- 时间统一存 UTC ISO 字符串（与 new Date().toISOString() 同格式），可直接按字符串比较。\n-- 面板自动接入的服务器用 source = 'panel'，不计入免费额度（见 monitor_free_limit）。\nCREATE TABLE IF NOT EXISTS panel_monitor_targets (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id INTEGER NOT NULL,\n  name TEXT NOT NULL,\n  kind TEXT NOT NULL DEFAULT 'heartbeat',\n  target_url TEXT,\n  token TEXT,\n  source TEXT NOT NULL DEFAULT 'manual',\n  interval_seconds INTEGER NOT NULL DEFAULT 180,\n  enabled INTEGER NOT NULL DEFAULT 1,\n  status TEXT NOT NULL DEFAULT 'pending',\n  last_checked_at TEXT,\n  last_seen_at TEXT,\n  deleted_at TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS panel_monitor_targets_token_key ON panel_monitor_targets (token);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_user_idx ON panel_monitor_targets (user_id, deleted_at);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_status_idx ON panel_monitor_targets (status, enabled);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_checks (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  target_id INTEGER NOT NULL,\n  ok INTEGER NOT NULL DEFAULT 1,\n  latency_ms INTEGER,\n  status_code INTEGER,\n  detail TEXT,\n  created_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_checks_target_idx ON panel_monitor_checks (target_id, created_at);\n"},{"name":"0003_monitor_alerts","sql":"-- 监控告警状态：连续失败计数、静默/恢复通知所需字段。\n-- 供 monitor-store 的状态机做去抖（连续失败）、静默期与恢复通知。\nALTER TABLE panel_monitor_targets ADD COLUMN fail_count INTEGER NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN last_notified_at TEXT;\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN down_since TEXT;\n"},{"name":"0004_panel_targets","sql":"-- 面板自动接入：按 install_id 关联自动生成的心跳目标（source = 'panel'）。\nALTER TABLE panel_monitor_targets ADD COLUMN install_id TEXT;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_install_idx ON panel_monitor_targets (source, install_id);\n"},{"name":"0005_monitor_notify","sql":"-- 每用户的监控通知配置：邮件开关 + Webhook 开关/地址。\n-- 未配置时默认：邮件开、Webhook 关（收件人取账号邮箱）。\nCREATE TABLE IF NOT EXISTS panel_monitor_notify (\n  user_id INTEGER PRIMARY KEY,\n  email_enabled INTEGER NOT NULL DEFAULT 1,\n  webhook_enabled INTEGER NOT NULL DEFAULT 0,\n  webhook_url TEXT,\n  updated_at TEXT NOT NULL\n);\n"},{"name":"0006_monitor_channels","sql":"-- 多通道推送（企业微信/钉钉/飞书/Bark/Telegram/自定义 Webhook）与入站接收。\nCREATE TABLE IF NOT EXISTS panel_monitor_channels (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id INTEGER NOT NULL,\n  type TEXT NOT NULL,\n  name TEXT NOT NULL DEFAULT '',\n  enabled INTEGER NOT NULL DEFAULT 1,\n  target TEXT NOT NULL DEFAULT '',\n  secret TEXT NOT NULL DEFAULT '',\n  chat_id TEXT NOT NULL DEFAULT '',\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_channels_user_idx ON panel_monitor_channels (user_id);\n--> statement-breakpoint\nALTER TABLE panel_monitor_notify ADD COLUMN inbound_token TEXT;\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_inbound (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id INTEGER NOT NULL,\n  payload TEXT,\n  created_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_inbound_user_idx ON panel_monitor_inbound (user_id, created_at);\n"}],"postgresql":[{"name":"0001_panel_installs","sql":"-- GoPanel 安装统计：panel_installs 每台服务器（install_id）一行，panel_install_events 为其子记录。\n-- 时间统一存 UTC ISO 字符串（与运行时 new Date().toISOString() 同格式），可直接按字符串比较。\nCREATE TABLE IF NOT EXISTS panel_installs (\n  package VARCHAR(32) NOT NULL,\n  install_id VARCHAR(64) NOT NULL,\n  public_ip VARCHAR(64),\n  country VARCHAR(64),\n  region VARCHAR(128),\n  city VARCHAR(128),\n  channel VARCHAR(64),\n  source VARCHAR(16),\n  first_version VARCHAR(64),\n  current_version VARCHAR(64),\n  agent_version VARCHAR(64),\n  os VARCHAR(32),\n  arch VARCHAR(32),\n  distro VARCHAR(128),\n  machine VARCHAR(64),\n  kernel VARCHAR(128),\n  runtime VARCHAR(32),\n  install_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_failed_count INTEGER NOT NULL DEFAULT 0,\n  first_seen_at VARCHAR(32) NOT NULL,\n  last_installed_at VARCHAR(32),\n  last_upgraded_at VARCHAR(32),\n  last_seen_at VARCHAR(32) NOT NULL,\n  PRIMARY KEY (package, install_id)\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_installs_public_ip_idx ON panel_installs (public_ip);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_installs_last_seen_idx ON panel_installs (package, last_seen_at);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_install_events (\n  id SERIAL PRIMARY KEY,\n  package VARCHAR(32) NOT NULL,\n  install_id VARCHAR(64) NOT NULL,\n  event VARCHAR(32) NOT NULL,\n  version VARCHAR(64),\n  from_version VARCHAR(64),\n  source VARCHAR(16),\n  public_ip VARCHAR(64),\n  country VARCHAR(64),\n  region VARCHAR(128),\n  city VARCHAR(128),\n  channel VARCHAR(64),\n  os VARCHAR(32),\n  arch VARCHAR(32),\n  distro VARCHAR(128),\n  machine VARCHAR(64),\n  kernel VARCHAR(128),\n  runtime VARCHAR(32),\n  user_agent VARCHAR(255),\n  created_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_install_events_install_idx ON panel_install_events (package, install_id, created_at);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_install_events_event_idx ON panel_install_events (package, event, created_at);\n--> statement-breakpoint\n-- 回填：旧版上报写在核心 logs（source = 'gopanel.install'，details 为 JSON）。\n-- 逐行解析，非法 JSON 或缺少 installId/eventName 的行直接跳过，不会让迁移失败。\nDO $$\nDECLARE\n  r RECORD;\n  d JSONB;\nBEGIN\n  FOR r IN SELECT details, created_at FROM logs WHERE source = 'gopanel.install' ORDER BY id LOOP\n    BEGIN\n      d := r.details::jsonb;\n    EXCEPTION WHEN others THEN\n      CONTINUE;\n    END;\n    IF d IS NULL OR jsonb_typeof(d) <> 'object'\n      OR COALESCE(d->>'installId', '') = '' OR COALESCE(d->>'eventName', '') = '' THEN\n      CONTINUE;\n    END IF;\n    INSERT INTO panel_install_events (\n      package, install_id, event, version, source, public_ip,\n      channel, os, arch, distro, machine, kernel, runtime, user_agent, created_at\n    ) VALUES (\n      LEFT(COALESCE(NULLIF(d->>'package', ''), 'gopanel'), 32),\n      LEFT(d->>'installId', 64),\n      LEFT(d->>'eventName', 32),\n      LEFT(NULLIF(d->>'version', ''), 64),\n      'legacy',\n      LEFT(NULLIF(d->>'ip', ''), 64),\n      LEFT(NULLIF(d->>'channel', ''), 64),\n      LEFT(NULLIF(d->>'os', ''), 32),\n      LEFT(NULLIF(d->>'arch', ''), 32),\n      LEFT(NULLIF(d->>'distro', ''), 128),\n      LEFT(NULLIF(d->>'machine', ''), 64),\n      LEFT(NULLIF(d->>'kernel', ''), 128),\n      LEFT(NULLIF(d->>'runtime', ''), 32),\n      LEFT(NULLIF(d->>'userAgent', ''), 255),\n      to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')\n    );\n  END LOOP;\nEND $$;\n--> statement-breakpoint\n-- 与运行时一致：版本号去掉 v 前缀，避免 v1.3.3 / 1.3.3 在分布里拆成两项\nUPDATE panel_install_events SET version = substr(version, 2) WHERE version ~ '^v[0-9]';\n--> statement-breakpoint\nINSERT INTO panel_installs (\n  package, install_id, public_ip, channel, source, first_version, current_version,\n  os, arch, distro, machine, kernel, runtime,\n  install_count, upgrade_count, upgrade_failed_count,\n  first_seen_at, last_installed_at, last_upgraded_at, last_seen_at\n)\nSELECT\n  g.package,\n  g.install_id,\n  (SELECT e.public_ip FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.public_ip IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.channel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.channel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  'legacy',\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id ORDER BY e.created_at ASC, e.id ASC LIMIT 1),\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.version IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.os FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.os IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.arch FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.arch IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.distro FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.distro IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.machine FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.machine IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.kernel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.kernel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.runtime FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.runtime IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  g.install_count,\n  g.upgrade_count,\n  0,\n  g.first_seen_at,\n  g.last_installed_at,\n  g.last_upgraded_at,\n  g.last_seen_at\nFROM (\n  SELECT\n    package,\n    install_id,\n    SUM(CASE WHEN event = 'install_success' THEN 1 ELSE 0 END) AS install_count,\n    SUM(CASE WHEN event = 'upgrade_success' THEN 1 ELSE 0 END) AS upgrade_count,\n    MIN(created_at) AS first_seen_at,\n    MAX(CASE WHEN event = 'install_success' THEN created_at END) AS last_installed_at,\n    MAX(CASE WHEN event = 'upgrade_success' THEN created_at END) AS last_upgraded_at,\n    MAX(created_at) AS last_seen_at\n  FROM panel_install_events\n  GROUP BY package, install_id\n) AS g;\n"},{"name":"0002_monitor","sql":"-- GoPanel 服务器/网站监控（免费版）。\n-- panel_monitor_targets：每个被监控对象一行（本任务只落地 heartbeat 心跳类型，其余类型预留 kind）。\n-- panel_monitor_checks：一次上报/探测的结果子记录。\n-- 时间统一存 UTC ISO 字符串（与 new Date().toISOString() 同格式），可直接按字符串比较。\n-- 面板自动接入的服务器用 source = 'panel'，不计入免费额度（见 monitor_free_limit）。\nCREATE TABLE IF NOT EXISTS panel_monitor_targets (\n  id SERIAL PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  name VARCHAR(128) NOT NULL,\n  kind VARCHAR(16) NOT NULL DEFAULT 'heartbeat',\n  target_url VARCHAR(512),\n  token VARCHAR(64),\n  source VARCHAR(16) NOT NULL DEFAULT 'manual',\n  interval_seconds INTEGER NOT NULL DEFAULT 180,\n  enabled INTEGER NOT NULL DEFAULT 1,\n  status VARCHAR(16) NOT NULL DEFAULT 'pending',\n  last_checked_at VARCHAR(32),\n  last_seen_at VARCHAR(32),\n  deleted_at VARCHAR(32),\n  created_at VARCHAR(32) NOT NULL,\n  updated_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS panel_monitor_targets_token_key ON panel_monitor_targets (token);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_user_idx ON panel_monitor_targets (user_id, deleted_at);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_status_idx ON panel_monitor_targets (status, enabled);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_checks (\n  id SERIAL PRIMARY KEY,\n  target_id INTEGER NOT NULL,\n  ok INTEGER NOT NULL DEFAULT 1,\n  latency_ms INTEGER,\n  status_code INTEGER,\n  detail VARCHAR(255),\n  created_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_checks_target_idx ON panel_monitor_checks (target_id, created_at);\n"},{"name":"0003_monitor_alerts","sql":"-- 监控告警状态：连续失败计数、静默/恢复通知所需字段。\n-- 供 monitor-store 的状态机做去抖（连续失败）、静默期与恢复通知。\nALTER TABLE panel_monitor_targets ADD COLUMN fail_count INTEGER NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN last_notified_at VARCHAR(32);\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN down_since VARCHAR(32);\n"},{"name":"0004_panel_targets","sql":"-- 面板自动接入：按 install_id 关联自动生成的心跳目标（source = 'panel'）。\nALTER TABLE panel_monitor_targets ADD COLUMN install_id VARCHAR(64);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_install_idx ON panel_monitor_targets (source, install_id);\n"},{"name":"0005_monitor_notify","sql":"-- 每用户的监控通知配置：邮件开关 + Webhook 开关/地址。\n-- 未配置时默认：邮件开、Webhook 关（收件人取账号邮箱）。\nCREATE TABLE IF NOT EXISTS panel_monitor_notify (\n  user_id INTEGER PRIMARY KEY,\n  email_enabled INTEGER NOT NULL DEFAULT 1,\n  webhook_enabled INTEGER NOT NULL DEFAULT 0,\n  webhook_url VARCHAR(512),\n  updated_at VARCHAR(32) NOT NULL\n);\n"},{"name":"0006_monitor_channels","sql":"-- 多通道推送（企业微信/钉钉/飞书/Bark/Telegram/自定义 Webhook）与入站接收。\nCREATE TABLE IF NOT EXISTS panel_monitor_channels (\n  id SERIAL PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  type VARCHAR(16) NOT NULL,\n  name VARCHAR(64) NOT NULL DEFAULT '',\n  enabled INTEGER NOT NULL DEFAULT 1,\n  target VARCHAR(512) NOT NULL DEFAULT '',\n  secret VARCHAR(256) NOT NULL DEFAULT '',\n  chat_id VARCHAR(128) NOT NULL DEFAULT '',\n  created_at VARCHAR(32) NOT NULL,\n  updated_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_channels_user_idx ON panel_monitor_channels (user_id);\n--> statement-breakpoint\nALTER TABLE panel_monitor_notify ADD COLUMN inbound_token VARCHAR(64);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_inbound (\n  id SERIAL PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  payload TEXT,\n  created_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_inbound_user_idx ON panel_monitor_inbound (user_id, created_at);\n"}],"mysql":[{"name":"0001_panel_installs","sql":"-- GoPanel 安装统计：panel_installs 每台服务器（install_id）一行，panel_install_events 为其子记录。\n-- 时间统一存 UTC ISO 字符串（与运行时 new Date().toISOString() 同格式），可直接按字符串比较。\nCREATE TABLE IF NOT EXISTS panel_installs (\n  package VARCHAR(32) NOT NULL,\n  install_id VARCHAR(64) NOT NULL,\n  public_ip VARCHAR(64),\n  country VARCHAR(64),\n  region VARCHAR(128),\n  city VARCHAR(128),\n  channel VARCHAR(64),\n  source VARCHAR(16),\n  first_version VARCHAR(64),\n  current_version VARCHAR(64),\n  agent_version VARCHAR(64),\n  os VARCHAR(32),\n  arch VARCHAR(32),\n  distro VARCHAR(128),\n  machine VARCHAR(64),\n  kernel VARCHAR(128),\n  runtime VARCHAR(32),\n  install_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_failed_count INTEGER NOT NULL DEFAULT 0,\n  first_seen_at VARCHAR(32) NOT NULL,\n  last_installed_at VARCHAR(32),\n  last_upgraded_at VARCHAR(32),\n  last_seen_at VARCHAR(32) NOT NULL,\n  PRIMARY KEY (package, install_id),\n  INDEX panel_installs_public_ip_idx (public_ip),\n  INDEX panel_installs_last_seen_idx (package, last_seen_at)\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_install_events (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  package VARCHAR(32) NOT NULL,\n  install_id VARCHAR(64) NOT NULL,\n  event VARCHAR(32) NOT NULL,\n  version VARCHAR(64),\n  from_version VARCHAR(64),\n  source VARCHAR(16),\n  public_ip VARCHAR(64),\n  country VARCHAR(64),\n  region VARCHAR(128),\n  city VARCHAR(128),\n  channel VARCHAR(64),\n  os VARCHAR(32),\n  arch VARCHAR(32),\n  distro VARCHAR(128),\n  machine VARCHAR(64),\n  kernel VARCHAR(128),\n  runtime VARCHAR(32),\n  user_agent VARCHAR(255),\n  created_at VARCHAR(32) NOT NULL,\n  INDEX panel_install_events_install_idx (package, install_id, created_at),\n  INDEX panel_install_events_event_idx (package, event, created_at)\n);\n--> statement-breakpoint\n-- 回填：旧版上报写在核心 logs（source = 'gopanel.install'，details 为 JSON）。\n-- details 先经 JSON_VALID 包一层，非法 JSON 按空对象处理，不会让迁移失败。\n-- created_at 经 UNIX_TIMESTAMP 换算，与会话时区无关。\nINSERT INTO panel_install_events (\n  package, install_id, event, version, source, public_ip,\n  channel, os, arch, distro, machine, kernel, runtime, user_agent, created_at\n)\nSELECT\n  LEFT(COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.package')), ''), 'gopanel'), 32),\n  LEFT(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.installId')), 64),\n  LEFT(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.eventName')), 32),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.version')), ''), 64),\n  'legacy',\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.ip')), ''), 64),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.channel')), ''), 64),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.os')), ''), 32),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.arch')), ''), 32),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.distro')), ''), 128),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.machine')), ''), 64),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.kernel')), ''), 128),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.runtime')), ''), 32),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.userAgent')), ''), 255),\n  DATE_FORMAT(DATE_ADD('1970-01-01 00:00:00', INTERVAL UNIX_TIMESTAMP(l.created_at) SECOND), '%Y-%m-%dT%H:%i:%s.000Z')\nFROM (\n  SELECT id, CASE WHEN JSON_VALID(details) THEN details ELSE '{}' END AS d, created_at\n  FROM logs\n  WHERE source = 'gopanel.install'\n) AS l\nWHERE COALESCE(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.installId')), '') <> ''\n  AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.eventName')), '') <> ''\nORDER BY l.id;\n--> statement-breakpoint\n-- 与运行时一致：版本号去掉 v 前缀，避免 v1.3.3 / 1.3.3 在分布里拆成两项\nUPDATE panel_install_events SET version = SUBSTRING(version, 2) WHERE version REGEXP '^v[0-9]';\n--> statement-breakpoint\nINSERT INTO panel_installs (\n  package, install_id, public_ip, channel, source, first_version, current_version,\n  os, arch, distro, machine, kernel, runtime,\n  install_count, upgrade_count, upgrade_failed_count,\n  first_seen_at, last_installed_at, last_upgraded_at, last_seen_at\n)\nSELECT\n  g.package,\n  g.install_id,\n  (SELECT e.public_ip FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.public_ip IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.channel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.channel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  'legacy',\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id ORDER BY e.created_at ASC, e.id ASC LIMIT 1),\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.version IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.os FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.os IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.arch FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.arch IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.distro FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.distro IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.machine FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.machine IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.kernel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.kernel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.runtime FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.runtime IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  g.install_count,\n  g.upgrade_count,\n  0,\n  g.first_seen_at,\n  g.last_installed_at,\n  g.last_upgraded_at,\n  g.last_seen_at\nFROM (\n  SELECT\n    package,\n    install_id,\n    SUM(CASE WHEN event = 'install_success' THEN 1 ELSE 0 END) AS install_count,\n    SUM(CASE WHEN event = 'upgrade_success' THEN 1 ELSE 0 END) AS upgrade_count,\n    MIN(created_at) AS first_seen_at,\n    MAX(CASE WHEN event = 'install_success' THEN created_at END) AS last_installed_at,\n    MAX(CASE WHEN event = 'upgrade_success' THEN created_at END) AS last_upgraded_at,\n    MAX(created_at) AS last_seen_at\n  FROM panel_install_events\n  GROUP BY package, install_id\n) AS g;\n"},{"name":"0002_monitor","sql":"-- GoPanel 服务器/网站监控（免费版）。\n-- panel_monitor_targets：每个被监控对象一行（本任务只落地 heartbeat 心跳类型，其余类型预留 kind）。\n-- panel_monitor_checks：一次上报/探测的结果子记录。\n-- 时间统一存 UTC ISO 字符串（与 new Date().toISOString() 同格式），可直接按字符串比较。\n-- 面板自动接入的服务器用 source = 'panel'，不计入免费额度（见 monitor_free_limit）。\nCREATE TABLE IF NOT EXISTS panel_monitor_targets (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  name VARCHAR(128) NOT NULL,\n  kind VARCHAR(16) NOT NULL DEFAULT 'heartbeat',\n  target_url VARCHAR(512),\n  token VARCHAR(64),\n  source VARCHAR(16) NOT NULL DEFAULT 'manual',\n  interval_seconds INTEGER NOT NULL DEFAULT 180,\n  enabled INTEGER NOT NULL DEFAULT 1,\n  status VARCHAR(16) NOT NULL DEFAULT 'pending',\n  last_checked_at VARCHAR(32),\n  last_seen_at VARCHAR(32),\n  deleted_at VARCHAR(32),\n  created_at VARCHAR(32) NOT NULL,\n  updated_at VARCHAR(32) NOT NULL,\n  UNIQUE KEY panel_monitor_targets_token_key (token),\n  INDEX panel_monitor_targets_user_idx (user_id, deleted_at),\n  INDEX panel_monitor_targets_status_idx (status, enabled)\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_checks (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  target_id INTEGER NOT NULL,\n  ok INTEGER NOT NULL DEFAULT 1,\n  latency_ms INTEGER,\n  status_code INTEGER,\n  detail VARCHAR(255),\n  created_at VARCHAR(32) NOT NULL,\n  INDEX panel_monitor_checks_target_idx (target_id, created_at)\n);\n"},{"name":"0003_monitor_alerts","sql":"-- 监控告警状态：连续失败计数、静默/恢复通知所需字段。\n-- 供 monitor-store 的状态机做去抖（连续失败）、静默期与恢复通知。\nALTER TABLE panel_monitor_targets ADD COLUMN fail_count INT NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN last_notified_at VARCHAR(32);\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN down_since VARCHAR(32);\n"},{"name":"0004_panel_targets","sql":"-- 面板自动接入：按 install_id 关联自动生成的心跳目标（source = 'panel'）。\nALTER TABLE panel_monitor_targets ADD COLUMN install_id VARCHAR(64);\n--> statement-breakpoint\nCREATE INDEX panel_monitor_targets_install_idx ON panel_monitor_targets (source, install_id);\n"},{"name":"0005_monitor_notify","sql":"-- 每用户的监控通知配置：邮件开关 + Webhook 开关/地址。\n-- 未配置时默认：邮件开、Webhook 关（收件人取账号邮箱）。\nCREATE TABLE IF NOT EXISTS panel_monitor_notify (\n  user_id INTEGER PRIMARY KEY,\n  email_enabled INTEGER NOT NULL DEFAULT 1,\n  webhook_enabled INTEGER NOT NULL DEFAULT 0,\n  webhook_url VARCHAR(512),\n  updated_at VARCHAR(32) NOT NULL\n);\n"},{"name":"0006_monitor_channels","sql":"-- 多通道推送（企业微信/钉钉/飞书/Bark/Telegram/自定义 Webhook）与入站接收。\nCREATE TABLE IF NOT EXISTS panel_monitor_channels (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  type VARCHAR(16) NOT NULL,\n  name VARCHAR(64) NOT NULL DEFAULT '',\n  enabled INTEGER NOT NULL DEFAULT 1,\n  target VARCHAR(512) NOT NULL DEFAULT '',\n  secret VARCHAR(256) NOT NULL DEFAULT '',\n  chat_id VARCHAR(128) NOT NULL DEFAULT '',\n  created_at VARCHAR(32) NOT NULL,\n  updated_at VARCHAR(32) NOT NULL,\n  INDEX panel_monitor_channels_user_idx (user_id)\n);\n--> statement-breakpoint\nALTER TABLE panel_monitor_notify ADD COLUMN inbound_token VARCHAR(64);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_inbound (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  payload TEXT,\n  created_at VARCHAR(32) NOT NULL,\n  INDEX panel_monitor_inbound_user_idx (user_id, created_at)\n);\n"}]}}];
+const bundledSources = [{"id":"core","origin":"server/db/migrations","kind":"versioned","files":{"sqlite":[{"name":"0000_wild_doctor_strange","sql":"CREATE TABLE `admins` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`username` text NOT NULL,\n\t`password_hash` text NOT NULL,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `admins_username_unique` ON `admins` (`username`);--> statement-breakpoint\nCREATE TABLE `cards` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`card_number` text NOT NULL,\n\t`is_used` integer DEFAULT false NOT NULL,\n\t`order_id` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `failures` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`card_bin` text,\n\t`reason` text NOT NULL,\n\t`amount` real,\n\t`pay_method` text,\n\t`contact_email` text,\n\t`raw_response` text,\n\t`visitor_id` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE `logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`level` text DEFAULT 'info' NOT NULL,\n\t`message` text NOT NULL,\n\t`details` text,\n\t`source` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE `oauth_accounts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`provider` text NOT NULL,\n\t`provider_account_id` text NOT NULL,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `provider_account_idx` ON `oauth_accounts` (`provider`,`provider_account_id`);--> statement-breakpoint\nCREATE TABLE `orders` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`amount` real NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`user_id` integer,\n\t`contact_email` text NOT NULL,\n\t`pay_method` text,\n\t`trade_no` text,\n\t`status` text DEFAULT 'none' NOT NULL,\n\t`delivery_info` text,\n\t`meta_data` text,\n\t`visitor_id` text,\n\t`subscription_id` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\t`paid_at` integer,\n\t`pay_status` text DEFAULT 'pending' NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `payment_methods` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`icon_url` text,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`config_json` text,\n\t`info` text,\n\t`create` text,\n\t`callback` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `payment_methods_code_unique` ON `payment_methods` (`code`);--> statement-breakpoint\nCREATE TABLE `posts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text DEFAULT 'blog' NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\t`updated_at` integer DEFAULT CURRENT_TIMESTAMP\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `posts_slug_unique` ON `posts` (`slug`);--> statement-breakpoint\nCREATE TABLE `products` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text,\n\t`name` text NOT NULL,\n\t`price` real NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`image_urls` text,\n\t`resource` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `products_slug_unique` ON `products` (`slug`);--> statement-breakpoint\nCREATE TABLE `settings` (\n\t`key` text PRIMARY KEY NOT NULL,\n\t`value` text NOT NULL,\n\t`description` text,\n\t`updated_at` integer DEFAULT (unixepoch() * 1000)\n);\n--> statement-breakpoint\nCREATE TABLE `subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`gateway_sub_id` text,\n\t`user_id` integer,\n\t`product_id` integer NOT NULL,\n\t`pay_method` text NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`interval` text NOT NULL,\n\t`interval_count` integer DEFAULT 1 NOT NULL,\n\t`amount` real NOT NULL,\n\t`currency` text DEFAULT 'USD' NOT NULL,\n\t`current_period_start` integer,\n\t`current_period_end` integer,\n\t`cancel_at_period_end` integer DEFAULT false,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\t`updated_at` integer DEFAULT CURRENT_TIMESTAMP,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `users` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`email` text NOT NULL,\n\t`password_hash` text,\n\t`nickname` text,\n\t`avatar_url` text,\n\t`last_login_at` integer,\n\t`cash_balance` integer DEFAULT 0,\n\t`grant_balance` integer DEFAULT 0,\n\t`sub_balance` integer DEFAULT 0,\n\t`sub_expires_at` integer,\n\t`tier_level` integer DEFAULT 0,\n\t`status` integer DEFAULT 1,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);--> statement-breakpoint\nCREATE TABLE `webhooks` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`url` text NOT NULL,\n\t`events` text,\n\t`secret` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`created_at` integer DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n"},{"name":"0001_brave_longshot","sql":"DROP INDEX `payment_methods_code_unique`;"},{"name":"0002_mysterious_snowbird","sql":"DROP INDEX `provider_account_idx`;--> statement-breakpoint\n"},{"name":"0003_adorable_cargill","sql":"CREATE TABLE `access_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`referrer` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`status_code` integer,\n\t`duration` real,\n\t`visitor_id` text,\n\t`user_id` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `email_providers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`config_json` text,\n\t`send_script` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_events` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`visitor_id` text NOT NULL,\n\t`ip` text,\n\t`user_id` integer,\n\t`order_id` text,\n\t`product_id` integer,\n\t`event_name` text NOT NULL,\n\t`event_action` text,\n\t`path` text,\n\t`referrer` text,\n\t`source_type` text,\n\t`source` text,\n\t`medium` text,\n\t`campaign` text,\n\t`content` text,\n\t`term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_profiles` (\n\t`visitor_id` text PRIMARY KEY NOT NULL,\n\t`user_id` integer,\n\t`first_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`last_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`landing_path` text,\n\t`first_path` text,\n\t`last_path` text,\n\t`first_referrer` text,\n\t`last_referrer` text,\n\t`first_source_type` text,\n\t`last_source_type` text,\n\t`first_source` text,\n\t`last_source` text,\n\t`first_medium` text,\n\t`last_medium` text,\n\t`first_campaign` text,\n\t`last_campaign` text,\n\t`first_content` text,\n\t`last_content` text,\n\t`first_term` text,\n\t`last_term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nPRAGMA foreign_keys=OFF;--> statement-breakpoint\nCREATE TABLE `__new_admins` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`username` text NOT NULL,\n\t`password_hash` text NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_admins`(\"id\", \"username\", \"password_hash\", \"created_at\") SELECT \"id\", \"username\", \"password_hash\", \"created_at\" FROM `admins`;--> statement-breakpoint\nDROP TABLE `admins`;--> statement-breakpoint\nALTER TABLE `__new_admins` RENAME TO `admins`;--> statement-breakpoint\nPRAGMA foreign_keys=ON;--> statement-breakpoint\nCREATE UNIQUE INDEX `admins_username_unique` ON `admins` (`username`);--> statement-breakpoint\nCREATE TABLE `__new_cards` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`card_number` text NOT NULL,\n\t`is_used` integer DEFAULT false NOT NULL,\n\t`order_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_cards`(\"id\", \"product_id\", \"card_number\", \"is_used\", \"order_id\", \"created_at\") SELECT \"id\", \"product_id\", \"card_number\", \"is_used\", \"order_id\", \"created_at\" FROM `cards`;--> statement-breakpoint\nDROP TABLE `cards`;--> statement-breakpoint\nALTER TABLE `__new_cards` RENAME TO `cards`;--> statement-breakpoint\nCREATE TABLE `__new_failures` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`card_bin` text,\n\t`reason` text NOT NULL,\n\t`amount` real,\n\t`pay_method` text,\n\t`contact_email` text,\n\t`raw_response` text,\n\t`visitor_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_failures`(\"id\", \"order_id\", \"card_bin\", \"reason\", \"amount\", \"pay_method\", \"contact_email\", \"raw_response\", \"visitor_id\", \"created_at\") SELECT \"id\", \"order_id\", \"card_bin\", \"reason\", \"amount\", \"pay_method\", \"contact_email\", \"raw_response\", \"visitor_id\", \"created_at\" FROM `failures`;--> statement-breakpoint\nDROP TABLE `failures`;--> statement-breakpoint\nALTER TABLE `__new_failures` RENAME TO `failures`;--> statement-breakpoint\nCREATE TABLE `__new_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`level` text DEFAULT 'info' NOT NULL,\n\t`message` text NOT NULL,\n\t`details` text,\n\t`source` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_logs`(\"id\", \"level\", \"message\", \"details\", \"source\", \"created_at\") SELECT \"id\", \"level\", \"message\", \"details\", \"source\", \"created_at\" FROM `logs`;--> statement-breakpoint\nDROP TABLE `logs`;--> statement-breakpoint\nALTER TABLE `__new_logs` RENAME TO `logs`;--> statement-breakpoint\nCREATE TABLE `__new_oauth_accounts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`provider` text NOT NULL,\n\t`provider_account_id` text NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_oauth_accounts`(\"id\", \"user_id\", \"provider\", \"provider_account_id\", \"created_at\") SELECT \"id\", \"user_id\", \"provider\", \"provider_account_id\", \"created_at\" FROM `oauth_accounts`;--> statement-breakpoint\nDROP TABLE `oauth_accounts`;--> statement-breakpoint\nALTER TABLE `__new_oauth_accounts` RENAME TO `oauth_accounts`;--> statement-breakpoint\nCREATE TABLE `__new_orders` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`amount` real NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`user_id` integer,\n\t`contact_email` text NOT NULL,\n\t`pay_method` text,\n\t`trade_no` text,\n\t`status` text DEFAULT 'none' NOT NULL,\n\t`delivery_info` text,\n\t`meta_data` text,\n\t`visitor_id` text,\n\t`subscription_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`paid_at` integer,\n\t`pay_status` text DEFAULT 'pending' NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_orders`(\"id\", \"amount\", \"product_id\", \"user_id\", \"contact_email\", \"pay_method\", \"trade_no\", \"status\", \"delivery_info\", \"meta_data\", \"visitor_id\", \"subscription_id\", \"created_at\", \"paid_at\", \"pay_status\") SELECT \"id\", \"amount\", \"product_id\", \"user_id\", \"contact_email\", \"pay_method\", \"trade_no\", \"status\", \"delivery_info\", \"meta_data\", \"visitor_id\", \"subscription_id\", \"created_at\", \"paid_at\", \"pay_status\" FROM `orders`;--> statement-breakpoint\nDROP TABLE `orders`;--> statement-breakpoint\nALTER TABLE `__new_orders` RENAME TO `orders`;--> statement-breakpoint\nCREATE TABLE `__new_payment_methods` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`icon_url` text,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`config_json` text,\n\t`info` text,\n\t`create` text,\n\t`callback` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_payment_methods`(\"id\", \"name\", \"code\", \"icon_url\", \"is_active\", \"config_json\", \"info\", \"create\", \"callback\", \"created_at\") SELECT \"id\", \"name\", \"code\", \"icon_url\", \"is_active\", \"config_json\", \"info\", \"create\", \"callback\", \"created_at\" FROM `payment_methods`;--> statement-breakpoint\nDROP TABLE `payment_methods`;--> statement-breakpoint\nALTER TABLE `__new_payment_methods` RENAME TO `payment_methods`;--> statement-breakpoint\nCREATE TABLE `__new_posts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`key` text,\n\t`sort` integer,\n\t`slug` text NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text DEFAULT 'blog' NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n--> statement-breakpoint\nINSERT INTO `__new_posts`(\"id\", \"key\", \"sort\", \"slug\", \"title\", \"description\", \"content\", \"type\", \"image_url\", \"views\", \"is_active\", \"meta_data\", \"created_at\", \"updated_at\") SELECT \"id\", \"key\", \"sort\", \"slug\", \"title\", \"description\", \"content\", \"type\", \"image_url\", \"views\", \"is_active\", \"meta_data\", \"created_at\", \"updated_at\" FROM `posts`;--> statement-breakpoint\nDROP TABLE `posts`;--> statement-breakpoint\nALTER TABLE `__new_posts` RENAME TO `posts`;--> statement-breakpoint\nCREATE UNIQUE INDEX `posts_slug_unique` ON `posts` (`slug`);--> statement-breakpoint\nCREATE TABLE `__new_products` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text,\n\t`name` text NOT NULL,\n\t`price` real NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`image_urls` text,\n\t`resource` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_products`(\"id\", \"slug\", \"name\", \"price\", \"description\", \"content\", \"type\", \"image_url\", \"views\", \"image_urls\", \"resource\", \"is_active\", \"meta_data\", \"sort_order\", \"created_at\") SELECT \"id\", \"slug\", \"name\", \"price\", \"description\", \"content\", \"type\", \"image_url\", \"views\", \"image_urls\", \"resource\", \"is_active\", \"meta_data\", \"sort_order\", \"created_at\" FROM `products`;--> statement-breakpoint\nDROP TABLE `products`;--> statement-breakpoint\nALTER TABLE `__new_products` RENAME TO `products`;--> statement-breakpoint\nCREATE UNIQUE INDEX `products_slug_unique` ON `products` (`slug`);--> statement-breakpoint\nCREATE TABLE `__new_subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`gateway_sub_id` text,\n\t`user_id` integer,\n\t`product_id` integer NOT NULL,\n\t`pay_method` text NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`interval` text NOT NULL,\n\t`interval_count` integer DEFAULT 1 NOT NULL,\n\t`amount` real NOT NULL,\n\t`currency` text DEFAULT 'USD' NOT NULL,\n\t`current_period_start` integer,\n\t`current_period_end` integer,\n\t`cancel_at_period_end` integer DEFAULT false,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()),\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_subscriptions`(\"id\", \"gateway_sub_id\", \"user_id\", \"product_id\", \"pay_method\", \"status\", \"interval\", \"interval_count\", \"amount\", \"currency\", \"current_period_start\", \"current_period_end\", \"cancel_at_period_end\", \"meta_data\", \"created_at\", \"updated_at\") SELECT \"id\", \"gateway_sub_id\", \"user_id\", \"product_id\", \"pay_method\", \"status\", \"interval\", \"interval_count\", \"amount\", \"currency\", \"current_period_start\", \"current_period_end\", \"cancel_at_period_end\", \"meta_data\", \"created_at\", \"updated_at\" FROM `subscriptions`;--> statement-breakpoint\nDROP TABLE `subscriptions`;--> statement-breakpoint\nALTER TABLE `__new_subscriptions` RENAME TO `subscriptions`;--> statement-breakpoint\nCREATE TABLE `__new_users` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`email` text NOT NULL,\n\t`password_hash` text,\n\t`nickname` text,\n\t`avatar_url` text,\n\t`last_login_at` integer,\n\t`cash_balance` integer DEFAULT 0,\n\t`grant_balance` integer DEFAULT 0,\n\t`sub_balance` integer DEFAULT 0,\n\t`sub_expires_at` integer,\n\t`tier_level` integer DEFAULT 0,\n\t`status` integer DEFAULT 1,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_users`(\"id\", \"email\", \"password_hash\", \"nickname\", \"avatar_url\", \"last_login_at\", \"cash_balance\", \"grant_balance\", \"sub_balance\", \"sub_expires_at\", \"tier_level\", \"status\", \"created_at\") SELECT \"id\", \"email\", \"password_hash\", \"nickname\", \"avatar_url\", \"last_login_at\", \"cash_balance\", \"grant_balance\", \"sub_balance\", \"sub_expires_at\", \"tier_level\", \"status\", \"created_at\" FROM `users`;--> statement-breakpoint\nDROP TABLE `users`;--> statement-breakpoint\nALTER TABLE `__new_users` RENAME TO `users`;--> statement-breakpoint\nCREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);--> statement-breakpoint\nCREATE TABLE `__new_webhooks` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`url` text NOT NULL,\n\t`events` text,\n\t`secret` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO `__new_webhooks`(\"id\", \"name\", \"url\", \"events\", \"secret\", \"is_active\", \"created_at\") SELECT \"id\", \"name\", \"url\", \"events\", \"secret\", \"is_active\", \"created_at\" FROM `webhooks`;--> statement-breakpoint\nDROP TABLE `webhooks`;--> statement-breakpoint\nALTER TABLE `__new_webhooks` RENAME TO `webhooks`;"},{"name":"0004_premium_wildside","sql":"ALTER TABLE `visitor_profiles` ADD `ip` text;"},{"name":"0005_add_notifications","sql":"CREATE TABLE `notifications` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer REFERENCES `users`(`id`),\n  `visitor_id` text,\n  `type` text NOT NULL,\n  `title` text NOT NULL,\n  `message` text NOT NULL,\n  `data` text,\n  `is_read` integer DEFAULT 0 NOT NULL,\n  `created_at` integer NOT NULL DEFAULT (unixepoch())\n);\n"},{"name":"0006_add_users_email_verify","sql":"ALTER TABLE `users` ADD COLUMN `email_verified_at` integer;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `email_verify_token` text;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `email_verify_expires_at` integer;\n"},{"name":"0007_add_promo","sql":"CREATE TABLE `promo_agent_tiers` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `code` text NOT NULL,\n  `name` text NOT NULL,\n  `role_scope` text DEFAULT 'agent' NOT NULL,\n  `level` integer DEFAULT 1 NOT NULL,\n  `discount_rate` real DEFAULT 1 NOT NULL,\n  `sales_threshold` real DEFAULT 0 NOT NULL,\n  `is_fixed` integer DEFAULT 0 NOT NULL,\n  `is_active` integer DEFAULT 1 NOT NULL,\n  `description` text,\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  `updated_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_agent_tiers_code_unique` UNIQUE(`code`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_members` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `role` text DEFAULT 'member' NOT NULL,\n  `status` text DEFAULT 'active' NOT NULL,\n  `promo_code` text NOT NULL,\n  `invite_code` text NOT NULL,\n  `agent_code` text,\n  `current_agent_tier_id` integer REFERENCES `promo_agent_tiers`(`id`),\n  `joined_at` integer NOT NULL DEFAULT (unixepoch()),\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  `updated_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_members_user_id_unique` UNIQUE(`user_id`),\n  CONSTRAINT `promo_members_promo_code_unique` UNIQUE(`promo_code`),\n  CONSTRAINT `promo_members_invite_code_unique` UNIQUE(`invite_code`),\n  CONSTRAINT `promo_members_agent_code_unique` UNIQUE(`agent_code`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_invite_relations` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `invitee_user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `inviter_user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `source` text DEFAULT 'register' NOT NULL,\n  `code_snapshot` text,\n  `bound_at` integer NOT NULL DEFAULT (unixepoch()),\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_invite_relations_invitee_user_id_unique` UNIQUE(`invitee_user_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_agent_relations` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `agent_user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `parent_agent_user_id` integer REFERENCES `users`(`id`),\n  `master_agent_user_id` integer REFERENCES `users`(`id`),\n  `depth` integer DEFAULT 1 NOT NULL,\n  `status` text DEFAULT 'active' NOT NULL,\n  `bound_at` integer NOT NULL DEFAULT (unixepoch()),\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  `updated_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_agent_relations_agent_user_id_unique` UNIQUE(`agent_user_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_order_attributions` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `order_id` text NOT NULL REFERENCES `orders`(`id`),\n  `buyer_user_id` integer REFERENCES `users`(`id`),\n  `buyer_promo_member_id` integer REFERENCES `promo_members`(`id`),\n  `invite_user_id` integer REFERENCES `users`(`id`),\n  `agent_user_id` integer REFERENCES `users`(`id`),\n  `parent_agent_user_id` integer REFERENCES `users`(`id`),\n  `master_agent_user_id` integer REFERENCES `users`(`id`),\n  `agent_tier_id_snapshot` integer,\n  `agent_tier_name_snapshot` text,\n  `discount_rate_snapshot` real,\n  `source_type` text DEFAULT 'direct' NOT NULL,\n  `meta_data` text,\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  CONSTRAINT `promo_order_attributions_order_id_unique` UNIQUE(`order_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_commissions` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `order_id` text NOT NULL REFERENCES `orders`(`id`),\n  `owner_user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `owner_promo_member_id` integer REFERENCES `promo_members`(`id`),\n  `type` text NOT NULL,\n  `source_type` text DEFAULT 'direct' NOT NULL,\n  `amount` real NOT NULL,\n  `rate` real,\n  `status` text DEFAULT 'pending' NOT NULL,\n  `remark` text,\n  `meta_data` text,\n  `created_at` integer NOT NULL DEFAULT (unixepoch()),\n  `updated_at` integer NOT NULL DEFAULT (unixepoch())\n);\n"},{"name":"0008_add_payment_method_locales","sql":"ALTER TABLE `payment_methods` ADD COLUMN `supported_locales` text;\n"},{"name":"0009_add_orders_currency","sql":"ALTER TABLE `orders` ADD COLUMN `currency` text DEFAULT 'USD' NOT NULL;\n"},{"name":"0010_add_payment_failures","sql":"CREATE TABLE IF NOT EXISTS `payment_failures` (\n        `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n        `order_id` text NOT NULL,\n        `card_bin` text,\n        `reason` text NOT NULL,\n        `amount` real,\n        `pay_method` text,\n        `contact_email` text,\n        `raw_response` text,\n        `visitor_id` text,\n        `created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nINSERT OR IGNORE INTO `payment_failures` (\n        `id`,\n        `order_id`,\n        `card_bin`,\n        `reason`,\n        `amount`,\n        `pay_method`,\n        `contact_email`,\n        `raw_response`,\n        `visitor_id`,\n        `created_at`\n)\nSELECT\n        `id`,\n        `order_id`,\n        `card_bin`,\n        `reason`,\n        `amount`,\n        `pay_method`,\n        `contact_email`,\n        `raw_response`,\n        `visitor_id`,\n        `created_at`\nFROM `failures`;\n"},{"name":"0011_add_auth_and_event_rules","sql":"INSERT OR IGNORE INTO `payment_failures` (\n        `id`,\n        `order_id`,\n        `card_bin`,\n        `reason`,\n        `amount`,\n        `pay_method`,\n        `contact_email`,\n        `raw_response`,\n        `visitor_id`,\n        `created_at`\n)\nSELECT\n        `id`,\n        `order_id`,\n        `card_bin`,\n        `reason`,\n        `amount`,\n        `pay_method`,\n        `contact_email`,\n        `raw_response`,\n        `visitor_id`,\n        `created_at`\nFROM `failures`;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `current_session_id` text;\n--> statement-breakpoint\nCREATE TABLE `user_tokens` (\n        `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n        `user_id` integer NOT NULL,\n        `token` text NOT NULL,\n        `name` text,\n        `expires_at` integer,\n        `last_used_at` integer,\n        `revoked` integer DEFAULT 0 NOT NULL,\n        `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n        FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n        CONSTRAINT `user_tokens_token_unique` UNIQUE(`token`)\n);\n--> statement-breakpoint\nCREATE TABLE `event_rules` (\n        `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n        `event` text NOT NULL,\n        `action` text NOT NULL,\n        `config` text,\n        `enabled` integer DEFAULT true NOT NULL,\n        `remark` text,\n        `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n        `updated_at` integer\n);\n"},{"name":"0012_add_admin_permissions","sql":"ALTER TABLE `admins` ADD COLUMN `permissions` text;\n"},{"name":"0013_add_operation_logs","sql":"CREATE TABLE IF NOT EXISTS `operation_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`actor_type` text DEFAULT 'admin' NOT NULL,\n\t`actor_id` integer,\n\t`actor_name` text,\n\t`action` text NOT NULL,\n\t`resource` text NOT NULL,\n\t`resource_id` text,\n\t`summary` text,\n\t`details` text,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`status_code` integer,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `operation_logs_created_at_idx` ON `operation_logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `operation_logs_actor_idx` ON `operation_logs` (`actor_id`,`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `operation_logs_resource_idx` ON `operation_logs` (`resource`,`resource_id`);\n"},{"name":"0014_add_admin_tokens","sql":"CREATE TABLE `admin_tokens` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`admin_id` integer NOT NULL,\n\t`token` text NOT NULL,\n\t`name` text,\n\t`permissions` text,\n\t`expires_at` integer,\n\t`last_used_at` integer,\n\t`revoked` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON UPDATE no action ON DELETE no action,\n\tCONSTRAINT `admin_tokens_token_unique` UNIQUE(`token`)\n);\n"},{"name":"0015_add_balance_logs","sql":"CREATE TABLE IF NOT EXISTS `balance_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`balance_type` text NOT NULL,\n\t`action_type` text DEFAULT 'topup' NOT NULL,\n\t`amount_cents` integer NOT NULL,\n\t`before_balance_cents` integer NOT NULL,\n\t`after_balance_cents` integer NOT NULL,\n\t`event_id` text NOT NULL,\n\t`source_type` text DEFAULT 'system' NOT NULL,\n\t`source_id` text,\n\t`operator_admin_id` integer,\n\t`operator_name` text DEFAULT '' NOT NULL,\n\t`remark` text DEFAULT '' NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `balance_logs_event_id_unique` ON `balance_logs` (`event_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `idx_balance_logs_user_created_at` ON `balance_logs` (`user_id`,`created_at`);\n"},{"name":"0016_add_order_source_idempotency","sql":"ALTER TABLE `orders` ADD `source` text;\n--> statement-breakpoint\nALTER TABLE `orders` ADD `external_order_id` text;\n--> statement-breakpoint\nCREATE UNIQUE INDEX `orders_source_external_order_unique` ON `orders` (`source`,`external_order_id`);\n"},{"name":"0017_add_user_sessions","sql":"CREATE TABLE IF NOT EXISTS `user_sessions` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL,\n  `session_id_hash` text NOT NULL UNIQUE,\n  `status` text DEFAULT 'active' NOT NULL,\n  `auth_method` text DEFAULT 'password' NOT NULL,\n  `device_type` text,\n  `browser` text,\n  `os` text,\n  `user_agent` text,\n  `ip` text,\n  `country` text,\n  `region` text,\n  `city` text,\n  `logged_in_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `last_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `ended_at` integer,\n  `replaced_by_session_id` text,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `user_sessions_user_status_idx` ON `user_sessions` (`user_id`, `status`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `user_sessions_last_seen_idx` ON `user_sessions` (`last_seen_at`);\n"},{"name":"0018_add_user_wallets","sql":"CREATE TABLE `user_wallets` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL UNIQUE,\n  `cash_balance` integer DEFAULT 0 NOT NULL,\n  `grant_balance` integer DEFAULT 0 NOT NULL,\n  `sub_balance` integer DEFAULT 0 NOT NULL,\n  `points_balance` integer DEFAULT 0 NOT NULL,\n  `tier_level` integer DEFAULT 0 NOT NULL,\n  `sub_expires_at` integer,\n  `status` integer DEFAULT 1 NOT NULL,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade\n);\n--> statement-breakpoint\nINSERT INTO `user_wallets` (\n  `user_id`, `cash_balance`, `grant_balance`, `sub_balance`, `points_balance`,\n  `tier_level`, `sub_expires_at`, `status`, `created_at`\n)\nSELECT\n  `id`, COALESCE(`cash_balance`, 0), COALESCE(`grant_balance`, 0), COALESCE(`sub_balance`, 0), 0,\n  COALESCE(`tier_level`, 0), `sub_expires_at`, COALESCE(`status`, 1), `created_at`\nFROM `users`;\n--> statement-breakpoint\nCREATE TABLE `__new_balance_logs` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL,\n  `wallet_id` integer NOT NULL,\n  `balance_type` text NOT NULL,\n  `action_type` text DEFAULT 'topup' NOT NULL,\n  `amount_cents` integer NOT NULL,\n  `before_balance_cents` integer NOT NULL,\n  `after_balance_cents` integer NOT NULL,\n  `event_id` text NOT NULL,\n  `source_type` text DEFAULT 'system' NOT NULL,\n  `source_id` text,\n  `operator_admin_id` integer,\n  `operator_name` text DEFAULT '' NOT NULL,\n  `remark` text DEFAULT '' NOT NULL,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n  FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `__new_balance_logs` (\n  `id`, `user_id`, `wallet_id`, `balance_type`, `action_type`, `amount_cents`,\n  `before_balance_cents`, `after_balance_cents`, `event_id`, `source_type`, `source_id`,\n  `operator_admin_id`, `operator_name`, `remark`, `created_at`\n)\nSELECT\n  log.`id`, log.`user_id`, wallet.`id`, log.`balance_type`, log.`action_type`, log.`amount_cents`,\n  log.`before_balance_cents`, log.`after_balance_cents`, log.`event_id`, log.`source_type`, log.`source_id`,\n  log.`operator_admin_id`, log.`operator_name`, log.`remark`, log.`created_at`\nFROM `balance_logs` log\nJOIN `user_wallets` wallet ON wallet.`user_id` = log.`user_id`;\n--> statement-breakpoint\nDROP TABLE `balance_logs`;\n--> statement-breakpoint\nALTER TABLE `__new_balance_logs` RENAME TO `balance_logs`;\n--> statement-breakpoint\nCREATE UNIQUE INDEX `balance_logs_event_id_unique` ON `balance_logs` (`event_id`);\nCREATE INDEX `idx_balance_logs_user_created_at` ON `balance_logs` (`user_id`, `created_at`);\nCREATE INDEX `idx_balance_logs_wallet_created_at` ON `balance_logs` (`wallet_id`, `created_at`);\n--> statement-breakpoint\nALTER TABLE `users` DROP COLUMN `cash_balance`;\nALTER TABLE `users` DROP COLUMN `grant_balance`;\nALTER TABLE `users` DROP COLUMN `sub_balance`;\nALTER TABLE `users` DROP COLUMN `sub_expires_at`;\nALTER TABLE `users` DROP COLUMN `tier_level`;\n"},{"name":"0019_add_topups","sql":"CREATE TABLE `topups` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `order_id` text NOT NULL UNIQUE,\n  `user_id` integer NOT NULL,\n  `wallet_id` integer NOT NULL,\n  `source` text DEFAULT 'order' NOT NULL,\n  `payment_amount` real NOT NULL,\n  `payment_currency` text NOT NULL,\n  `credit_amount_cents` integer NOT NULL,\n  `credit_currency` text NOT NULL,\n  `exchange_rate` real DEFAULT 1 NOT NULL,\n  `balance_type` text DEFAULT 'cash' NOT NULL,\n  `status` text DEFAULT 'pending' NOT NULL,\n  `credit_event_id` text NOT NULL UNIQUE,\n  `refund_event_id` text UNIQUE,\n  `retry_count` integer DEFAULT 0 NOT NULL,\n  `shortfall_cents` integer DEFAULT 0 NOT NULL,\n  `last_error` text,\n  `paid_at` integer,\n  `credited_at` integer,\n  `refunded_at` integer,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE cascade,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n  FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nINSERT INTO `topups` (\n  `order_id`, `user_id`, `wallet_id`, `source`, `payment_amount`, `payment_currency`,\n  `credit_amount_cents`, `credit_currency`, `exchange_rate`, `balance_type`, `status`,\n  `credit_event_id`, `refund_event_id`, `retry_count`, `shortfall_cents`, `last_error`,\n  `paid_at`, `credited_at`, `refunded_at`, `created_at`, `updated_at`\n)\nSELECT\n  orders.`id`, orders.`user_id`, wallets.`id`, COALESCE(orders.`source`, 'order'),\n  orders.`amount`, COALESCE(orders.`currency`, 'USD'),\n  COALESCE(credit_log.`amount_cents`, CAST(ROUND(COALESCE(json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.recharge_amount'), orders.`amount`) * 100000000) AS integer)),\n  COALESCE(json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.display_unit'), orders.`currency`, 'USD'),\n  COALESCE(json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.currencySnapshot.exchangeRate'), 1),\n  COALESCE(credit_log.`balance_type`, json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.balance_type'), 'cash'),\n  CASE\n    WHEN orders.`pay_status` = 'refunded' AND credit_log.`id` IS NOT NULL AND refund_log.`id` IS NOT NULL THEN 'refunded'\n    WHEN refund_log.`id` IS NOT NULL THEN 'review_required'\n    WHEN orders.`pay_status` = 'refunded' THEN 'review_required'\n    WHEN orders.`pay_status` = 'paid' AND credit_log.`id` IS NOT NULL THEN 'credited'\n    WHEN credit_log.`id` IS NOT NULL THEN 'review_required'\n    WHEN orders.`pay_status` = 'paid' THEN 'review_required'\n    WHEN orders.`pay_status` = 'failed' THEN 'payment_failed'\n    ELSE 'pending'\n  END,\n  'topup:' || orders.`id`,\n  CASE WHEN refund_log.`id` IS NOT NULL THEN 'refund:' || orders.`id` ELSE NULL END,\n  0, 0,\n  CASE\n    WHEN refund_log.`id` IS NOT NULL AND (orders.`pay_status` <> 'refunded' OR credit_log.`id` IS NULL) THEN '历史退款流水与订单或到账流水不一致，需人工核对'\n    WHEN orders.`pay_status` = 'refunded' AND refund_log.`id` IS NULL THEN '历史退款订单没有可确认的 APay 退款流水，需人工核对'\n    WHEN credit_log.`id` IS NOT NULL AND orders.`pay_status` <> 'paid' THEN '历史到账流水与订单支付状态不一致，需人工核对'\n    WHEN orders.`pay_status` = 'paid' AND credit_log.`id` IS NULL THEN '历史订单没有可确认的 APay 到账流水，禁止自动补发'\n    ELSE NULL\n  END,\n  orders.`paid_at`, credit_log.`created_at`, refund_log.`created_at`, orders.`created_at`, unixepoch()\nFROM `orders` orders\nJOIN `products` products ON products.`id` = orders.`product_id` AND products.`type` = 'topup'\nJOIN `user_wallets` wallets ON wallets.`user_id` = orders.`user_id`\nLEFT JOIN `balance_logs` credit_log ON credit_log.`event_id` = 'topup:' || orders.`id`\nLEFT JOIN `balance_logs` refund_log ON refund_log.`event_id` = 'refund:' || orders.`id`\nWHERE COALESCE(products.`slug`, '') <> 'minimal-checkout-recharge'\n  OR json_extract(CASE WHEN json_valid(orders.`meta_data`) THEN orders.`meta_data` ELSE '{}' END, '$.checkoutBridge.attach.walletOwner') = 'apay';\n--> statement-breakpoint\nCREATE INDEX `idx_topups_user_created_at` ON `topups` (`user_id`, `created_at`);\nCREATE INDEX `idx_topups_status_updated_at` ON `topups` (`status`, `updated_at`);\n"},{"name":"0020_add_email_logs","sql":"CREATE TABLE IF NOT EXISTS `email_logs` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `to` text NOT NULL,\n  `subject` text NOT NULL,\n  `template_code` text,\n  `html` text,\n  `provider` text,\n  `status` text DEFAULT 'success' NOT NULL,\n  `message_id` text,\n  `error` text,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `email_logs_to_idx` ON `email_logs` (`to`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `email_logs_status_idx` ON `email_logs` (`status`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `email_logs_created_at_idx` ON `email_logs` (`created_at`);\n"},{"name":"0021_add_products_status","sql":"ALTER TABLE `products` ADD COLUMN `status` text DEFAULT 'active' NOT NULL;\n--> statement-breakpoint\nUPDATE `products` SET `status` = 'inactive' WHERE `is_active` = 0;\n"},{"name":"0022_add_promo_applications_and_tickets","sql":"CREATE TABLE IF NOT EXISTS `promo_applications` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `status` text DEFAULT 'pending' NOT NULL,\n  `channel_info` text,\n  `contact` text,\n  `reason` text,\n  `review_note` text,\n  `reviewed_by_admin_id` integer,\n  `reviewed_at` integer,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `tickets` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `ticket_no` text NOT NULL,\n  `user_id` integer NOT NULL REFERENCES `users`(`id`),\n  `category` text DEFAULT 'other' NOT NULL,\n  `title` text NOT NULL,\n  `status` text DEFAULT 'open' NOT NULL,\n  `priority` text DEFAULT 'normal' NOT NULL,\n  `context` text,\n  `last_replied_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `last_replied_by` text DEFAULT 'user' NOT NULL,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `tickets_ticket_no_unique` ON `tickets` (`ticket_no`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `tickets_user_id_idx` ON `tickets` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `tickets_status_idx` ON `tickets` (`status`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `tickets_category_idx` ON `tickets` (`category`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `tickets_last_replied_at_idx` ON `tickets` (`last_replied_at`);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `ticket_messages` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `ticket_id` integer NOT NULL REFERENCES `tickets`(`id`) ON DELETE CASCADE,\n  `sender_type` text NOT NULL,\n  `sender_id` integer,\n  `sender_name` text DEFAULT '' NOT NULL,\n  `content` text NOT NULL,\n  `attachments` text,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `ticket_messages_ticket_id_idx` ON `ticket_messages` (`ticket_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `ticket_messages_created_at_idx` ON `ticket_messages` (`created_at`);\n"},{"name":"0023_purge_legacy_password_reset_tokens","sql":"-- 找回密码的令牌口径已收归核心（server/utils/passwordReset.ts，只存 sha256，\n-- name 统一为 'password_reset'）。这里清掉两个主题各自实现时留下的旧行：\n--   qingpu_password_reset —— 曾以**明文**入库。核心鉴权中间件按 user_tokens.token\n--     查 Bearer / X-Api-Key，当时只排除 email_verify，因此这些行同时是一把\n--     有效期 1 小时的全权限 API Key，必须清。\n--   shoply_password_reset —— 存的是哈希，不构成漏洞，但改名后永远不会再被消费。\n-- 在途的重置链接一并作废，用户重新申请即可。\nDELETE FROM \"user_tokens\" WHERE \"name\" IN ('qingpu_password_reset', 'shoply_password_reset');\n"},{"name":"0024_topups_wallet_optional","sql":"-- AINode 钱包模式下充值台账不再绑定钱包：wallet_id 放宽为可空。\n-- SQLite 不能修改列约束，按 drizzle 的重建表方式迁移，数据与索引原样保留。\nPRAGMA foreign_keys=OFF;--> statement-breakpoint\nCREATE TABLE `__new_topups` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `order_id` text NOT NULL UNIQUE,\n  `user_id` integer NOT NULL,\n  `wallet_id` integer,\n  `source` text DEFAULT 'order' NOT NULL,\n  `payment_amount` real NOT NULL,\n  `payment_currency` text NOT NULL,\n  `credit_amount_cents` integer NOT NULL,\n  `credit_currency` text NOT NULL,\n  `exchange_rate` real DEFAULT 1 NOT NULL,\n  `balance_type` text DEFAULT 'cash' NOT NULL,\n  `status` text DEFAULT 'pending' NOT NULL,\n  `credit_event_id` text NOT NULL UNIQUE,\n  `refund_event_id` text UNIQUE,\n  `retry_count` integer DEFAULT 0 NOT NULL,\n  `shortfall_cents` integer DEFAULT 0 NOT NULL,\n  `last_error` text,\n  `paid_at` integer,\n  `credited_at` integer,\n  `refunded_at` integer,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE cascade,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n  FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);--> statement-breakpoint\nINSERT INTO `__new_topups`(\n  `id`, `order_id`, `user_id`, `wallet_id`, `source`, `payment_amount`, `payment_currency`,\n  `credit_amount_cents`, `credit_currency`, `exchange_rate`, `balance_type`, `status`,\n  `credit_event_id`, `refund_event_id`, `retry_count`, `shortfall_cents`, `last_error`,\n  `paid_at`, `credited_at`, `refunded_at`, `created_at`, `updated_at`\n) SELECT\n  `id`, `order_id`, `user_id`, `wallet_id`, `source`, `payment_amount`, `payment_currency`,\n  `credit_amount_cents`, `credit_currency`, `exchange_rate`, `balance_type`, `status`,\n  `credit_event_id`, `refund_event_id`, `retry_count`, `shortfall_cents`, `last_error`,\n  `paid_at`, `credited_at`, `refunded_at`, `created_at`, `updated_at`\nFROM `topups`;--> statement-breakpoint\nDROP TABLE `topups`;--> statement-breakpoint\nALTER TABLE `__new_topups` RENAME TO `topups`;--> statement-breakpoint\nPRAGMA foreign_keys=ON;--> statement-breakpoint\nCREATE INDEX `idx_topups_user_created_at` ON `topups` (`user_id`, `created_at`);--> statement-breakpoint\nCREATE INDEX `idx_topups_status_updated_at` ON `topups` (`status`, `updated_at`);\n"},{"name":"0025_add_comments","sql":"CREATE TABLE IF NOT EXISTS `comments` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`user_id` integer REFERENCES `users`(`id`) ON DELETE set null,\n\t`author_name` text NOT NULL,\n\t`author_email` text,\n\t`author_url` text,\n\t`content` text NOT NULL,\n\t`parent_id` integer,\n\t`status` text DEFAULT 'approved' NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comments_target_status_idx` ON `comments` (`target_type`, `target_id`, `status`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comments_user_id_idx` ON `comments` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comments_parent_id_idx` ON `comments` (`parent_id`);\n"},{"name":"0026_verify_schema_alignment","sql":"-- SQLite already includes these objects; verify the shared schema boundary.\nSELECT ip FROM visitor_profiles LIMIT 0;\n--> statement-breakpoint\nSELECT ip FROM visitor_events LIMIT 0;\n--> statement-breakpoint\nSELECT id, name, code, is_active, config_json, send_script, created_at FROM email_providers LIMIT 0;\n"},{"name":"0027_add_likes_and_interaction_counters","sql":"CREATE TABLE IF NOT EXISTS `likes` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`user_id` integer REFERENCES `users`(`id`) ON DELETE cascade,\n\t`visitor_id` text NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `likes_target_idx` ON `likes` (`target_type`, `target_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `likes_target_user_idx` ON `likes` (`target_type`, `target_id`, `user_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `likes_target_visitor_idx` ON `likes` (`target_type`, `target_id`, `visitor_id`);\n--> statement-breakpoint\nALTER TABLE `products` ADD COLUMN `likes` integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `likes` integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `comments` integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `likes` integer DEFAULT 0 NOT NULL;\n"},{"name":"0028_add_comment_sync_source","sql":"ALTER TABLE `comments` ADD COLUMN `source` text DEFAULT 'local' NOT NULL;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `external_id` text;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `external_url` text;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `extra_data` text;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comments_source_external_idx` ON `comments` (`target_type`, `target_id`, `source`, `external_id`);\n"},{"name":"0029_add_comment_sync_sources","sql":"CREATE TABLE IF NOT EXISTS `comment_sync_sources` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`source` text NOT NULL,\n\t`external_id` text NOT NULL,\n\t`external_url` text,\n\t`auto_sync` integer DEFAULT true NOT NULL,\n\t`sync_interval` integer DEFAULT 60 NOT NULL,\n\t`default_status` text DEFAULT 'approved' NOT NULL,\n\t`last_synced_at` integer,\n\t`last_sync_status` text DEFAULT 'idle' NOT NULL,\n\t`last_error` text,\n\t`total_synced` integer DEFAULT 0 NOT NULL,\n\t`extra_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `comment_sync_sources_target_source_unique` ON `comment_sync_sources` (`target_type`,`target_id`,`source`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `comment_sync_sources_auto_sync_idx` ON `comment_sync_sources` (`auto_sync`,`last_synced_at`);\n"},{"name":"0030_add_posts_locale","sql":"ALTER TABLE `posts` ADD COLUMN `locale` text;\n"},{"name":"0031_add_oauth_provider_account_idx","sql":"DELETE FROM `oauth_accounts`\nWHERE `id` NOT IN (\n  SELECT MIN(`id`) FROM `oauth_accounts` GROUP BY `provider`, `provider_account_id`\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `provider_account_idx` ON `oauth_accounts` (`provider`,`provider_account_id`);\n"},{"name":"0032_add_user_tokens_mcp_scopes","sql":"ALTER TABLE `user_tokens` ADD `scopes` text;\n--> statement-breakpoint\nALTER TABLE `user_tokens` ADD `client_id` text;\n--> statement-breakpoint\nALTER TABLE `user_tokens` ADD `client_name` text;\n"},{"name":"0033_add_newsletter_subscribers","sql":"CREATE TABLE IF NOT EXISTS `newsletter_subscribers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`channel` text DEFAULT 'email' NOT NULL,\n\t`target` text NOT NULL,\n\t`topic` text DEFAULT 'general' NOT NULL,\n\t`source` text DEFAULT 'web' NOT NULL,\n\t`locale` text DEFAULT 'zh' NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`unsubscribe_token` text NOT NULL,\n\t`user_id` integer,\n\t`meta_data` text,\n\t`last_notified_at` integer,\n\t`unsubscribed_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `newsletter_subscribers_unsubscribe_token_unique` ON `newsletter_subscribers` (`unsubscribe_token`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `newsletter_subscribers_channel_target_topic_unique` ON `newsletter_subscribers` (`channel`,`target`,`topic`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `newsletter_subscribers_status_topic_idx` ON `newsletter_subscribers` (`status`,`topic`,`channel`);\n"},{"name":"0034_tickets_omnichannel_inquiry","sql":"-- 升级工单表支持未登录访客留言咨询：user_id 放宽为可空，补充访客标识、联系方式与访问令牌字段。\nCREATE TABLE `__new_tickets` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `ticket_no` text NOT NULL,\n  `user_id` integer REFERENCES `users`(`id`),\n  `visitor_id` text,\n  `contact_name` text,\n  `contact_email` text,\n  `contact_info` text,\n  `access_token` text,\n  `category` text DEFAULT 'other' NOT NULL,\n  `title` text NOT NULL,\n  `status` text DEFAULT 'open' NOT NULL,\n  `priority` text DEFAULT 'normal' NOT NULL,\n  `context` text,\n  `last_replied_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `last_replied_by` text DEFAULT 'user' NOT NULL,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);--> statement-breakpoint\nINSERT INTO `__new_tickets`(\n  `id`, `ticket_no`, `user_id`, `category`, `title`, `status`, `priority`,\n  `context`, `last_replied_at`, `last_replied_by`, `created_at`, `updated_at`\n) SELECT\n  `id`, `ticket_no`, `user_id`, `category`, `title`, `status`, `priority`,\n  `context`, `last_replied_at`, `last_replied_by`, `created_at`, `updated_at`\nFROM `tickets`;--> statement-breakpoint\nDROP TABLE `tickets`;--> statement-breakpoint\nALTER TABLE `__new_tickets` RENAME TO `tickets`;--> statement-breakpoint\nCREATE UNIQUE INDEX `tickets_ticket_no_unique` ON `tickets` (`ticket_no`);--> statement-breakpoint\nCREATE INDEX `tickets_user_id_idx` ON `tickets` (`user_id`);--> statement-breakpoint\nCREATE INDEX `tickets_visitor_id_idx` ON `tickets` (`visitor_id`);--> statement-breakpoint\nCREATE INDEX `tickets_status_idx` ON `tickets` (`status`);--> statement-breakpoint\nCREATE INDEX `tickets_category_idx` ON `tickets` (`category`);--> statement-breakpoint\nCREATE INDEX `tickets_last_replied_at_idx` ON `tickets` (`last_replied_at`);\n"},{"name":"0035_add_releases","sql":"CREATE TABLE IF NOT EXISTS `releases` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`app_key` text DEFAULT 'default' NOT NULL,\n\t`channel` text DEFAULT 'stable' NOT NULL,\n\t`version` text NOT NULL,\n\t`version_code` integer DEFAULT 0 NOT NULL,\n\t`tag_name` text DEFAULT '' NOT NULL,\n\t`name` text DEFAULT '' NOT NULL,\n\t`commit` text DEFAULT '' NOT NULL,\n\t`html_url` text DEFAULT '' NOT NULL,\n\t`highlights` text,\n\t`locales` text,\n\t`assets` text,\n\t`mandatory` integer DEFAULT 0 NOT NULL,\n\t`min_upgrade_version` text,\n\t`is_active` integer DEFAULT 1 NOT NULL,\n\t`meta_data` text,\n\t`released_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`withdrawn_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `releases_app_channel_version_unique` ON `releases` (`app_key`,`channel`,`version`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `releases_app_version_code_idx` ON `releases` (`app_key`,`channel`,`is_active`,`version_code`);\n"},{"name":"0037_add_visitor_stats_indexes","sql":"-- 统计/访客报表按时间区间读取访客事件、访客资料与已支付订单,补齐区间查询索引。\nCREATE INDEX IF NOT EXISTS `visitor_events_created_at_idx` ON `visitor_events` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_profiles_last_seen_at_idx` ON `visitor_profiles` (`last_seen_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_profiles_user_id_idx` ON `visitor_profiles` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `orders_paid_at_idx` ON `orders` (`paid_at`);\n"},{"name":"0038_add_visitor_stats_rollup","sql":"-- 访客统计日汇总:visitor_rollup_days(每日指针 + 去重集合)、visitor_day_facts(每访客每天)、visitor_daily_stats(每天 × 维度)。纯新增。\nCREATE TABLE IF NOT EXISTS `visitor_rollup_days` (\n\t`stat_date` text PRIMARY KEY NOT NULL,\n\t`run_id` text NOT NULL,\n\t`timezone` text NOT NULL,\n\t`site_host` text NOT NULL,\n\t`rollup_version` integer NOT NULL,\n\t`is_final` integer DEFAULT false NOT NULL,\n\t`day_start` integer NOT NULL,\n\t`day_end` integer NOT NULL,\n\t`computed_at` integer NOT NULL,\n\t`set_visitors` text,\n\t`set_ips` text,\n\t`set_page_views` text,\n\t`set_products` text,\n\t`set_checkouts` text,\n\t`set_auth` text,\n\t`set_login` text,\n\t`set_register` text,\n\t`set_external` text,\n\t`set_campaign` text\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `visitor_day_facts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`stat_date` text NOT NULL,\n\t`run_id` text NOT NULL,\n\t`visitor_id` text NOT NULL,\n\t`user_id` integer,\n\t`first_source_hash` integer DEFAULT 0 NOT NULL,\n\t`first_source_key` text NOT NULL,\n\t`first_source_type` text NOT NULL,\n\t`first_source` text NOT NULL,\n\t`first_medium` text,\n\t`first_campaign` text,\n\t`first_content` text,\n\t`first_term` text,\n\t`first_referrer` text,\n\t`first_source_label` text NOT NULL,\n\t`last_source_hash` integer DEFAULT 0 NOT NULL,\n\t`last_source_key` text NOT NULL,\n\t`last_source_type` text NOT NULL,\n\t`last_source` text NOT NULL,\n\t`last_medium` text,\n\t`last_campaign` text,\n\t`last_content` text,\n\t`last_term` text,\n\t`last_referrer` text,\n\t`last_source_label` text NOT NULL,\n\t`page_views` integer DEFAULT 0 NOT NULL,\n\t`product_views` integer DEFAULT 0 NOT NULL,\n\t`checkouts` integer DEFAULT 0 NOT NULL,\n\t`auth_count` integer DEFAULT 0 NOT NULL,\n\t`registered` integer DEFAULT false NOT NULL,\n\t`logged_in` integer DEFAULT false NOT NULL,\n\t`external` integer DEFAULT false NOT NULL,\n\t`tagged` integer DEFAULT false NOT NULL,\n\t`has_events` integer DEFAULT false NOT NULL,\n\t`active_hours` integer DEFAULT 0 NOT NULL,\n\t`ip` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`landing_path` text NOT NULL,\n\t`last_path` text NOT NULL,\n\t`first_seen_at` integer,\n\t`last_seen_at` integer NOT NULL,\n\t`order_ids` text,\n\t`has_orders` integer DEFAULT false NOT NULL,\n\t`search_text` text\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `visitor_day_facts_run_visitor_unique` ON `visitor_day_facts` (`stat_date`,`run_id`,`visitor_id`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_date_seen_idx` ON `visitor_day_facts` (`stat_date`,`last_seen_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_visitor_date_idx` ON `visitor_day_facts` (`visitor_id`,`stat_date`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_date_last_source_idx` ON `visitor_day_facts` (`stat_date`,`last_source_hash`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_date_first_source_idx` ON `visitor_day_facts` (`stat_date`,`first_source_hash`);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `visitor_daily_stats` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`stat_date` text NOT NULL,\n\t`run_id` text NOT NULL,\n\t`dimension` text NOT NULL,\n\t`dim_key` text NOT NULL,\n\t`visitors` integer DEFAULT 0 NOT NULL,\n\t`event_visitors` integer DEFAULT 0 NOT NULL,\n\t`page_views` integer DEFAULT 0 NOT NULL,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`page_view_visitors` integer DEFAULT 0 NOT NULL,\n\t`product_visitors` integer DEFAULT 0 NOT NULL,\n\t`checkout_visitors` integer DEFAULT 0 NOT NULL,\n\t`auth_visitors` integer DEFAULT 0 NOT NULL,\n\t`login_visitors` integer DEFAULT 0 NOT NULL,\n\t`register_visitors` integer DEFAULT 0 NOT NULL,\n\t`external_visitors` integer DEFAULT 0 NOT NULL,\n\t`campaign_visitors` integer DEFAULT 0 NOT NULL,\n\t`ai_visitors` integer DEFAULT 0 NOT NULL,\n\t`search_visitors` integer DEFAULT 0 NOT NULL,\n\t`samples` text\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_daily_stats_date_run_dim_idx` ON `visitor_daily_stats` (`stat_date`,`run_id`,`dimension`);\n"},{"name":"0039_add_perf_indexes","sql":"-- 性能索引:卡密按商品+可用状态分组统计;访客日事实按 has_orders 前置过滤已支付叠加。\nCREATE INDEX IF NOT EXISTS `cards_product_id_is_used_idx` ON `cards` (`product_id`, `is_used`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_has_orders_date_idx` ON `visitor_day_facts` (`has_orders`, `stat_date`);\n"},{"name":"0040_add_post_categories","sql":"CREATE TABLE IF NOT EXISTS `post_categories` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text NOT NULL,\n\t`name` text DEFAULT '' NOT NULL,\n\t`description` text,\n\t`locales` text,\n\t`sort` integer DEFAULT 0 NOT NULL,\n\t`is_active` integer DEFAULT 1 NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `post_categories_slug_unique` ON `post_categories` (`slug`);\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `category_id` integer REFERENCES `post_categories`(`id`) ON UPDATE no action ON DELETE set null;\n"},{"name":"0041_add_native_sessions","sql":"ALTER TABLE user_sessions ADD COLUMN session_kind text NOT NULL DEFAULT 'web';\n--> statement-breakpoint\nALTER TABLE user_sessions ADD COLUMN expires_at integer;\n"},{"name":"0042_customer_push_devices","sql":"CREATE TABLE IF NOT EXISTS customer_push_devices (\n  id TEXT PRIMARY KEY NOT NULL,\n  admin_token_id INTEGER NOT NULL,\n  token TEXT NOT NULL,\n  environment TEXT NOT NULL,\n  server_id TEXT NOT NULL,\n  revoke_hash TEXT NOT NULL,\n  preferences TEXT NOT NULL,\n  expires_at INTEGER NOT NULL\n);\n"},{"name":"0043_topup_archival","sql":"ALTER TABLE \"topups\" ADD COLUMN \"archived_at\" integer;\n--> statement-breakpoint\nALTER TABLE \"topups\" ADD COLUMN \"archived_by\" integer;\n--> statement-breakpoint\nALTER TABLE \"topups\" ADD COLUMN \"archive_reason\" text;\n"},{"name":"0044_account_deletion_requests","sql":"CREATE TABLE `account_deletion_requests` (\n  `id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n  `user_id` integer NOT NULL,\n  `email_snapshot` text NOT NULL,\n  `nickname_snapshot` text,\n  `status` text DEFAULT 'pending' NOT NULL,\n  `source` text DEFAULT 'user' NOT NULL,\n  `reason` text,\n  `contact_info` text,\n  `account_snapshot` text,\n  `review_note` text,\n  `reviewed_by_admin_id` integer,\n  `reviewed_by_admin_name` text,\n  `reviewed_at` integer,\n  `archived_at` integer,\n  `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n  `updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n--> statement-breakpoint\nCREATE INDEX `account_deletion_requests_user_status_idx` ON `account_deletion_requests` (`user_id`,`status`);\n--> statement-breakpoint\nCREATE INDEX `account_deletion_requests_status_created_idx` ON `account_deletion_requests` (`status`,`created_at`);\n"},{"name":"0045_refunds","sql":"CREATE TABLE `refunds` (\n `id` text PRIMARY KEY NOT NULL,\n `order_id` text NOT NULL REFERENCES `orders`(`id`),\n `user_id` integer,\n `amount` real NOT NULL,\n `currency` text NOT NULL,\n `pay_method` text NOT NULL,\n `trade_no` text,\n `reason` text NOT NULL,\n `status` text DEFAULT 'requested' NOT NULL,\n `provider_refund_id` text,\n `provider_fingerprint` text,\n `requested_by` text NOT NULL,\n `reviewed_by` integer,\n `review_note` text,\n `last_error` text,\n `effects_step` integer DEFAULT 0 NOT NULL,\n `effects_error` text,\n `lease_token` text,\n `lease_until` integer,\n `created_at` integer DEFAULT (unixepoch()) NOT NULL,\n `updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n `succeeded_at` integer\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `refunds_order_id_unique` ON `refunds` (`order_id`);\n--> statement-breakpoint\nCREATE INDEX `refunds_status_updated_idx` ON `refunds` (`status`,`updated_at`);\n"},{"name":"0046_ticket_reading","sql":"ALTER TABLE `tickets` ADD `read_baseline_message_id` integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE `tickets` ADD `user_last_read_message_id` integer;\n--> statement-breakpoint\nALTER TABLE `tickets` ADD `admin_last_read_message_id` integer;\n--> statement-breakpoint\nALTER TABLE `tickets` ADD `user_last_read_at` integer;\n--> statement-breakpoint\nALTER TABLE `tickets` ADD `admin_last_read_at` integer;\n--> statement-breakpoint\nUPDATE `tickets` SET `read_baseline_message_id` = coalesce((SELECT max(`id`) FROM `ticket_messages` WHERE `ticket_id` = `tickets`.`id`), 0);\n--> statement-breakpoint\nCREATE INDEX `ticket_messages_read_idx` ON `ticket_messages` (`ticket_id`, `id`, `sender_type`);\n"},{"name":"0047_add_analytics_and_log_indexes","sql":"-- 统计与后台看板性能索引:访客事件复合覆盖索引(PV 明细倒序、UV 子查询、独立 IP 聚合)、多日访客明细活跃时间排序索引,以及访问日志/系统日志/邮件与支付失败时间索引。\nCREATE INDEX IF NOT EXISTS `visitor_events_event_name_created_at_idx` ON `visitor_events` (`event_name`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_events_created_at_visitor_idx` ON `visitor_events` (`created_at`, `visitor_id`, `event_name`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_events_created_at_ip_idx` ON `visitor_events` (`created_at`, `ip`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `visitor_day_facts_seen_visitor_idx` ON `visitor_day_facts` (`last_seen_at`, `visitor_id`, `stat_date`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `access_logs_created_at_idx` ON `access_logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `logs_created_at_idx` ON `logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `logs_level_created_at_idx` ON `logs` (`level`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `email_logs_status_created_at_idx` ON `email_logs` (`status`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS `payment_failures_created_at_idx` ON `payment_failures` (`created_at`);\n"},{"name":"0048_add_users_username","sql":"-- 为 users 表新增可选唯一登录用户名字段（统一小写 DNS 安全标签，NULL 允许多行共存）。\nALTER TABLE `users` ADD `username` text;\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS `users_username_unique` ON `users` (`username`);\n"}],"postgresql":[{"name":"0000_white_hitman","sql":"CREATE TABLE \"admins\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"username\" text NOT NULL,\n        \"password_hash\" text NOT NULL,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"admins_username_unique\" UNIQUE(\"username\")\n);\n--> statement-breakpoint\nCREATE TABLE \"products\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"slug\" text,\n        \"name\" text NOT NULL,\n        \"price\" real NOT NULL,\n        \"description\" text,\n        \"content\" text,\n        \"type\" text NOT NULL,\n        \"image_url\" text,\n        \"views\" integer DEFAULT 0 NOT NULL,\n        \"image_urls\" jsonb,\n        \"resource\" text,\n        \"is_active\" boolean DEFAULT true NOT NULL,\n        \"meta_data\" jsonb,\n        \"sort_order\" integer DEFAULT 0 NOT NULL,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"products_slug_unique\" UNIQUE(\"slug\")\n);\n--> statement-breakpoint\nCREATE TABLE \"users\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"email\" text NOT NULL,\n        \"password_hash\" text,\n        \"nickname\" text,\n        \"avatar_url\" text,\n        \"last_login_at\" timestamp with time zone,\n        \"cash_balance\" bigint DEFAULT 0,\n        \"grant_balance\" bigint DEFAULT 0,\n        \"sub_balance\" bigint DEFAULT 0,\n        \"tier_level\" integer DEFAULT 0,\n        \"sub_expires_at\" timestamp with time zone,\n        \"status\" integer DEFAULT 1,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"users_email_unique\" UNIQUE(\"email\")\n);\n--> statement-breakpoint\nCREATE TABLE \"cards\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"product_id\" integer NOT NULL,\n        \"card_number\" text NOT NULL,\n        \"is_used\" boolean DEFAULT false NOT NULL,\n        \"order_id\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"cards_product_id_products_id_fk\" FOREIGN KEY (\"product_id\") REFERENCES \"public\".\"products\"(\"id\") ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE \"failures\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"order_id\" text NOT NULL,\n        \"card_bin\" text,\n        \"reason\" text NOT NULL,\n        \"amount\" real,\n        \"pay_method\" text,\n        \"contact_email\" text,\n        \"raw_response\" text,\n        \"visitor_id\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE \"logs\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"level\" text DEFAULT 'info' NOT NULL,\n        \"message\" text NOT NULL,\n        \"details\" text,\n        \"source\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE \"oauth_accounts\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"user_id\" integer NOT NULL,\n        \"provider\" text NOT NULL,\n        \"provider_account_id\" text NOT NULL,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"oauth_accounts_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX \"provider_account_idx\" ON \"oauth_accounts\" USING btree (\"provider\",\"provider_account_id\");\n--> statement-breakpoint\nCREATE TABLE \"orders\" (\n        \"id\" text PRIMARY KEY NOT NULL,\n        \"amount\" real NOT NULL,\n        \"product_id\" integer NOT NULL,\n        \"user_id\" integer,\n        \"contact_email\" text NOT NULL,\n        \"pay_method\" text,\n        \"trade_no\" text,\n        \"status\" text DEFAULT 'none' NOT NULL,\n        \"delivery_info\" text,\n        \"meta_data\" jsonb,\n        \"visitor_id\" text,\n        \"subscription_id\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        \"paid_at\" timestamp with time zone,\n        \"pay_status\" text DEFAULT 'pending' NOT NULL,\n        CONSTRAINT \"orders_product_id_products_id_fk\" FOREIGN KEY (\"product_id\") REFERENCES \"public\".\"products\"(\"id\") ON DELETE no action ON UPDATE no action,\n        CONSTRAINT \"orders_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE \"payment_methods\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"name\" text NOT NULL,\n        \"code\" text NOT NULL,\n        \"icon_url\" text,\n        \"is_active\" boolean DEFAULT false NOT NULL,\n        \"config_json\" text,\n        \"info\" text,\n        \"create\" text,\n        \"callback\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        CONSTRAINT \"payment_methods_code_unique\" UNIQUE(\"code\")\n);\n--> statement-breakpoint\nCREATE TABLE \"posts\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"slug\" text NOT NULL,\n        \"title\" text NOT NULL,\n        \"description\" text,\n        \"content\" text,\n        \"type\" text DEFAULT 'blog' NOT NULL,\n        \"image_url\" text,\n        \"views\" integer DEFAULT 0 NOT NULL,\n        \"is_active\" boolean DEFAULT true NOT NULL,\n        \"meta_data\" jsonb,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        \"updated_at\" timestamp with time zone DEFAULT now(),\n        CONSTRAINT \"posts_slug_unique\" UNIQUE(\"slug\")\n);\n--> statement-breakpoint\nCREATE TABLE \"settings\" (\n        \"key\" text PRIMARY KEY NOT NULL,\n        \"value\" text NOT NULL,\n        \"description\" text,\n        \"updated_at\" timestamp with time zone DEFAULT now()\n);\n--> statement-breakpoint\nCREATE TABLE \"subscriptions\" (\n        \"id\" text PRIMARY KEY NOT NULL,\n        \"gateway_sub_id\" text,\n        \"user_id\" integer,\n        \"product_id\" integer NOT NULL,\n        \"pay_method\" text NOT NULL,\n        \"status\" text DEFAULT 'active' NOT NULL,\n        \"interval\" text NOT NULL,\n        \"interval_count\" integer DEFAULT 1 NOT NULL,\n        \"amount\" real NOT NULL,\n        \"currency\" text DEFAULT 'USD' NOT NULL,\n        \"current_period_start\" timestamp with time zone,\n        \"current_period_end\" timestamp with time zone,\n        \"cancel_at_period_end\" boolean DEFAULT false,\n        \"meta_data\" jsonb,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n        \"updated_at\" timestamp with time zone DEFAULT now(),\n        CONSTRAINT \"subscriptions_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action,\n        CONSTRAINT \"subscriptions_product_id_products_id_fk\" FOREIGN KEY (\"product_id\") REFERENCES \"public\".\"products\"(\"id\") ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE \"webhooks\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"name\" text NOT NULL,\n        \"url\" text NOT NULL,\n        \"events\" jsonb,\n        \"secret\" text,\n        \"is_active\" boolean DEFAULT true NOT NULL,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n"},{"name":"0001_violet_living_tribunal","sql":"CREATE TABLE \"visitor_events\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"visitor_id\" text NOT NULL,\n\t\"user_id\" integer,\n\t\"order_id\" text,\n\t\"product_id\" integer,\n\t\"event_name\" text NOT NULL,\n\t\"event_action\" text,\n\t\"path\" text,\n\t\"referrer\" text,\n\t\"source_type\" text,\n\t\"source\" text,\n\t\"medium\" text,\n\t\"campaign\" text,\n\t\"content\" text,\n\t\"term\" text,\n\t\"country\" text,\n\t\"region\" text,\n\t\"city\" text,\n\t\"locale\" text,\n\t\"currency\" text,\n\t\"device_type\" text,\n\t\"browser\" text,\n\t\"os\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE \"visitor_profiles\" (\n\t\"visitor_id\" text PRIMARY KEY NOT NULL,\n\t\"user_id\" integer,\n\t\"first_seen_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"last_seen_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"landing_path\" text,\n\t\"first_path\" text,\n\t\"last_path\" text,\n\t\"first_referrer\" text,\n\t\"last_referrer\" text,\n\t\"first_source_type\" text,\n\t\"last_source_type\" text,\n\t\"first_source\" text,\n\t\"last_source\" text,\n\t\"first_medium\" text,\n\t\"last_medium\" text,\n\t\"first_campaign\" text,\n\t\"last_campaign\" text,\n\t\"first_content\" text,\n\t\"last_content\" text,\n\t\"first_term\" text,\n\t\"last_term\" text,\n\t\"country\" text,\n\t\"region\" text,\n\t\"city\" text,\n\t\"locale\" text,\n\t\"currency\" text,\n\t\"device_type\" text,\n\t\"browser\" text,\n\t\"os\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nALTER TABLE \"payment_methods\" DROP CONSTRAINT \"payment_methods_code_unique\";--> statement-breakpoint\nALTER TABLE \"users\" ALTER COLUMN \"cash_balance\" SET DEFAULT 0;--> statement-breakpoint\nALTER TABLE \"users\" ALTER COLUMN \"grant_balance\" SET DEFAULT 0;--> statement-breakpoint\nALTER TABLE \"visitor_events\" ADD CONSTRAINT \"visitor_events_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE \"visitor_events\" ADD CONSTRAINT \"visitor_events_order_id_orders_id_fk\" FOREIGN KEY (\"order_id\") REFERENCES \"public\".\"orders\"(\"id\") ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE \"visitor_events\" ADD CONSTRAINT \"visitor_events_product_id_products_id_fk\" FOREIGN KEY (\"product_id\") REFERENCES \"public\".\"products\"(\"id\") ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE \"visitor_profiles\" ADD CONSTRAINT \"visitor_profiles_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\n"},{"name":"0002_add_posts_key","sql":"ALTER TABLE \"posts\" ADD COLUMN \"key\" text;\n--> statement-breakpoint\nCREATE UNIQUE INDEX \"posts_type_key_unique\" ON \"posts\" (\"type\",\"key\");\n"},{"name":"0003_drop_posts_type_key_unique","sql":"DROP INDEX IF EXISTS \"posts_type_key_unique\";\n"},{"name":"0004_add_posts_sort","sql":"ALTER TABLE \"posts\" ADD COLUMN \"sort\" integer;\n"},{"name":"0005_add_visitor_events_ip","sql":"ALTER TABLE \"visitor_events\" ADD COLUMN \"ip\" text;\n"},{"name":"0006_add_notifications","sql":"CREATE TABLE \"notifications\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"visitor_id\" text,\n  \"type\" text NOT NULL,\n  \"title\" text NOT NULL,\n  \"message\" text NOT NULL,\n  \"data\" jsonb,\n  \"is_read\" boolean DEFAULT false NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n"},{"name":"0007_add_access_logs","sql":"CREATE TABLE \"access_logs\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"path\" text NOT NULL,\n\t\"method\" text NOT NULL,\n\t\"ip\" text,\n\t\"user_agent\" text,\n\t\"referrer\" text,\n\t\"country\" text,\n\t\"region\" text,\n\t\"city\" text,\n\t\"status_code\" integer,\n\t\"duration\" real,\n\t\"visitor_id\" text,\n\t\"user_id\" integer,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nALTER TABLE \"access_logs\" ADD CONSTRAINT \"access_logs_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\n"},{"name":"0008_add_users_email_verify","sql":"ALTER TABLE \"users\" ADD COLUMN \"email_verified_at\" timestamp with time zone;\n--> statement-breakpoint\nALTER TABLE \"users\" ADD COLUMN \"email_verify_token\" text;\n--> statement-breakpoint\nALTER TABLE \"users\" ADD COLUMN \"email_verify_expires_at\" timestamp with time zone;\n"},{"name":"0009_sloppy_banshee","sql":"-- 说明：0002~0008 这几个迁移文件是历史上手写补的，当时没有同步生成 meta/snapshot，\n-- 导致 drizzle-kit generate 一直是拿 0001 快照在跟当前 schema.pg.ts 比对，\n-- 把 access_logs / notifications / posts.key,sort / visitor_events.ip 等其实早就\n-- 建过的东西也当成缺失重新吐出来。这里手工核对了生产库实际结构，只保留真正\n-- 还没建过的四项，并加上 IF NOT EXISTS / ADD COLUMN IF NOT EXISTS 兜底，避免\n-- 两边环境状态判断有误时把已存在的对象重建报错。\nCREATE TABLE IF NOT EXISTS \"email_providers\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"name\" text NOT NULL,\n\t\"code\" text NOT NULL,\n\t\"is_active\" boolean DEFAULT false NOT NULL,\n\t\"config_json\" text,\n\t\"send_script\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"event_rules\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"event\" text NOT NULL,\n\t\"action\" text NOT NULL,\n\t\"config\" jsonb,\n\t\"enabled\" boolean DEFAULT true NOT NULL,\n\t\"remark\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now()\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"user_tokens\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"user_id\" integer NOT NULL,\n\t\"token\" text NOT NULL,\n\t\"name\" text,\n\t\"expires_at\" timestamp with time zone,\n\t\"last_used_at\" timestamp with time zone,\n\t\"revoked\" boolean DEFAULT false NOT NULL,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\tCONSTRAINT \"user_tokens_token_unique\" UNIQUE(\"token\")\n);\n--> statement-breakpoint\nALTER TABLE \"users\" ADD COLUMN IF NOT EXISTS \"current_session_id\" text;\n--> statement-breakpoint\nDO $$ BEGIN\n\tALTER TABLE \"user_tokens\" ADD CONSTRAINT \"user_tokens_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n\tWHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\n-- 邮箱验证改用 user_tokens 表存 token（见 server/api/auth/register.post.ts /\n-- verify-email.get.ts），users 表上这两列不再需要。生产库当时是靠某次单独的\n-- db:pg:push 手动加上的，核对过待验证且未过期的行数是 0，可以直接安全丢弃。\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"email_verify_token\";\n--> statement-breakpoint\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"email_verify_expires_at\";\n"},{"name":"0010_add_promo","sql":"CREATE TABLE IF NOT EXISTS \"promo_agent_tiers\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"code\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"role_scope\" text DEFAULT 'agent' NOT NULL,\n  \"level\" integer DEFAULT 1 NOT NULL,\n  \"discount_rate\" real DEFAULT 1 NOT NULL,\n  \"sales_threshold\" real DEFAULT 0 NOT NULL,\n  \"is_fixed\" boolean DEFAULT false NOT NULL,\n  \"is_active\" boolean DEFAULT true NOT NULL,\n  \"description\" text,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now(),\n  CONSTRAINT \"promo_agent_tiers_code_unique\" UNIQUE(\"code\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_members\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"role\" text DEFAULT 'member' NOT NULL,\n  \"status\" text DEFAULT 'active' NOT NULL,\n  \"promo_code\" text NOT NULL,\n  \"invite_code\" text NOT NULL,\n  \"agent_code\" text,\n  \"current_agent_tier_id\" integer REFERENCES \"promo_agent_tiers\"(\"id\"),\n  \"joined_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"promo_members_user_id_unique\" UNIQUE(\"user_id\"),\n  CONSTRAINT \"promo_members_promo_code_unique\" UNIQUE(\"promo_code\"),\n  CONSTRAINT \"promo_members_invite_code_unique\" UNIQUE(\"invite_code\"),\n  CONSTRAINT \"promo_members_agent_code_unique\" UNIQUE(\"agent_code\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_invite_relations\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"invitee_user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"inviter_user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"source\" text DEFAULT 'register' NOT NULL,\n  \"code_snapshot\" text,\n  \"bound_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"promo_invite_relations_invitee_user_id_unique\" UNIQUE(\"invitee_user_id\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_agent_relations\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"agent_user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"parent_agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"master_agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"depth\" integer DEFAULT 1 NOT NULL,\n  \"status\" text DEFAULT 'active' NOT NULL,\n  \"bound_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"promo_agent_relations_agent_user_id_unique\" UNIQUE(\"agent_user_id\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_order_attributions\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"order_id\" text NOT NULL REFERENCES \"orders\"(\"id\"),\n  \"buyer_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"buyer_promo_member_id\" integer REFERENCES \"promo_members\"(\"id\"),\n  \"invite_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"parent_agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"master_agent_user_id\" integer REFERENCES \"users\"(\"id\"),\n  \"agent_tier_id_snapshot\" integer,\n  \"agent_tier_name_snapshot\" text,\n  \"discount_rate_snapshot\" real,\n  \"source_type\" text DEFAULT 'direct' NOT NULL,\n  \"meta_data\" jsonb,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"promo_order_attributions_order_id_unique\" UNIQUE(\"order_id\")\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"promo_commissions\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"order_id\" text NOT NULL REFERENCES \"orders\"(\"id\"),\n  \"owner_user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"owner_promo_member_id\" integer REFERENCES \"promo_members\"(\"id\"),\n  \"type\" text NOT NULL,\n  \"source_type\" text DEFAULT 'direct' NOT NULL,\n  \"amount\" real NOT NULL,\n  \"rate\" real,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"remark\" text,\n  \"meta_data\" jsonb,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n"},{"name":"0011_add_payment_method_locales","sql":"ALTER TABLE \"payment_methods\" ADD COLUMN IF NOT EXISTS \"supported_locales\" text;\n"},{"name":"0012_add_orders_currency","sql":"ALTER TABLE \"orders\" ADD COLUMN IF NOT EXISTS \"currency\" text DEFAULT 'USD' NOT NULL;\n"},{"name":"0013_add_payment_failures","sql":"CREATE TABLE IF NOT EXISTS \"payment_failures\" (\n        \"id\" serial PRIMARY KEY NOT NULL,\n        \"order_id\" text NOT NULL,\n        \"card_bin\" text,\n        \"reason\" text NOT NULL,\n        \"amount\" real,\n        \"pay_method\" text,\n        \"contact_email\" text,\n        \"raw_response\" text,\n        \"visitor_id\" text,\n        \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nDO $$\nBEGIN\n        IF to_regclass('public.failures') IS NOT NULL THEN\n                INSERT INTO \"payment_failures\" (\n                        \"id\",\n                        \"order_id\",\n                        \"card_bin\",\n                        \"reason\",\n                        \"amount\",\n                        \"pay_method\",\n                        \"contact_email\",\n                        \"raw_response\",\n                        \"visitor_id\",\n                        \"created_at\"\n                )\n                SELECT\n                        f.\"id\",\n                        f.\"order_id\",\n                        f.\"card_bin\",\n                        f.\"reason\",\n                        f.\"amount\",\n                        f.\"pay_method\",\n                        f.\"contact_email\",\n                        f.\"raw_response\",\n                        f.\"visitor_id\",\n                        f.\"created_at\"\n                FROM \"failures\" f\n                WHERE NOT EXISTS (\n                        SELECT 1\n                        FROM \"payment_failures\" pf\n                        WHERE pf.\"id\" = f.\"id\"\n                );\n        END IF;\nEND $$;\n--> statement-breakpoint\nSELECT setval(\n        pg_get_serial_sequence('\"payment_failures\"', 'id'),\n        COALESCE((SELECT MAX(\"id\") FROM \"payment_failures\"), 0) + 1,\n        false\n);\n"},{"name":"0014_add_admin_permissions","sql":"ALTER TABLE \"admins\" ADD COLUMN IF NOT EXISTS \"permissions\" jsonb;\n"},{"name":"0015_add_operation_logs","sql":"CREATE TABLE IF NOT EXISTS \"operation_logs\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"actor_type\" text DEFAULT 'admin' NOT NULL,\n\t\"actor_id\" integer,\n\t\"actor_name\" text,\n\t\"action\" text NOT NULL,\n\t\"resource\" text NOT NULL,\n\t\"resource_id\" text,\n\t\"summary\" text,\n\t\"details\" text,\n\t\"path\" text NOT NULL,\n\t\"method\" text NOT NULL,\n\t\"status_code\" integer,\n\t\"ip\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"operation_logs_created_at_idx\" ON \"operation_logs\" (\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"operation_logs_actor_idx\" ON \"operation_logs\" (\"actor_id\",\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"operation_logs_resource_idx\" ON \"operation_logs\" (\"resource\",\"resource_id\");\n"},{"name":"0016_add_admin_tokens","sql":"CREATE TABLE IF NOT EXISTS \"admin_tokens\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"admin_id\" integer NOT NULL,\n\t\"token\" text NOT NULL,\n\t\"name\" text,\n\t\"permissions\" jsonb,\n\t\"expires_at\" timestamp with time zone,\n\t\"last_used_at\" timestamp with time zone,\n\t\"revoked\" boolean DEFAULT false NOT NULL,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\tCONSTRAINT \"admin_tokens_token_unique\" UNIQUE(\"token\")\n);\n--> statement-breakpoint\nDO $$ BEGIN\n\tALTER TABLE \"admin_tokens\" ADD CONSTRAINT \"admin_tokens_admin_id_admins_id_fk\" FOREIGN KEY (\"admin_id\") REFERENCES \"public\".\"admins\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n\tWHEN duplicate_object THEN null;\nEND $$;\n"},{"name":"0017_add_balance_logs","sql":"CREATE TABLE IF NOT EXISTS \"balance_logs\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"user_id\" integer NOT NULL,\n\t\"balance_type\" text NOT NULL,\n\t\"action_type\" text DEFAULT 'topup' NOT NULL,\n\t\"amount_cents\" bigint NOT NULL,\n\t\"before_balance_cents\" bigint NOT NULL,\n\t\"after_balance_cents\" bigint NOT NULL,\n\t\"event_id\" text NOT NULL,\n\t\"source_type\" text DEFAULT 'system' NOT NULL,\n\t\"source_id\" text,\n\t\"operator_admin_id\" integer,\n\t\"operator_name\" text DEFAULT '' NOT NULL,\n\t\"remark\" text DEFAULT '' NOT NULL,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\tCONSTRAINT \"balance_logs_event_id_unique\" UNIQUE(\"event_id\")\n);\n--> statement-breakpoint\nDO $$ BEGIN\n\tALTER TABLE \"balance_logs\" ADD CONSTRAINT \"balance_logs_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n\tWHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"idx_balance_logs_user_created_at\" ON \"balance_logs\" (\"user_id\",\"created_at\" DESC);\n"},{"name":"0018_add_order_source_idempotency","sql":"ALTER TABLE \"orders\" ADD COLUMN IF NOT EXISTS \"source\" text;\n--> statement-breakpoint\nALTER TABLE \"orders\" ADD COLUMN IF NOT EXISTS \"external_order_id\" text;\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"orders_source_external_order_unique\" ON \"orders\" (\"source\",\"external_order_id\");\n"},{"name":"0019_add_user_sessions","sql":"CREATE TABLE IF NOT EXISTS \"user_sessions\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"session_id_hash\" text NOT NULL UNIQUE,\n  \"status\" text DEFAULT 'active' NOT NULL,\n  \"auth_method\" text DEFAULT 'password' NOT NULL,\n  \"device_type\" text,\n  \"browser\" text,\n  \"os\" text,\n  \"user_agent\" text,\n  \"ip\" text,\n  \"country\" text,\n  \"region\" text,\n  \"city\" text,\n  \"logged_in_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"last_seen_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"ended_at\" timestamp with time zone,\n  \"replaced_by_session_id\" text,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"user_sessions_user_status_idx\" ON \"user_sessions\" (\"user_id\", \"status\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"user_sessions_last_seen_idx\" ON \"user_sessions\" (\"last_seen_at\");\n"},{"name":"0020_add_user_wallets","sql":"CREATE TABLE IF NOT EXISTS \"user_wallets\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL,\n  \"cash_balance\" bigint DEFAULT 0 NOT NULL,\n  \"grant_balance\" bigint DEFAULT 0 NOT NULL,\n  \"sub_balance\" bigint DEFAULT 0 NOT NULL,\n  \"points_balance\" bigint DEFAULT 0 NOT NULL,\n  \"tier_level\" integer DEFAULT 0 NOT NULL,\n  \"sub_expires_at\" timestamp with time zone,\n  \"status\" integer DEFAULT 1 NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  CONSTRAINT \"user_wallets_user_id_unique\" UNIQUE (\"user_id\"),\n  CONSTRAINT \"user_wallets_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE cascade ON UPDATE no action\n);\n--> statement-breakpoint\nINSERT INTO \"user_wallets\" (\n  \"user_id\", \"cash_balance\", \"grant_balance\", \"sub_balance\", \"points_balance\",\n  \"tier_level\", \"sub_expires_at\", \"status\", \"created_at\"\n)\nSELECT\n  \"id\", COALESCE(\"cash_balance\", 0), COALESCE(\"grant_balance\", 0), COALESCE(\"sub_balance\", 0), 0,\n  COALESCE(\"tier_level\", 0), \"sub_expires_at\", COALESCE(\"status\", 1), \"created_at\"\nFROM \"users\"\nON CONFLICT (\"user_id\") DO NOTHING;\n--> statement-breakpoint\nALTER TABLE \"balance_logs\" ADD COLUMN IF NOT EXISTS \"wallet_id\" integer;\n--> statement-breakpoint\nUPDATE \"balance_logs\" AS log\nSET \"wallet_id\" = wallet.\"id\"\nFROM \"user_wallets\" AS wallet\nWHERE log.\"wallet_id\" IS NULL AND wallet.\"user_id\" = log.\"user_id\";\n--> statement-breakpoint\nALTER TABLE \"balance_logs\" ALTER COLUMN \"wallet_id\" SET NOT NULL;\n--> statement-breakpoint\nDO $$ BEGIN\n  ALTER TABLE \"balance_logs\" ADD CONSTRAINT \"balance_logs_wallet_id_user_wallets_id_fk\" FOREIGN KEY (\"wallet_id\") REFERENCES \"public\".\"user_wallets\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n  WHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"idx_balance_logs_wallet_created_at\" ON \"balance_logs\" (\"wallet_id\", \"created_at\" DESC);\n--> statement-breakpoint\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"cash_balance\";\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"grant_balance\";\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"sub_balance\";\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"sub_expires_at\";\nALTER TABLE \"users\" DROP COLUMN IF EXISTS \"tier_level\";\n"},{"name":"0021_add_topups","sql":"CREATE TABLE IF NOT EXISTS \"topups\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"order_id\" text NOT NULL UNIQUE REFERENCES \"public\".\"orders\"(\"id\") ON DELETE cascade,\n  \"user_id\" integer NOT NULL REFERENCES \"public\".\"users\"(\"id\"),\n  \"wallet_id\" integer NOT NULL REFERENCES \"public\".\"user_wallets\"(\"id\"),\n  \"source\" text DEFAULT 'order' NOT NULL,\n  \"payment_amount\" real NOT NULL,\n  \"payment_currency\" text NOT NULL,\n  \"credit_amount_cents\" bigint NOT NULL,\n  \"credit_currency\" text NOT NULL,\n  \"exchange_rate\" real DEFAULT 1 NOT NULL,\n  \"balance_type\" text DEFAULT 'cash' NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"credit_event_id\" text NOT NULL UNIQUE,\n  \"refund_event_id\" text UNIQUE,\n  \"retry_count\" integer DEFAULT 0 NOT NULL,\n  \"shortfall_cents\" bigint DEFAULT 0 NOT NULL,\n  \"last_error\" text,\n  \"paid_at\" timestamp with time zone,\n  \"credited_at\" timestamp with time zone,\n  \"refunded_at\" timestamp with time zone,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nINSERT INTO \"topups\" (\n  \"order_id\", \"user_id\", \"wallet_id\", \"source\", \"payment_amount\", \"payment_currency\",\n  \"credit_amount_cents\", \"credit_currency\", \"exchange_rate\", \"balance_type\", \"status\",\n  \"credit_event_id\", \"refund_event_id\", \"last_error\", \"paid_at\", \"credited_at\", \"refunded_at\",\n  \"created_at\", \"updated_at\"\n)\nSELECT\n  orders.\"id\", orders.\"user_id\", wallets.\"id\", COALESCE(orders.\"source\", 'order'),\n  orders.\"amount\", COALESCE(orders.\"currency\", 'USD'),\n  COALESCE(credit_log.\"amount_cents\", ROUND(COALESCE(NULLIF(orders.\"meta_data\"->>'recharge_amount', '')::numeric, orders.\"amount\") * 100000000)::bigint),\n  COALESCE(orders.\"meta_data\"->>'display_unit', orders.\"currency\", 'USD'),\n  COALESCE(NULLIF(orders.\"meta_data\"->'currencySnapshot'->>'exchangeRate', '')::real, 1),\n  COALESCE(credit_log.\"balance_type\", orders.\"meta_data\"->>'balance_type', 'cash'),\n  CASE\n    WHEN orders.\"pay_status\" = 'refunded' AND credit_log.\"id\" IS NOT NULL AND refund_log.\"id\" IS NOT NULL THEN 'refunded'\n    WHEN refund_log.\"id\" IS NOT NULL THEN 'review_required'\n    WHEN orders.\"pay_status\" = 'refunded' THEN 'review_required'\n    WHEN orders.\"pay_status\" = 'paid' AND credit_log.\"id\" IS NOT NULL THEN 'credited'\n    WHEN credit_log.\"id\" IS NOT NULL THEN 'review_required'\n    WHEN orders.\"pay_status\" = 'paid' THEN 'review_required'\n    WHEN orders.\"pay_status\" = 'failed' THEN 'payment_failed'\n    ELSE 'pending'\n  END,\n  'topup:' || orders.\"id\",\n  CASE WHEN refund_log.\"id\" IS NOT NULL THEN 'refund:' || orders.\"id\" ELSE NULL END,\n  CASE\n    WHEN refund_log.\"id\" IS NOT NULL AND (orders.\"pay_status\" <> 'refunded' OR credit_log.\"id\" IS NULL) THEN '历史退款流水与订单或到账流水不一致，需人工核对'\n    WHEN orders.\"pay_status\" = 'refunded' AND refund_log.\"id\" IS NULL THEN '历史退款订单没有可确认的 APay 退款流水，需人工核对'\n    WHEN credit_log.\"id\" IS NOT NULL AND orders.\"pay_status\" <> 'paid' THEN '历史到账流水与订单支付状态不一致，需人工核对'\n    WHEN orders.\"pay_status\" = 'paid' AND credit_log.\"id\" IS NULL THEN '历史订单没有可确认的 APay 到账流水，禁止自动补发'\n    ELSE NULL\n  END,\n  orders.\"paid_at\", credit_log.\"created_at\", refund_log.\"created_at\", orders.\"created_at\", now()\nFROM \"orders\" orders\nJOIN \"products\" products ON products.\"id\" = orders.\"product_id\" AND products.\"type\" = 'topup'\nJOIN \"user_wallets\" wallets ON wallets.\"user_id\" = orders.\"user_id\"\nLEFT JOIN \"balance_logs\" credit_log ON credit_log.\"event_id\" = 'topup:' || orders.\"id\"\nLEFT JOIN \"balance_logs\" refund_log ON refund_log.\"event_id\" = 'refund:' || orders.\"id\"\nWHERE COALESCE(products.\"slug\", '') <> 'minimal-checkout-recharge'\n  OR orders.\"meta_data\"->'checkoutBridge'->'attach'->>'walletOwner' = 'apay'\nON CONFLICT (\"order_id\") DO NOTHING;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"idx_topups_user_created_at\" ON \"topups\" (\"user_id\", \"created_at\" DESC);\nCREATE INDEX IF NOT EXISTS \"idx_topups_status_updated_at\" ON \"topups\" (\"status\", \"updated_at\");\n"},{"name":"0022_add_email_logs","sql":"CREATE TABLE IF NOT EXISTS \"email_logs\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"to\" text NOT NULL,\n  \"subject\" text NOT NULL,\n  \"template_code\" text,\n  \"html\" text,\n  \"provider\" text,\n  \"status\" text DEFAULT 'success' NOT NULL,\n  \"message_id\" text,\n  \"error\" text,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"email_logs_to_idx\" ON \"email_logs\" (\"to\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"email_logs_status_idx\" ON \"email_logs\" (\"status\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"email_logs_created_at_idx\" ON \"email_logs\" (\"created_at\");\n"},{"name":"0023_add_products_status","sql":"ALTER TABLE \"products\" ADD COLUMN IF NOT EXISTS \"status\" text DEFAULT 'active' NOT NULL;\n--> statement-breakpoint\nUPDATE \"products\" SET \"status\" = 'inactive' WHERE \"is_active\" = false;\n"},{"name":"0024_add_promo_applications_and_tickets","sql":"CREATE TABLE IF NOT EXISTS \"promo_applications\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"channel_info\" text,\n  \"contact\" text,\n  \"reason\" text,\n  \"review_note\" text,\n  \"reviewed_by_admin_id\" integer,\n  \"reviewed_at\" timestamp with time zone,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"tickets\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"ticket_no\" text NOT NULL UNIQUE,\n  \"user_id\" integer NOT NULL REFERENCES \"users\"(\"id\"),\n  \"category\" text DEFAULT 'other' NOT NULL,\n  \"title\" text NOT NULL,\n  \"status\" text DEFAULT 'open' NOT NULL,\n  \"priority\" text DEFAULT 'normal' NOT NULL,\n  \"context\" jsonb,\n  \"last_replied_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"last_replied_by\" text DEFAULT 'user' NOT NULL,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_user_id_idx\" ON \"tickets\" (\"user_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_status_idx\" ON \"tickets\" (\"status\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_category_idx\" ON \"tickets\" (\"category\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_last_replied_at_idx\" ON \"tickets\" (\"last_replied_at\");\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"ticket_messages\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"ticket_id\" integer NOT NULL REFERENCES \"tickets\"(\"id\") ON DELETE CASCADE,\n  \"sender_type\" text NOT NULL,\n  \"sender_id\" integer,\n  \"sender_name\" text DEFAULT '' NOT NULL,\n  \"content\" text NOT NULL,\n  \"attachments\" jsonb,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"ticket_messages_ticket_id_idx\" ON \"ticket_messages\" (\"ticket_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"ticket_messages_created_at_idx\" ON \"ticket_messages\" (\"created_at\");\n"},{"name":"0025_purge_legacy_password_reset_tokens","sql":"-- 找回密码的令牌口径已收归核心（server/utils/passwordReset.ts，只存 sha256，\n-- name 统一为 'password_reset'）。这里清掉两个主题各自实现时留下的旧行：\n--   qingpu_password_reset —— 曾以**明文**入库。核心鉴权中间件按 user_tokens.token\n--     查 Bearer / X-Api-Key，当时只排除 email_verify，因此这些行同时是一把\n--     有效期 1 小时的全权限 API Key，必须清。\n--   shoply_password_reset —— 存的是哈希，不构成漏洞，但改名后永远不会再被消费。\n-- 在途的重置链接一并作废，用户重新申请即可。\nDELETE FROM \"user_tokens\" WHERE \"name\" IN ('qingpu_password_reset', 'shoply_password_reset');\n"},{"name":"0026_topups_wallet_optional","sql":"-- AINode 钱包模式（APAY_WALLET_BACKEND=ainode）下 user_wallets 归 AINode，充值台账不再绑定钱包。\n-- 只放宽约束、不改数据；本地钱包模式照常写入 wallet_id。IF EXISTS：共库站点可能从未建过台账表。\nALTER TABLE IF EXISTS \"topups\" ALTER COLUMN \"wallet_id\" DROP NOT NULL;\n"},{"name":"0027_add_comments","sql":"CREATE TABLE IF NOT EXISTS \"comments\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"target_type\" text NOT NULL,\n\t\"target_id\" text NOT NULL,\n\t\"user_id\" integer REFERENCES \"users\"(\"id\") ON DELETE set null,\n\t\"author_name\" text NOT NULL,\n\t\"author_email\" text,\n\t\"author_url\" text,\n\t\"content\" text NOT NULL,\n\t\"parent_id\" integer,\n\t\"status\" text DEFAULT 'approved' NOT NULL,\n\t\"ip\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now()\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comments_target_status_idx\" ON \"comments\" (\"target_type\", \"target_id\", \"status\", \"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comments_user_id_idx\" ON \"comments\" (\"user_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comments_parent_id_idx\" ON \"comments\" (\"parent_id\");\n"},{"name":"0028_repair_schema_alignment","sql":"-- Append-only repair for schema fields omitted from the historical chain.\nALTER TABLE \"visitor_profiles\" ADD COLUMN IF NOT EXISTS \"ip\" text;\n"},{"name":"0029_add_likes_and_interaction_counters","sql":"CREATE TABLE IF NOT EXISTS \"likes\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"target_type\" text NOT NULL,\n\t\"target_id\" text NOT NULL,\n\t\"user_id\" integer REFERENCES \"users\"(\"id\") ON DELETE cascade,\n\t\"visitor_id\" text NOT NULL,\n\t\"ip\" text,\n\t\"user_agent\" text,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"likes_target_idx\" ON \"likes\" (\"target_type\", \"target_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"likes_target_user_idx\" ON \"likes\" (\"target_type\", \"target_id\", \"user_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"likes_target_visitor_idx\" ON \"likes\" (\"target_type\", \"target_id\", \"visitor_id\");\n--> statement-breakpoint\nALTER TABLE \"products\" ADD COLUMN IF NOT EXISTS \"likes\" integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE \"posts\" ADD COLUMN IF NOT EXISTS \"likes\" integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE \"posts\" ADD COLUMN IF NOT EXISTS \"comments\" integer DEFAULT 0 NOT NULL;\n--> statement-breakpoint\nALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"likes\" integer DEFAULT 0 NOT NULL;\n"},{"name":"0030_add_comment_sync_source","sql":"ALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"source\" text DEFAULT 'local' NOT NULL;\n--> statement-breakpoint\nALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"external_id\" text;\n--> statement-breakpoint\nALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"external_url\" text;\n--> statement-breakpoint\nALTER TABLE \"comments\" ADD COLUMN IF NOT EXISTS \"extra_data\" jsonb;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comments_source_external_idx\" ON \"comments\" (\"target_type\", \"target_id\", \"source\", \"external_id\");\n"},{"name":"0031_add_comment_sync_sources","sql":"CREATE TABLE IF NOT EXISTS \"comment_sync_sources\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"target_type\" text NOT NULL,\n\t\"target_id\" text NOT NULL,\n\t\"source\" text NOT NULL,\n\t\"external_id\" text NOT NULL,\n\t\"external_url\" text,\n\t\"auto_sync\" boolean DEFAULT true NOT NULL,\n\t\"sync_interval\" integer DEFAULT 60 NOT NULL,\n\t\"default_status\" text DEFAULT 'approved' NOT NULL,\n\t\"last_synced_at\" timestamp with time zone,\n\t\"last_sync_status\" text DEFAULT 'idle' NOT NULL,\n\t\"last_error\" text,\n\t\"total_synced\" integer DEFAULT 0 NOT NULL,\n\t\"extra_data\" jsonb,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now()\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"comment_sync_sources_target_source_unique\" ON \"comment_sync_sources\" USING btree (\"target_type\",\"target_id\",\"source\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"comment_sync_sources_auto_sync_idx\" ON \"comment_sync_sources\" USING btree (\"auto_sync\",\"last_synced_at\");\n"},{"name":"0032_add_posts_locale","sql":"ALTER TABLE \"posts\" ADD COLUMN IF NOT EXISTS \"locale\" text;\n"},{"name":"0033_add_user_tokens_mcp_scopes","sql":"ALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"scopes\" jsonb;\n--> statement-breakpoint\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"client_id\" text;\n--> statement-breakpoint\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"client_name\" text;\n"},{"name":"0034_add_newsletter_subscribers","sql":"CREATE TABLE IF NOT EXISTS \"newsletter_subscribers\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"channel\" text DEFAULT 'email' NOT NULL,\n\t\"target\" text NOT NULL,\n\t\"topic\" text DEFAULT 'general' NOT NULL,\n\t\"source\" text DEFAULT 'web' NOT NULL,\n\t\"locale\" text DEFAULT 'zh' NOT NULL,\n\t\"status\" text DEFAULT 'active' NOT NULL,\n\t\"unsubscribe_token\" text NOT NULL,\n\t\"user_id\" integer,\n\t\"meta_data\" jsonb,\n\t\"last_notified_at\" timestamp with time zone,\n\t\"unsubscribed_at\" timestamp with time zone,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\tCONSTRAINT \"newsletter_subscribers_unsubscribe_token_unique\" UNIQUE(\"unsubscribe_token\")\n);\n--> statement-breakpoint\nDO $$ BEGIN\n ALTER TABLE \"newsletter_subscribers\" ADD CONSTRAINT \"newsletter_subscribers_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE set null ON UPDATE no action;\nEXCEPTION\n WHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"newsletter_subscribers_channel_target_topic_unique\" ON \"newsletter_subscribers\" USING btree (\"channel\",\"target\",\"topic\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"newsletter_subscribers_status_topic_idx\" ON \"newsletter_subscribers\" USING btree (\"status\",\"topic\",\"channel\");\n"},{"name":"0035_tickets_omnichannel_inquiry","sql":"ALTER TABLE IF EXISTS \"tickets\" ALTER COLUMN \"user_id\" DROP NOT NULL;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"visitor_id\" text;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"contact_name\" text;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"contact_email\" text;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"contact_info\" text;--> statement-breakpoint\nALTER TABLE IF EXISTS \"tickets\" ADD COLUMN IF NOT EXISTS \"access_token\" text;--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"tickets_visitor_id_idx\" ON \"tickets\" USING btree (\"visitor_id\");\n"},{"name":"0036_add_releases","sql":"CREATE TABLE IF NOT EXISTS \"releases\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"app_key\" text DEFAULT 'default' NOT NULL,\n\t\"channel\" text DEFAULT 'stable' NOT NULL,\n\t\"version\" text NOT NULL,\n\t\"version_code\" integer DEFAULT 0 NOT NULL,\n\t\"tag_name\" text DEFAULT '' NOT NULL,\n\t\"name\" text DEFAULT '' NOT NULL,\n\t\"commit\" text DEFAULT '' NOT NULL,\n\t\"html_url\" text DEFAULT '' NOT NULL,\n\t\"highlights\" jsonb,\n\t\"locales\" jsonb,\n\t\"assets\" jsonb,\n\t\"mandatory\" boolean DEFAULT false NOT NULL,\n\t\"min_upgrade_version\" text,\n\t\"is_active\" boolean DEFAULT true NOT NULL,\n\t\"meta_data\" jsonb,\n\t\"released_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"withdrawn_at\" timestamp with time zone,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"releases_app_channel_version_unique\" ON \"releases\" USING btree (\"app_key\",\"channel\",\"version\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"releases_app_version_code_idx\" ON \"releases\" USING btree (\"app_key\",\"channel\",\"is_active\",\"version_code\");\n"},{"name":"0038_add_visitor_stats_indexes","sql":"-- 统计/访客报表按时间区间读取访客事件、访客资料与已支付订单,补齐区间查询索引。\nCREATE INDEX IF NOT EXISTS \"visitor_events_created_at_idx\" ON \"visitor_events\" USING btree (\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_profiles_last_seen_at_idx\" ON \"visitor_profiles\" USING btree (\"last_seen_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_profiles_user_id_idx\" ON \"visitor_profiles\" USING btree (\"user_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"orders_paid_at_idx\" ON \"orders\" USING btree (\"paid_at\");\n"},{"name":"0039_add_visitor_stats_rollup","sql":"-- 访客统计日汇总:visitor_rollup_days(每日指针 + 去重集合)、visitor_day_facts(每访客每天)、visitor_daily_stats(每天 × 维度)。纯新增。\nCREATE TABLE IF NOT EXISTS \"visitor_rollup_days\" (\n\t\"stat_date\" text PRIMARY KEY NOT NULL,\n\t\"run_id\" text NOT NULL,\n\t\"timezone\" text NOT NULL,\n\t\"site_host\" text NOT NULL,\n\t\"rollup_version\" integer NOT NULL,\n\t\"is_final\" boolean DEFAULT false NOT NULL,\n\t\"day_start\" timestamp with time zone NOT NULL,\n\t\"day_end\" timestamp with time zone NOT NULL,\n\t\"computed_at\" timestamp with time zone NOT NULL,\n\t\"set_visitors\" text,\n\t\"set_ips\" text,\n\t\"set_page_views\" text,\n\t\"set_products\" text,\n\t\"set_checkouts\" text,\n\t\"set_auth\" text,\n\t\"set_login\" text,\n\t\"set_register\" text,\n\t\"set_external\" text,\n\t\"set_campaign\" text\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"visitor_day_facts\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"stat_date\" text NOT NULL,\n\t\"run_id\" text NOT NULL,\n\t\"visitor_id\" text NOT NULL,\n\t\"user_id\" integer,\n\t\"first_source_hash\" integer DEFAULT 0 NOT NULL,\n\t\"first_source_key\" text NOT NULL,\n\t\"first_source_type\" text NOT NULL,\n\t\"first_source\" text NOT NULL,\n\t\"first_medium\" text,\n\t\"first_campaign\" text,\n\t\"first_content\" text,\n\t\"first_term\" text,\n\t\"first_referrer\" text,\n\t\"first_source_label\" text NOT NULL,\n\t\"last_source_hash\" integer DEFAULT 0 NOT NULL,\n\t\"last_source_key\" text NOT NULL,\n\t\"last_source_type\" text NOT NULL,\n\t\"last_source\" text NOT NULL,\n\t\"last_medium\" text,\n\t\"last_campaign\" text,\n\t\"last_content\" text,\n\t\"last_term\" text,\n\t\"last_referrer\" text,\n\t\"last_source_label\" text NOT NULL,\n\t\"page_views\" integer DEFAULT 0 NOT NULL,\n\t\"product_views\" integer DEFAULT 0 NOT NULL,\n\t\"checkouts\" integer DEFAULT 0 NOT NULL,\n\t\"auth_count\" integer DEFAULT 0 NOT NULL,\n\t\"registered\" boolean DEFAULT false NOT NULL,\n\t\"logged_in\" boolean DEFAULT false NOT NULL,\n\t\"external\" boolean DEFAULT false NOT NULL,\n\t\"tagged\" boolean DEFAULT false NOT NULL,\n\t\"has_events\" boolean DEFAULT false NOT NULL,\n\t\"active_hours\" integer DEFAULT 0 NOT NULL,\n\t\"ip\" text,\n\t\"country\" text,\n\t\"region\" text,\n\t\"city\" text,\n\t\"device_type\" text,\n\t\"browser\" text,\n\t\"os\" text,\n\t\"landing_path\" text NOT NULL,\n\t\"last_path\" text NOT NULL,\n\t\"first_seen_at\" timestamp with time zone,\n\t\"last_seen_at\" timestamp with time zone NOT NULL,\n\t\"order_ids\" text,\n\t\"has_orders\" boolean DEFAULT false NOT NULL,\n\t\"search_text\" text\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS \"visitor_daily_stats\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"stat_date\" text NOT NULL,\n\t\"run_id\" text NOT NULL,\n\t\"dimension\" text NOT NULL,\n\t\"dim_key\" text NOT NULL,\n\t\"visitors\" integer DEFAULT 0 NOT NULL,\n\t\"event_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"page_views\" integer DEFAULT 0 NOT NULL,\n\t\"views\" integer DEFAULT 0 NOT NULL,\n\t\"page_view_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"product_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"checkout_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"auth_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"login_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"register_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"external_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"campaign_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"ai_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"search_visitors\" integer DEFAULT 0 NOT NULL,\n\t\"samples\" text\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"visitor_day_facts_run_visitor_unique\" ON \"visitor_day_facts\" USING btree (\"stat_date\",\"run_id\",\"visitor_id\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_date_seen_idx\" ON \"visitor_day_facts\" USING btree (\"stat_date\",\"last_seen_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_visitor_date_idx\" ON \"visitor_day_facts\" USING btree (\"visitor_id\",\"stat_date\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_date_last_source_idx\" ON \"visitor_day_facts\" USING btree (\"stat_date\",\"last_source_hash\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_date_first_source_idx\" ON \"visitor_day_facts\" USING btree (\"stat_date\",\"first_source_hash\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_daily_stats_date_run_dim_idx\" ON \"visitor_daily_stats\" USING btree (\"stat_date\",\"run_id\",\"dimension\");\n"},{"name":"0040_add_perf_indexes","sql":"-- 性能索引:卡密按商品+可用状态分组统计;访客日事实按 has_orders 前置过滤已支付叠加。\nCREATE INDEX IF NOT EXISTS \"cards_product_id_is_used_idx\" ON \"cards\" USING btree (\"product_id\", \"is_used\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_has_orders_date_idx\" ON \"visitor_day_facts\" USING btree (\"has_orders\", \"stat_date\");\n"},{"name":"0041_add_post_categories","sql":"CREATE TABLE IF NOT EXISTS \"post_categories\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"slug\" text NOT NULL,\n\t\"name\" text DEFAULT '' NOT NULL,\n\t\"description\" text,\n\t\"locales\" jsonb,\n\t\"sort\" integer DEFAULT 0 NOT NULL,\n\t\"is_active\" boolean DEFAULT true NOT NULL,\n\t\"meta_data\" jsonb,\n\t\"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n\t\"updated_at\" timestamp with time zone DEFAULT now(),\n\tCONSTRAINT \"post_categories_slug_unique\" UNIQUE(\"slug\")\n);\n--> statement-breakpoint\nALTER TABLE \"posts\" ADD COLUMN IF NOT EXISTS \"category_id\" integer;\n--> statement-breakpoint\nDO $$ BEGIN\n ALTER TABLE \"posts\" ADD CONSTRAINT \"posts_category_id_post_categories_id_fk\" FOREIGN KEY (\"category_id\") REFERENCES \"public\".\"post_categories\"(\"id\") ON DELETE set null ON UPDATE no action;\nEXCEPTION\n WHEN duplicate_object THEN null;\nEND $$;\n"},{"name":"0042_ensure_user_tokens_mcp_columns","sql":"-- Append-only repair for environments baselined past 0033 before user_tokens MCP columns were applied.\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"scopes\" jsonb;\n--> statement-breakpoint\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"client_id\" text;\n--> statement-breakpoint\nALTER TABLE \"user_tokens\" ADD COLUMN IF NOT EXISTS \"client_name\" text;\n"},{"name":"0043_add_native_sessions","sql":"ALTER TABLE user_sessions ADD COLUMN session_kind text NOT NULL DEFAULT 'web';\n--> statement-breakpoint\nALTER TABLE user_sessions ADD COLUMN expires_at timestamp with time zone;\n"},{"name":"0044_customer_push_devices","sql":"CREATE TABLE IF NOT EXISTS customer_push_devices (\n  id VARCHAR(64) PRIMARY KEY,\n  admin_token_id INTEGER NOT NULL,\n  token VARCHAR(200) NOT NULL,\n  environment VARCHAR(16) NOT NULL,\n  server_id VARCHAR(128) NOT NULL,\n  revoke_hash VARCHAR(64) NOT NULL,\n  preferences VARCHAR(512) NOT NULL,\n  expires_at BIGINT NOT NULL\n);\n"},{"name":"0045_topup_archival","sql":"ALTER TABLE \"topups\" ADD COLUMN \"archived_at\" timestamp with time zone;\n--> statement-breakpoint\nALTER TABLE \"topups\" ADD COLUMN \"archived_by\" integer;\n--> statement-breakpoint\nALTER TABLE \"topups\" ADD COLUMN \"archive_reason\" text;\n"},{"name":"0046_account_deletion_requests","sql":"CREATE TABLE IF NOT EXISTS \"account_deletion_requests\" (\n  \"id\" serial PRIMARY KEY NOT NULL,\n  \"user_id\" integer NOT NULL,\n  \"email_snapshot\" text NOT NULL,\n  \"nickname_snapshot\" text,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"source\" text DEFAULT 'user' NOT NULL,\n  \"reason\" text,\n  \"contact_info\" text,\n  \"account_snapshot\" jsonb,\n  \"review_note\" text,\n  \"reviewed_by_admin_id\" integer,\n  \"reviewed_by_admin_name\" text,\n  \"reviewed_at\" timestamp with time zone,\n  \"archived_at\" timestamp with time zone,\n  \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n  \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL\n);\n--> statement-breakpoint\nDO $$ BEGIN\n  ALTER TABLE \"account_deletion_requests\" ADD CONSTRAINT \"account_deletion_requests_user_id_users_id_fk\" FOREIGN KEY (\"user_id\") REFERENCES \"public\".\"users\"(\"id\") ON DELETE no action ON UPDATE no action;\nEXCEPTION\n  WHEN duplicate_object THEN null;\nEND $$;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"account_deletion_requests_user_status_idx\" ON \"account_deletion_requests\" (\"user_id\",\"status\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"account_deletion_requests_status_created_idx\" ON \"account_deletion_requests\" (\"status\",\"created_at\");\n"},{"name":"0047_refunds","sql":"CREATE TABLE \"refunds\" (\n \"id\" text PRIMARY KEY NOT NULL,\n \"order_id\" text NOT NULL UNIQUE REFERENCES \"orders\"(\"id\"),\n \"user_id\" integer,\n \"amount\" real NOT NULL,\n \"currency\" text NOT NULL,\n \"pay_method\" text NOT NULL,\n \"trade_no\" text,\n \"reason\" text NOT NULL,\n \"status\" text DEFAULT 'requested' NOT NULL,\n \"provider_refund_id\" text,\n \"provider_fingerprint\" text,\n \"requested_by\" text NOT NULL,\n \"reviewed_by\" integer,\n \"review_note\" text,\n \"last_error\" text,\n \"effects_step\" integer DEFAULT 0 NOT NULL,\n \"effects_error\" text,\n \"lease_token\" text,\n \"lease_until\" timestamp with time zone,\n \"created_at\" timestamp with time zone DEFAULT now() NOT NULL,\n \"updated_at\" timestamp with time zone DEFAULT now() NOT NULL,\n \"succeeded_at\" timestamp with time zone\n);\n--> statement-breakpoint\nCREATE INDEX \"refunds_status_updated_idx\" ON \"refunds\" (\"status\",\"updated_at\");\n"},{"name":"0048_ticket_reading","sql":"ALTER TABLE \"tickets\" ADD COLUMN \"read_baseline_message_id\" integer DEFAULT 0 NOT NULL,\n  ADD COLUMN \"user_last_read_message_id\" integer,\n  ADD COLUMN \"admin_last_read_message_id\" integer,\n  ADD COLUMN \"user_last_read_at\" timestamp with time zone,\n  ADD COLUMN \"admin_last_read_at\" timestamp with time zone;\n--> statement-breakpoint\nUPDATE \"tickets\" SET \"read_baseline_message_id\" = coalesce((SELECT max(\"id\") FROM \"ticket_messages\" WHERE \"ticket_id\" = \"tickets\".\"id\"), 0);\n--> statement-breakpoint\nCREATE INDEX \"ticket_messages_read_idx\" ON \"ticket_messages\" (\"ticket_id\", \"id\", \"sender_type\");\n"},{"name":"0049_add_analytics_and_log_indexes","sql":"-- 统计与后台看板性能索引:访客事件复合覆盖索引(PV 明细倒序、UV 子查询、独立 IP 聚合)、多日访客明细活跃时间排序索引,以及访问日志/系统日志/邮件与支付失败时间索引。\nCREATE INDEX IF NOT EXISTS \"visitor_events_event_name_created_at_idx\" ON \"visitor_events\" USING btree (\"event_name\", \"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_events_created_at_visitor_idx\" ON \"visitor_events\" USING btree (\"created_at\", \"visitor_id\", \"event_name\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_events_created_at_ip_idx\" ON \"visitor_events\" USING btree (\"created_at\", \"ip\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"visitor_day_facts_seen_visitor_idx\" ON \"visitor_day_facts\" USING btree (\"last_seen_at\", \"visitor_id\", \"stat_date\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"access_logs_created_at_idx\" ON \"access_logs\" USING btree (\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"logs_created_at_idx\" ON \"logs\" USING btree (\"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"logs_level_created_at_idx\" ON \"logs\" USING btree (\"level\", \"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"email_logs_status_created_at_idx\" ON \"email_logs\" USING btree (\"status\", \"created_at\");\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS \"payment_failures_created_at_idx\" ON \"payment_failures\" USING btree (\"created_at\");\n"},{"name":"0050_add_users_username","sql":"-- 为 users 表新增可选唯一登录用户名字段（统一小写 DNS 安全标签，NULL 允许多行共存）。\nALTER TABLE \"users\" ADD COLUMN IF NOT EXISTS \"username\" text;\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS \"users_username_unique\" ON \"users\" USING btree (\"username\");\n"}],"mysql":[{"name":"0000_thin_bucky","sql":"CREATE TABLE `admins` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`username` varchar(191) NOT NULL,\n\t`password_hash` varchar(255) NOT NULL,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `admins_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `admins_username_unique` UNIQUE(`username`)\n);\n--> statement-breakpoint\nCREATE TABLE `cards` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`product_id` int NOT NULL,\n\t`card_number` text NOT NULL,\n\t`is_used` boolean NOT NULL DEFAULT false,\n\t`order_id` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `cards_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `failures` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`card_bin` text,\n\t`reason` text NOT NULL,\n\t`amount` real,\n\t`pay_method` text,\n\t`contact_email` text,\n\t`raw_response` text,\n\t`visitor_id` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `failures_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `logs` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`level` text NOT NULL DEFAULT ('info'),\n\t`message` text NOT NULL,\n\t`details` text,\n\t`source` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `logs_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `oauth_accounts` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`user_id` int NOT NULL,\n\t`provider` varchar(191) NOT NULL,\n\t`provider_account_id` varchar(255) NOT NULL,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `oauth_accounts_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `provider_account_idx` UNIQUE(`provider`,`provider_account_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `orders` (\n\t`id` varchar(191) NOT NULL,\n\t`amount` real NOT NULL,\n\t`product_id` int NOT NULL,\n\t`user_id` int,\n\t`contact_email` text NOT NULL,\n\t`pay_method` text,\n\t`trade_no` text,\n\t`status` text NOT NULL DEFAULT ('none'),\n\t`delivery_info` text,\n\t`meta_data` json,\n\t`visitor_id` text,\n\t`subscription_id` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`paid_at` timestamp,\n\t`pay_status` text NOT NULL DEFAULT ('pending'),\n\tCONSTRAINT `orders_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `payment_methods` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`icon_url` text,\n\t`is_active` boolean NOT NULL DEFAULT false,\n\t`config_json` text,\n\t`info` text,\n\t`create` text,\n\t`callback` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `payment_methods_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `posts` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`key` text,\n\t`sort` int,\n\t`slug` varchar(191) NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL DEFAULT ('blog'),\n\t`image_url` text,\n\t`views` int NOT NULL DEFAULT 0,\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`meta_data` json,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp DEFAULT (now()),\n\tCONSTRAINT `posts_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `posts_slug_unique` UNIQUE(`slug`)\n);\n--> statement-breakpoint\nCREATE TABLE `products` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`slug` varchar(191),\n\t`name` text NOT NULL,\n\t`price` real NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL,\n\t`image_url` text,\n\t`views` int NOT NULL DEFAULT 0,\n\t`image_urls` json,\n\t`resource` text,\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`meta_data` json,\n\t`sort_order` int NOT NULL DEFAULT 0,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `products_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `products_slug_unique` UNIQUE(`slug`)\n);\n--> statement-breakpoint\nCREATE TABLE `settings` (\n\t`key` varchar(191) NOT NULL,\n\t`value` text NOT NULL,\n\t`description` text,\n\t`updated_at` timestamp DEFAULT (now()),\n\tCONSTRAINT `settings_key` PRIMARY KEY(`key`)\n);\n--> statement-breakpoint\nCREATE TABLE `subscriptions` (\n\t`id` varchar(191) NOT NULL,\n\t`gateway_sub_id` text,\n\t`user_id` int,\n\t`product_id` int NOT NULL,\n\t`pay_method` text NOT NULL,\n\t`status` text NOT NULL DEFAULT ('active'),\n\t`interval` text NOT NULL,\n\t`interval_count` int NOT NULL DEFAULT 1,\n\t`amount` real NOT NULL,\n\t`currency` text NOT NULL DEFAULT ('USD'),\n\t`current_period_start` timestamp,\n\t`current_period_end` timestamp,\n\t`cancel_at_period_end` boolean DEFAULT false,\n\t`meta_data` json,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp DEFAULT (now()),\n\tCONSTRAINT `subscriptions_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `users` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`email` varchar(191) NOT NULL,\n\t`password_hash` text,\n\t`nickname` text,\n\t`avatar_url` text,\n\t`last_login_at` timestamp,\n\t`cash_balance` bigint DEFAULT 0,\n\t`grant_balance` bigint DEFAULT 0,\n\t`sub_balance` bigint DEFAULT 0,\n\t`tier_level` int DEFAULT 0,\n\t`sub_expires_at` timestamp,\n\t`status` int DEFAULT 1,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `users_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `users_email_unique` UNIQUE(`email`)\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_events` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`visitor_id` text NOT NULL,\n\t`user_id` int,\n\t`order_id` varchar(191),\n\t`product_id` int,\n\t`event_name` text NOT NULL,\n\t`event_action` text,\n\t`path` text,\n\t`referrer` text,\n\t`source_type` text,\n\t`source` text,\n\t`medium` text,\n\t`campaign` text,\n\t`content` text,\n\t`term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `visitor_events_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_profiles` (\n\t`visitor_id` varchar(191) NOT NULL,\n\t`user_id` int,\n\t`first_seen_at` timestamp NOT NULL DEFAULT (now()),\n\t`last_seen_at` timestamp NOT NULL DEFAULT (now()),\n\t`landing_path` text,\n\t`first_path` text,\n\t`last_path` text,\n\t`first_referrer` text,\n\t`last_referrer` text,\n\t`first_source_type` text,\n\t`last_source_type` text,\n\t`first_source` text,\n\t`last_source` text,\n\t`first_medium` text,\n\t`last_medium` text,\n\t`first_campaign` text,\n\t`last_campaign` text,\n\t`first_content` text,\n\t`last_content` text,\n\t`first_term` text,\n\t`last_term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `visitor_profiles_visitor_id` PRIMARY KEY(`visitor_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `webhooks` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`url` text NOT NULL,\n\t`events` json,\n\t`secret` text,\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `webhooks_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nALTER TABLE `cards` ADD CONSTRAINT `cards_product_id_products_id_fk` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `oauth_accounts` ADD CONSTRAINT `oauth_accounts_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `orders` ADD CONSTRAINT `orders_product_id_products_id_fk` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `orders` ADD CONSTRAINT `orders_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `subscriptions` ADD CONSTRAINT `subscriptions_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `subscriptions` ADD CONSTRAINT `subscriptions_product_id_products_id_fk` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `visitor_events` ADD CONSTRAINT `visitor_events_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `visitor_events` ADD CONSTRAINT `visitor_events_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `visitor_events` ADD CONSTRAINT `visitor_events_product_id_products_id_fk` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE no action ON UPDATE no action;--> statement-breakpoint\nALTER TABLE `visitor_profiles` ADD CONSTRAINT `visitor_profiles_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;\n"},{"name":"0001_add_notifications","sql":"CREATE TABLE `notifications` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `user_id` int REFERENCES `users`(`id`),\n  `visitor_id` text,\n  `type` text NOT NULL,\n  `title` text NOT NULL,\n  `message` text NOT NULL,\n  `data` json,\n  `is_read` boolean DEFAULT false NOT NULL,\n  `created_at` timestamp DEFAULT now() NOT NULL\n);\n"},{"name":"0002_add_access_logs","sql":"CREATE TABLE `access_logs` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`referrer` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`status_code` int,\n\t`duration` real,\n\t`visitor_id` text,\n\t`user_id` int,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `access_logs_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nALTER TABLE `access_logs` ADD CONSTRAINT `access_logs_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action;\n"},{"name":"0003_add_users_email_verify","sql":"ALTER TABLE `users` ADD COLUMN `email_verified_at` timestamp;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `email_verify_token` text;\n--> statement-breakpoint\nALTER TABLE `users` ADD COLUMN `email_verify_expires_at` timestamp;\n"},{"name":"0004_add_promo","sql":"CREATE TABLE `promo_agent_tiers` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `code` varchar(191) NOT NULL,\n  `name` varchar(191) NOT NULL,\n  `role_scope` varchar(64) NOT NULL DEFAULT 'agent',\n  `level` int NOT NULL DEFAULT 1,\n  `discount_rate` real NOT NULL DEFAULT 1,\n  `sales_threshold` real NOT NULL DEFAULT 0,\n  `is_fixed` boolean NOT NULL DEFAULT false,\n  `is_active` boolean NOT NULL DEFAULT true,\n  `description` text,\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  `updated_at` timestamp DEFAULT now(),\n  CONSTRAINT `promo_agent_tiers_code_unique` UNIQUE(`code`)\n);\n--> statement-breakpoint\nCREATE TABLE `promo_members` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `user_id` int NOT NULL,\n  `role` varchar(64) NOT NULL DEFAULT 'member',\n  `status` varchar(64) NOT NULL DEFAULT 'active',\n  `promo_code` varchar(191) NOT NULL,\n  `invite_code` varchar(191) NOT NULL,\n  `agent_code` varchar(191),\n  `current_agent_tier_id` int,\n  `joined_at` timestamp NOT NULL DEFAULT now(),\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  `updated_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_members_user_id_unique` UNIQUE(`user_id`),\n  CONSTRAINT `promo_members_promo_code_unique` UNIQUE(`promo_code`),\n  CONSTRAINT `promo_members_invite_code_unique` UNIQUE(`invite_code`),\n  CONSTRAINT `promo_members_agent_code_unique` UNIQUE(`agent_code`),\n  CONSTRAINT `promo_members_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_members_current_agent_tier_id_promo_agent_tiers_id_fk` FOREIGN KEY (`current_agent_tier_id`) REFERENCES `promo_agent_tiers`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `promo_invite_relations` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `invitee_user_id` int NOT NULL,\n  `inviter_user_id` int NOT NULL,\n  `source` varchar(64) NOT NULL DEFAULT 'register',\n  `code_snapshot` varchar(191),\n  `bound_at` timestamp NOT NULL DEFAULT now(),\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_invite_relations_invitee_user_id_unique` UNIQUE(`invitee_user_id`),\n  CONSTRAINT `promo_invite_relations_invitee_user_id_users_id_fk` FOREIGN KEY (`invitee_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_invite_relations_inviter_user_id_users_id_fk` FOREIGN KEY (`inviter_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `promo_agent_relations` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `agent_user_id` int NOT NULL,\n  `parent_agent_user_id` int,\n  `master_agent_user_id` int,\n  `depth` int NOT NULL DEFAULT 1,\n  `status` varchar(64) NOT NULL DEFAULT 'active',\n  `bound_at` timestamp NOT NULL DEFAULT now(),\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  `updated_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_agent_relations_agent_user_id_unique` UNIQUE(`agent_user_id`),\n  CONSTRAINT `promo_agent_relations_agent_user_id_users_id_fk` FOREIGN KEY (`agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_agent_relations_parent_agent_user_id_users_id_fk` FOREIGN KEY (`parent_agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_agent_relations_master_agent_user_id_users_id_fk` FOREIGN KEY (`master_agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `promo_order_attributions` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `order_id` varchar(191) NOT NULL,\n  `buyer_user_id` int,\n  `buyer_promo_member_id` int,\n  `invite_user_id` int,\n  `agent_user_id` int,\n  `parent_agent_user_id` int,\n  `master_agent_user_id` int,\n  `agent_tier_id_snapshot` int,\n  `agent_tier_name_snapshot` varchar(191),\n  `discount_rate_snapshot` real,\n  `source_type` varchar(64) NOT NULL DEFAULT 'direct',\n  `meta_data` json,\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_order_attributions_order_id_idx` UNIQUE(`order_id`),\n  CONSTRAINT `promo_order_attributions_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_buyer_user_id_users_id_fk` FOREIGN KEY (`buyer_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attr_buyer_member_fk` FOREIGN KEY (`buyer_promo_member_id`) REFERENCES `promo_members`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_invite_user_id_users_id_fk` FOREIGN KEY (`invite_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_agent_user_id_users_id_fk` FOREIGN KEY (`agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_parent_agent_user_id_users_id_fk` FOREIGN KEY (`parent_agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_order_attributions_master_agent_user_id_users_id_fk` FOREIGN KEY (`master_agent_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `promo_commissions` (\n  `id` int AUTO_INCREMENT NOT NULL PRIMARY KEY,\n  `order_id` varchar(191) NOT NULL,\n  `owner_user_id` int NOT NULL,\n  `owner_promo_member_id` int,\n  `type` varchar(64) NOT NULL,\n  `source_type` varchar(64) NOT NULL DEFAULT 'direct',\n  `amount` real NOT NULL,\n  `rate` real,\n  `status` varchar(64) NOT NULL DEFAULT 'pending',\n  `remark` text,\n  `meta_data` json,\n  `created_at` timestamp NOT NULL DEFAULT now(),\n  `updated_at` timestamp NOT NULL DEFAULT now(),\n  CONSTRAINT `promo_commissions_order_type_idx` UNIQUE(`order_id`,`type`),\n  CONSTRAINT `promo_commissions_order_id_orders_id_fk` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_commissions_owner_user_id_users_id_fk` FOREIGN KEY (`owner_user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action,\n  CONSTRAINT `promo_commissions_owner_promo_member_id_promo_members_id_fk` FOREIGN KEY (`owner_promo_member_id`) REFERENCES `promo_members`(`id`) ON DELETE no action ON UPDATE no action\n);\n"},{"name":"0005_add_payment_method_locales","sql":"ALTER TABLE `payment_methods` ADD COLUMN `supported_locales` text;\n"},{"name":"0006_add_orders_currency","sql":"ALTER TABLE `orders` ADD COLUMN `currency` text NOT NULL DEFAULT ('USD');\n"},{"name":"0007_add_payment_failures","sql":"CREATE TABLE IF NOT EXISTS `payment_failures` (\n        `id` int AUTO_INCREMENT NOT NULL,\n        `order_id` text NOT NULL,\n        `card_bin` text,\n        `reason` text NOT NULL,\n        `amount` real,\n        `pay_method` text,\n        `contact_email` text,\n        `raw_response` text,\n        `visitor_id` text,\n        `created_at` timestamp NOT NULL DEFAULT (now()),\n        CONSTRAINT `payment_failures_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nSET @has_old_payment_failures_source := (\n        SELECT COUNT(*)\n        FROM information_schema.tables\n        WHERE table_schema = DATABASE() AND table_name = 'failures'\n);\n--> statement-breakpoint\nSET @copy_payment_failures_sql := IF(\n        @has_old_payment_failures_source > 0,\n        'INSERT IGNORE INTO `payment_failures` (`id`, `order_id`, `card_bin`, `reason`, `amount`, `pay_method`, `contact_email`, `raw_response`, `visitor_id`, `created_at`) SELECT `id`, `order_id`, `card_bin`, `reason`, `amount`, `pay_method`, `contact_email`, `raw_response`, `visitor_id`, `created_at` FROM `failures`',\n        'SELECT 1'\n);\n--> statement-breakpoint\nPREPARE payment_failures_copy_stmt FROM @copy_payment_failures_sql;\n--> statement-breakpoint\nEXECUTE payment_failures_copy_stmt;\n--> statement-breakpoint\nDEALLOCATE PREPARE payment_failures_copy_stmt;\n--> statement-breakpoint\nSET @next_payment_failures_id := (SELECT COALESCE(MAX(`id`), 0) + 1 FROM `payment_failures`);\n--> statement-breakpoint\nSET @payment_failures_autoinc_sql := CONCAT('ALTER TABLE `payment_failures` AUTO_INCREMENT = ', @next_payment_failures_id);\n--> statement-breakpoint\nPREPARE payment_failures_autoinc_stmt FROM @payment_failures_autoinc_sql;\n--> statement-breakpoint\nEXECUTE payment_failures_autoinc_stmt;\n--> statement-breakpoint\nDEALLOCATE PREPARE payment_failures_autoinc_stmt;\n"},{"name":"0008_add_auth_and_event_rules","sql":"ALTER TABLE `users` ADD COLUMN `current_session_id` text;\n--> statement-breakpoint\nCREATE TABLE `user_tokens` (\n        `id` int AUTO_INCREMENT NOT NULL,\n        `user_id` int NOT NULL,\n        `token` varchar(191) NOT NULL,\n        `name` text,\n        `expires_at` timestamp,\n        `last_used_at` timestamp,\n        `revoked` boolean DEFAULT false NOT NULL,\n        `created_at` timestamp NOT NULL DEFAULT (now()),\n        CONSTRAINT `user_tokens_id` PRIMARY KEY(`id`),\n        CONSTRAINT `user_tokens_token_unique` UNIQUE(`token`),\n        CONSTRAINT `user_tokens_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE TABLE `event_rules` (\n        `id` int AUTO_INCREMENT NOT NULL,\n        `event` text NOT NULL,\n        `action` text NOT NULL,\n        `config` json,\n        `enabled` boolean DEFAULT true NOT NULL,\n        `remark` text,\n        `created_at` timestamp NOT NULL DEFAULT (now()),\n        `updated_at` timestamp DEFAULT (now()),\n        CONSTRAINT `event_rules_id` PRIMARY KEY(`id`)\n);\n"},{"name":"0009_add_admin_permissions","sql":"ALTER TABLE `admins` ADD COLUMN `permissions` json;\n"},{"name":"0010_add_operation_logs","sql":"CREATE TABLE IF NOT EXISTS `operation_logs` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`actor_type` varchar(32) NOT NULL DEFAULT 'admin',\n\t`actor_id` int,\n\t`actor_name` varchar(191),\n\t`action` varchar(64) NOT NULL,\n\t`resource` varchar(64) NOT NULL,\n\t`resource_id` varchar(191),\n\t`summary` text,\n\t`details` text,\n\t`path` text NOT NULL,\n\t`method` varchar(16) NOT NULL,\n\t`status_code` int,\n\t`ip` varchar(64),\n\t`user_agent` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `operation_logs_id` PRIMARY KEY(`id`),\n\tINDEX `operation_logs_created_at_idx` (`created_at`),\n\tINDEX `operation_logs_actor_idx` (`actor_id`,`created_at`),\n\tINDEX `operation_logs_resource_idx` (`resource`,`resource_id`)\n);\n"},{"name":"0011_add_admin_tokens","sql":"CREATE TABLE `admin_tokens` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`admin_id` int NOT NULL,\n\t`token` varchar(191) NOT NULL,\n\t`name` text,\n\t`permissions` json,\n\t`expires_at` timestamp,\n\t`last_used_at` timestamp,\n\t`revoked` boolean DEFAULT false NOT NULL,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `admin_tokens_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `admin_tokens_token_unique` UNIQUE(`token`),\n\tCONSTRAINT `admin_tokens_admin_id_admins_id_fk` FOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON DELETE no action ON UPDATE no action\n);\n"},{"name":"0012_add_balance_logs","sql":"CREATE TABLE IF NOT EXISTS `balance_logs` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`user_id` int NOT NULL,\n\t`balance_type` varchar(20) NOT NULL,\n\t`action_type` varchar(50) NOT NULL DEFAULT 'topup',\n\t`amount_cents` bigint NOT NULL,\n\t`before_balance_cents` bigint NOT NULL,\n\t`after_balance_cents` bigint NOT NULL,\n\t`event_id` varchar(191) NOT NULL,\n\t`source_type` varchar(32) NOT NULL DEFAULT 'system',\n\t`source_id` varchar(191),\n\t`operator_admin_id` int,\n\t`operator_name` varchar(100) NOT NULL DEFAULT '',\n\t`remark` text,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `balance_logs_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `balance_logs_event_id_unique` UNIQUE(`event_id`)\n);\n--> statement-breakpoint\nCREATE INDEX `idx_balance_logs_user_created_at` ON `balance_logs` (`user_id`,`created_at`);\n"},{"name":"0013_add_order_source_idempotency","sql":"ALTER TABLE `orders` ADD COLUMN `source` varchar(64);\n--> statement-breakpoint\nALTER TABLE `orders` ADD COLUMN `external_order_id` varchar(128);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `orders_source_external_order_unique` ON `orders` (`source`,`external_order_id`);\n"},{"name":"0014_add_user_sessions","sql":"CREATE TABLE IF NOT EXISTS `user_sessions` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `user_id` int NOT NULL,\n  `session_id_hash` varchar(64) NOT NULL,\n  `status` varchar(32) DEFAULT 'active' NOT NULL,\n  `auth_method` varchar(32) DEFAULT 'password' NOT NULL,\n  `device_type` varchar(32),\n  `browser` varchar(64),\n  `os` varchar(64),\n  `user_agent` text,\n  `ip` varchar(64),\n  `country` varchar(100),\n  `region` varchar(100),\n  `city` varchar(100),\n  `logged_in_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `last_seen_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `ended_at` timestamp NULL,\n  `replaced_by_session_id` varchar(64),\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `user_sessions_session_id_hash_unique` UNIQUE (`session_id_hash`),\n  CONSTRAINT `user_sessions_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)\n);\n--> statement-breakpoint\nCREATE INDEX `user_sessions_user_status_idx` ON `user_sessions` (`user_id`, `status`);\n--> statement-breakpoint\nCREATE INDEX `user_sessions_last_seen_idx` ON `user_sessions` (`last_seen_at`);\n"},{"name":"0015_add_user_wallets","sql":"CREATE TABLE IF NOT EXISTS `user_wallets` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `user_id` int NOT NULL,\n  `cash_balance` bigint DEFAULT 0 NOT NULL,\n  `grant_balance` bigint DEFAULT 0 NOT NULL,\n  `sub_balance` bigint DEFAULT 0 NOT NULL,\n  `points_balance` bigint DEFAULT 0 NOT NULL,\n  `tier_level` int DEFAULT 0 NOT NULL,\n  `sub_expires_at` timestamp NULL,\n  `status` int DEFAULT 1 NOT NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `user_wallets_user_id_unique` UNIQUE (`user_id`),\n  CONSTRAINT `user_wallets_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade\n);\n--> statement-breakpoint\nINSERT IGNORE INTO `user_wallets` (\n  `user_id`, `cash_balance`, `grant_balance`, `sub_balance`, `points_balance`,\n  `tier_level`, `sub_expires_at`, `status`, `created_at`\n)\nSELECT\n  `id`, COALESCE(`cash_balance`, 0), COALESCE(`grant_balance`, 0), COALESCE(`sub_balance`, 0), 0,\n  COALESCE(`tier_level`, 0), `sub_expires_at`, COALESCE(`status`, 1), `created_at`\nFROM `users`;\n--> statement-breakpoint\nALTER TABLE `balance_logs` ADD COLUMN `wallet_id` int NULL;\n--> statement-breakpoint\nUPDATE `balance_logs` log\nJOIN `user_wallets` wallet ON wallet.`user_id` = log.`user_id`\nSET log.`wallet_id` = wallet.`id`\nWHERE log.`wallet_id` IS NULL;\n--> statement-breakpoint\nALTER TABLE `balance_logs` MODIFY COLUMN `wallet_id` int NOT NULL;\n--> statement-breakpoint\nALTER TABLE `balance_logs` ADD CONSTRAINT `balance_logs_wallet_id_user_wallets_id_fk` FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`);\n--> statement-breakpoint\nCREATE INDEX `idx_balance_logs_wallet_created_at` ON `balance_logs` (`wallet_id`, `created_at`);\n--> statement-breakpoint\nALTER TABLE `users`\n  DROP COLUMN `cash_balance`,\n  DROP COLUMN `grant_balance`,\n  DROP COLUMN `sub_balance`,\n  DROP COLUMN `sub_expires_at`,\n  DROP COLUMN `tier_level`;\n"},{"name":"0016_add_topups","sql":"CREATE TABLE IF NOT EXISTS `topups` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `order_id` varchar(191) NOT NULL,\n  `user_id` int NOT NULL,\n  `wallet_id` int NOT NULL,\n  `source` varchar(32) DEFAULT 'order' NOT NULL,\n  `payment_amount` real NOT NULL,\n  `payment_currency` varchar(16) NOT NULL,\n  `credit_amount_cents` bigint NOT NULL,\n  `credit_currency` varchar(16) NOT NULL,\n  `exchange_rate` real DEFAULT 1 NOT NULL,\n  `balance_type` varchar(20) DEFAULT 'cash' NOT NULL,\n  `status` varchar(32) DEFAULT 'pending' NOT NULL,\n  `credit_event_id` varchar(255) NOT NULL,\n  `refund_event_id` varchar(255),\n  `retry_count` int DEFAULT 0 NOT NULL,\n  `shortfall_cents` bigint DEFAULT 0 NOT NULL,\n  `last_error` text,\n  `paid_at` timestamp NULL,\n  `credited_at` timestamp NULL,\n  `refunded_at` timestamp NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `topups_order_id_unique` UNIQUE (`order_id`),\n  CONSTRAINT `topups_credit_event_id_unique` UNIQUE (`credit_event_id`),\n  CONSTRAINT `topups_refund_event_id_unique` UNIQUE (`refund_event_id`),\n  CONSTRAINT `topups_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`),\n  CONSTRAINT `topups_wallet_id_user_wallets_id_fk` FOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`)\n);\n--> statement-breakpoint\nINSERT IGNORE INTO `topups` (\n  `order_id`, `user_id`, `wallet_id`, `source`, `payment_amount`, `payment_currency`,\n  `credit_amount_cents`, `credit_currency`, `exchange_rate`, `balance_type`, `status`,\n  `credit_event_id`, `refund_event_id`, `last_error`, `paid_at`, `credited_at`, `refunded_at`,\n  `created_at`, `updated_at`\n)\nSELECT\n  orders.`id`, orders.`user_id`, wallets.`id`, COALESCE(orders.`source`, 'order'),\n  orders.`amount`, COALESCE(orders.`currency`, 'USD'),\n  COALESCE(credit_log.`amount_cents`, ROUND(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.recharge_amount')) + 0, orders.`amount`) * 100000000)),\n  COALESCE(JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.display_unit')), orders.`currency`, 'USD'),\n  COALESCE(JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.currencySnapshot.exchangeRate')) + 0, 1),\n  COALESCE(credit_log.`balance_type`, JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.balance_type')), 'cash'),\n  CASE\n    WHEN orders.`pay_status` = 'refunded' AND credit_log.`id` IS NOT NULL AND refund_log.`id` IS NOT NULL THEN 'refunded'\n    WHEN refund_log.`id` IS NOT NULL THEN 'review_required'\n    WHEN orders.`pay_status` = 'refunded' THEN 'review_required'\n    WHEN orders.`pay_status` = 'paid' AND credit_log.`id` IS NOT NULL THEN 'credited'\n    WHEN credit_log.`id` IS NOT NULL THEN 'review_required'\n    WHEN orders.`pay_status` = 'paid' THEN 'review_required'\n    WHEN orders.`pay_status` = 'failed' THEN 'payment_failed'\n    ELSE 'pending'\n  END,\n  CONCAT('topup:', orders.`id`),\n  CASE WHEN refund_log.`id` IS NOT NULL THEN CONCAT('refund:', orders.`id`) ELSE NULL END,\n  CASE\n    WHEN refund_log.`id` IS NOT NULL AND (orders.`pay_status` <> 'refunded' OR credit_log.`id` IS NULL) THEN '历史退款流水与订单或到账流水不一致，需人工核对'\n    WHEN orders.`pay_status` = 'refunded' AND refund_log.`id` IS NULL THEN '历史退款订单没有可确认的 APay 退款流水，需人工核对'\n    WHEN credit_log.`id` IS NOT NULL AND orders.`pay_status` <> 'paid' THEN '历史到账流水与订单支付状态不一致，需人工核对'\n    WHEN orders.`pay_status` = 'paid' AND credit_log.`id` IS NULL THEN '历史订单没有可确认的 APay 到账流水，禁止自动补发'\n    ELSE NULL\n  END,\n  orders.`paid_at`, credit_log.`created_at`, refund_log.`created_at`, orders.`created_at`, CURRENT_TIMESTAMP\nFROM `orders` orders\nJOIN `products` products ON products.`id` = orders.`product_id` AND products.`type` = 'topup'\nJOIN `user_wallets` wallets ON wallets.`user_id` = orders.`user_id`\nLEFT JOIN `balance_logs` credit_log ON credit_log.`event_id` = CONCAT('topup:', orders.`id`)\nLEFT JOIN `balance_logs` refund_log ON refund_log.`event_id` = CONCAT('refund:', orders.`id`)\nWHERE COALESCE(products.`slug`, '') <> 'minimal-checkout-recharge'\n  OR JSON_UNQUOTE(JSON_EXTRACT(orders.`meta_data`, '$.checkoutBridge.attach.walletOwner')) = 'apay';\n--> statement-breakpoint\nCREATE INDEX `idx_topups_user_created_at` ON `topups` (`user_id`, `created_at`);\n--> statement-breakpoint\nCREATE INDEX `idx_topups_status_updated_at` ON `topups` (`status`, `updated_at`);\n"},{"name":"0017_add_email_logs","sql":"CREATE TABLE IF NOT EXISTS `email_logs` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `to` text NOT NULL,\n  `subject` text NOT NULL,\n  `template_code` text,\n  `html` text,\n  `provider` text,\n  `status` varchar(32) DEFAULT 'success' NOT NULL,\n  `message_id` text,\n  `error` text,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX `email_logs_status_idx` ON `email_logs` (`status`);\n--> statement-breakpoint\nCREATE INDEX `email_logs_created_at_idx` ON `email_logs` (`created_at`);\n"},{"name":"0018_add_products_status","sql":"ALTER TABLE `products` ADD COLUMN `status` text NOT NULL DEFAULT ('active');\n--> statement-breakpoint\nUPDATE `products` SET `status` = 'inactive' WHERE `is_active` = false;\n"},{"name":"0019_add_promo_applications_and_tickets","sql":"CREATE TABLE IF NOT EXISTS `promo_applications` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `user_id` int NOT NULL,\n  `status` varchar(64) DEFAULT 'pending' NOT NULL,\n  `channel_info` text,\n  `contact` text,\n  `reason` text,\n  `review_note` text,\n  `reviewed_by_admin_id` int,\n  `reviewed_at` timestamp NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `promo_applications_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`)\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `tickets` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `ticket_no` varchar(64) NOT NULL,\n  `user_id` int NOT NULL,\n  `category` varchar(64) DEFAULT 'other' NOT NULL,\n  `title` text NOT NULL,\n  `status` varchar(32) DEFAULT 'open' NOT NULL,\n  `priority` varchar(32) DEFAULT 'normal' NOT NULL,\n  `context` json,\n  `last_replied_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `last_replied_by` varchar(32) DEFAULT 'user' NOT NULL,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `tickets_ticket_no_unique` UNIQUE (`ticket_no`),\n  CONSTRAINT `tickets_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`),\n  INDEX `tickets_user_id_idx` (`user_id`),\n  INDEX `tickets_status_idx` (`status`),\n  INDEX `tickets_category_idx` (`category`),\n  INDEX `tickets_last_replied_at_idx` (`last_replied_at`)\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS `ticket_messages` (\n  `id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n  `ticket_id` int NOT NULL,\n  `sender_type` varchar(32) NOT NULL,\n  `sender_id` int,\n  `sender_name` varchar(128) DEFAULT '' NOT NULL,\n  `content` text NOT NULL,\n  `attachments` json,\n  `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n  CONSTRAINT `ticket_messages_ticket_id_tickets_id_fk` FOREIGN KEY (`ticket_id`) REFERENCES `tickets`(`id`) ON DELETE CASCADE,\n  INDEX `ticket_messages_ticket_id_idx` (`ticket_id`),\n  INDEX `ticket_messages_created_at_idx` (`created_at`)\n);\n"},{"name":"0020_purge_legacy_password_reset_tokens","sql":"-- 找回密码的令牌口径已收归核心（server/utils/passwordReset.ts，只存 sha256，\n-- name 统一为 'password_reset'）。这里清掉两个主题各自实现时留下的旧行：\n--   qingpu_password_reset —— 曾以**明文**入库。核心鉴权中间件按 user_tokens.token\n--     查 Bearer / X-Api-Key，当时只排除 email_verify，因此这些行同时是一把\n--     有效期 1 小时的全权限 API Key，必须清。\n--   shoply_password_reset —— 存的是哈希，不构成漏洞，但改名后永远不会再被消费。\n-- 在途的重置链接一并作废，用户重新申请即可。\nDELETE FROM `user_tokens` WHERE `name` IN ('qingpu_password_reset', 'shoply_password_reset');\n"},{"name":"0021_topups_wallet_optional","sql":"-- AINode 钱包模式下充值台账不再绑定钱包：wallet_id 放宽为可空，外键保持不变。\nALTER TABLE `topups` MODIFY `wallet_id` int NULL;\n"},{"name":"0022_add_comments","sql":"CREATE TABLE IF NOT EXISTS `comments` (\n\t`id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n\t`target_type` varchar(32) NOT NULL,\n\t`target_id` varchar(191) NOT NULL,\n\t`user_id` int,\n\t`author_name` varchar(100) NOT NULL,\n\t`author_email` varchar(255),\n\t`author_url` text,\n\t`content` text NOT NULL,\n\t`parent_id` int,\n\t`status` varchar(32) DEFAULT 'approved' NOT NULL,\n\t`ip` varchar(64),\n\t`user_agent` text,\n\t`created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\t`updated_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n\tCONSTRAINT `comments_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL,\n\tINDEX `comments_target_status_idx` (`target_type`, `target_id`, `status`, `created_at`),\n\tINDEX `comments_user_id_idx` (`user_id`),\n\tINDEX `comments_parent_id_idx` (`parent_id`)\n);\n"},{"name":"0023_repair_schema_alignment","sql":"-- Append-only repair; tolerate sites whose schema was already updated via push.\nCREATE TABLE IF NOT EXISTS `email_providers` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `name` text NOT NULL,\n  `code` text NOT NULL,\n  `is_active` boolean NOT NULL DEFAULT false,\n  `config_json` text,\n  `send_script` text,\n  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  CONSTRAINT `email_providers_id` PRIMARY KEY (`id`)\n);\n--> statement-breakpoint\nSET @apay_visitor_events_ip_ddl = (\n  SELECT IF(COUNT(*) = 0, 'ALTER TABLE `visitor_events` ADD COLUMN `ip` text', 'SELECT 1')\n  FROM information_schema.columns\n  WHERE table_schema = DATABASE() AND table_name = 'visitor_events' AND column_name = 'ip'\n);\n--> statement-breakpoint\nPREPARE apay_visitor_events_ip_stmt FROM @apay_visitor_events_ip_ddl;\n--> statement-breakpoint\nEXECUTE apay_visitor_events_ip_stmt;\n--> statement-breakpoint\nDEALLOCATE PREPARE apay_visitor_events_ip_stmt;\n--> statement-breakpoint\nSET @apay_visitor_profiles_ip_ddl = (\n  SELECT IF(COUNT(*) = 0, 'ALTER TABLE `visitor_profiles` ADD COLUMN `ip` text', 'SELECT 1')\n  FROM information_schema.columns\n  WHERE table_schema = DATABASE() AND table_name = 'visitor_profiles' AND column_name = 'ip'\n);\n--> statement-breakpoint\nPREPARE apay_visitor_profiles_ip_stmt FROM @apay_visitor_profiles_ip_ddl;\n--> statement-breakpoint\nEXECUTE apay_visitor_profiles_ip_stmt;\n--> statement-breakpoint\nDEALLOCATE PREPARE apay_visitor_profiles_ip_stmt;\n"},{"name":"0024_add_likes_and_interaction_counters","sql":"CREATE TABLE IF NOT EXISTS `likes` (\n\t`id` int AUTO_INCREMENT PRIMARY KEY NOT NULL,\n\t`target_type` varchar(32) NOT NULL,\n\t`target_id` varchar(191) NOT NULL,\n\t`user_id` int,\n\t`visitor_id` varchar(191) NOT NULL,\n\t`ip` varchar(64),\n\t`user_agent` text,\n\t`created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n\tCONSTRAINT `likes_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,\n\tINDEX `likes_target_idx` (`target_type`, `target_id`),\n\tINDEX `likes_target_user_idx` (`target_type`, `target_id`, `user_id`),\n\tINDEX `likes_target_visitor_idx` (`target_type`, `target_id`, `visitor_id`)\n);\n--> statement-breakpoint\nALTER TABLE `products` ADD COLUMN `likes` int NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `likes` int NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `comments` int NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `likes` int NOT NULL DEFAULT 0;\n"},{"name":"0025_add_comment_sync_source","sql":"ALTER TABLE `comments` ADD COLUMN `source` varchar(32) DEFAULT 'local' NOT NULL;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `external_id` varchar(128);\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `external_url` text;\n--> statement-breakpoint\nALTER TABLE `comments` ADD COLUMN `extra_data` json;\n--> statement-breakpoint\nCREATE INDEX `comments_source_external_idx` ON `comments` (`target_type`, `target_id`, `source`, `external_id`);\n"},{"name":"0026_add_comment_sync_sources","sql":"CREATE TABLE IF NOT EXISTS `comment_sync_sources` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`target_type` varchar(32) NOT NULL,\n\t`target_id` varchar(191) NOT NULL,\n\t`source` varchar(32) NOT NULL,\n\t`external_id` varchar(128) NOT NULL,\n\t`external_url` text,\n\t`auto_sync` boolean NOT NULL DEFAULT true,\n\t`sync_interval` int NOT NULL DEFAULT 60,\n\t`default_status` varchar(32) NOT NULL DEFAULT 'approved',\n\t`last_synced_at` timestamp,\n\t`last_sync_status` varchar(32) NOT NULL DEFAULT 'idle',\n\t`last_error` text,\n\t`total_synced` int NOT NULL DEFAULT 0,\n\t`extra_data` json,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp DEFAULT (now()),\n\tCONSTRAINT `comment_sync_sources_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `comment_sync_sources_target_source_unique` UNIQUE(`target_type`,`target_id`,`source`)\n);\n--> statement-breakpoint\nCREATE INDEX `comment_sync_sources_auto_sync_idx` ON `comment_sync_sources` (`auto_sync`,`last_synced_at`);\n"},{"name":"0027_add_posts_locale","sql":"ALTER TABLE `posts` ADD COLUMN `locale` varchar(32);\n"},{"name":"0028_add_user_tokens_mcp_scopes","sql":"ALTER TABLE `user_tokens` ADD `scopes` json;\n--> statement-breakpoint\nALTER TABLE `user_tokens` ADD `client_id` varchar(191);\n--> statement-breakpoint\nALTER TABLE `user_tokens` ADD `client_name` varchar(191);\n"},{"name":"0029_add_newsletter_subscribers","sql":"CREATE TABLE IF NOT EXISTS `newsletter_subscribers` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`channel` varchar(32) NOT NULL DEFAULT 'email',\n\t`target` varchar(191) NOT NULL,\n\t`topic` varchar(64) NOT NULL DEFAULT 'general',\n\t`source` varchar(64) NOT NULL DEFAULT 'web',\n\t`locale` varchar(16) NOT NULL DEFAULT 'zh',\n\t`status` varchar(32) NOT NULL DEFAULT 'active',\n\t`unsubscribe_token` varchar(64) NOT NULL,\n\t`user_id` int,\n\t`meta_data` json,\n\t`last_notified_at` timestamp,\n\t`unsubscribed_at` timestamp,\n\t`created_at` timestamp NOT NULL DEFAULT (now()),\n\t`updated_at` timestamp NOT NULL DEFAULT (now()),\n\tCONSTRAINT `newsletter_subscribers_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `newsletter_subscribers_unsubscribe_token_unique` UNIQUE(`unsubscribe_token`),\n\tCONSTRAINT `newsletter_subscribers_channel_target_topic_unique` UNIQUE(`channel`,`target`,`topic`),\n\tCONSTRAINT `newsletter_subscribers_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE set null ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE INDEX `newsletter_subscribers_status_topic_idx` ON `newsletter_subscribers` (`status`,`topic`,`channel`);\n"},{"name":"0030_tickets_omnichannel_inquiry","sql":"ALTER TABLE `tickets` MODIFY `user_id` int NULL;--> statement-breakpoint\nALTER TABLE `tickets` ADD `visitor_id` varchar(64);--> statement-breakpoint\nALTER TABLE `tickets` ADD `contact_name` varchar(128);--> statement-breakpoint\nALTER TABLE `tickets` ADD `contact_email` varchar(191);--> statement-breakpoint\nALTER TABLE `tickets` ADD `contact_info` varchar(191);--> statement-breakpoint\nALTER TABLE `tickets` ADD `access_token` varchar(64);--> statement-breakpoint\nCREATE INDEX `tickets_visitor_id_idx` ON `tickets` (`visitor_id`);\n"},{"name":"0031_add_releases","sql":"CREATE TABLE IF NOT EXISTS `releases` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`app_key` varchar(64) NOT NULL DEFAULT 'default',\n\t`channel` varchar(32) NOT NULL DEFAULT 'stable',\n\t`version` varchar(64) NOT NULL,\n\t`version_code` int NOT NULL DEFAULT 0,\n\t`tag_name` varchar(64) NOT NULL DEFAULT '',\n\t`name` varchar(191) NOT NULL DEFAULT '',\n\t`commit` varchar(64) NOT NULL DEFAULT '',\n\t`html_url` text,\n\t`highlights` json,\n\t`locales` json,\n\t`assets` json,\n\t`mandatory` boolean NOT NULL DEFAULT false,\n\t`min_upgrade_version` varchar(64),\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`meta_data` json,\n\t`released_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\t`withdrawn_at` timestamp NULL,\n\t`created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\t`updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\tCONSTRAINT `releases_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `releases_app_channel_version_unique` UNIQUE(`app_key`,`channel`,`version`)\n);\n--> statement-breakpoint\nCREATE INDEX `releases_app_version_code_idx` ON `releases` (`app_key`,`channel`,`is_active`,`version_code`);\n"},{"name":"0033_add_visitor_stats_indexes","sql":"CREATE INDEX `visitor_events_created_at_idx` ON `visitor_events` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX `visitor_profiles_last_seen_at_idx` ON `visitor_profiles` (`last_seen_at`);\n--> statement-breakpoint\nCREATE INDEX `visitor_profiles_user_id_idx` ON `visitor_profiles` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX `orders_paid_at_idx` ON `orders` (`paid_at`);\n"},{"name":"0034_add_visitor_stats_rollup","sql":"CREATE TABLE `visitor_rollup_days` (\n\t`stat_date` varchar(10) NOT NULL,\n\t`run_id` varchar(64) NOT NULL,\n\t`timezone` varchar(64) NOT NULL,\n\t`site_host` varchar(191) NOT NULL,\n\t`rollup_version` int NOT NULL,\n\t`is_final` boolean NOT NULL DEFAULT false,\n\t`day_start` timestamp NOT NULL,\n\t`day_end` timestamp NOT NULL,\n\t`computed_at` timestamp NOT NULL,\n\t`set_visitors` longtext,\n\t`set_ips` longtext,\n\t`set_page_views` longtext,\n\t`set_products` longtext,\n\t`set_checkouts` longtext,\n\t`set_auth` longtext,\n\t`set_login` longtext,\n\t`set_register` longtext,\n\t`set_external` longtext,\n\t`set_campaign` longtext,\n\tCONSTRAINT `visitor_rollup_days_stat_date` PRIMARY KEY(`stat_date`)\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_day_facts` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`stat_date` varchar(10) NOT NULL,\n\t`run_id` varchar(64) NOT NULL,\n\t`visitor_id` varchar(191) NOT NULL,\n\t`user_id` int,\n\t`first_source_hash` int NOT NULL DEFAULT 0,\n\t`first_source_key` text NOT NULL,\n\t`first_source_type` text NOT NULL,\n\t`first_source` text NOT NULL,\n\t`first_medium` text,\n\t`first_campaign` text,\n\t`first_content` text,\n\t`first_term` text,\n\t`first_referrer` text,\n\t`first_source_label` text NOT NULL,\n\t`last_source_hash` int NOT NULL DEFAULT 0,\n\t`last_source_key` text NOT NULL,\n\t`last_source_type` text NOT NULL,\n\t`last_source` text NOT NULL,\n\t`last_medium` text,\n\t`last_campaign` text,\n\t`last_content` text,\n\t`last_term` text,\n\t`last_referrer` text,\n\t`last_source_label` text NOT NULL,\n\t`page_views` int NOT NULL DEFAULT 0,\n\t`product_views` int NOT NULL DEFAULT 0,\n\t`checkouts` int NOT NULL DEFAULT 0,\n\t`auth_count` int NOT NULL DEFAULT 0,\n\t`registered` boolean NOT NULL DEFAULT false,\n\t`logged_in` boolean NOT NULL DEFAULT false,\n\t`external` boolean NOT NULL DEFAULT false,\n\t`tagged` boolean NOT NULL DEFAULT false,\n\t`has_events` boolean NOT NULL DEFAULT false,\n\t`active_hours` int NOT NULL DEFAULT 0,\n\t`ip` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`landing_path` text NOT NULL,\n\t`last_path` text NOT NULL,\n\t`first_seen_at` timestamp,\n\t`last_seen_at` timestamp NOT NULL,\n\t`order_ids` text,\n\t`has_orders` boolean NOT NULL DEFAULT false,\n\t`search_text` text,\n\tCONSTRAINT `visitor_day_facts_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `visitor_day_facts_run_visitor_unique` UNIQUE(`stat_date`,`run_id`,`visitor_id`)\n);\n--> statement-breakpoint\nCREATE TABLE `visitor_daily_stats` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`stat_date` varchar(10) NOT NULL,\n\t`run_id` varchar(64) NOT NULL,\n\t`dimension` varchar(32) NOT NULL,\n\t`dim_key` text NOT NULL,\n\t`visitors` int NOT NULL DEFAULT 0,\n\t`event_visitors` int NOT NULL DEFAULT 0,\n\t`page_views` int NOT NULL DEFAULT 0,\n\t`views` int NOT NULL DEFAULT 0,\n\t`page_view_visitors` int NOT NULL DEFAULT 0,\n\t`product_visitors` int NOT NULL DEFAULT 0,\n\t`checkout_visitors` int NOT NULL DEFAULT 0,\n\t`auth_visitors` int NOT NULL DEFAULT 0,\n\t`login_visitors` int NOT NULL DEFAULT 0,\n\t`register_visitors` int NOT NULL DEFAULT 0,\n\t`external_visitors` int NOT NULL DEFAULT 0,\n\t`campaign_visitors` int NOT NULL DEFAULT 0,\n\t`ai_visitors` int NOT NULL DEFAULT 0,\n\t`search_visitors` int NOT NULL DEFAULT 0,\n\t`samples` text,\n\tCONSTRAINT `visitor_daily_stats_id` PRIMARY KEY(`id`)\n);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_date_seen_idx` ON `visitor_day_facts` (`stat_date`,`last_seen_at`);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_visitor_date_idx` ON `visitor_day_facts` (`visitor_id`,`stat_date`);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_date_last_source_idx` ON `visitor_day_facts` (`stat_date`,`last_source_hash`);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_date_first_source_idx` ON `visitor_day_facts` (`stat_date`,`first_source_hash`);\n--> statement-breakpoint\nCREATE INDEX `visitor_daily_stats_date_run_dim_idx` ON `visitor_daily_stats` (`stat_date`,`run_id`,`dimension`);\n"},{"name":"0035_add_perf_indexes","sql":"-- 性能索引:卡密按商品+可用状态分组统计;访客日事实按 has_orders 前置过滤已支付叠加。\nCREATE INDEX `cards_product_id_is_used_idx` ON `cards` (`product_id`, `is_used`);\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_has_orders_date_idx` ON `visitor_day_facts` (`has_orders`, `stat_date`);\n"},{"name":"0036_add_post_categories","sql":"CREATE TABLE IF NOT EXISTS `post_categories` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`slug` varchar(191) NOT NULL,\n\t`name` varchar(191) NOT NULL DEFAULT '',\n\t`description` text,\n\t`locales` json,\n\t`sort` int NOT NULL DEFAULT 0,\n\t`is_active` boolean NOT NULL DEFAULT true,\n\t`meta_data` json,\n\t`created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\t`updated_at` timestamp DEFAULT CURRENT_TIMESTAMP,\n\tCONSTRAINT `post_categories_id` PRIMARY KEY(`id`),\n\tCONSTRAINT `post_categories_slug_unique` UNIQUE(`slug`)\n);\n--> statement-breakpoint\nALTER TABLE `posts` ADD COLUMN `category_id` int;\n--> statement-breakpoint\nALTER TABLE `posts` ADD CONSTRAINT `posts_category_id_post_categories_id_fk` FOREIGN KEY (`category_id`) REFERENCES `post_categories`(`id`) ON DELETE set null ON UPDATE no action;\n"},{"name":"0037_add_native_sessions","sql":"ALTER TABLE user_sessions ADD COLUMN session_kind varchar(32) NOT NULL DEFAULT 'web', ADD COLUMN expires_at timestamp NULL;\n"},{"name":"0038_customer_push_devices","sql":"CREATE TABLE IF NOT EXISTS customer_push_devices (\n  id VARCHAR(64) PRIMARY KEY,\n  admin_token_id INTEGER NOT NULL,\n  token VARCHAR(200) NOT NULL,\n  environment VARCHAR(16) NOT NULL,\n  server_id VARCHAR(128) NOT NULL,\n  revoke_hash VARCHAR(64) NOT NULL,\n  preferences VARCHAR(512) NOT NULL,\n  expires_at BIGINT NOT NULL\n);\n"},{"name":"0039_topup_archival","sql":"ALTER TABLE `topups` ADD COLUMN `archived_at` timestamp NULL;\n--> statement-breakpoint\nALTER TABLE `topups` ADD COLUMN `archived_by` int;\n--> statement-breakpoint\nALTER TABLE `topups` ADD COLUMN `archive_reason` text;\n"},{"name":"0040_account_deletion_requests","sql":"CREATE TABLE IF NOT EXISTS `account_deletion_requests` (\n  `id` int AUTO_INCREMENT NOT NULL,\n  `user_id` int NOT NULL,\n  `email_snapshot` varchar(191) NOT NULL,\n  `nickname_snapshot` varchar(191),\n  `status` varchar(32) NOT NULL DEFAULT 'pending',\n  `source` varchar(32) NOT NULL DEFAULT 'user',\n  `reason` text,\n  `contact_info` varchar(191),\n  `account_snapshot` json,\n  `review_note` text,\n  `reviewed_by_admin_id` int,\n  `reviewed_by_admin_name` varchar(191),\n  `reviewed_at` timestamp NULL,\n  `archived_at` timestamp NULL,\n  `created_at` timestamp NOT NULL DEFAULT (now()),\n  `updated_at` timestamp NOT NULL DEFAULT (now()),\n  CONSTRAINT `account_deletion_requests_id` PRIMARY KEY(`id`),\n  CONSTRAINT `account_deletion_requests_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE no action ON UPDATE no action\n);\n--> statement-breakpoint\nCREATE INDEX `account_deletion_requests_user_status_idx` ON `account_deletion_requests` (`user_id`,`status`);\n--> statement-breakpoint\nCREATE INDEX `account_deletion_requests_status_created_idx` ON `account_deletion_requests` (`status`,`created_at`);\n"},{"name":"0041_refunds","sql":"CREATE TABLE `refunds` (\n `id` varchar(64) NOT NULL PRIMARY KEY,\n `order_id` varchar(255) NOT NULL UNIQUE,\n `user_id` int,\n `amount` real NOT NULL,\n `currency` text NOT NULL,\n `pay_method` text NOT NULL,\n `trade_no` text,\n `reason` text NOT NULL,\n `status` varchar(32) DEFAULT 'requested' NOT NULL,\n `provider_refund_id` text,\n `provider_fingerprint` text,\n `requested_by` text NOT NULL,\n `reviewed_by` int,\n `review_note` text,\n `last_error` text,\n `effects_step` int DEFAULT 0 NOT NULL,\n `effects_error` text,\n `lease_token` text,\n `lease_until` timestamp NULL,\n `created_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,\n `succeeded_at` timestamp NULL,\n FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`)\n);\n--> statement-breakpoint\nCREATE INDEX `refunds_status_updated_idx` ON `refunds` (`status`,`updated_at`);\n"},{"name":"0042_ticket_reading","sql":"ALTER TABLE `tickets` ADD COLUMN `read_baseline_message_id` int DEFAULT 0 NOT NULL,\n  ADD COLUMN `user_last_read_message_id` int,\n  ADD COLUMN `admin_last_read_message_id` int,\n  ADD COLUMN `user_last_read_at` timestamp NULL,\n  ADD COLUMN `admin_last_read_at` timestamp NULL;\n--> statement-breakpoint\nUPDATE `tickets` SET `read_baseline_message_id` = coalesce((SELECT max(`id`) FROM `ticket_messages` WHERE `ticket_id` = `tickets`.`id`), 0);\n--> statement-breakpoint\nCREATE INDEX `ticket_messages_read_idx` ON `ticket_messages` (`ticket_id`, `id`, `sender_type`);\n"},{"name":"0043_add_analytics_and_log_indexes","sql":"-- 统计与后台看板性能索引:访客事件复合覆盖索引(PV 明细倒序、UV 子查询、独立 IP 聚合)、多日访客明细活跃时间排序索引,以及访问日志/系统日志/邮件与支付失败时间索引。\nCREATE INDEX `visitor_events_event_name_created_at_idx` ON `visitor_events` (`event_name`(64), `created_at`);\n--> statement-breakpoint\nCREATE INDEX `visitor_events_created_at_visitor_idx` ON `visitor_events` (`created_at`, `visitor_id`(191), `event_name`(64));\n--> statement-breakpoint\nCREATE INDEX `visitor_events_created_at_ip_idx` ON `visitor_events` (`created_at`, `ip`(64));\n--> statement-breakpoint\nCREATE INDEX `visitor_day_facts_seen_visitor_idx` ON `visitor_day_facts` (`last_seen_at`, `visitor_id`, `stat_date`);\n--> statement-breakpoint\nCREATE INDEX `access_logs_created_at_idx` ON `access_logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX `logs_created_at_idx` ON `logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX `logs_level_created_at_idx` ON `logs` (`level`(32), `created_at`);\n--> statement-breakpoint\nCREATE INDEX `email_logs_status_created_at_idx` ON `email_logs` (`status`(32), `created_at`);\n--> statement-breakpoint\nCREATE INDEX `payment_failures_created_at_idx` ON `payment_failures` (`created_at`);\n"},{"name":"0044_add_users_username","sql":"-- 为 users 表新增可选唯一登录用户名字段（统一小写 DNS 安全标签，NULL 允许多行共存）。\nALTER TABLE `users` ADD COLUMN `username` varchar(64);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `users_username_unique` ON `users` (`username`);\n"}]},"probeTable":"settings","bootstrap":{"sqlite":{"through":"0025_add_comments","sql":"-- Fresh SQLite databases only. Baseline through 0025_add_comments.\nCREATE TABLE `access_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`referrer` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`status_code` integer,\n\t`duration` real,\n\t`visitor_id` text,\n\t`user_id` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `admin_tokens` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`admin_id` integer NOT NULL,\n\t`token` text NOT NULL,\n\t`name` text,\n\t`permissions` text,\n\t`expires_at` integer,\n\t`last_used_at` integer,\n\t`revoked` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`admin_id`) REFERENCES `admins`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `admin_tokens_token_unique` ON `admin_tokens` (`token`);\n--> statement-breakpoint\nCREATE TABLE `admins` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`username` text NOT NULL,\n\t`password_hash` text NOT NULL,\n\t`permissions` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `admins_username_unique` ON `admins` (`username`);\n--> statement-breakpoint\nCREATE TABLE `balance_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`wallet_id` integer NOT NULL,\n\t`balance_type` text NOT NULL,\n\t`action_type` text DEFAULT 'topup' NOT NULL,\n\t`amount_cents` integer NOT NULL,\n\t`before_balance_cents` integer NOT NULL,\n\t`after_balance_cents` integer NOT NULL,\n\t`event_id` text NOT NULL,\n\t`source_type` text DEFAULT 'system' NOT NULL,\n\t`source_id` text,\n\t`operator_admin_id` integer,\n\t`operator_name` text DEFAULT '' NOT NULL,\n\t`remark` text DEFAULT '' NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `balance_logs_event_id_unique` ON `balance_logs` (`event_id`);\n--> statement-breakpoint\nCREATE INDEX `idx_balance_logs_wallet_created_at` ON `balance_logs` (`wallet_id`,`created_at`);\n--> statement-breakpoint\nCREATE TABLE `cards` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`card_number` text NOT NULL,\n\t`is_used` integer DEFAULT false NOT NULL,\n\t`order_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `comments` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`target_type` text NOT NULL,\n\t`target_id` text NOT NULL,\n\t`user_id` integer,\n\t`author_name` text NOT NULL,\n\t`author_email` text,\n\t`author_url` text,\n\t`content` text NOT NULL,\n\t`parent_id` integer,\n\t`status` text DEFAULT 'approved' NOT NULL,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()),\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null\n);\n\n--> statement-breakpoint\nCREATE INDEX `comments_target_status_idx` ON `comments` (`target_type`,`target_id`,`status`,`created_at`);\n--> statement-breakpoint\nCREATE INDEX `comments_user_id_idx` ON `comments` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX `comments_parent_id_idx` ON `comments` (`parent_id`);\n--> statement-breakpoint\nCREATE TABLE `email_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`to` text NOT NULL,\n\t`subject` text NOT NULL,\n\t`template_code` text,\n\t`html` text,\n\t`provider` text,\n\t`status` text DEFAULT 'success' NOT NULL,\n\t`message_id` text,\n\t`error` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `email_providers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`config_json` text,\n\t`send_script` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `event_rules` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`event` text NOT NULL,\n\t`action` text NOT NULL,\n\t`config` text,\n\t`enabled` integer DEFAULT true NOT NULL,\n\t`remark` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer\n);\n\n--> statement-breakpoint\nCREATE TABLE `payment_failures` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`card_bin` text,\n\t`reason` text NOT NULL,\n\t`amount` real,\n\t`pay_method` text,\n\t`contact_email` text,\n\t`raw_response` text,\n\t`visitor_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`level` text DEFAULT 'info' NOT NULL,\n\t`message` text NOT NULL,\n\t`details` text,\n\t`source` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `notifications` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer,\n\t`visitor_id` text,\n\t`type` text NOT NULL,\n\t`title` text NOT NULL,\n\t`message` text NOT NULL,\n\t`data` text,\n\t`is_read` integer DEFAULT false NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `oauth_accounts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`provider` text NOT NULL,\n\t`provider_account_id` text NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `operation_logs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`actor_type` text DEFAULT 'admin' NOT NULL,\n\t`actor_id` integer,\n\t`actor_name` text,\n\t`action` text NOT NULL,\n\t`resource` text NOT NULL,\n\t`resource_id` text,\n\t`summary` text,\n\t`details` text,\n\t`path` text NOT NULL,\n\t`method` text NOT NULL,\n\t`status_code` integer,\n\t`ip` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE INDEX `operation_logs_created_at_idx` ON `operation_logs` (`created_at`);\n--> statement-breakpoint\nCREATE INDEX `operation_logs_actor_idx` ON `operation_logs` (`actor_id`,`created_at`);\n--> statement-breakpoint\nCREATE INDEX `operation_logs_resource_idx` ON `operation_logs` (`resource`,`resource_id`);\n--> statement-breakpoint\nCREATE TABLE `orders` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`amount` real NOT NULL,\n\t`currency` text DEFAULT 'USD' NOT NULL,\n\t`source` text,\n\t`external_order_id` text,\n\t`product_id` integer NOT NULL,\n\t`user_id` integer,\n\t`contact_email` text NOT NULL,\n\t`pay_method` text,\n\t`trade_no` text,\n\t`status` text DEFAULT 'none' NOT NULL,\n\t`delivery_info` text,\n\t`meta_data` text,\n\t`visitor_id` text,\n\t`subscription_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`paid_at` integer,\n\t`pay_status` text DEFAULT 'pending' NOT NULL,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `orders_source_external_order_unique` ON `orders` (`source`,`external_order_id`);\n--> statement-breakpoint\nCREATE TABLE `payment_methods` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`code` text NOT NULL,\n\t`icon_url` text,\n\t`is_active` integer DEFAULT false NOT NULL,\n\t`supported_locales` text,\n\t`config_json` text,\n\t`info` text,\n\t`create` text,\n\t`callback` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE TABLE `posts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`key` text,\n\t`sort` integer,\n\t`slug` text NOT NULL,\n\t`title` text NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text DEFAULT 'blog' NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch())\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `posts_slug_unique` ON `posts` (`slug`);\n--> statement-breakpoint\nCREATE TABLE `products` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`slug` text,\n\t`name` text NOT NULL,\n\t`price` real NOT NULL,\n\t`description` text,\n\t`content` text,\n\t`type` text NOT NULL,\n\t`image_url` text,\n\t`views` integer DEFAULT 0 NOT NULL,\n\t`image_urls` text,\n\t`resource` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`meta_data` text,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `products_slug_unique` ON `products` (`slug`);\n--> statement-breakpoint\nCREATE TABLE `promo_agent_relations` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`agent_user_id` integer NOT NULL,\n\t`parent_agent_user_id` integer,\n\t`master_agent_user_id` integer,\n\t`depth` integer DEFAULT 1 NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`bound_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`parent_agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`master_agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_agent_relations_agent_user_id_unique` ON `promo_agent_relations` (`agent_user_id`);\n--> statement-breakpoint\nCREATE TABLE `promo_agent_tiers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`code` text NOT NULL,\n\t`name` text NOT NULL,\n\t`role_scope` text DEFAULT 'agent' NOT NULL,\n\t`level` integer DEFAULT 1 NOT NULL,\n\t`discount_rate` real DEFAULT 1 NOT NULL,\n\t`sales_threshold` real DEFAULT 0 NOT NULL,\n\t`is_fixed` integer DEFAULT false NOT NULL,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`description` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_agent_tiers_code_unique` ON `promo_agent_tiers` (`code`);\n--> statement-breakpoint\nCREATE TABLE `promo_applications` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`status` text DEFAULT 'pending' NOT NULL,\n\t`channel_info` text,\n\t`contact` text,\n\t`reason` text,\n\t`review_note` text,\n\t`reviewed_by_admin_id` integer,\n\t`reviewed_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `promo_commissions` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`owner_user_id` integer NOT NULL,\n\t`owner_promo_member_id` integer,\n\t`type` text NOT NULL,\n\t`source_type` text DEFAULT 'direct' NOT NULL,\n\t`amount` real NOT NULL,\n\t`rate` real,\n\t`status` text DEFAULT 'pending' NOT NULL,\n\t`remark` text,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`owner_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`owner_promo_member_id`) REFERENCES `promo_members`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_commissions_order_type_idx` ON `promo_commissions` (`order_id`,`type`);\n--> statement-breakpoint\nCREATE TABLE `promo_invite_relations` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`invitee_user_id` integer NOT NULL,\n\t`inviter_user_id` integer NOT NULL,\n\t`source` text DEFAULT 'register' NOT NULL,\n\t`code_snapshot` text,\n\t`bound_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`invitee_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`inviter_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_invite_relations_invitee_user_id_unique` ON `promo_invite_relations` (`invitee_user_id`);\n--> statement-breakpoint\nCREATE TABLE `promo_members` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`role` text DEFAULT 'member' NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`promo_code` text NOT NULL,\n\t`invite_code` text NOT NULL,\n\t`agent_code` text,\n\t`current_agent_tier_id` integer,\n\t`joined_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`current_agent_tier_id`) REFERENCES `promo_agent_tiers`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_members_user_id_unique` ON `promo_members` (`user_id`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_members_promo_code_unique` ON `promo_members` (`promo_code`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_members_invite_code_unique` ON `promo_members` (`invite_code`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_members_agent_code_unique` ON `promo_members` (`agent_code`);\n--> statement-breakpoint\nCREATE TABLE `promo_order_attributions` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`buyer_user_id` integer,\n\t`buyer_promo_member_id` integer,\n\t`invite_user_id` integer,\n\t`agent_user_id` integer,\n\t`parent_agent_user_id` integer,\n\t`master_agent_user_id` integer,\n\t`agent_tier_id_snapshot` integer,\n\t`agent_tier_name_snapshot` text,\n\t`discount_rate_snapshot` real,\n\t`source_type` text DEFAULT 'direct' NOT NULL,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`buyer_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`buyer_promo_member_id`) REFERENCES `promo_members`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`invite_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`parent_agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`master_agent_user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `promo_order_attributions_order_id_unique` ON `promo_order_attributions` (`order_id`);\n--> statement-breakpoint\nCREATE TABLE `settings` (\n\t`key` text PRIMARY KEY NOT NULL,\n\t`value` text NOT NULL,\n\t`description` text,\n\t`updated_at` integer DEFAULT (unixepoch() * 1000)\n);\n\n--> statement-breakpoint\nCREATE TABLE `subscriptions` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`gateway_sub_id` text,\n\t`user_id` integer,\n\t`product_id` integer NOT NULL,\n\t`pay_method` text NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`interval` text NOT NULL,\n\t`interval_count` integer DEFAULT 1 NOT NULL,\n\t`amount` real NOT NULL,\n\t`currency` text DEFAULT 'USD' NOT NULL,\n\t`current_period_start` integer,\n\t`current_period_end` integer,\n\t`cancel_at_period_end` integer DEFAULT false,\n\t`meta_data` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()),\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `ticket_messages` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`ticket_id` integer NOT NULL,\n\t`sender_type` text NOT NULL,\n\t`sender_id` integer,\n\t`sender_name` text DEFAULT '' NOT NULL,\n\t`content` text NOT NULL,\n\t`attachments` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`ticket_id`) REFERENCES `tickets`(`id`) ON UPDATE no action ON DELETE cascade\n);\n\n--> statement-breakpoint\nCREATE INDEX `ticket_messages_ticket_id_idx` ON `ticket_messages` (`ticket_id`);\n--> statement-breakpoint\nCREATE INDEX `ticket_messages_created_at_idx` ON `ticket_messages` (`created_at`);\n--> statement-breakpoint\nCREATE TABLE `tickets` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`ticket_no` text NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`category` text DEFAULT 'other' NOT NULL,\n\t`title` text NOT NULL,\n\t`status` text DEFAULT 'open' NOT NULL,\n\t`priority` text DEFAULT 'normal' NOT NULL,\n\t`context` text,\n\t`last_replied_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`last_replied_by` text DEFAULT 'user' NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `tickets_ticket_no_unique` ON `tickets` (`ticket_no`);\n--> statement-breakpoint\nCREATE INDEX `tickets_user_id_idx` ON `tickets` (`user_id`);\n--> statement-breakpoint\nCREATE INDEX `tickets_status_idx` ON `tickets` (`status`);\n--> statement-breakpoint\nCREATE INDEX `tickets_category_idx` ON `tickets` (`category`);\n--> statement-breakpoint\nCREATE INDEX `tickets_last_replied_at_idx` ON `tickets` (`last_replied_at`);\n--> statement-breakpoint\nCREATE TABLE `topups` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_id` text NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`wallet_id` integer,\n\t`source` text DEFAULT 'order' NOT NULL,\n\t`payment_amount` real NOT NULL,\n\t`payment_currency` text NOT NULL,\n\t`credit_amount_cents` integer NOT NULL,\n\t`credit_currency` text NOT NULL,\n\t`exchange_rate` real DEFAULT 1 NOT NULL,\n\t`balance_type` text DEFAULT 'cash' NOT NULL,\n\t`status` text DEFAULT 'pending' NOT NULL,\n\t`credit_event_id` text NOT NULL,\n\t`refund_event_id` text,\n\t`retry_count` integer DEFAULT 0 NOT NULL,\n\t`shortfall_cents` integer DEFAULT 0 NOT NULL,\n\t`last_error` text,\n\t`paid_at` integer,\n\t`credited_at` integer,\n\t`refunded_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE cascade,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`wallet_id`) REFERENCES `user_wallets`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `topups_order_id_unique` ON `topups` (`order_id`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `topups_credit_event_id_unique` ON `topups` (`credit_event_id`);\n--> statement-breakpoint\nCREATE UNIQUE INDEX `topups_refund_event_id_unique` ON `topups` (`refund_event_id`);\n--> statement-breakpoint\nCREATE INDEX `idx_topups_user_created_at` ON `topups` (`user_id`,`created_at`);\n--> statement-breakpoint\nCREATE INDEX `idx_topups_status_updated_at` ON `topups` (`status`,`updated_at`);\n--> statement-breakpoint\nCREATE TABLE `user_sessions` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`session_id_hash` text NOT NULL,\n\t`status` text DEFAULT 'active' NOT NULL,\n\t`auth_method` text DEFAULT 'password' NOT NULL,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`ip` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`logged_in_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`last_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`ended_at` integer,\n\t`replaced_by_session_id` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `user_sessions_session_id_hash_unique` ON `user_sessions` (`session_id_hash`);\n--> statement-breakpoint\nCREATE INDEX `user_sessions_user_status_idx` ON `user_sessions` (`user_id`,`status`);\n--> statement-breakpoint\nCREATE INDEX `user_sessions_last_seen_idx` ON `user_sessions` (`last_seen_at`);\n--> statement-breakpoint\nCREATE TABLE `user_tokens` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`token` text NOT NULL,\n\t`name` text,\n\t`expires_at` integer,\n\t`last_used_at` integer,\n\t`revoked` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `user_tokens_token_unique` ON `user_tokens` (`token`);\n--> statement-breakpoint\nCREATE TABLE `user_wallets` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`cash_balance` integer DEFAULT 0 NOT NULL,\n\t`grant_balance` integer DEFAULT 0 NOT NULL,\n\t`sub_balance` integer DEFAULT 0 NOT NULL,\n\t`points_balance` integer DEFAULT 0 NOT NULL,\n\t`tier_level` integer DEFAULT 0 NOT NULL,\n\t`sub_expires_at` integer,\n\t`status` integer DEFAULT 1 NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `user_wallets_user_id_unique` ON `user_wallets` (`user_id`);\n--> statement-breakpoint\nCREATE TABLE `users` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`email` text NOT NULL,\n\t`password_hash` text,\n\t`nickname` text,\n\t`avatar_url` text,\n\t`last_login_at` integer,\n\t`current_session_id` text,\n\t`status` integer DEFAULT 1,\n\t`email_verified_at` integer,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n\n--> statement-breakpoint\nCREATE UNIQUE INDEX `users_email_unique` ON `users` (`email`);\n--> statement-breakpoint\nCREATE TABLE `visitor_events` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`visitor_id` text NOT NULL,\n\t`ip` text,\n\t`user_id` integer,\n\t`order_id` text,\n\t`product_id` integer,\n\t`event_name` text NOT NULL,\n\t`event_action` text,\n\t`path` text,\n\t`referrer` text,\n\t`source_type` text,\n\t`source` text,\n\t`medium` text,\n\t`campaign` text,\n\t`content` text,\n\t`term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `visitor_profiles` (\n\t`visitor_id` text PRIMARY KEY NOT NULL,\n\t`user_id` integer,\n\t`ip` text,\n\t`first_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`last_seen_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`landing_path` text,\n\t`first_path` text,\n\t`last_path` text,\n\t`first_referrer` text,\n\t`last_referrer` text,\n\t`first_source_type` text,\n\t`last_source_type` text,\n\t`first_source` text,\n\t`last_source` text,\n\t`first_medium` text,\n\t`last_medium` text,\n\t`first_campaign` text,\n\t`last_campaign` text,\n\t`first_content` text,\n\t`last_content` text,\n\t`first_term` text,\n\t`last_term` text,\n\t`country` text,\n\t`region` text,\n\t`city` text,\n\t`locale` text,\n\t`currency` text,\n\t`device_type` text,\n\t`browser` text,\n\t`os` text,\n\t`user_agent` text,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL,\n\t`updated_at` integer DEFAULT (unixepoch()) NOT NULL,\n\tFOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action\n);\n\n--> statement-breakpoint\nCREATE TABLE `webhooks` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`url` text NOT NULL,\n\t`events` text,\n\t`secret` text,\n\t`is_active` integer DEFAULT true NOT NULL,\n\t`created_at` integer DEFAULT (unixepoch()) NOT NULL\n);\n","tables":["access_logs","admin_tokens","admins","balance_logs","cards","comments","email_logs","email_providers","event_rules","logs","notifications","oauth_accounts","operation_logs","orders","payment_failures","payment_methods","posts","products","promo_agent_relations","promo_agent_tiers","promo_applications","promo_commissions","promo_invite_relations","promo_members","promo_order_attributions","settings","subscriptions","ticket_messages","tickets","topups","user_sessions","user_tokens","user_wallets","users","visitor_events","visitor_profiles","webhooks"],"checksum":"7941320c9faf8a18532a13308e682420c77b81696b1edae337d53e463ca11cc9","migrations":{"0000_wild_doctor_strange":"b323997e69916f57bebb3ef0bc7108656ce88fbd02b37bdb3bc647238cfa626e","0001_brave_longshot":"2fddfc5830f4a6d480dc212e05b3e609a05c9b38e520142c25e531baff8c91dc","0002_mysterious_snowbird":"79bea003b686881bb6a8a859bf406b07ed99745c8dc922097e547afc539f31a8","0003_adorable_cargill":"0cab61fc20b80b21f9570ca4b5ee460b9d167f28b6cfad6bf3593333e1288b67","0004_premium_wildside":"ecd191e7eb6f889de497e9c0d98d9d0cbad10427ad7589ffb5d04312039f2c67","0005_add_notifications":"877044dcbf546d725bb3951b5a87b3dc2490610d2503c8cc71a423bf375636a3","0006_add_users_email_verify":"c5cbe6156200f8afc1122fc504bb52732e3e99f041e2113cf08d5ea09c5af0ab","0007_add_promo":"abe21ee5efea2afa8138f96f9135522ba1d7538654dc521f8bf9c54b5fdf4198","0008_add_payment_method_locales":"bbca0758e1c97486789af48d452251e6af5af57b974c6c67374f5beea9e620e6","0009_add_orders_currency":"f9326a7968048ae464290104f098fe6b218d78b6577a45558453b5c659251510","0010_add_payment_failures":"cb80bfd10a0d9db5cc7ab0da35abb0c6560e80326b2978a7b6ead4e701f2fad6","0011_add_auth_and_event_rules":"0e392c686f25b51f390d0aac3b65612d96710baab5fb59dc810752bd7a44e5cc","0012_add_admin_permissions":"553b0f486356401f0cf4ddb452f0a2b2344cc0b3a856a0ab024062ce20110210","0013_add_operation_logs":"70e73faf6a0204c81e0932f0ad3183c18e42f01b4d127ddd894da3f86265c652","0014_add_admin_tokens":"9056aeda1d88de5513b1ec27610b57a49278b88f2b68d7c90c2302c7045cdd22","0015_add_balance_logs":"5bdcf9e0278d0590cbfbe10797a0f37085360767809caf1e21ddef2cb9d3a097","0016_add_order_source_idempotency":"5b6d8245dde40455d8ea45f5f4c63255f822225502519bd2f81095e11b5bbec7","0017_add_user_sessions":"acb58067f2d1bd4d6fd31606cfe9d52afc2812909698afed36cae7a3432a3f1a","0018_add_user_wallets":"3dace91d66c61568fbb7acd97883e808ea67faf48aef57af8d8bef8091ae0ce7","0019_add_topups":"e6edddd2ca61fe66ace7d82fd1169c14bca4f6cdf41a9f0db5aef42896fc5240","0020_add_email_logs":"22bd6f6d03b9cd6f289630d9751d27ddded427a7c9a4a5029b510ecc8fa28bcf","0021_add_products_status":"e10c06129d7a39c3c555e7d69b356a60fb948d34ce5cd62f968acfd943902047","0022_add_promo_applications_and_tickets":"4575cbfced7d9fc94d00e419eaceb5f73a69c75fecf61197c4caafb88c8e9f80","0023_purge_legacy_password_reset_tokens":"e12b640fb1dca7fa5193448afd0a6aeac82b0bd2e2ea51e17f566a39b4336630","0024_topups_wallet_optional":"ad9b448c122158158d121999a32816263a5b4ab4adf8e218c14d109f723df8d5","0025_add_comments":"196d58b2a9b537c1a49498d55674460b266b9950cc6bb8e98e6e9c786f35750f"}}}},{"id":"theme:panel","origin":"app/themes/panel/database","kind":"versioned","files":{"sqlite":[{"name":"0001_panel_installs","sql":"-- GoPanel 安装统计：panel_installs 每台服务器（install_id）一行，panel_install_events 为其子记录。\n-- 时间统一存 UTC ISO 字符串（与运行时 new Date().toISOString() 同格式），可直接按字符串比较。\nCREATE TABLE IF NOT EXISTS panel_installs (\n  package TEXT NOT NULL,\n  install_id TEXT NOT NULL,\n  public_ip TEXT,\n  country TEXT,\n  region TEXT,\n  city TEXT,\n  channel TEXT,\n  source TEXT,\n  first_version TEXT,\n  current_version TEXT,\n  agent_version TEXT,\n  os TEXT,\n  arch TEXT,\n  distro TEXT,\n  machine TEXT,\n  kernel TEXT,\n  runtime TEXT,\n  install_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_failed_count INTEGER NOT NULL DEFAULT 0,\n  first_seen_at TEXT NOT NULL,\n  last_installed_at TEXT,\n  last_upgraded_at TEXT,\n  last_seen_at TEXT NOT NULL,\n  PRIMARY KEY (package, install_id)\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_installs_public_ip_idx ON panel_installs (public_ip);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_installs_last_seen_idx ON panel_installs (package, last_seen_at);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_install_events (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  package TEXT NOT NULL,\n  install_id TEXT NOT NULL,\n  event TEXT NOT NULL,\n  version TEXT,\n  from_version TEXT,\n  source TEXT,\n  public_ip TEXT,\n  country TEXT,\n  region TEXT,\n  city TEXT,\n  channel TEXT,\n  os TEXT,\n  arch TEXT,\n  distro TEXT,\n  machine TEXT,\n  kernel TEXT,\n  runtime TEXT,\n  user_agent TEXT,\n  created_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_install_events_install_idx ON panel_install_events (package, install_id, created_at);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_install_events_event_idx ON panel_install_events (package, event, created_at);\n--> statement-breakpoint\n-- 回填：旧版上报写在核心 logs（source = 'gopanel.install'，details 为 JSON）。\n-- details 先经 json_valid 包一层，非法 JSON 按空对象处理，不会让迁移失败。\nINSERT INTO panel_install_events (\n  package, install_id, event, version, source, public_ip,\n  channel, os, arch, distro, machine, kernel, runtime, user_agent, created_at\n)\nSELECT\n  COALESCE(NULLIF(json_extract(l.d, '$.package'), ''), 'gopanel'),\n  substr(json_extract(l.d, '$.installId'), 1, 64),\n  json_extract(l.d, '$.eventName'),\n  NULLIF(json_extract(l.d, '$.version'), ''),\n  'legacy',\n  NULLIF(json_extract(l.d, '$.ip'), ''),\n  NULLIF(json_extract(l.d, '$.channel'), ''),\n  NULLIF(json_extract(l.d, '$.os'), ''),\n  NULLIF(json_extract(l.d, '$.arch'), ''),\n  NULLIF(json_extract(l.d, '$.distro'), ''),\n  NULLIF(json_extract(l.d, '$.machine'), ''),\n  NULLIF(json_extract(l.d, '$.kernel'), ''),\n  NULLIF(json_extract(l.d, '$.runtime'), ''),\n  substr(NULLIF(json_extract(l.d, '$.userAgent'), ''), 1, 255),\n  strftime('%Y-%m-%dT%H:%M:%fZ', l.created_at, 'unixepoch')\nFROM (\n  SELECT id, CASE WHEN json_valid(details) THEN details ELSE '{}' END AS d, created_at\n  FROM logs\n  WHERE source = 'gopanel.install'\n) AS l\nWHERE COALESCE(json_extract(l.d, '$.installId'), '') <> ''\n  AND COALESCE(json_extract(l.d, '$.eventName'), '') <> ''\nORDER BY l.id;\n--> statement-breakpoint\n-- 与运行时一致：版本号去掉 v 前缀，避免 v1.3.3 / 1.3.3 在分布里拆成两项\nUPDATE panel_install_events SET version = substr(version, 2) WHERE version GLOB 'v[0-9]*';\n--> statement-breakpoint\nINSERT INTO panel_installs (\n  package, install_id, public_ip, channel, source, first_version, current_version,\n  os, arch, distro, machine, kernel, runtime,\n  install_count, upgrade_count, upgrade_failed_count,\n  first_seen_at, last_installed_at, last_upgraded_at, last_seen_at\n)\nSELECT\n  g.package,\n  g.install_id,\n  (SELECT e.public_ip FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.public_ip IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.channel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.channel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  'legacy',\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id ORDER BY e.created_at ASC, e.id ASC LIMIT 1),\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.version IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.os FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.os IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.arch FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.arch IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.distro FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.distro IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.machine FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.machine IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.kernel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.kernel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.runtime FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.runtime IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  g.install_count,\n  g.upgrade_count,\n  0,\n  g.first_seen_at,\n  g.last_installed_at,\n  g.last_upgraded_at,\n  g.last_seen_at\nFROM (\n  SELECT\n    package,\n    install_id,\n    SUM(CASE WHEN event = 'install_success' THEN 1 ELSE 0 END) AS install_count,\n    SUM(CASE WHEN event = 'upgrade_success' THEN 1 ELSE 0 END) AS upgrade_count,\n    MIN(created_at) AS first_seen_at,\n    MAX(CASE WHEN event = 'install_success' THEN created_at END) AS last_installed_at,\n    MAX(CASE WHEN event = 'upgrade_success' THEN created_at END) AS last_upgraded_at,\n    MAX(created_at) AS last_seen_at\n  FROM panel_install_events\n  GROUP BY package, install_id\n) AS g;\n"},{"name":"0002_monitor","sql":"-- GoPanel 服务器/网站监控（免费版）。\n-- panel_monitor_targets：每个被监控对象一行（本任务只落地 heartbeat 心跳类型，其余类型预留 kind）。\n-- panel_monitor_checks：一次上报/探测的结果子记录。\n-- 时间统一存 UTC ISO 字符串（与 new Date().toISOString() 同格式），可直接按字符串比较。\n-- 面板自动接入的服务器用 source = 'panel'，不计入免费额度（见 monitor_free_limit）。\nCREATE TABLE IF NOT EXISTS panel_monitor_targets (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id INTEGER NOT NULL,\n  name TEXT NOT NULL,\n  kind TEXT NOT NULL DEFAULT 'heartbeat',\n  target_url TEXT,\n  token TEXT,\n  source TEXT NOT NULL DEFAULT 'manual',\n  interval_seconds INTEGER NOT NULL DEFAULT 180,\n  enabled INTEGER NOT NULL DEFAULT 1,\n  status TEXT NOT NULL DEFAULT 'pending',\n  last_checked_at TEXT,\n  last_seen_at TEXT,\n  deleted_at TEXT,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS panel_monitor_targets_token_key ON panel_monitor_targets (token);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_user_idx ON panel_monitor_targets (user_id, deleted_at);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_status_idx ON panel_monitor_targets (status, enabled);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_checks (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  target_id INTEGER NOT NULL,\n  ok INTEGER NOT NULL DEFAULT 1,\n  latency_ms INTEGER,\n  status_code INTEGER,\n  detail TEXT,\n  created_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_checks_target_idx ON panel_monitor_checks (target_id, created_at);\n"},{"name":"0003_monitor_alerts","sql":"-- 监控告警状态：连续失败计数、静默/恢复通知所需字段。\n-- 供 monitor-store 的状态机做去抖（连续失败）、静默期与恢复通知。\nALTER TABLE panel_monitor_targets ADD COLUMN fail_count INTEGER NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN last_notified_at TEXT;\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN down_since TEXT;\n"},{"name":"0004_panel_targets","sql":"-- 面板自动接入：按 install_id 关联自动生成的心跳目标（source = 'panel'）。\nALTER TABLE panel_monitor_targets ADD COLUMN install_id TEXT;\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_install_idx ON panel_monitor_targets (source, install_id);\n"},{"name":"0005_monitor_notify","sql":"-- 每用户的监控通知配置：邮件开关 + Webhook 开关/地址。\n-- 未配置时默认：邮件开、Webhook 关（收件人取账号邮箱）。\nCREATE TABLE IF NOT EXISTS panel_monitor_notify (\n  user_id INTEGER PRIMARY KEY,\n  email_enabled INTEGER NOT NULL DEFAULT 1,\n  webhook_enabled INTEGER NOT NULL DEFAULT 0,\n  webhook_url TEXT,\n  updated_at TEXT NOT NULL\n);\n"},{"name":"0006_monitor_channels","sql":"-- 多通道推送（企业微信/钉钉/飞书/Bark/Telegram/自定义 Webhook）与入站接收。\nCREATE TABLE IF NOT EXISTS panel_monitor_channels (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id INTEGER NOT NULL,\n  type TEXT NOT NULL,\n  name TEXT NOT NULL DEFAULT '',\n  enabled INTEGER NOT NULL DEFAULT 1,\n  target TEXT NOT NULL DEFAULT '',\n  secret TEXT NOT NULL DEFAULT '',\n  chat_id TEXT NOT NULL DEFAULT '',\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_channels_user_idx ON panel_monitor_channels (user_id);\n--> statement-breakpoint\nALTER TABLE panel_monitor_notify ADD COLUMN inbound_token TEXT;\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_inbound (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id INTEGER NOT NULL,\n  payload TEXT,\n  created_at TEXT NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_inbound_user_idx ON panel_monitor_inbound (user_id, created_at);\n"},{"name":"0007_monitor_history_binding","sql":"ALTER TABLE panel_monitor_targets ADD COLUMN history_started_at TEXT;\n--> statement-breakpoint\n-- Previous checks were not scoped to a binding. Do not expose them to a possibly different owner.\nUPDATE panel_monitor_targets SET history_started_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')\nWHERE source = 'panel' AND user_id > 0 AND history_started_at IS NULL;\n"}],"postgresql":[{"name":"0001_panel_installs","sql":"-- GoPanel 安装统计：panel_installs 每台服务器（install_id）一行，panel_install_events 为其子记录。\n-- 时间统一存 UTC ISO 字符串（与运行时 new Date().toISOString() 同格式），可直接按字符串比较。\nCREATE TABLE IF NOT EXISTS panel_installs (\n  package VARCHAR(32) NOT NULL,\n  install_id VARCHAR(64) NOT NULL,\n  public_ip VARCHAR(64),\n  country VARCHAR(64),\n  region VARCHAR(128),\n  city VARCHAR(128),\n  channel VARCHAR(64),\n  source VARCHAR(16),\n  first_version VARCHAR(64),\n  current_version VARCHAR(64),\n  agent_version VARCHAR(64),\n  os VARCHAR(32),\n  arch VARCHAR(32),\n  distro VARCHAR(128),\n  machine VARCHAR(64),\n  kernel VARCHAR(128),\n  runtime VARCHAR(32),\n  install_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_failed_count INTEGER NOT NULL DEFAULT 0,\n  first_seen_at VARCHAR(32) NOT NULL,\n  last_installed_at VARCHAR(32),\n  last_upgraded_at VARCHAR(32),\n  last_seen_at VARCHAR(32) NOT NULL,\n  PRIMARY KEY (package, install_id)\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_installs_public_ip_idx ON panel_installs (public_ip);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_installs_last_seen_idx ON panel_installs (package, last_seen_at);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_install_events (\n  id SERIAL PRIMARY KEY,\n  package VARCHAR(32) NOT NULL,\n  install_id VARCHAR(64) NOT NULL,\n  event VARCHAR(32) NOT NULL,\n  version VARCHAR(64),\n  from_version VARCHAR(64),\n  source VARCHAR(16),\n  public_ip VARCHAR(64),\n  country VARCHAR(64),\n  region VARCHAR(128),\n  city VARCHAR(128),\n  channel VARCHAR(64),\n  os VARCHAR(32),\n  arch VARCHAR(32),\n  distro VARCHAR(128),\n  machine VARCHAR(64),\n  kernel VARCHAR(128),\n  runtime VARCHAR(32),\n  user_agent VARCHAR(255),\n  created_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_install_events_install_idx ON panel_install_events (package, install_id, created_at);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_install_events_event_idx ON panel_install_events (package, event, created_at);\n--> statement-breakpoint\n-- 回填：旧版上报写在核心 logs（source = 'gopanel.install'，details 为 JSON）。\n-- 逐行解析，非法 JSON 或缺少 installId/eventName 的行直接跳过，不会让迁移失败。\nDO $$\nDECLARE\n  r RECORD;\n  d JSONB;\nBEGIN\n  FOR r IN SELECT details, created_at FROM logs WHERE source = 'gopanel.install' ORDER BY id LOOP\n    BEGIN\n      d := r.details::jsonb;\n    EXCEPTION WHEN others THEN\n      CONTINUE;\n    END;\n    IF d IS NULL OR jsonb_typeof(d) <> 'object'\n      OR COALESCE(d->>'installId', '') = '' OR COALESCE(d->>'eventName', '') = '' THEN\n      CONTINUE;\n    END IF;\n    INSERT INTO panel_install_events (\n      package, install_id, event, version, source, public_ip,\n      channel, os, arch, distro, machine, kernel, runtime, user_agent, created_at\n    ) VALUES (\n      LEFT(COALESCE(NULLIF(d->>'package', ''), 'gopanel'), 32),\n      LEFT(d->>'installId', 64),\n      LEFT(d->>'eventName', 32),\n      LEFT(NULLIF(d->>'version', ''), 64),\n      'legacy',\n      LEFT(NULLIF(d->>'ip', ''), 64),\n      LEFT(NULLIF(d->>'channel', ''), 64),\n      LEFT(NULLIF(d->>'os', ''), 32),\n      LEFT(NULLIF(d->>'arch', ''), 32),\n      LEFT(NULLIF(d->>'distro', ''), 128),\n      LEFT(NULLIF(d->>'machine', ''), 64),\n      LEFT(NULLIF(d->>'kernel', ''), 128),\n      LEFT(NULLIF(d->>'runtime', ''), 32),\n      LEFT(NULLIF(d->>'userAgent', ''), 255),\n      to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')\n    );\n  END LOOP;\nEND $$;\n--> statement-breakpoint\n-- 与运行时一致：版本号去掉 v 前缀，避免 v1.3.3 / 1.3.3 在分布里拆成两项\nUPDATE panel_install_events SET version = substr(version, 2) WHERE version ~ '^v[0-9]';\n--> statement-breakpoint\nINSERT INTO panel_installs (\n  package, install_id, public_ip, channel, source, first_version, current_version,\n  os, arch, distro, machine, kernel, runtime,\n  install_count, upgrade_count, upgrade_failed_count,\n  first_seen_at, last_installed_at, last_upgraded_at, last_seen_at\n)\nSELECT\n  g.package,\n  g.install_id,\n  (SELECT e.public_ip FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.public_ip IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.channel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.channel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  'legacy',\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id ORDER BY e.created_at ASC, e.id ASC LIMIT 1),\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.version IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.os FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.os IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.arch FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.arch IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.distro FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.distro IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.machine FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.machine IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.kernel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.kernel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.runtime FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.runtime IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  g.install_count,\n  g.upgrade_count,\n  0,\n  g.first_seen_at,\n  g.last_installed_at,\n  g.last_upgraded_at,\n  g.last_seen_at\nFROM (\n  SELECT\n    package,\n    install_id,\n    SUM(CASE WHEN event = 'install_success' THEN 1 ELSE 0 END) AS install_count,\n    SUM(CASE WHEN event = 'upgrade_success' THEN 1 ELSE 0 END) AS upgrade_count,\n    MIN(created_at) AS first_seen_at,\n    MAX(CASE WHEN event = 'install_success' THEN created_at END) AS last_installed_at,\n    MAX(CASE WHEN event = 'upgrade_success' THEN created_at END) AS last_upgraded_at,\n    MAX(created_at) AS last_seen_at\n  FROM panel_install_events\n  GROUP BY package, install_id\n) AS g;\n"},{"name":"0002_monitor","sql":"-- GoPanel 服务器/网站监控（免费版）。\n-- panel_monitor_targets：每个被监控对象一行（本任务只落地 heartbeat 心跳类型，其余类型预留 kind）。\n-- panel_monitor_checks：一次上报/探测的结果子记录。\n-- 时间统一存 UTC ISO 字符串（与 new Date().toISOString() 同格式），可直接按字符串比较。\n-- 面板自动接入的服务器用 source = 'panel'，不计入免费额度（见 monitor_free_limit）。\nCREATE TABLE IF NOT EXISTS panel_monitor_targets (\n  id SERIAL PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  name VARCHAR(128) NOT NULL,\n  kind VARCHAR(16) NOT NULL DEFAULT 'heartbeat',\n  target_url VARCHAR(512),\n  token VARCHAR(64),\n  source VARCHAR(16) NOT NULL DEFAULT 'manual',\n  interval_seconds INTEGER NOT NULL DEFAULT 180,\n  enabled INTEGER NOT NULL DEFAULT 1,\n  status VARCHAR(16) NOT NULL DEFAULT 'pending',\n  last_checked_at VARCHAR(32),\n  last_seen_at VARCHAR(32),\n  deleted_at VARCHAR(32),\n  created_at VARCHAR(32) NOT NULL,\n  updated_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE UNIQUE INDEX IF NOT EXISTS panel_monitor_targets_token_key ON panel_monitor_targets (token);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_user_idx ON panel_monitor_targets (user_id, deleted_at);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_status_idx ON panel_monitor_targets (status, enabled);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_checks (\n  id SERIAL PRIMARY KEY,\n  target_id INTEGER NOT NULL,\n  ok INTEGER NOT NULL DEFAULT 1,\n  latency_ms INTEGER,\n  status_code INTEGER,\n  detail VARCHAR(255),\n  created_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_checks_target_idx ON panel_monitor_checks (target_id, created_at);\n"},{"name":"0003_monitor_alerts","sql":"-- 监控告警状态：连续失败计数、静默/恢复通知所需字段。\n-- 供 monitor-store 的状态机做去抖（连续失败）、静默期与恢复通知。\nALTER TABLE panel_monitor_targets ADD COLUMN fail_count INTEGER NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN last_notified_at VARCHAR(32);\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN down_since VARCHAR(32);\n"},{"name":"0004_panel_targets","sql":"-- 面板自动接入：按 install_id 关联自动生成的心跳目标（source = 'panel'）。\nALTER TABLE panel_monitor_targets ADD COLUMN install_id VARCHAR(64);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_targets_install_idx ON panel_monitor_targets (source, install_id);\n"},{"name":"0005_monitor_notify","sql":"-- 每用户的监控通知配置：邮件开关 + Webhook 开关/地址。\n-- 未配置时默认：邮件开、Webhook 关（收件人取账号邮箱）。\nCREATE TABLE IF NOT EXISTS panel_monitor_notify (\n  user_id INTEGER PRIMARY KEY,\n  email_enabled INTEGER NOT NULL DEFAULT 1,\n  webhook_enabled INTEGER NOT NULL DEFAULT 0,\n  webhook_url VARCHAR(512),\n  updated_at VARCHAR(32) NOT NULL\n);\n"},{"name":"0006_monitor_channels","sql":"-- 多通道推送（企业微信/钉钉/飞书/Bark/Telegram/自定义 Webhook）与入站接收。\nCREATE TABLE IF NOT EXISTS panel_monitor_channels (\n  id SERIAL PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  type VARCHAR(16) NOT NULL,\n  name VARCHAR(64) NOT NULL DEFAULT '',\n  enabled INTEGER NOT NULL DEFAULT 1,\n  target VARCHAR(512) NOT NULL DEFAULT '',\n  secret VARCHAR(256) NOT NULL DEFAULT '',\n  chat_id VARCHAR(128) NOT NULL DEFAULT '',\n  created_at VARCHAR(32) NOT NULL,\n  updated_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_channels_user_idx ON panel_monitor_channels (user_id);\n--> statement-breakpoint\nALTER TABLE panel_monitor_notify ADD COLUMN inbound_token VARCHAR(64);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_inbound (\n  id SERIAL PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  payload TEXT,\n  created_at VARCHAR(32) NOT NULL\n);\n--> statement-breakpoint\nCREATE INDEX IF NOT EXISTS panel_monitor_inbound_user_idx ON panel_monitor_inbound (user_id, created_at);\n"},{"name":"0007_monitor_history_binding","sql":"ALTER TABLE panel_monitor_targets ADD COLUMN history_started_at VARCHAR(32);\n--> statement-breakpoint\n-- Previous checks were not scoped to a binding. Do not expose them to a possibly different owner.\nUPDATE panel_monitor_targets SET history_started_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')\nWHERE source = 'panel' AND user_id > 0 AND history_started_at IS NULL;\n"}],"mysql":[{"name":"0001_panel_installs","sql":"-- GoPanel 安装统计：panel_installs 每台服务器（install_id）一行，panel_install_events 为其子记录。\n-- 时间统一存 UTC ISO 字符串（与运行时 new Date().toISOString() 同格式），可直接按字符串比较。\nCREATE TABLE IF NOT EXISTS panel_installs (\n  package VARCHAR(32) NOT NULL,\n  install_id VARCHAR(64) NOT NULL,\n  public_ip VARCHAR(64),\n  country VARCHAR(64),\n  region VARCHAR(128),\n  city VARCHAR(128),\n  channel VARCHAR(64),\n  source VARCHAR(16),\n  first_version VARCHAR(64),\n  current_version VARCHAR(64),\n  agent_version VARCHAR(64),\n  os VARCHAR(32),\n  arch VARCHAR(32),\n  distro VARCHAR(128),\n  machine VARCHAR(64),\n  kernel VARCHAR(128),\n  runtime VARCHAR(32),\n  install_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_count INTEGER NOT NULL DEFAULT 0,\n  upgrade_failed_count INTEGER NOT NULL DEFAULT 0,\n  first_seen_at VARCHAR(32) NOT NULL,\n  last_installed_at VARCHAR(32),\n  last_upgraded_at VARCHAR(32),\n  last_seen_at VARCHAR(32) NOT NULL,\n  PRIMARY KEY (package, install_id),\n  INDEX panel_installs_public_ip_idx (public_ip),\n  INDEX panel_installs_last_seen_idx (package, last_seen_at)\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_install_events (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  package VARCHAR(32) NOT NULL,\n  install_id VARCHAR(64) NOT NULL,\n  event VARCHAR(32) NOT NULL,\n  version VARCHAR(64),\n  from_version VARCHAR(64),\n  source VARCHAR(16),\n  public_ip VARCHAR(64),\n  country VARCHAR(64),\n  region VARCHAR(128),\n  city VARCHAR(128),\n  channel VARCHAR(64),\n  os VARCHAR(32),\n  arch VARCHAR(32),\n  distro VARCHAR(128),\n  machine VARCHAR(64),\n  kernel VARCHAR(128),\n  runtime VARCHAR(32),\n  user_agent VARCHAR(255),\n  created_at VARCHAR(32) NOT NULL,\n  INDEX panel_install_events_install_idx (package, install_id, created_at),\n  INDEX panel_install_events_event_idx (package, event, created_at)\n);\n--> statement-breakpoint\n-- 回填：旧版上报写在核心 logs（source = 'gopanel.install'，details 为 JSON）。\n-- details 先经 JSON_VALID 包一层，非法 JSON 按空对象处理，不会让迁移失败。\n-- created_at 经 UNIX_TIMESTAMP 换算，与会话时区无关。\nINSERT INTO panel_install_events (\n  package, install_id, event, version, source, public_ip,\n  channel, os, arch, distro, machine, kernel, runtime, user_agent, created_at\n)\nSELECT\n  LEFT(COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.package')), ''), 'gopanel'), 32),\n  LEFT(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.installId')), 64),\n  LEFT(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.eventName')), 32),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.version')), ''), 64),\n  'legacy',\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.ip')), ''), 64),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.channel')), ''), 64),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.os')), ''), 32),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.arch')), ''), 32),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.distro')), ''), 128),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.machine')), ''), 64),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.kernel')), ''), 128),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.runtime')), ''), 32),\n  LEFT(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.userAgent')), ''), 255),\n  DATE_FORMAT(DATE_ADD('1970-01-01 00:00:00', INTERVAL UNIX_TIMESTAMP(l.created_at) SECOND), '%Y-%m-%dT%H:%i:%s.000Z')\nFROM (\n  SELECT id, CASE WHEN JSON_VALID(details) THEN details ELSE '{}' END AS d, created_at\n  FROM logs\n  WHERE source = 'gopanel.install'\n) AS l\nWHERE COALESCE(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.installId')), '') <> ''\n  AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(l.d, '$.eventName')), '') <> ''\nORDER BY l.id;\n--> statement-breakpoint\n-- 与运行时一致：版本号去掉 v 前缀，避免 v1.3.3 / 1.3.3 在分布里拆成两项\nUPDATE panel_install_events SET version = SUBSTRING(version, 2) WHERE version REGEXP '^v[0-9]';\n--> statement-breakpoint\nINSERT INTO panel_installs (\n  package, install_id, public_ip, channel, source, first_version, current_version,\n  os, arch, distro, machine, kernel, runtime,\n  install_count, upgrade_count, upgrade_failed_count,\n  first_seen_at, last_installed_at, last_upgraded_at, last_seen_at\n)\nSELECT\n  g.package,\n  g.install_id,\n  (SELECT e.public_ip FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.public_ip IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.channel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.channel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  'legacy',\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id ORDER BY e.created_at ASC, e.id ASC LIMIT 1),\n  (SELECT e.version FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.version IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.os FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.os IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.arch FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.arch IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.distro FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.distro IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.machine FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.machine IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.kernel FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.kernel IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  (SELECT e.runtime FROM panel_install_events e WHERE e.package = g.package AND e.install_id = g.install_id AND e.runtime IS NOT NULL ORDER BY e.created_at DESC, e.id DESC LIMIT 1),\n  g.install_count,\n  g.upgrade_count,\n  0,\n  g.first_seen_at,\n  g.last_installed_at,\n  g.last_upgraded_at,\n  g.last_seen_at\nFROM (\n  SELECT\n    package,\n    install_id,\n    SUM(CASE WHEN event = 'install_success' THEN 1 ELSE 0 END) AS install_count,\n    SUM(CASE WHEN event = 'upgrade_success' THEN 1 ELSE 0 END) AS upgrade_count,\n    MIN(created_at) AS first_seen_at,\n    MAX(CASE WHEN event = 'install_success' THEN created_at END) AS last_installed_at,\n    MAX(CASE WHEN event = 'upgrade_success' THEN created_at END) AS last_upgraded_at,\n    MAX(created_at) AS last_seen_at\n  FROM panel_install_events\n  GROUP BY package, install_id\n) AS g;\n"},{"name":"0002_monitor","sql":"-- GoPanel 服务器/网站监控（免费版）。\n-- panel_monitor_targets：每个被监控对象一行（本任务只落地 heartbeat 心跳类型，其余类型预留 kind）。\n-- panel_monitor_checks：一次上报/探测的结果子记录。\n-- 时间统一存 UTC ISO 字符串（与 new Date().toISOString() 同格式），可直接按字符串比较。\n-- 面板自动接入的服务器用 source = 'panel'，不计入免费额度（见 monitor_free_limit）。\nCREATE TABLE IF NOT EXISTS panel_monitor_targets (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  name VARCHAR(128) NOT NULL,\n  kind VARCHAR(16) NOT NULL DEFAULT 'heartbeat',\n  target_url VARCHAR(512),\n  token VARCHAR(64),\n  source VARCHAR(16) NOT NULL DEFAULT 'manual',\n  interval_seconds INTEGER NOT NULL DEFAULT 180,\n  enabled INTEGER NOT NULL DEFAULT 1,\n  status VARCHAR(16) NOT NULL DEFAULT 'pending',\n  last_checked_at VARCHAR(32),\n  last_seen_at VARCHAR(32),\n  deleted_at VARCHAR(32),\n  created_at VARCHAR(32) NOT NULL,\n  updated_at VARCHAR(32) NOT NULL,\n  UNIQUE KEY panel_monitor_targets_token_key (token),\n  INDEX panel_monitor_targets_user_idx (user_id, deleted_at),\n  INDEX panel_monitor_targets_status_idx (status, enabled)\n);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_checks (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  target_id INTEGER NOT NULL,\n  ok INTEGER NOT NULL DEFAULT 1,\n  latency_ms INTEGER,\n  status_code INTEGER,\n  detail VARCHAR(255),\n  created_at VARCHAR(32) NOT NULL,\n  INDEX panel_monitor_checks_target_idx (target_id, created_at)\n);\n"},{"name":"0003_monitor_alerts","sql":"-- 监控告警状态：连续失败计数、静默/恢复通知所需字段。\n-- 供 monitor-store 的状态机做去抖（连续失败）、静默期与恢复通知。\nALTER TABLE panel_monitor_targets ADD COLUMN fail_count INT NOT NULL DEFAULT 0;\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN last_notified_at VARCHAR(32);\n--> statement-breakpoint\nALTER TABLE panel_monitor_targets ADD COLUMN down_since VARCHAR(32);\n"},{"name":"0004_panel_targets","sql":"-- 面板自动接入：按 install_id 关联自动生成的心跳目标（source = 'panel'）。\nALTER TABLE panel_monitor_targets ADD COLUMN install_id VARCHAR(64);\n--> statement-breakpoint\nCREATE INDEX panel_monitor_targets_install_idx ON panel_monitor_targets (source, install_id);\n"},{"name":"0005_monitor_notify","sql":"-- 每用户的监控通知配置：邮件开关 + Webhook 开关/地址。\n-- 未配置时默认：邮件开、Webhook 关（收件人取账号邮箱）。\nCREATE TABLE IF NOT EXISTS panel_monitor_notify (\n  user_id INTEGER PRIMARY KEY,\n  email_enabled INTEGER NOT NULL DEFAULT 1,\n  webhook_enabled INTEGER NOT NULL DEFAULT 0,\n  webhook_url VARCHAR(512),\n  updated_at VARCHAR(32) NOT NULL\n);\n"},{"name":"0006_monitor_channels","sql":"-- 多通道推送（企业微信/钉钉/飞书/Bark/Telegram/自定义 Webhook）与入站接收。\nCREATE TABLE IF NOT EXISTS panel_monitor_channels (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  type VARCHAR(16) NOT NULL,\n  name VARCHAR(64) NOT NULL DEFAULT '',\n  enabled INTEGER NOT NULL DEFAULT 1,\n  target VARCHAR(512) NOT NULL DEFAULT '',\n  secret VARCHAR(256) NOT NULL DEFAULT '',\n  chat_id VARCHAR(128) NOT NULL DEFAULT '',\n  created_at VARCHAR(32) NOT NULL,\n  updated_at VARCHAR(32) NOT NULL,\n  INDEX panel_monitor_channels_user_idx (user_id)\n);\n--> statement-breakpoint\nALTER TABLE panel_monitor_notify ADD COLUMN inbound_token VARCHAR(64);\n--> statement-breakpoint\nCREATE TABLE IF NOT EXISTS panel_monitor_inbound (\n  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,\n  user_id INTEGER NOT NULL,\n  payload TEXT,\n  created_at VARCHAR(32) NOT NULL,\n  INDEX panel_monitor_inbound_user_idx (user_id, created_at)\n);\n"},{"name":"0007_monitor_history_binding","sql":"ALTER TABLE panel_monitor_targets ADD COLUMN history_started_at VARCHAR(32);\n--> statement-breakpoint\n-- Previous checks were not scoped to a binding. Do not expose them to a possibly different owner.\nUPDATE panel_monitor_targets SET history_started_at = CONCAT(DATE_FORMAT(UTC_TIMESTAMP(3), '%Y-%m-%dT%H:%i:%s.'), LEFT(DATE_FORMAT(UTC_TIMESTAMP(3), '%f'), 3), 'Z')\nWHERE source = 'panel' AND user_id > 0 AND history_started_at IS NULL;\n"}]}}];
 
 // Auto-generated by scripts/generate-theme-build.mjs. Do not edit manually.
 const themeWalletMigrationPolicies = {
@@ -38843,7 +39191,7 @@ const assets = {
     "type": "text/plain; charset=utf-8",
     "encoding": null,
     "etag": "\"1804-sOMjHyBLL6jBmKsCgJ1iAsrtHds\"",
-    "mtime": "2026-11-24T06:34:58.955Z",
+    "mtime": "2026-11-29T09:47:24.393Z",
     "size": 6148,
     "path": "../public/.DS_Store"
   },
@@ -38851,554 +39199,247 @@ const assets = {
     "type": "text/plain; charset=utf-8",
     "encoding": "br",
     "etag": "\"b6-day/H31ZPBKIW+ESgCv32u5e3J4\"",
-    "mtime": "2026-11-24T06:34:58.972Z",
+    "mtime": "2026-11-29T09:47:24.418Z",
     "size": 182,
     "path": "../public/.DS_Store.br"
-  },
-  "/.DS_Store.gz": {
-    "type": "text/plain; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"e6-CEVSDJtqc7Yb7vNY86BXomeERmg\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 230,
-    "path": "../public/.DS_Store.gz"
   },
   "/favicon.svg": {
     "type": "image/svg+xml",
     "etag": "\"217-4Q9KHDlA1Qqh0lkBjTdABfOO6eI\"",
-    "mtime": "2026-11-24T06:34:58.955Z",
+    "mtime": "2026-11-29T09:47:24.394Z",
     "size": 535,
     "path": "../public/favicon.svg"
   },
   "/logo.svg": {
     "type": "image/svg+xml",
     "etag": "\"217-4Q9KHDlA1Qqh0lkBjTdABfOO6eI\"",
-    "mtime": "2026-11-24T06:34:58.955Z",
+    "mtime": "2026-11-29T09:47:24.394Z",
     "size": 535,
     "path": "../public/logo.svg"
   },
-  "/_nuxt/-Slg2VKa.js": {
+  "/_nuxt/12Sn-vF3.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"22d81-vm7wi+F071jHmdSRGyHlme58y9c\"",
-    "mtime": "2026-11-24T06:34:58.953Z",
-    "size": 142721,
-    "path": "../public/_nuxt/-Slg2VKa.js"
+    "etag": "\"17f9-Tv/qSQnOmwza/Hmsag9sNogxNpI\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 6137,
+    "path": "../public/_nuxt/12Sn-vF3.js"
   },
-  "/_nuxt/-Slg2VKa.js.br": {
+  "/_nuxt/12Sn-vF3.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"70ca-P6ZVltVgRnumFY8eWXVUdvL2PkU\"",
-    "mtime": "2026-11-24T06:34:59.127Z",
-    "size": 28874,
-    "path": "../public/_nuxt/-Slg2VKa.js.br"
+    "etag": "\"8f0-SbgBYknEQBwzlZGJQCTppwZsjtE\"",
+    "mtime": "2026-11-29T09:47:24.424Z",
+    "size": 2288,
+    "path": "../public/_nuxt/12Sn-vF3.js.br"
   },
-  "/_nuxt/-Slg2VKa.js.gz": {
+  "/_nuxt/12Sn-vF3.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"89bc-CPdxXf1EzMTBKYY2W8czDHqlWsE\"",
-    "mtime": "2026-11-24T06:34:59.006Z",
-    "size": 35260,
-    "path": "../public/_nuxt/-Slg2VKa.js.gz"
+    "etag": "\"a24-wiIb/zzVkYpoz8U6/0kT1PdKj20\"",
+    "mtime": "2026-11-29T09:47:24.418Z",
+    "size": 2596,
+    "path": "../public/_nuxt/12Sn-vF3.js.gz"
   },
-  "/_nuxt/0PfAZ4hv.js": {
+  "/_nuxt/39Ug0d-A.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1343-uWTSHYLPASXnPtdzdWyTAJpz5F4\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 4931,
-    "path": "../public/_nuxt/0PfAZ4hv.js"
+    "etag": "\"1929-MA4uCSfwsTib1zokgOt/iVn9Y9I\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 6441,
+    "path": "../public/_nuxt/39Ug0d-A.js"
   },
-  "/_nuxt/0PfAZ4hv.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"827-UsfBCjYWPOLAqjhJ1redSSztqCc\"",
-    "mtime": "2026-11-24T06:34:59.001Z",
-    "size": 2087,
-    "path": "../public/_nuxt/0PfAZ4hv.js.gz"
-  },
-  "/_nuxt/0PfAZ4hv.js.br": {
+  "/_nuxt/39Ug0d-A.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"75d-+PUuleRVIKnpjKdWCXd7Z8YECVo\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 1885,
-    "path": "../public/_nuxt/0PfAZ4hv.js.br"
+    "etag": "\"7bc-PtCH73CFUOcRnXmBdcZQm+3c2hM\"",
+    "mtime": "2026-11-29T09:47:24.420Z",
+    "size": 1980,
+    "path": "../public/_nuxt/39Ug0d-A.js.br"
   },
-  "/_nuxt/2-1HjghT.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"3443-2rV1kZseOaVDD6RXSgo63j1q550\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 13379,
-    "path": "../public/_nuxt/2-1HjghT.js"
-  },
-  "/_nuxt/2-1HjghT.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"f06-uaoQ/vHvtmdy/6Bi5JZtKrn3gS0\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 3846,
-    "path": "../public/_nuxt/2-1HjghT.js.br"
-  },
-  "/_nuxt/2uWNs6lg.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"484-AnTcO7hMDRId88YyZYDoR9q0/OQ\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 1156,
-    "path": "../public/_nuxt/2uWNs6lg.js"
-  },
-  "/_nuxt/2-1HjghT.js.gz": {
+  "/_nuxt/39Ug0d-A.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"10c0-oCDZyvA2mkyLAyWBqHc0PLXTho4\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 4288,
-    "path": "../public/_nuxt/2-1HjghT.js.gz"
+    "etag": "\"8cc-dhhqxmbBi/Wxo5WuGp3MZurFEaQ\"",
+    "mtime": "2026-11-29T09:47:24.418Z",
+    "size": 2252,
+    "path": "../public/_nuxt/39Ug0d-A.js.gz"
   },
-  "/_nuxt/2uWNs6lg.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1fa-r8DxMdtam6tRFEsduW2lc3gfkJM\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 506,
-    "path": "../public/_nuxt/2uWNs6lg.js.br"
-  },
-  "/_nuxt/2uWNs6lg.js.gz": {
-    "type": "text/javascript; charset=utf-8",
+  "/.DS_Store.gz": {
+    "type": "text/plain; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"252-ie9cL2Kcf36f8Xu6Mu5igJi9XaU\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 594,
-    "path": "../public/_nuxt/2uWNs6lg.js.gz"
-  },
-  "/_nuxt/5P64HAQ1.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"dfc-VgItTu3QuoFeSiWxTJZK/DvSNV4\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 3580,
-    "path": "../public/_nuxt/5P64HAQ1.js"
-  },
-  "/_nuxt/5P64HAQ1.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"4c6-EHrRoSQDIJ52f19PbCEu8vv73c8\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 1222,
-    "path": "../public/_nuxt/5P64HAQ1.js.br"
-  },
-  "/_nuxt/5P64HAQ1.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"56d-lJuq5tlm4v+qhtc+cRM2hBde4cw\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 1389,
-    "path": "../public/_nuxt/5P64HAQ1.js.gz"
+    "etag": "\"e6-CEVSDJtqc7Yb7vNY86BXomeERmg\"",
+    "mtime": "2026-11-29T09:47:24.414Z",
+    "size": 230,
+    "path": "../public/.DS_Store.gz"
   },
   "/_nuxt/5sKH0RGn.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"848-2ZhpxnYPE5hUyVg6GGAufewhSJc\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
+    "mtime": "2026-11-29T09:47:24.358Z",
     "size": 2120,
     "path": "../public/_nuxt/5sKH0RGn.js"
+  },
+  "/_nuxt/3K7qStei.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1a0-SWx+Z4H3zxMzHNUZKOfAGwZHpqk\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 416,
+    "path": "../public/_nuxt/3K7qStei.js"
   },
   "/_nuxt/5sKH0RGn.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"352-Zg/BrnEBbVkghE7KAbxuxukZVQc\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
+    "mtime": "2026-11-29T09:47:24.419Z",
     "size": 850,
     "path": "../public/_nuxt/5sKH0RGn.js.br"
+  },
+  "/_nuxt/6nbt1Ex0.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"484-3Xwm7M/UwvlJ2IGcTgVihYDXZ3c\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 1156,
+    "path": "../public/_nuxt/6nbt1Ex0.js"
+  },
+  "/_nuxt/6nbt1Ex0.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1f9-nboz6VeRk68AEYn7nS+LR2KWE0M\"",
+    "mtime": "2026-11-29T09:47:24.419Z",
+    "size": 505,
+    "path": "../public/_nuxt/6nbt1Ex0.js.br"
+  },
+  "/_nuxt/6nbt1Ex0.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"252-w3plTNidi+ltnFsfv1ffX/N0Zjw\"",
+    "mtime": "2026-11-29T09:47:24.419Z",
+    "size": 594,
+    "path": "../public/_nuxt/6nbt1Ex0.js.gz"
+  },
+  "/_nuxt/AlUAphS3.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"13e3-/xyu0eqUGlGis07OWXupyf2Fx6E\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 5091,
+    "path": "../public/_nuxt/AlUAphS3.js"
+  },
+  "/_nuxt/AlUAphS3.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6f9-0gTUfKDzuAxj5QOaxa7/EDOe2lo\"",
+    "mtime": "2026-11-29T09:47:24.420Z",
+    "size": 1785,
+    "path": "../public/_nuxt/AlUAphS3.js.br"
   },
   "/_nuxt/5sKH0RGn.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"3d2-3eNiRo8V8SdYiPdI+NOiyu2qrhM\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
+    "mtime": "2026-11-29T09:47:24.419Z",
     "size": 978,
     "path": "../public/_nuxt/5sKH0RGn.js.gz"
   },
-  "/_nuxt/5xCkHVfi.js.br": {
+  "/_nuxt/B-jDatU8.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2a27-Lmgut09KVyWJAKqgXF6gZR+gCPc\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 10791,
-    "path": "../public/_nuxt/5xCkHVfi.js.br"
+    "etag": "\"3a3-ur2bwoEKV0I9ng/67vsB/68sXnQ\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 931,
+    "path": "../public/_nuxt/B-jDatU8.js"
   },
-  "/_nuxt/5xCkHVfi.js": {
+  "/_nuxt/B0-giZqC.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"bb35-qs6QnhSDmXcElRbG42/SYX/qQsc\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 47925,
-    "path": "../public/_nuxt/5xCkHVfi.js"
+    "etag": "\"1b1-rPNs0FFty7/EISImkEvCk+G4meo\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 433,
+    "path": "../public/_nuxt/B0-giZqC.js"
   },
-  "/_nuxt/5xCkHVfi.js.gz": {
+  "/_nuxt/AlUAphS3.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3150-MAdFY3XD0lnBbby5rA+NsP1sN6A\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 12624,
-    "path": "../public/_nuxt/5xCkHVfi.js.gz"
+    "etag": "\"7ca-15tQshwwEl8I5WikUs7Iqvw6aVw\"",
+    "mtime": "2026-11-29T09:47:24.419Z",
+    "size": 1994,
+    "path": "../public/_nuxt/AlUAphS3.js.gz"
   },
-  "/_nuxt/6xiCn7aD.js": {
+  "/_nuxt/B2zgrqbt.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"fe8b-8MdCsC7SK0l3JA5J4TEpLHC70HQ\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 65163,
-    "path": "../public/_nuxt/6xiCn7aD.js"
+    "etag": "\"d33-ifUg21iYGOxq+012Zw4mus6cU2k\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 3379,
+    "path": "../public/_nuxt/B2zgrqbt.js"
   },
-  "/_nuxt/6xiCn7aD.js.br": {
+  "/_nuxt/B2zgrqbt.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2cca-SpUqUcu/a7p5F4qS8WNEVvYAfwo\"",
-    "mtime": "2026-11-24T06:34:59.052Z",
-    "size": 11466,
-    "path": "../public/_nuxt/6xiCn7aD.js.br"
+    "etag": "\"4b5-NejsOgBdvYvnosSY4PJqOwBo/Kw\"",
+    "mtime": "2026-11-29T09:47:24.420Z",
+    "size": 1205,
+    "path": "../public/_nuxt/B2zgrqbt.js.br"
   },
-  "/_nuxt/6xiCn7aD.js.gz": {
+  "/_nuxt/B2zgrqbt.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"33eb-2ooBT25cfjrWxSpTCrhyY1W4gRQ\"",
-    "mtime": "2026-11-24T06:34:59.002Z",
-    "size": 13291,
-    "path": "../public/_nuxt/6xiCn7aD.js.gz"
+    "etag": "\"539-L6d/6chayUv57zRWdq1XmJWMHUY\"",
+    "mtime": "2026-11-29T09:47:24.419Z",
+    "size": 1337,
+    "path": "../public/_nuxt/B2zgrqbt.js.gz"
   },
-  "/_nuxt/8Tgq1P9s.js": {
+  "/_nuxt/B6kfF64S.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1207e-75inEPtWMlKHdFOPpZiXb5Uo6EI\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 73854,
-    "path": "../public/_nuxt/8Tgq1P9s.js"
+    "etag": "\"234-ozKyeMnMCfgILHV0dZPnBZrEG2Y\"",
+    "mtime": "2026-11-29T09:47:24.358Z",
+    "size": 564,
+    "path": "../public/_nuxt/B6kfF64S.js"
   },
-  "/_nuxt/8Tgq1P9s.js.br": {
+  "/_nuxt/BAUI0mdQ.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"4e9a-vB7hUHwOI8v1+NlosTYCJ4FDBVw\"",
-    "mtime": "2026-11-24T06:34:59.054Z",
-    "size": 20122,
-    "path": "../public/_nuxt/8Tgq1P9s.js.br"
+    "etag": "\"198-GpGhp4VtuYsC3rsrjMpZZaSnHkQ\"",
+    "mtime": "2026-11-29T09:47:24.359Z",
+    "size": 408,
+    "path": "../public/_nuxt/BAUI0mdQ.js"
   },
-  "/_nuxt/8Tgq1P9s.js.gz": {
+  "/_nuxt/BBxIod1U.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"5a3f-t+d/4zIWd43oWp3duL5nbzk4B08\"",
-    "mtime": "2026-11-24T06:34:59.003Z",
-    "size": 23103,
-    "path": "../public/_nuxt/8Tgq1P9s.js.gz"
-  },
-  "/_nuxt/8kLbaoTn.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"244-TbbQpWfrvEPKuBgu6Sdp9dvMbs0\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 580,
-    "path": "../public/_nuxt/8kLbaoTn.js"
-  },
-  "/_nuxt/96KgdEAT.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2a951-KL2p0UX05S3PwqTHAXHDgiu4oYI\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 174417,
-    "path": "../public/_nuxt/96KgdEAT.js"
-  },
-  "/_nuxt/96KgdEAT.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"b386-YSbe1RxffPWxzTgeha9kVjb9loc\"",
-    "mtime": "2026-11-24T06:34:59.183Z",
-    "size": 45958,
-    "path": "../public/_nuxt/96KgdEAT.js.br"
-  },
-  "/_nuxt/96KgdEAT.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"cf5b-KRJP6m1VudK904MdR9SnhXbnm9w\"",
-    "mtime": "2026-11-24T06:34:59.055Z",
-    "size": 53083,
-    "path": "../public/_nuxt/96KgdEAT.js.gz"
-  },
-  "/_nuxt/9EswZcjJ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"875-uip7fSNNcSle7XL9sFM4mEy3syw\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 2165,
-    "path": "../public/_nuxt/9EswZcjJ.js"
-  },
-  "/_nuxt/9EswZcjJ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"3b3-aOrHWCqycEyab3Xgo5LG3r6cit8\"",
-    "mtime": "2026-11-24T06:34:59.052Z",
-    "size": 947,
-    "path": "../public/_nuxt/9EswZcjJ.js.br"
-  },
-  "/_nuxt/9EswZcjJ.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"427-EZiVAlb55LLpS8lNaZeNovtI0ug\"",
-    "mtime": "2026-11-24T06:34:59.052Z",
-    "size": 1063,
-    "path": "../public/_nuxt/9EswZcjJ.js.gz"
-  },
-  "/_nuxt/B3FQHVFw.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"14fc-d+kzXYYCI8RR0O2AIGjVAMN6TTs\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 5372,
-    "path": "../public/_nuxt/B3FQHVFw.js"
-  },
-  "/_nuxt/B3FQHVFw.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"6de-fv7kqBnnc531xs2G6QZGExwOk20\"",
-    "mtime": "2026-11-24T06:34:59.052Z",
-    "size": 1758,
-    "path": "../public/_nuxt/B3FQHVFw.js.br"
-  },
-  "/_nuxt/B3FQHVFw.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7a7-0MXs22gK1SCGxACb7Qa+vJMZO0w\"",
-    "mtime": "2026-11-24T06:34:59.052Z",
-    "size": 1959,
-    "path": "../public/_nuxt/B3FQHVFw.js.gz"
-  },
-  "/_nuxt/B4F7zpPk.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"9a36-/SH9apmbBAZCYd+EronhC2bfXKY\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 39478,
-    "path": "../public/_nuxt/B4F7zpPk.js"
-  },
-  "/_nuxt/B4F7zpPk.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2f53-Lz6jH3F+ilWPiupovaaHGT6fW1Y\"",
-    "mtime": "2026-11-24T06:34:59.052Z",
-    "size": 12115,
-    "path": "../public/_nuxt/B4F7zpPk.js.br"
-  },
-  "/_nuxt/B4F7zpPk.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"33fa-o0B+Jrov7ovHnWw0hVkb1RKECNw\"",
-    "mtime": "2026-11-24T06:34:59.052Z",
-    "size": 13306,
-    "path": "../public/_nuxt/B4F7zpPk.js.gz"
-  },
-  "/_nuxt/B4r4pniQ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"275-iDPN7zEjpPpoX6FUDiaMkRi3iQk\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
+    "etag": "\"275-1Y5BbYga/y+GKKU9NURqXK2c3sU\"",
+    "mtime": "2026-11-29T09:47:24.359Z",
     "size": 629,
-    "path": "../public/_nuxt/B4r4pniQ.js"
+    "path": "../public/_nuxt/BBxIod1U.js"
   },
-  "/_nuxt/B4slu9ff.js": {
+  "/_nuxt/BG4mPU0-.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1653c-pHun3oTr/Rz+khveZwIe5n+AiZc\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 91452,
-    "path": "../public/_nuxt/B4slu9ff.js"
+    "etag": "\"1343-6F93p3VM6mQ7y+VmhiCygU3EDUk\"",
+    "mtime": "2026-11-29T09:47:24.361Z",
+    "size": 4931,
+    "path": "../public/_nuxt/BG4mPU0-.js"
   },
-  "/_nuxt/B4slu9ff.js.br": {
+  "/_nuxt/BG4mPU0-.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"4844-LJoq9Z7h6pMovY0/IUSNTlbrLvE\"",
-    "mtime": "2026-11-24T06:34:59.129Z",
-    "size": 18500,
-    "path": "../public/_nuxt/B4slu9ff.js.br"
+    "etag": "\"761-qITZCW3KGNNZfqdTuyx0JTS+fOI\"",
+    "mtime": "2026-11-29T09:47:24.425Z",
+    "size": 1889,
+    "path": "../public/_nuxt/BG4mPU0-.js.br"
   },
-  "/_nuxt/B4slu9ff.js.gz": {
+  "/_nuxt/BG4mPU0-.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"54e8-WJFw+ftY//JO0x92ObCbGU3GXdc\"",
-    "mtime": "2026-11-24T06:34:59.054Z",
-    "size": 21736,
-    "path": "../public/_nuxt/B4slu9ff.js.gz"
-  },
-  "/_nuxt/B6VZEVfd.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"29d-4vj/LV1LjVJ/LITqHIrLD+cWjS8\"",
-    "mtime": "2026-11-24T06:34:58.943Z",
-    "size": 669,
-    "path": "../public/_nuxt/B6VZEVfd.js"
-  },
-  "/_nuxt/B7WwRtuy.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"40030-NfAsHur4KmuTyaqwBhz5bubFM+A\"",
-    "mtime": "2026-11-24T06:35:00.470Z",
-    "size": 262192,
-    "path": "../public/_nuxt/B7WwRtuy.js.br"
-  },
-  "/_nuxt/BANaQ4si.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"64e-rcG41f/Do1PrlT5bM2hLUga5X6I\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 1614,
-    "path": "../public/_nuxt/BANaQ4si.js"
-  },
-  "/_nuxt/BANaQ4si.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2fa-Bd6qnmMOqLYy+UB/Q1Hec3LYP/w\"",
-    "mtime": "2026-11-24T06:34:59.054Z",
-    "size": 762,
-    "path": "../public/_nuxt/BANaQ4si.js.br"
-  },
-  "/_nuxt/BANaQ4si.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"360-oFiON4cIVCRHirw3z8zPLFpRwQI\"",
-    "mtime": "2026-11-24T06:34:59.054Z",
-    "size": 864,
-    "path": "../public/_nuxt/BANaQ4si.js.gz"
-  },
-  "/_nuxt/B7WwRtuy.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"520fb-l4gZ5xcQPUj8mFa05SRAEGnl76E\"",
-    "mtime": "2026-11-24T06:34:59.403Z",
-    "size": 336123,
-    "path": "../public/_nuxt/B7WwRtuy.js.gz"
-  },
-  "/_nuxt/BBLtKric.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1da8-OVD8B3kyQFMDAvBjzdzGM/FJpIg\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 7592,
-    "path": "../public/_nuxt/BBLtKric.js"
-  },
-  "/_nuxt/BBLtKric.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"a45-p2WFDGdAtcbDtUggAYIXjJ/zuiE\"",
-    "mtime": "2026-11-24T06:34:59.102Z",
-    "size": 2629,
-    "path": "../public/_nuxt/BBLtKric.js.br"
-  },
-  "/_nuxt/BBLtKric.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"ba0-oQ4Nk5tOxQ/aha3LMiiPuTY5/pY\"",
-    "mtime": "2026-11-24T06:34:59.102Z",
-    "size": 2976,
-    "path": "../public/_nuxt/BBLtKric.js.gz"
-  },
-  "/_nuxt/BF7bbIej.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"a14-sHFhldt7okah+KXgAHx/QW94d54\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 2580,
-    "path": "../public/_nuxt/BF7bbIej.js"
-  },
-  "/_nuxt/BF7bbIej.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"479-jyP52B2ZajMijC1yoxyCGOgD4a8\"",
-    "mtime": "2026-11-24T06:34:59.102Z",
-    "size": 1145,
-    "path": "../public/_nuxt/BF7bbIej.js.br"
-  },
-  "/_nuxt/BF7bbIej.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"4f5-8B/KszM+6wgkGzhHBTbDS5UmZJ4\"",
-    "mtime": "2026-11-24T06:34:59.102Z",
-    "size": 1269,
-    "path": "../public/_nuxt/BF7bbIej.js.gz"
-  },
-  "/_nuxt/BFW6o3qX.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6732-aWwisDR1CENA35HgbjXql8EfDeE\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 26418,
-    "path": "../public/_nuxt/BFW6o3qX.js"
-  },
-  "/_nuxt/BFW6o3qX.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"182a-+wHtnbKa65uqMzm5fQAjLMkJTgk\"",
-    "mtime": "2026-11-24T06:34:59.118Z",
-    "size": 6186,
-    "path": "../public/_nuxt/BFW6o3qX.js.br"
-  },
-  "/_nuxt/BFW6o3qX.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1bd9-M3nWBvp5SvciiRxXJnx4yD2qXOQ\"",
-    "mtime": "2026-11-24T06:34:59.103Z",
-    "size": 7129,
-    "path": "../public/_nuxt/BFW6o3qX.js.gz"
-  },
-  "/_nuxt/BGmIe-Z2.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"a621-TRGqoXiXEaWyI8KLR6ARJdvNfrY\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 42529,
-    "path": "../public/_nuxt/BGmIe-Z2.js"
-  },
-  "/_nuxt/BGmIe-Z2.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"27bf-69Z2KYicHX2+BztfwV/1UAu0M1k\"",
-    "mtime": "2026-11-24T06:34:59.127Z",
-    "size": 10175,
-    "path": "../public/_nuxt/BGmIe-Z2.js.br"
-  },
-  "/_nuxt/BGmIe-Z2.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2ec6-ssIeI3nuW+wDmHxHGElSCT7yD8s\"",
-    "mtime": "2026-11-24T06:34:59.119Z",
-    "size": 11974,
-    "path": "../public/_nuxt/BGmIe-Z2.js.gz"
-  },
-  "/_nuxt/BI9WIIBw.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"856c-NIrxN6aP/eEGsyL/oqJEjvCbPjQ\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 34156,
-    "path": "../public/_nuxt/BI9WIIBw.js"
-  },
-  "/_nuxt/BI9WIIBw.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"21b5-/rpfAwTKcHgkrC3PaA0wsFJWIaU\"",
-    "mtime": "2026-11-24T06:34:59.129Z",
-    "size": 8629,
-    "path": "../public/_nuxt/BI9WIIBw.js.br"
-  },
-  "/_nuxt/BI9WIIBw.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"26a2-tvQSX/rxH2R5vtOa/SwijC0RqE0\"",
-    "mtime": "2026-11-24T06:34:59.127Z",
-    "size": 9890,
-    "path": "../public/_nuxt/BI9WIIBw.js.gz"
+    "etag": "\"829-eUBzw1vHNpdQft+uObgD+XAiDmU\"",
+    "mtime": "2026-11-29T09:47:24.422Z",
+    "size": 2089,
+    "path": "../public/_nuxt/BG4mPU0-.js.gz"
   },
   "/_nuxt/BK7TH-Zx.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"34c1b-GFhzpESHspAmVDzxIj4WZVtDHBQ\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
+    "mtime": "2026-11-29T09:47:24.359Z",
     "size": 216091,
     "path": "../public/_nuxt/BK7TH-Zx.js"
   },
@@ -39406,7 +39447,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"e0a6-Fdg5LCifwxWG9qnhBM0tw8xPDyQ\"",
-    "mtime": "2026-11-24T06:34:59.354Z",
+    "mtime": "2026-11-29T09:47:24.728Z",
     "size": 57510,
     "path": "../public/_nuxt/BK7TH-Zx.js.br"
   },
@@ -39414,118 +39455,218 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"1226e-bWmQ8Gy/aLv7ijMK+MdLCGPzVgw\"",
-    "mtime": "2026-11-24T06:34:59.171Z",
+    "mtime": "2026-11-29T09:47:24.453Z",
     "size": 74350,
     "path": "../public/_nuxt/BK7TH-Zx.js.gz"
   },
-  "/_nuxt/BNiqvgZ9.js": {
+  "/_nuxt/BLJal01y.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"37c4-FrRfklF96XWBue3Jzu2UGZFU840\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 14276,
-    "path": "../public/_nuxt/BNiqvgZ9.js"
+    "etag": "\"151c-lwdBhfx5Tw74YkQPZyaPwZMitc0\"",
+    "mtime": "2026-11-29T09:47:24.359Z",
+    "size": 5404,
+    "path": "../public/_nuxt/BLJal01y.js"
   },
-  "/_nuxt/BNiqvgZ9.js.br": {
+  "/_nuxt/BLJal01y.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"12b4-S5yQU91E/NEYG16YpYjwdHE/Cuk\"",
-    "mtime": "2026-11-24T06:34:59.156Z",
-    "size": 4788,
-    "path": "../public/_nuxt/BNiqvgZ9.js.br"
+    "etag": "\"784-H7GkM+d1E0yAgZ5e74mIEsPBgMM\"",
+    "mtime": "2026-11-29T09:47:24.438Z",
+    "size": 1924,
+    "path": "../public/_nuxt/BLJal01y.js.br"
   },
-  "/_nuxt/BNiqvgZ9.js.gz": {
+  "/_nuxt/BLJal01y.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"14da-9CUeLmBiQS46u2VAoGfvxgRJejI\"",
-    "mtime": "2026-11-24T06:34:59.156Z",
-    "size": 5338,
-    "path": "../public/_nuxt/BNiqvgZ9.js.gz"
+    "etag": "\"880-1auqhMxcqefonECxnMBXDsonsWw\"",
+    "mtime": "2026-11-29T09:47:24.424Z",
+    "size": 2176,
+    "path": "../public/_nuxt/BLJal01y.js.gz"
   },
-  "/_nuxt/BUf1QxOH.js": {
+  "/_nuxt/BMZSg-Wk.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"226-Hk63PpS+CBz825a5j7Ljw1RENdw\"",
+    "mtime": "2026-11-29T09:47:24.359Z",
+    "size": 550,
+    "path": "../public/_nuxt/BMZSg-Wk.js"
+  },
+  "/_nuxt/BO3qCTCH.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"21c-syD49QtfKBOKYZ2AAeW9vxYMZlc\"",
+    "mtime": "2026-11-29T09:47:24.359Z",
+    "size": 540,
+    "path": "../public/_nuxt/BO3qCTCH.js"
+  },
+  "/_nuxt/BOQCddYR.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1ab-1WoEMyUB+mtyu+ZnwI3tIbqKQkg\"",
+    "mtime": "2026-11-29T09:47:24.359Z",
+    "size": 427,
+    "path": "../public/_nuxt/BOQCddYR.js"
+  },
+  "/_nuxt/BOwvunc7.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"2a09-FmF7cVR9zOmvD00Z5z2N703rOuU\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 10761,
-    "path": "../public/_nuxt/BUf1QxOH.js"
+    "etag": "\"98c-G+Q7VESG8wqHTPRfoVBesES8Qxo\"",
+    "mtime": "2026-11-29T09:47:24.382Z",
+    "size": 2444,
+    "path": "../public/_nuxt/BOwvunc7.js"
   },
-  "/_nuxt/BUf1QxOH.js.br": {
+  "/_nuxt/BOwvunc7.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"a65-EsJmsl55+zXdBpkobCCFZOhW6pE\"",
-    "mtime": "2026-11-24T06:34:59.156Z",
-    "size": 2661,
-    "path": "../public/_nuxt/BUf1QxOH.js.br"
+    "etag": "\"40b-M4kAroeaS3LY9MiCoSbJTKfRjt4\"",
+    "mtime": "2026-11-29T09:47:24.438Z",
+    "size": 1035,
+    "path": "../public/_nuxt/BOwvunc7.js.br"
   },
-  "/_nuxt/BUf1QxOH.js.gz": {
+  "/_nuxt/BOwvunc7.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"bef-XCn756c4PzOENkFOSHr94meLZdo\"",
-    "mtime": "2026-11-24T06:34:59.156Z",
-    "size": 3055,
-    "path": "../public/_nuxt/BUf1QxOH.js.gz"
+    "etag": "\"485-Kqr02LixpZCpQ4B96att8ZNfrPw\"",
+    "mtime": "2026-11-29T09:47:24.436Z",
+    "size": 1157,
+    "path": "../public/_nuxt/BOwvunc7.js.gz"
   },
-  "/_nuxt/B_WMrrs9.js": {
+  "/_nuxt/BQYrSDv8.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"aab-d3TNp9QMZA+MffmoZIJpNjp8/u4\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 2731,
-    "path": "../public/_nuxt/B_WMrrs9.js"
+    "etag": "\"6732-O8TskxtL6skkk6czVIMoD62CbGY\"",
+    "mtime": "2026-11-29T09:47:24.360Z",
+    "size": 26418,
+    "path": "../public/_nuxt/BQYrSDv8.js"
   },
-  "/_nuxt/B_WMrrs9.js.br": {
+  "/_nuxt/BQYrSDv8.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"439-uy5nGT710fNebvAwd+47JB3l5b4\"",
-    "mtime": "2026-11-24T06:34:59.158Z",
-    "size": 1081,
-    "path": "../public/_nuxt/B_WMrrs9.js.br"
+    "etag": "\"1828-rQ9d1Cj5hoY4DT1pzivOdu+EBT4\"",
+    "mtime": "2026-11-29T09:47:24.451Z",
+    "size": 6184,
+    "path": "../public/_nuxt/BQYrSDv8.js.br"
   },
-  "/_nuxt/B_WMrrs9.js.gz": {
+  "/_nuxt/BQYrSDv8.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"4b7-tOwV9GcppSMkZfDTL/V2hOYv18Q\"",
-    "mtime": "2026-11-24T06:34:59.158Z",
-    "size": 1207,
-    "path": "../public/_nuxt/B_WMrrs9.js.gz"
+    "etag": "\"1bdc-mFeM+vxGF/wqJ+TrwI80y4MucF8\"",
+    "mtime": "2026-11-29T09:47:24.450Z",
+    "size": 7132,
+    "path": "../public/_nuxt/BQYrSDv8.js.gz"
   },
-  "/_nuxt/Ba2iMZi-.js": {
+  "/_nuxt/BT-6O3Is.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"699-MVnfc+81Hv0V1blmUttyljfhacw\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 1689,
-    "path": "../public/_nuxt/Ba2iMZi-.js"
+    "etag": "\"2a05-zpd15J/HKfKp4P4P2gUZqyjcNyo\"",
+    "mtime": "2026-11-29T09:47:24.360Z",
+    "size": 10757,
+    "path": "../public/_nuxt/BT-6O3Is.js"
   },
-  "/_nuxt/Ba2iMZi-.js.br": {
+  "/_nuxt/BT-6O3Is.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"347-ZQJClAUuD3WYj3Jb16+7QPHWngU\"",
-    "mtime": "2026-11-24T06:34:59.169Z",
-    "size": 839,
-    "path": "../public/_nuxt/Ba2iMZi-.js.br"
+    "etag": "\"991-ESn7zWflS6dHAN7fGZTZA22LAjs\"",
+    "mtime": "2026-11-29T09:47:24.451Z",
+    "size": 2449,
+    "path": "../public/_nuxt/BT-6O3Is.js.br"
   },
-  "/_nuxt/Ba2iMZi-.js.gz": {
+  "/_nuxt/BT-6O3Is.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3ba-Rg/vq1ZjGOVkl5s18sNxazlrHAc\"",
-    "mtime": "2026-11-24T06:34:59.169Z",
-    "size": 954,
-    "path": "../public/_nuxt/Ba2iMZi-.js.gz"
+    "etag": "\"b14-JFXS0KsLqWPOqq+7cS7HbsLlw08\"",
+    "mtime": "2026-11-29T09:47:24.438Z",
+    "size": 2836,
+    "path": "../public/_nuxt/BT-6O3Is.js.gz"
   },
-  "/_nuxt/BakS4JeM.js": {
+  "/_nuxt/BV1GsLAR.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"63-4A9vPEu7C4MEE+GdHXc/H65MYSs\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
+    "etag": "\"63-wU3HXTtdIMz1efySAPPUA87HKQ4\"",
+    "mtime": "2026-11-29T09:47:24.359Z",
     "size": 99,
-    "path": "../public/_nuxt/BakS4JeM.js"
+    "path": "../public/_nuxt/BV1GsLAR.js"
+  },
+  "/_nuxt/BV2Utrpb.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"212-RxALgtTOVQ6G3/y7hqRz5m06b3c\"",
+    "mtime": "2026-11-29T09:47:24.359Z",
+    "size": 530,
+    "path": "../public/_nuxt/BV2Utrpb.js"
+  },
+  "/_nuxt/BXLNerf7.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6607-6xDf9vBIJ7K/Wm7x+OlfpUKkfq8\"",
+    "mtime": "2026-11-29T09:47:24.360Z",
+    "size": 26119,
+    "path": "../public/_nuxt/BXLNerf7.js"
+  },
+  "/_nuxt/BXLNerf7.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"19d9-t8cCR1R1GaTRJdrIXqjKJZUl2Eo\"",
+    "mtime": "2026-11-29T09:47:24.453Z",
+    "size": 6617,
+    "path": "../public/_nuxt/BXLNerf7.js.br"
+  },
+  "/_nuxt/BXLNerf7.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1e84-NB2JWe6fa0manSAbf6f/fnOGUHs\"",
+    "mtime": "2026-11-29T09:47:24.451Z",
+    "size": 7812,
+    "path": "../public/_nuxt/BXLNerf7.js.gz"
+  },
+  "/_nuxt/BYH7RlPi.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"d42-sOWY2t3xhKuSnP7ini4MJjoJeGw\"",
+    "mtime": "2026-11-29T09:47:24.360Z",
+    "size": 3394,
+    "path": "../public/_nuxt/BYH7RlPi.js"
+  },
+  "/_nuxt/BYH7RlPi.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"362-cOKwMU95ulnXFxeNR1kz3ZVcjlw\"",
+    "mtime": "2026-11-29T09:47:24.451Z",
+    "size": 866,
+    "path": "../public/_nuxt/BYH7RlPi.js.br"
+  },
+  "/_nuxt/BYH7RlPi.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3ad-sYMVsQlJSu0nKHhmCWF0iqEsGbI\"",
+    "mtime": "2026-11-29T09:47:24.451Z",
+    "size": 941,
+    "path": "../public/_nuxt/BYH7RlPi.js.gz"
+  },
+  "/_nuxt/BafUf31t.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"c5bc-0CAz8/g7bYTxT/AbiQJoyA5lsSk\"",
+    "mtime": "2026-11-29T09:47:24.360Z",
+    "size": 50620,
+    "path": "../public/_nuxt/BafUf31t.js"
+  },
+  "/_nuxt/BafUf31t.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"263e-llOwS0JHkKoVwxLTiTNiBtZVch4\"",
+    "mtime": "2026-11-29T09:47:24.503Z",
+    "size": 9790,
+    "path": "../public/_nuxt/BafUf31t.js.br"
+  },
+  "/_nuxt/BafUf31t.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2af0-DN32bCuTPVSKXBw51ydF5oD8+Cg\"",
+    "mtime": "2026-11-29T09:47:24.451Z",
+    "size": 10992,
+    "path": "../public/_nuxt/BafUf31t.js.gz"
   },
   "/_nuxt/BalTViiK.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"23bf9-FXwt+hp2h/91TlivpDsnAHEHAos\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
+    "mtime": "2026-11-29T09:47:24.361Z",
     "size": 146425,
     "path": "../public/_nuxt/BalTViiK.js"
   },
@@ -39533,7 +39674,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"c574-kvX8oQhi2uqUODuTQq75kDBVlZw\"",
-    "mtime": "2026-11-24T06:34:59.348Z",
+    "mtime": "2026-11-29T09:47:24.659Z",
     "size": 50548,
     "path": "../public/_nuxt/BalTViiK.js.br"
   },
@@ -39541,46 +39682,39 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"dcd0-lvgGXYm30eAGBHbJvWajnfiiWZo\"",
-    "mtime": "2026-11-24T06:34:59.203Z",
+    "mtime": "2026-11-29T09:47:24.468Z",
     "size": 56528,
     "path": "../public/_nuxt/BalTViiK.js.gz"
   },
-  "/_nuxt/Bb3ViDKv.js": {
+  "/_nuxt/BbBMlyWQ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"64e-VlA3bPHqASRE46+cDoRaGwBtwFw\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
-    "size": 1614,
-    "path": "../public/_nuxt/Bb3ViDKv.js"
+    "etag": "\"52c-f32o1HgQi0IYsbP9DKCSwuE+7NY\"",
+    "mtime": "2026-11-29T09:47:24.360Z",
+    "size": 1324,
+    "path": "../public/_nuxt/BbBMlyWQ.js"
   },
-  "/_nuxt/Bb3ViDKv.js.br": {
+  "/_nuxt/BbBMlyWQ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2fb-tVRk3d8rhMmiZTRzLPIk/d/WYpc\"",
-    "mtime": "2026-11-24T06:34:59.171Z",
-    "size": 763,
-    "path": "../public/_nuxt/Bb3ViDKv.js.br"
+    "etag": "\"2ba-wycQ0e2ZcC8Cu92gk84lxOmKcKc\"",
+    "mtime": "2026-11-29T09:47:24.453Z",
+    "size": 698,
+    "path": "../public/_nuxt/BbBMlyWQ.js.br"
   },
-  "/_nuxt/Bb3ViDKv.js.gz": {
+  "/_nuxt/BbBMlyWQ.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"361-gEXF0zWPgBOgUG+lpowgyzDAbAg\"",
-    "mtime": "2026-11-24T06:34:59.171Z",
-    "size": 865,
-    "path": "../public/_nuxt/Bb3ViDKv.js.gz"
-  },
-  "/_nuxt/BcLHtz-T.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"12a-i0tVkmz8MAlb3eyC7vI5cYUjoiI\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 298,
-    "path": "../public/_nuxt/BcLHtz-T.js"
+    "etag": "\"2f6-VWFB11pAHlnzCxJsRoGQ9CM1ORE\"",
+    "mtime": "2026-11-29T09:47:24.453Z",
+    "size": 758,
+    "path": "../public/_nuxt/BbBMlyWQ.js.gz"
   },
   "/_nuxt/Bd8O8CrT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"1a22-TkImX407GylhalGgJ0djS/lXU0I\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
+    "mtime": "2026-11-29T09:47:24.360Z",
     "size": 6690,
     "path": "../public/_nuxt/Bd8O8CrT.js"
   },
@@ -39588,7 +39722,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"5d5-1twtCkKv3Co2JCU+Xok4TJuF70M\"",
-    "mtime": "2026-11-24T06:34:59.182Z",
+    "mtime": "2026-11-29T09:47:24.462Z",
     "size": 1493,
     "path": "../public/_nuxt/Bd8O8CrT.js.br"
   },
@@ -39596,233 +39730,435 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"755-55n9GQNhb1hepaCZjeTzqTRu/Hg\"",
-    "mtime": "2026-11-24T06:34:59.182Z",
+    "mtime": "2026-11-29T09:47:24.462Z",
     "size": 1877,
     "path": "../public/_nuxt/Bd8O8CrT.js.gz"
   },
-  "/_nuxt/BfiYmzIe.js": {
+  "/_nuxt/BdwKb7jR.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"fe2-f3ty0obCEOO+8dEZjNKabgRYKVg\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
-    "size": 4066,
-    "path": "../public/_nuxt/BfiYmzIe.js"
+    "etag": "\"dfc-jIKiLqhVlo4d3zANhzpgNTmU0x4\"",
+    "mtime": "2026-11-29T09:47:24.360Z",
+    "size": 3580,
+    "path": "../public/_nuxt/BdwKb7jR.js"
   },
-  "/_nuxt/BfiYmzIe.js.br": {
+  "/_nuxt/BdwKb7jR.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"48d-vtAB8T5n/mZVFbeTAQ5zP8Y8k7Y\"",
-    "mtime": "2026-11-24T06:34:59.183Z",
-    "size": 1165,
-    "path": "../public/_nuxt/BfiYmzIe.js.br"
+    "etag": "\"4c6-mVvQCd/G3go1YEPJiaBoAuid9WQ\"",
+    "mtime": "2026-11-29T09:47:24.462Z",
+    "size": 1222,
+    "path": "../public/_nuxt/BdwKb7jR.js.br"
   },
-  "/_nuxt/BfiYmzIe.js.gz": {
+  "/_nuxt/BdwKb7jR.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"541-DYxvNS9SMShLxYsFYnx0MOXmLLM\"",
-    "mtime": "2026-11-24T06:34:59.183Z",
-    "size": 1345,
-    "path": "../public/_nuxt/BfiYmzIe.js.gz"
+    "etag": "\"56e-SbOMcZRJN/7S7YMKNrX1LjJcZfk\"",
+    "mtime": "2026-11-29T09:47:24.462Z",
+    "size": 1390,
+    "path": "../public/_nuxt/BdwKb7jR.js.gz"
   },
-  "/_nuxt/BgB7p3oF.js": {
+  "/_nuxt/Bf1clW7O.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"12a-rHON+d4Kwi2maJfyeUYZFOyTTYI\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
+    "etag": "\"12a-mTDHKKWxuO3Vu090C9dzWS0/7kI\"",
+    "mtime": "2026-11-29T09:47:24.361Z",
     "size": 298,
-    "path": "../public/_nuxt/BgB7p3oF.js"
+    "path": "../public/_nuxt/Bf1clW7O.js"
   },
-  "/_nuxt/BiY78o5F.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"226-qXNg77C8AhXEchG91OfS6bFtqgY\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
-    "size": 550,
-    "path": "../public/_nuxt/BiY78o5F.js"
-  },
-  "/_nuxt/BjWx8g-W.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"198-wUEZ56nl4XKNsoUOKUQgqKF5FPc\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
-    "size": 408,
-    "path": "../public/_nuxt/BjWx8g-W.js"
-  },
-  "/_nuxt/BmDaaaXI.js": {
+  "/_nuxt/Bgc5WEZp.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"2a05-XAJfWSdyypjgEvJeXs2rga3xXSU\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 10757,
-    "path": "../public/_nuxt/BmDaaaXI.js"
+    "etag": "\"bbf-h5H0VyeyrEbT4h5OMKR9C2yTISM\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 3007,
+    "path": "../public/_nuxt/Bgc5WEZp.js"
   },
-  "/_nuxt/BmDaaaXI.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"999-DCC9BLrpnPs96gJckc3Cs63HCTM\"",
-    "mtime": "2026-11-24T06:34:59.209Z",
-    "size": 2457,
-    "path": "../public/_nuxt/BmDaaaXI.js.br"
-  },
-  "/_nuxt/BmDaaaXI.js.gz": {
+  "/_nuxt/Bgc5WEZp.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"b12-VkmVM5SquLyszi7OGgdPjBL62Tc\"",
-    "mtime": "2026-11-24T06:34:59.209Z",
-    "size": 2834,
-    "path": "../public/_nuxt/BmDaaaXI.js.gz"
+    "etag": "\"598-q1MtCgdoNYPb9N+o454+VIqDM0E\"",
+    "mtime": "2026-11-29T09:47:24.476Z",
+    "size": 1432,
+    "path": "../public/_nuxt/Bgc5WEZp.js.gz"
   },
-  "/_nuxt/Bo1Cpp6U.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"440a-6WStMKvGKaQxYI2iV+FW2sfNlsA\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
-    "size": 17418,
-    "path": "../public/_nuxt/Bo1Cpp6U.js"
-  },
-  "/_nuxt/Bo1Cpp6U.js.br": {
+  "/_nuxt/Bgc5WEZp.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"13d7-t9w+QDKXDRaM8SRvuTkR87S2LWY\"",
-    "mtime": "2026-11-24T06:34:59.211Z",
-    "size": 5079,
-    "path": "../public/_nuxt/Bo1Cpp6U.js.br"
+    "etag": "\"505-Wd/BSbLC8MPMZaAwd0taXzejn/k\"",
+    "mtime": "2026-11-29T09:47:24.476Z",
+    "size": 1285,
+    "path": "../public/_nuxt/Bgc5WEZp.js.br"
   },
-  "/_nuxt/Bo1Cpp6U.js.gz": {
+  "/_nuxt/BhcF9Fqa.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"113f-QDDGPl79xENkNGtd+D6wHKoD6FI\"",
+    "mtime": "2026-11-29T09:47:24.361Z",
+    "size": 4415,
+    "path": "../public/_nuxt/BhcF9Fqa.js"
+  },
+  "/_nuxt/BhcF9Fqa.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6e0-U84Fs9ItTmBNUZ54JtM03HLNvCY\"",
+    "mtime": "2026-11-29T09:47:24.477Z",
+    "size": 1760,
+    "path": "../public/_nuxt/BhcF9Fqa.js.br"
+  },
+  "/_nuxt/BhcF9Fqa.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"17f5-V/IZ7aRv74JxwwGR/WZ8AZ0hEt0\"",
-    "mtime": "2026-11-24T06:34:59.211Z",
-    "size": 6133,
-    "path": "../public/_nuxt/Bo1Cpp6U.js.gz"
+    "etag": "\"78f-OY8fCkLMzvi4w5mIwpjb8hU4uNM\"",
+    "mtime": "2026-11-29T09:47:24.477Z",
+    "size": 1935,
+    "path": "../public/_nuxt/BhcF9Fqa.js.gz"
   },
-  "/_nuxt/BpCRqync.js": {
+  "/_nuxt/BiOwGmgB.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"361-161lEFdzz1XaPornOjfJuDXAWIc\"",
+    "mtime": "2026-11-29T09:47:24.361Z",
+    "size": 865,
+    "path": "../public/_nuxt/BiOwGmgB.js"
+  },
+  "/_nuxt/BigwyOd8.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"16fc-rxLX9eb0y65tVPWHsaGCc85HWcI\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
-    "size": 5884,
-    "path": "../public/_nuxt/BpCRqync.js"
+    "etag": "\"9386-0lhcSJGX//AX0L/saJ2H+HDl9Ng\"",
+    "mtime": "2026-11-29T09:47:24.361Z",
+    "size": 37766,
+    "path": "../public/_nuxt/BigwyOd8.js"
   },
-  "/_nuxt/BpCRqync.js.br": {
+  "/_nuxt/BigwyOd8.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"7c9-FzEY+5NU8BByjaB37CfrugWSoYc\"",
-    "mtime": "2026-11-24T06:34:59.211Z",
-    "size": 1993,
-    "path": "../public/_nuxt/BpCRqync.js.br"
+    "etag": "\"1d43-aQL5ittXeJ/eOw3H4pCtYE3yYVE\"",
+    "mtime": "2026-11-29T09:47:24.505Z",
+    "size": 7491,
+    "path": "../public/_nuxt/BigwyOd8.js.br"
   },
-  "/_nuxt/BpCRqync.js.gz": {
+  "/_nuxt/BigwyOd8.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"8d6-T+c0uOQNnvRfRdJ3r+6sQBZtViY\"",
-    "mtime": "2026-11-24T06:34:59.211Z",
-    "size": 2262,
-    "path": "../public/_nuxt/BpCRqync.js.gz"
+    "etag": "\"21ce-HjyANbWwVnWM5CbZIsjafqbiYaw\"",
+    "mtime": "2026-11-29T09:47:24.502Z",
+    "size": 8654,
+    "path": "../public/_nuxt/BigwyOd8.js.gz"
   },
-  "/_nuxt/Bq8mNl8f.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"201-JKcauZwpJRuef2V8gzn3HBEXsdg\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
-    "size": 513,
-    "path": "../public/_nuxt/Bq8mNl8f.js"
-  },
-  "/_nuxt/Bu7LkZGA.js": {
+  "/_nuxt/BjEC25Za.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"11645-OrpBPi7c8V9h5mKVYwZePRiwUIk\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 71237,
-    "path": "../public/_nuxt/Bu7LkZGA.js"
+    "etag": "\"f71-2xopL7uzGt+b6b/2o4yRxaifzNM\"",
+    "mtime": "2026-11-29T09:47:24.361Z",
+    "size": 3953,
+    "path": "../public/_nuxt/BjEC25Za.js"
   },
-  "/_nuxt/Bu7LkZGA.js.br": {
+  "/_nuxt/BjEC25Za.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"3a93-iJIx7i390FPFYTJ1DTowm8VSsTI\"",
-    "mtime": "2026-11-24T06:34:59.268Z",
-    "size": 14995,
-    "path": "../public/_nuxt/Bu7LkZGA.js.br"
+    "etag": "\"4c9-mNNFUMma+Cc1VHLhKrSKL6QBJno\"",
+    "mtime": "2026-11-29T09:47:24.505Z",
+    "size": 1225,
+    "path": "../public/_nuxt/BjEC25Za.js.br"
   },
-  "/_nuxt/BvCNhJQB.js": {
+  "/_nuxt/BjEC25Za.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"3f2-L33Tf2fruoSbm3HNo2dEjULJx6g\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 1010,
-    "path": "../public/_nuxt/BvCNhJQB.js"
+    "encoding": "gzip",
+    "etag": "\"569-2zvrxWVQgnfuSCw2bKrwSYGGP/w\"",
+    "mtime": "2026-11-29T09:47:24.505Z",
+    "size": 1385,
+    "path": "../public/_nuxt/BjEC25Za.js.gz"
+  },
+  "/_nuxt/Bl84vaSE.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"88e3-nnEj6uvXqPNn5f2CYyfQJ/8NeZs\"",
+    "mtime": "2026-11-29T09:47:24.361Z",
+    "size": 35043,
+    "path": "../public/_nuxt/Bl84vaSE.js"
+  },
+  "/_nuxt/Bl84vaSE.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"235b-F+lhr6ePI8dYgyIh6f4g/fCYd6c\"",
+    "mtime": "2026-11-29T09:47:24.535Z",
+    "size": 9051,
+    "path": "../public/_nuxt/Bl84vaSE.js.br"
+  },
+  "/_nuxt/Bl84vaSE.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"28bd-DGsGeGHECFUlUiU5JsHGh53lX04\"",
+    "mtime": "2026-11-29T09:47:24.505Z",
+    "size": 10429,
+    "path": "../public/_nuxt/Bl84vaSE.js.gz"
+  },
+  "/_nuxt/BnK2vtk_.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1653c-qvZ+1qzCcvQ4LF+Rl4XDzcQ/lmg\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 91452,
+    "path": "../public/_nuxt/BnK2vtk_.js"
+  },
+  "/_nuxt/BnK2vtk_.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4830-aOuxvRVo6JaSYHfo/9g0S0g/Kgk\"",
+    "mtime": "2026-11-29T09:47:24.634Z",
+    "size": 18480,
+    "path": "../public/_nuxt/BnK2vtk_.js.br"
+  },
+  "/_nuxt/BnK2vtk_.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"54ea-/MRkeCPO/qL+AzO0cw9I5tV/lo4\"",
+    "mtime": "2026-11-29T09:47:24.560Z",
+    "size": 21738,
+    "path": "../public/_nuxt/BnK2vtk_.js.gz"
+  },
+  "/_nuxt/BnbaAnO9.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"5215-8rcpfDwf9GlPczs6aR5X4OFeKq4\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 21013,
+    "path": "../public/_nuxt/BnbaAnO9.js"
+  },
+  "/_nuxt/BnbaAnO9.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1768-GqOScsbF/w/k09NnOpmb52ZsbRk\"",
+    "mtime": "2026-11-29T09:47:24.535Z",
+    "size": 5992,
+    "path": "../public/_nuxt/BnbaAnO9.js.br"
+  },
+  "/_nuxt/BnbaAnO9.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1b4d-pYl/X6Hw4Bn/zqmjabWJIN5AGOw\"",
+    "mtime": "2026-11-29T09:47:24.535Z",
+    "size": 6989,
+    "path": "../public/_nuxt/BnbaAnO9.js.gz"
+  },
+  "/_nuxt/Bnl3hha8.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6dd-LDNNteYlJ4D8Rw6fSIzYvVyZpU8\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 1757,
+    "path": "../public/_nuxt/Bnl3hha8.js"
+  },
+  "/_nuxt/Bnl3hha8.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2d7-+V7a1zMxZq4h7OU5XYIPp/9W8pY\"",
+    "mtime": "2026-11-29T09:47:24.561Z",
+    "size": 727,
+    "path": "../public/_nuxt/Bnl3hha8.js.br"
+  },
+  "/_nuxt/Bnl3hha8.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"31f-UrkWBAe3BNAh/9rhdJYt6J2Dc8w\"",
+    "mtime": "2026-11-29T09:47:24.561Z",
+    "size": 799,
+    "path": "../public/_nuxt/Bnl3hha8.js.gz"
+  },
+  "/_nuxt/Bo5EvAlG.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"12a-8XH7rtm5nw4EN6+CbN3Ari6Ak80\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 298,
+    "path": "../public/_nuxt/Bo5EvAlG.js"
+  },
+  "/_nuxt/Brnql171.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"761-WYca7W1Q955HE5dnPxHcMmc5Yl0\"",
+    "mtime": "2026-11-29T09:47:24.602Z",
+    "size": 1889,
+    "path": "../public/_nuxt/Brnql171.js.br"
   },
   "/_nuxt/Bxc3PCbM.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"1e16-pwrI7mSvMxR/BpQVFqpBVcuWxic\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
+    "mtime": "2026-11-29T09:47:24.362Z",
     "size": 7702,
     "path": "../public/_nuxt/Bxc3PCbM.js"
   },
-  "/_nuxt/Bu7LkZGA.js.gz": {
+  "/_nuxt/Brnql171.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"45ff-sXr4KohNv3QwyELy28aOkRGLkg8\"",
-    "mtime": "2026-11-24T06:34:59.317Z",
-    "size": 17919,
-    "path": "../public/_nuxt/Bu7LkZGA.js.gz"
+    "encoding": null,
+    "etag": "\"12d9-A4o47Fie3NuaslBNVgbHS2g1tXU\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 4825,
+    "path": "../public/_nuxt/Brnql171.js"
   },
   "/_nuxt/Bxc3PCbM.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"b06-Lpdw3VU7Vdgr1RWAgxr4/7vPf5M\"",
-    "mtime": "2026-11-24T06:34:59.307Z",
+    "mtime": "2026-11-29T09:47:24.605Z",
     "size": 2822,
     "path": "../public/_nuxt/Bxc3PCbM.js.br"
+  },
+  "/_nuxt/Brnql171.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"8a0-2YByWROJLeBj06m1+eebevd7DCE\"",
+    "mtime": "2026-11-29T09:47:24.602Z",
+    "size": 2208,
+    "path": "../public/_nuxt/Brnql171.js.gz"
   },
   "/_nuxt/Bxc3PCbM.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"c25-hgec+Dnd/mnrceg7kqWTfdZdW3s\"",
-    "mtime": "2026-11-24T06:34:59.307Z",
+    "mtime": "2026-11-29T09:47:24.605Z",
     "size": 3109,
     "path": "../public/_nuxt/Bxc3PCbM.js.gz"
   },
-  "/_nuxt/By5nqfab.js": {
+  "/_nuxt/ByKnO_0X.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"125-MdDmTUhlF2xK+mM1phe/VPS1ItQ\"",
-    "mtime": "2026-11-24T06:34:58.945Z",
-    "size": 293,
-    "path": "../public/_nuxt/By5nqfab.js"
+    "encoding": null,
+    "etag": "\"1ffa-+VlfIpJQJe1yO8Mj+rykPxPtFuU\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 8186,
+    "path": "../public/_nuxt/ByKnO_0X.js"
   },
-  "/_nuxt/C-Oh9Zzi.js.br": {
+  "/_nuxt/ByKnO_0X.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"44c2-6gEJS0fnWo3vLFqV4xvUbpa0+6o\"",
-    "mtime": "2026-11-24T06:34:59.343Z",
-    "size": 17602,
-    "path": "../public/_nuxt/C-Oh9Zzi.js.br"
+    "etag": "\"a7e-zqKBBIPjrAG5d9FhBX9Z1EK+yFo\"",
+    "mtime": "2026-11-29T09:47:24.605Z",
+    "size": 2686,
+    "path": "../public/_nuxt/ByKnO_0X.js.br"
+  },
+  "/_nuxt/ByKnO_0X.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"bbb-E6PjJy0ptkHLkDwHwNDIpvo3CHo\"",
+    "mtime": "2026-11-29T09:47:24.605Z",
+    "size": 3003,
+    "path": "../public/_nuxt/ByKnO_0X.js.gz"
+  },
+  "/_nuxt/ByN5GIzX.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"3a90-TgMT0fNX8+xk9EWA2bjMiCQTTsQ\"",
+    "mtime": "2026-11-29T09:47:24.653Z",
+    "size": 14992,
+    "path": "../public/_nuxt/ByN5GIzX.js.br"
+  },
+  "/_nuxt/ByN5GIzX.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"11645-7GwSgpLoi8tOxvZ0t/O1DIvZhUE\"",
+    "mtime": "2026-11-29T09:47:24.363Z",
+    "size": 71237,
+    "path": "../public/_nuxt/ByN5GIzX.js"
+  },
+  "/_nuxt/ByN5GIzX.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"4600-C6v+x3+NAtvAo08C3tKiDAgVIME\"",
+    "mtime": "2026-11-29T09:47:24.633Z",
+    "size": 17920,
+    "path": "../public/_nuxt/ByN5GIzX.js.gz"
   },
   "/_nuxt/C-Oh9Zzi.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"fbf5-vcDpkbyaRyhcHJzdF5CQZNt+wvE\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
+    "mtime": "2026-11-29T09:47:24.362Z",
     "size": 64501,
     "path": "../public/_nuxt/C-Oh9Zzi.js"
-  },
-  "/_nuxt/C3zinu_D.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"e93-crQ8U+IqZbM/mIR68QR4iCR8Svg\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 3731,
-    "path": "../public/_nuxt/C3zinu_D.js"
   },
   "/_nuxt/C-Oh9Zzi.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"50ae-rT6TfKcprM8rf3b46QA7YhCnfK0\"",
-    "mtime": "2026-11-24T06:34:59.337Z",
+    "mtime": "2026-11-29T09:47:24.642Z",
     "size": 20654,
     "path": "../public/_nuxt/C-Oh9Zzi.js.gz"
+  },
+  "/_nuxt/C-Oh9Zzi.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"44c2-6gEJS0fnWo3vLFqV4xvUbpa0+6o\"",
+    "mtime": "2026-11-29T09:47:24.692Z",
+    "size": 17602,
+    "path": "../public/_nuxt/C-Oh9Zzi.js.br"
+  },
+  "/_nuxt/C-omZh7c.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3f2-LsUtwYQJDc1jv9rR/NTGimBSL/w\"",
+    "mtime": "2026-11-29T09:47:24.387Z",
+    "size": 1010,
+    "path": "../public/_nuxt/C-omZh7c.js"
+  },
+  "/_nuxt/C0kV138f.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"64e-Oo7u4i9yGBoYaNMTFggzVLoJWlI\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 1614,
+    "path": "../public/_nuxt/C0kV138f.js"
+  },
+  "/_nuxt/C0kV138f.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"361-EocBuA0XTe3B7OsrjCfKDaBD+GA\"",
+    "mtime": "2026-11-29T09:47:24.642Z",
+    "size": 865,
+    "path": "../public/_nuxt/C0kV138f.js.gz"
+  },
+  "/_nuxt/C0kV138f.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2f9-FPaJNknwMdfmryMSk/8iV+gzOtg\"",
+    "mtime": "2026-11-29T09:47:24.642Z",
+    "size": 761,
+    "path": "../public/_nuxt/C0kV138f.js.br"
+  },
+  "/_nuxt/C0odgoKm.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"47b-l5HDQhKAi2xr4anhlmPvHQgFbv8\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 1147,
+    "path": "../public/_nuxt/C0odgoKm.js"
+  },
+  "/_nuxt/C0odgoKm.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"208-U6rHAnQ/1NwkCM5pBPRJsgBRe/0\"",
+    "mtime": "2026-11-29T09:47:24.643Z",
+    "size": 520,
+    "path": "../public/_nuxt/C0odgoKm.js.br"
+  },
+  "/_nuxt/C0odgoKm.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"23f-1QFf5ryX9HufbqSDxHwnkSqpCB0\"",
+    "mtime": "2026-11-29T09:47:24.643Z",
+    "size": 575,
+    "path": "../public/_nuxt/C0odgoKm.js.gz"
+  },
+  "/_nuxt/C3zinu_D.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"e93-crQ8U+IqZbM/mIR68QR4iCR8Svg\"",
+    "mtime": "2026-11-29T09:47:24.363Z",
+    "size": 3731,
+    "path": "../public/_nuxt/C3zinu_D.js"
   },
   "/_nuxt/C3zinu_D.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"5b1-QvaJ4V5zhXYZnGrwqE3PG9XTUaA\"",
-    "mtime": "2026-11-24T06:34:59.337Z",
+    "mtime": "2026-11-29T09:47:24.652Z",
     "size": 1457,
     "path": "../public/_nuxt/C3zinu_D.js.br"
   },
@@ -39830,108 +40166,94 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"668-6b/UiWOgL4wK1o4CIVm7d98axr8\"",
-    "mtime": "2026-11-24T06:34:59.337Z",
+    "mtime": "2026-11-29T09:47:24.652Z",
     "size": 1640,
     "path": "../public/_nuxt/C3zinu_D.js.gz"
   },
-  "/_nuxt/C7pUgbxV.js": {
+  "/_nuxt/C5oXFaH6.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"91ae-jn5Ph5Kd3UbXlCPJlXPPHyRqdvc\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 37294,
-    "path": "../public/_nuxt/C7pUgbxV.js"
+    "etag": "\"1da8-Nt65ZVZK8o0j7sW0NWCxttecabc\"",
+    "mtime": "2026-11-29T09:47:24.362Z",
+    "size": 7592,
+    "path": "../public/_nuxt/C5oXFaH6.js"
   },
-  "/_nuxt/C7pUgbxV.js.br": {
+  "/_nuxt/C5oXFaH6.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"22af-4a7+aBvMcXIueDkNKKIuw2fKKwI\"",
-    "mtime": "2026-11-24T06:34:59.345Z",
-    "size": 8879,
-    "path": "../public/_nuxt/C7pUgbxV.js.br"
+    "etag": "\"a46-stcA4XxgP1reg3XZj926yZupClo\"",
+    "mtime": "2026-11-29T09:47:24.652Z",
+    "size": 2630,
+    "path": "../public/_nuxt/C5oXFaH6.js.br"
   },
-  "/_nuxt/C7pUgbxV.js.gz": {
+  "/_nuxt/C5oXFaH6.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"26ca-9utAKqjYa37h3OgT3GwmL1p7BZc\"",
-    "mtime": "2026-11-24T06:34:59.337Z",
-    "size": 9930,
-    "path": "../public/_nuxt/C7pUgbxV.js.gz"
+    "etag": "\"ba0-emJvOCXUzfhoUPftTlhzs/oN/UQ\"",
+    "mtime": "2026-11-29T09:47:24.652Z",
+    "size": 2976,
+    "path": "../public/_nuxt/C5oXFaH6.js.gz"
   },
-  "/_nuxt/C9HeI54F.js": {
+  "/_nuxt/C5xe4Jrl.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"244-ruN6GDQJnukVwQkPGA0BJzXCojM\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 580,
-    "path": "../public/_nuxt/C9HeI54F.js"
+    "encoding": "br",
+    "etag": "\"70b1-L05HJymMwcpUQXCQSxVMiJQ+0U8\"",
+    "mtime": "2026-11-29T09:47:24.810Z",
+    "size": 28849,
+    "path": "../public/_nuxt/C5xe4Jrl.js.br"
   },
-  "/_nuxt/C9T1CBB1.js": {
+  "/_nuxt/C5xe4Jrl.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"5f125-3CsGp3cnfHy+K7ul/5YYxSDN8yc\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 389413,
-    "path": "../public/_nuxt/C9T1CBB1.js"
+    "etag": "\"22d81-33Q+iCTTue5BtIXYVLIFv015PHo\"",
+    "mtime": "2026-11-29T09:47:24.363Z",
+    "size": 142721,
+    "path": "../public/_nuxt/C5xe4Jrl.js"
+  },
+  "/_nuxt/C5xe4Jrl.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"89c0-hcn+2Wak73icfaXA34uaVTsl+/Q\"",
+    "mtime": "2026-11-29T09:47:24.692Z",
+    "size": 35264,
+    "path": "../public/_nuxt/C5xe4Jrl.js.gz"
+  },
+  "/_nuxt/C7y9dNdB.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"29a-e2Bwa7Kw0C91JCfscVVyu6dL78A\"",
+    "mtime": "2026-11-29T09:47:24.363Z",
+    "size": 666,
+    "path": "../public/_nuxt/C7y9dNdB.js"
   },
   "/_nuxt/C9T1CBB1.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"1983a-po8HhP8aLDSpEzHp1LJc6qCW46g\"",
-    "mtime": "2026-11-24T06:34:59.924Z",
+    "mtime": "2026-11-29T09:47:25.471Z",
     "size": 104506,
     "path": "../public/_nuxt/C9T1CBB1.js.br"
+  },
+  "/_nuxt/C9T1CBB1.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"5f125-3CsGp3cnfHy+K7ul/5YYxSDN8yc\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 389413,
+    "path": "../public/_nuxt/C9T1CBB1.js"
   },
   "/_nuxt/C9T1CBB1.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"1dbd0-nOPpqQjzRjAxPP4KCIbnJR9KfBE\"",
-    "mtime": "2026-11-24T06:34:59.408Z",
+    "mtime": "2026-11-29T09:47:24.763Z",
     "size": 121808,
     "path": "../public/_nuxt/C9T1CBB1.js.gz"
-  },
-  "/_nuxt/CA5h9CvK.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2c65-98YnvG+AaGY51BS+tXCyhJ2ACZ4\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 11365,
-    "path": "../public/_nuxt/CA5h9CvK.js"
-  },
-  "/_nuxt/CA5h9CvK.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"ba7-92YGlBg+aVdTVeSZMZDGnNb8u8U\"",
-    "mtime": "2026-11-24T06:34:59.349Z",
-    "size": 2983,
-    "path": "../public/_nuxt/CA5h9CvK.js.br"
-  },
-  "/_nuxt/CA5h9CvK.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"d2e-PVdm6RkrY6HKdSLMJnp4A8BKfUM\"",
-    "mtime": "2026-11-24T06:34:59.345Z",
-    "size": 3374,
-    "path": "../public/_nuxt/CA5h9CvK.js.gz"
-  },
-  "/_nuxt/CAJM1lA0.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"296-c1MLGVy3AZAF0Hn276CNF2fKPV0\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 662,
-    "path": "../public/_nuxt/CAJM1lA0.js"
-  },
-  "/_nuxt/CBMkvgoY.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2e8-eYL1YSduxEfuvOa1V2dOrF6Pqlo\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 744,
-    "path": "../public/_nuxt/CBMkvgoY.js"
   },
   "/_nuxt/CBRPwNSE.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"f6f8-M2yzfwIpJpC7Fgr5eEBrGnERiyk\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
+    "mtime": "2026-11-29T09:47:24.363Z",
     "size": 63224,
     "path": "../public/_nuxt/CBRPwNSE.js"
   },
@@ -39939,7 +40261,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"4c3f-ixnCvTzMUmBCKbW9SrtLKAiF/ek\"",
-    "mtime": "2026-11-24T06:34:59.403Z",
+    "mtime": "2026-11-29T09:47:24.727Z",
     "size": 19519,
     "path": "../public/_nuxt/CBRPwNSE.js.br"
   },
@@ -39947,274 +40269,204 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"5a1c-9mLhrR8KnVpy1FllvMjNnftRUUY\"",
-    "mtime": "2026-11-24T06:34:59.367Z",
+    "mtime": "2026-11-29T09:47:24.719Z",
     "size": 23068,
     "path": "../public/_nuxt/CBRPwNSE.js.gz"
-  },
-  "/_nuxt/CCCmhqfE.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"151c-/Gyq2aRaQ3vpSWV3JSsnTlneG4M\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 5404,
-    "path": "../public/_nuxt/CCCmhqfE.js"
-  },
-  "/_nuxt/CCCmhqfE.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"781-AaaCxeWhbUySptfeohZkcZnDLfY\"",
-    "mtime": "2026-11-24T06:34:59.359Z",
-    "size": 1921,
-    "path": "../public/_nuxt/CCCmhqfE.js.br"
-  },
-  "/_nuxt/CCCmhqfE.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"87d-9tYGxTxbcA55P9FD30RKFJgmknc\"",
-    "mtime": "2026-11-24T06:34:59.359Z",
-    "size": 2173,
-    "path": "../public/_nuxt/CCCmhqfE.js.gz"
-  },
-  "/_nuxt/CCHHfmCg.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"149-8iRBVCA9cjEm+ows8hbd9WdN3nw\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 329,
-    "path": "../public/_nuxt/CCHHfmCg.js"
   },
   "/_nuxt/CCIReUzk.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"1de-RsM4eU5ajSN1MRVze6IKWtdzCyk\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
+    "mtime": "2026-11-29T09:47:24.363Z",
     "size": 478,
     "path": "../public/_nuxt/CCIReUzk.js"
   },
-  "/_nuxt/B7WwRtuy.js": {
+  "/_nuxt/CCPsSFQ2.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"10f91b-T53C845M0ji8tTWGM41Djcnj12A\"",
-    "mtime": "2026-11-24T06:34:58.944Z",
-    "size": 1112347,
-    "path": "../public/_nuxt/B7WwRtuy.js"
+    "etag": "\"875-PETasyH90i/NxdOkc9Vkc9cQOUU\"",
+    "mtime": "2026-11-29T09:47:24.363Z",
+    "size": 2165,
+    "path": "../public/_nuxt/CCPsSFQ2.js"
   },
-  "/_nuxt/CCScbTf-.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3a3-SDS/wrMnPxgtfotjFV8V5Lrrfp4\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 931,
-    "path": "../public/_nuxt/CCScbTf-.js"
-  },
-  "/_nuxt/CDEW5d5u.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1929-S/DzKx/t5InWJKMFiE/za93LUjI\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 6441,
-    "path": "../public/_nuxt/CDEW5d5u.js"
-  },
-  "/_nuxt/CDEW5d5u.js.br": {
+  "/_nuxt/CCPsSFQ2.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"7bb-Y0Mpm97kMh5KvlbY9I6LpI200eg\"",
-    "mtime": "2026-11-24T06:34:59.394Z",
-    "size": 1979,
-    "path": "../public/_nuxt/CDEW5d5u.js.br"
+    "etag": "\"3b4-NgLjTPXLXRtEBNR5kANtgUIDAKw\"",
+    "mtime": "2026-11-29T09:47:24.719Z",
+    "size": 948,
+    "path": "../public/_nuxt/CCPsSFQ2.js.br"
   },
-  "/_nuxt/CDEW5d5u.js.gz": {
+  "/_nuxt/CCPsSFQ2.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"8cb-Szd4HJUWhaAVdgxA2Qfkp/Y879s\"",
-    "mtime": "2026-11-24T06:34:59.394Z",
-    "size": 2251,
-    "path": "../public/_nuxt/CDEW5d5u.js.gz"
+    "etag": "\"427-kKUmQCBf/sBad4oWiZqG/axPKMc\"",
+    "mtime": "2026-11-29T09:47:24.719Z",
+    "size": 1063,
+    "path": "../public/_nuxt/CCPsSFQ2.js.gz"
   },
-  "/_nuxt/CF66Sbro.js": {
+  "/_nuxt/CHDJRZzg.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"202c-CUyxjQsAjRsiw8PQMt8Z6w1VgFo\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 8236,
-    "path": "../public/_nuxt/CF66Sbro.js"
+    "etag": "\"26e7-FIM+Rt7b0uWFcKBtopisuz2D+po\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 9959,
+    "path": "../public/_nuxt/CHDJRZzg.js"
   },
-  "/_nuxt/CF66Sbro.js.br": {
+  "/_nuxt/CHDJRZzg.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"7ab-aDccxy5FzbhEqmbKysOjn5HlhzQ\"",
-    "mtime": "2026-11-24T06:34:59.395Z",
-    "size": 1963,
-    "path": "../public/_nuxt/CF66Sbro.js.br"
+    "etag": "\"b8e-KD5U4yVFwSTVtNM8/hujP2GDmJM\"",
+    "mtime": "2026-11-29T09:47:24.719Z",
+    "size": 2958,
+    "path": "../public/_nuxt/CHDJRZzg.js.br"
   },
-  "/_nuxt/CF66Sbro.js.gz": {
+  "/_nuxt/CHDJRZzg.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"8b3-jYtvAsQXvVOOwvq3p68yD9HpGcE\"",
-    "mtime": "2026-11-24T06:34:59.395Z",
-    "size": 2227,
-    "path": "../public/_nuxt/CF66Sbro.js.gz"
+    "etag": "\"cc1-SZsScb4xdQRpQDIc11JU/VOFReI\"",
+    "mtime": "2026-11-29T09:47:24.719Z",
+    "size": 3265,
+    "path": "../public/_nuxt/CHDJRZzg.js.gz"
   },
-  "/_nuxt/CHsL7lvK.js": {
+  "/_nuxt/CHQwrSI1.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1602-AAaATi5k9+9SN/eMNdFEdQsVJpg\"",
-    "mtime": "2026-11-24T06:34:58.946Z",
-    "size": 5634,
-    "path": "../public/_nuxt/CHsL7lvK.js"
+    "etag": "\"204d-9Zsgf5nitnK+6W3NjZR/fFlxAak\"",
+    "mtime": "2026-11-29T09:47:24.367Z",
+    "size": 8269,
+    "path": "../public/_nuxt/CHQwrSI1.js"
   },
-  "/_nuxt/CHsL7lvK.js.br": {
+  "/_nuxt/CHQwrSI1.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"728-g89+oT4i/bMMtIg9Q8+Unq1FIQA\"",
-    "mtime": "2026-11-24T06:34:59.395Z",
-    "size": 1832,
-    "path": "../public/_nuxt/CHsL7lvK.js.br"
+    "etag": "\"8f3-VaoF76lRQvcrxtKXCJ/hXyvsq4Y\"",
+    "mtime": "2026-11-29T09:47:24.720Z",
+    "size": 2291,
+    "path": "../public/_nuxt/CHQwrSI1.js.br"
   },
-  "/_nuxt/CHsL7lvK.js.gz": {
+  "/_nuxt/CHQwrSI1.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"828-LnHV+tJM+BpDX5DMcIC96LD2zds\"",
-    "mtime": "2026-11-24T06:34:59.395Z",
-    "size": 2088,
-    "path": "../public/_nuxt/CHsL7lvK.js.gz"
+    "etag": "\"a20-EqHNe40BoFMDDFzZt6pq7j3/PFY\"",
+    "mtime": "2026-11-29T09:47:24.719Z",
+    "size": 2592,
+    "path": "../public/_nuxt/CHQwrSI1.js.gz"
   },
-  "/_nuxt/CIAPjv90.js": {
+  "/_nuxt/CHUJ1Ttn.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"5de9-E2UajkTYrk905yI37cG4MlBUQlI\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 24041,
-    "path": "../public/_nuxt/CIAPjv90.js"
+    "etag": "\"2dce-8aWcO4AFTtPXo5I6HTFGOhi+Xtw\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 11726,
+    "path": "../public/_nuxt/CHUJ1Ttn.js"
   },
-  "/_nuxt/CIAPjv90.js.br": {
+  "/_nuxt/CHUJ1Ttn.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"162e-pxYgwrMjocGPdo4QJCW9egQBq2I\"",
-    "mtime": "2026-11-24T06:34:59.395Z",
-    "size": 5678,
-    "path": "../public/_nuxt/CIAPjv90.js.br"
+    "etag": "\"c67-Ez91uMO6UseWC0YqsESERWmdofs\"",
+    "mtime": "2026-11-29T09:47:24.732Z",
+    "size": 3175,
+    "path": "../public/_nuxt/CHUJ1Ttn.js.br"
   },
-  "/_nuxt/CIAPjv90.js.gz": {
+  "/_nuxt/CHUJ1Ttn.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"19d9-VUVAEPeo4NQoZBj7bMY1cIVGHls\"",
-    "mtime": "2026-11-24T06:34:59.395Z",
-    "size": 6617,
-    "path": "../public/_nuxt/CIAPjv90.js.gz"
+    "etag": "\"dde-GQTSu2TQmb1XGVSf0V1CYMn5CEQ\"",
+    "mtime": "2026-11-29T09:47:24.719Z",
+    "size": 3550,
+    "path": "../public/_nuxt/CHUJ1Ttn.js.gz"
   },
-  "/_nuxt/CJygtopf.js": {
+  "/_nuxt/CItImopy.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"d0-EAFaLLQvydnmeM+hlBrDGOjv8a0\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 208,
-    "path": "../public/_nuxt/CJygtopf.js"
+    "etag": "\"2b1-RHjGmVpb5HKedR317riO2RyaBwc\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 689,
+    "path": "../public/_nuxt/CItImopy.js"
   },
-  "/_nuxt/CK775vNT.js.br": {
+  "/_nuxt/CK54tUJt.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"109f-KPSzM738DYMxhHtTYH6lgzhcRxI\"",
-    "mtime": "2026-11-24T06:34:59.408Z",
-    "size": 4255,
-    "path": "../public/_nuxt/CK775vNT.js.br"
+    "encoding": null,
+    "etag": "\"81b-pJKANE8wGGlcesh735756oQuX4M\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 2075,
+    "path": "../public/_nuxt/CK54tUJt.js"
+  },
+  "/_nuxt/CK54tUJt.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2cf-O0Lpk8L1sl4UGJ9anzeCTd095k4\"",
+    "mtime": "2026-11-29T09:47:24.728Z",
+    "size": 719,
+    "path": "../public/_nuxt/CK54tUJt.js.gz"
   },
   "/_nuxt/CK775vNT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"43fc-PTY1iKgnydN0kY6/It5CzUZRX/A\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
+    "mtime": "2026-11-29T09:47:24.364Z",
     "size": 17404,
     "path": "../public/_nuxt/CK775vNT.js"
+  },
+  "/_nuxt/CK775vNT.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"109f-KPSzM738DYMxhHtTYH6lgzhcRxI\"",
+    "mtime": "2026-11-29T09:47:24.743Z",
+    "size": 4255,
+    "path": "../public/_nuxt/CK775vNT.js.br"
+  },
+  "/_nuxt/CK54tUJt.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"26f-PmbxBGtYzsmbSqdDFOMJFXnl9tY\"",
+    "mtime": "2026-11-29T09:47:24.728Z",
+    "size": 623,
+    "path": "../public/_nuxt/CK54tUJt.js.br"
+  },
+  "/_nuxt/CMwygTbo.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"312a-XkXE/NObfLgpLFC3w6Qf/7ZN41A\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 12586,
+    "path": "../public/_nuxt/CMwygTbo.js"
   },
   "/_nuxt/CK775vNT.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"1429-WoUcq+WodrNC+WhejVgQoTMpx+o\"",
-    "mtime": "2026-11-24T06:34:59.403Z",
+    "mtime": "2026-11-29T09:47:24.731Z",
     "size": 5161,
     "path": "../public/_nuxt/CK775vNT.js.gz"
   },
-  "/_nuxt/CMID2sRl.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1d2b-9NrJ8DXod7kQlfXe+wcKjkftat0\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 7467,
-    "path": "../public/_nuxt/CMID2sRl.js"
-  },
-  "/_nuxt/CMID2sRl.js.br": {
+  "/_nuxt/CMwygTbo.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"925-BwXS06ZWNwz7tkdFzPDxNPpD7LI\"",
-    "mtime": "2026-11-24T06:34:59.403Z",
-    "size": 2341,
-    "path": "../public/_nuxt/CMID2sRl.js.br"
+    "etag": "\"10a0-3eprxK1FzFADDgf2SU9gwa//DdU\"",
+    "mtime": "2026-11-29T09:47:24.759Z",
+    "size": 4256,
+    "path": "../public/_nuxt/CMwygTbo.js.br"
   },
-  "/_nuxt/CMID2sRl.js.gz": {
+  "/_nuxt/CMwygTbo.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"a50-+vhu7w+OIXQXSOZHELawfayDupw\"",
-    "mtime": "2026-11-24T06:34:59.403Z",
-    "size": 2640,
-    "path": "../public/_nuxt/CMID2sRl.js.gz"
+    "etag": "\"123b-276XXr2dhSwob0kr0/b9IgZSbPA\"",
+    "mtime": "2026-11-29T09:47:24.743Z",
+    "size": 4667,
+    "path": "../public/_nuxt/CMwygTbo.js.gz"
   },
-  "/_nuxt/CO9b8OR4.js": {
+  "/_nuxt/CMyQ47mq.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"98c-xz8i6IxB/BRagkTRFa8EyS963XE\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 2444,
-    "path": "../public/_nuxt/CO9b8OR4.js"
-  },
-  "/_nuxt/CO9b8OR4.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"40b-0uDCm1TrQMTmNGAbPCmFOFsyAnI\"",
-    "mtime": "2026-11-24T06:34:59.403Z",
-    "size": 1035,
-    "path": "../public/_nuxt/CO9b8OR4.js.br"
-  },
-  "/_nuxt/CO9b8OR4.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"484-pPsxz2ZDTT+GNswO9K4kMzVUisQ\"",
-    "mtime": "2026-11-24T06:34:59.403Z",
-    "size": 1156,
-    "path": "../public/_nuxt/CO9b8OR4.js.gz"
-  },
-  "/_nuxt/COCOVl8P.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"174f-A+p3z0LzN7JvwQ9lP2g498cf0MM\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 5967,
-    "path": "../public/_nuxt/COCOVl8P.js"
-  },
-  "/_nuxt/COCOVl8P.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8a0-B35erU0zrUK6CrnqiwHo8++9PhY\"",
-    "mtime": "2026-11-24T06:34:59.410Z",
-    "size": 2208,
-    "path": "../public/_nuxt/COCOVl8P.js.br"
-  },
-  "/_nuxt/COCOVl8P.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"9d3-ALcIaDNqaYsqAOEXVhzBrMIV4l8\"",
-    "mtime": "2026-11-24T06:34:59.408Z",
-    "size": 2515,
-    "path": "../public/_nuxt/COCOVl8P.js.gz"
-  },
-  "/_nuxt/COs9I-nj.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3ce-1YNg8KT4+Na5xgjzEMYRNnQF3rA\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 974,
-    "path": "../public/_nuxt/COs9I-nj.js"
+    "etag": "\"19e-hVjFIZpqFYTnNQYWmIVKdQoAYjY\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 414,
+    "path": "../public/_nuxt/CMyQ47mq.js"
   },
   "/_nuxt/CQAGBqEX.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"4037-hOdWVwToDMq061Pg+SS1gYbX++o\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
+    "mtime": "2026-11-29T09:47:24.364Z",
     "size": 16439,
     "path": "../public/_nuxt/CQAGBqEX.js"
   },
@@ -40222,7 +40474,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"13d0-lL6d6oezaqhslR6eQkC40oJyhQs\"",
-    "mtime": "2026-11-24T06:34:59.454Z",
+    "mtime": "2026-11-29T09:47:24.763Z",
     "size": 5072,
     "path": "../public/_nuxt/CQAGBqEX.js.br"
   },
@@ -40230,115 +40482,139 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"185d-pctqzgFQOOGCli8NU1LwAInG6RM\"",
-    "mtime": "2026-11-24T06:34:59.410Z",
+    "mtime": "2026-11-29T09:47:24.759Z",
     "size": 6237,
     "path": "../public/_nuxt/CQAGBqEX.js.gz"
   },
-  "/_nuxt/CRRY8Txp.js": {
+  "/_nuxt/CV1jcFGb.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"6fa-QMKnEEY1HGjLMJtomfGCwXZJuv4\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 1786,
-    "path": "../public/_nuxt/CRRY8Txp.js"
+    "etag": "\"d879-owYUBbuS47GBUTIHUfuCgFJZOx4\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
+    "size": 55417,
+    "path": "../public/_nuxt/CV1jcFGb.js"
   },
-  "/_nuxt/CRRY8Txp.js.br": {
+  "/_nuxt/CV1jcFGb.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"32d-F/5qGt03xjQuSiB0ZB2HIBwVSJ0\"",
-    "mtime": "2026-11-24T06:34:59.410Z",
-    "size": 813,
-    "path": "../public/_nuxt/CRRY8Txp.js.br"
+    "etag": "\"2fa8-oLmkcrZR7XH8kcT8813H7Thw6NU\"",
+    "mtime": "2026-11-29T09:47:24.799Z",
+    "size": 12200,
+    "path": "../public/_nuxt/CV1jcFGb.js.br"
   },
-  "/_nuxt/CRRY8Txp.js.gz": {
+  "/_nuxt/CV1jcFGb.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"383-iQKYBcw4zt+UWs6OWs221a/pzcQ\"",
-    "mtime": "2026-11-24T06:34:59.410Z",
-    "size": 899,
-    "path": "../public/_nuxt/CRRY8Txp.js.gz"
+    "etag": "\"36fa-uj7API9XJx9YBP16xustOqp5h/o\"",
+    "mtime": "2026-11-29T09:47:24.762Z",
+    "size": 14074,
+    "path": "../public/_nuxt/CV1jcFGb.js.gz"
   },
-  "/_nuxt/CVwAhFdp.js": {
+  "/_nuxt/CX-P9Q9Z.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"1a0-cfJ1dvDCMZduV9H8URtms6ujCT4\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 416,
-    "path": "../public/_nuxt/CVwAhFdp.js"
+    "etag": "\"201-QgS/ZyXSUxOAoLmzco2CdG2zuok\"",
+    "mtime": "2026-11-29T09:47:24.364Z",
+    "size": 513,
+    "path": "../public/_nuxt/CX-P9Q9Z.js"
   },
-  "/_nuxt/CbVJF5Ug.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"245-ZMUE90/SJqVQAsZa3aOE1CK/8i0\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 581,
-    "path": "../public/_nuxt/CbVJF5Ug.js"
-  },
-  "/_nuxt/CbZ5n92G.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"361-1iv4v9Sw+/sv1FyHNuRQFW6+Vpc\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 865,
-    "path": "../public/_nuxt/CbZ5n92G.js"
-  },
-  "/_nuxt/CcaAIFZS.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"20e-IrCKNwKVQVsLD7Y/ycz7prpmktI\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 526,
-    "path": "../public/_nuxt/CcaAIFZS.js"
-  },
-  "/_nuxt/Ce_BLhC4.js": {
+  "/_nuxt/CYOqFWVX.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"47b-xMRUk+0ZW05AlNfQf4ZluVzxWxU\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 1147,
-    "path": "../public/_nuxt/Ce_BLhC4.js"
+    "etag": "\"62f-5Sx6k7YoKtONowpopIHX+0sAbFY\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
+    "size": 1583,
+    "path": "../public/_nuxt/CYOqFWVX.js"
   },
-  "/_nuxt/Ce_BLhC4.js.br": {
+  "/_nuxt/CYOqFWVX.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"20e-1g/DcA4dTju9NU6h5DTU7S2ods4\"",
-    "mtime": "2026-11-24T06:34:59.453Z",
-    "size": 526,
-    "path": "../public/_nuxt/Ce_BLhC4.js.br"
+    "etag": "\"28b-P6TuMtSSqbCPbSlFDGqrGZ+3pA4\"",
+    "mtime": "2026-11-29T09:47:24.779Z",
+    "size": 651,
+    "path": "../public/_nuxt/CYOqFWVX.js.br"
   },
-  "/_nuxt/Ce_BLhC4.js.gz": {
+  "/_nuxt/CYOqFWVX.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"23f-Wm1Ih5IOwNnRMybumJycEtsmP+8\"",
-    "mtime": "2026-11-24T06:34:59.453Z",
-    "size": 575,
-    "path": "../public/_nuxt/Ce_BLhC4.js.gz"
+    "etag": "\"2d6-VU0dvtVtlj8x7zqvx+BQmlEVoWs\"",
+    "mtime": "2026-11-29T09:47:24.779Z",
+    "size": 726,
+    "path": "../public/_nuxt/CYOqFWVX.js.gz"
   },
-  "/_nuxt/CexXbZSQ.js": {
+  "/_nuxt/CYTE915i.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2c6-pgJRUk0STCpHGrUh8o90c/R1VYg\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
+    "size": 710,
+    "path": "../public/_nuxt/CYTE915i.js"
+  },
+  "/_nuxt/CYguffFP.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"155-veKHSXE62Tt3+l2qXrMGHakBVZs\"",
+    "mtime": "2026-11-29T09:47:24.386Z",
+    "size": 341,
+    "path": "../public/_nuxt/CYguffFP.js"
+  },
+  "/_nuxt/CbKd1yQY.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"9386-xf8iq+A4MjeVYUsRj1Nki1TQLKw\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 37766,
-    "path": "../public/_nuxt/CexXbZSQ.js"
+    "etag": "\"440a-dibAEI9HZ7K/ISZ1trgyUkjyfts\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
+    "size": 17418,
+    "path": "../public/_nuxt/CbKd1yQY.js"
   },
-  "/_nuxt/CexXbZSQ.js.br": {
+  "/_nuxt/CbKd1yQY.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1d14-5Gt8AbMqwsVodRmUAhtOfw0LVK4\"",
-    "mtime": "2026-11-24T06:34:59.454Z",
-    "size": 7444,
-    "path": "../public/_nuxt/CexXbZSQ.js.br"
+    "etag": "\"13d4-viQMag37gCpwHeOAwsWjYOkK/NI\"",
+    "mtime": "2026-11-29T09:47:24.785Z",
+    "size": 5076,
+    "path": "../public/_nuxt/CbKd1yQY.js.br"
   },
-  "/_nuxt/CexXbZSQ.js.gz": {
+  "/_nuxt/CbKd1yQY.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"21cc-KjfVKKDgcKyq5L9rMkfahHnFJos\"",
-    "mtime": "2026-11-24T06:34:59.453Z",
-    "size": 8652,
-    "path": "../public/_nuxt/CexXbZSQ.js.gz"
+    "etag": "\"17f6-6hEWeXJkLRkWks46PeG785Ed8yg\"",
+    "mtime": "2026-11-29T09:47:24.785Z",
+    "size": 6134,
+    "path": "../public/_nuxt/CbKd1yQY.js.gz"
+  },
+  "/_nuxt/CdO_XY3v.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3f0-SO524Ycr7u5Ijz3yRJ4kkwFUr3I\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
+    "size": 1008,
+    "path": "../public/_nuxt/CdO_XY3v.js"
+  },
+  "/_nuxt/CfLHNv5g.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"18c8-BXlIoJxGUzKeSuUFw/bIcfQuqV8\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
+    "size": 6344,
+    "path": "../public/_nuxt/CfLHNv5g.js"
+  },
+  "/_nuxt/CfLHNv5g.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"855-i10dbgtwTD1F+bBbAVJNS6vqdR8\"",
+    "mtime": "2026-11-29T09:47:24.798Z",
+    "size": 2133,
+    "path": "../public/_nuxt/CfLHNv5g.js.br"
+  },
+  "/_nuxt/CfLHNv5g.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"95a-MCn3UkOx3UvgCIXxlezDEBsnIpw\"",
+    "mtime": "2026-11-29T09:47:24.798Z",
+    "size": 2394,
+    "path": "../public/_nuxt/CfLHNv5g.js.gz"
   },
   "/_nuxt/CfYFMnge.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"cafc-6glbFNdkx2TnW0jbFvrPBgV/CwY\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
+    "mtime": "2026-11-29T09:47:24.366Z",
     "size": 51964,
     "path": "../public/_nuxt/CfYFMnge.js"
   },
@@ -40346,7 +40622,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"3049-yosPVpmCPdUBFMCgzeGn3xpCmOM\"",
-    "mtime": "2026-11-24T06:34:59.454Z",
+    "mtime": "2026-11-29T09:47:24.847Z",
     "size": 12361,
     "path": "../public/_nuxt/CfYFMnge.js.br"
   },
@@ -40354,250 +40630,377 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"3598-ifdByFVvyNockwvBmwQJTTJ12NY\"",
-    "mtime": "2026-11-24T06:34:59.454Z",
+    "mtime": "2026-11-29T09:47:24.798Z",
     "size": 13720,
     "path": "../public/_nuxt/CfYFMnge.js.gz"
   },
-  "/_nuxt/Cij49uAC.js": {
+  "/_nuxt/CgpJ6Jy8.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"d879-4OSCK8ro0TZ+fhtj0vBxlgIxhlE\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 55417,
-    "path": "../public/_nuxt/Cij49uAC.js"
-  },
-  "/_nuxt/Cij49uAC.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2fa1-0gItsQfdjDLtXmW3dCa1CQAcNgg\"",
-    "mtime": "2026-11-24T06:34:59.589Z",
-    "size": 12193,
-    "path": "../public/_nuxt/Cij49uAC.js.br"
-  },
-  "/_nuxt/Cij49uAC.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"36f6-nxz5ssB/8CnTeWyKf+S3enDw5gM\"",
-    "mtime": "2026-11-24T06:34:59.454Z",
-    "size": 14070,
-    "path": "../public/_nuxt/Cij49uAC.js.gz"
-  },
-  "/_nuxt/Cj2JhFuh.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"200-bzjyDepaS7tASXseoouUeOV4jA4\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 512,
-    "path": "../public/_nuxt/Cj2JhFuh.js"
-  },
-  "/_nuxt/CjdtFecV.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"8293-FcGWMDR2AGpjn/gxbJIpxHwBoM4\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 33427,
-    "path": "../public/_nuxt/CjdtFecV.js"
-  },
-  "/_nuxt/CjdtFecV.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1f91-5uNpazTR7WTBR/8qVoPsenVtAhE\"",
-    "mtime": "2026-11-24T06:34:59.589Z",
-    "size": 8081,
-    "path": "../public/_nuxt/CjdtFecV.js.br"
-  },
-  "/_nuxt/CjdtFecV.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"259f-/rQctvDYTP6s1sITT/D5abwIlug\"",
-    "mtime": "2026-11-24T06:34:59.475Z",
-    "size": 9631,
-    "path": "../public/_nuxt/CjdtFecV.js.gz"
-  },
-  "/_nuxt/CmCiF6q5.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"62f-Q6QOZdd1hI9+eMi6s93z15HaPUI\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 1583,
-    "path": "../public/_nuxt/CmCiF6q5.js"
-  },
-  "/_nuxt/CmCiF6q5.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"28d-Ya5actXshHC2M56ip4GCEb+wNUc\"",
-    "mtime": "2026-11-24T06:34:59.513Z",
-    "size": 653,
-    "path": "../public/_nuxt/CmCiF6q5.js.br"
-  },
-  "/_nuxt/CmCiF6q5.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2d5-ZZuqNTCjtsd8GgzJzokLJ2rBF0A\"",
-    "mtime": "2026-11-24T06:34:59.513Z",
-    "size": 725,
-    "path": "../public/_nuxt/CmCiF6q5.js.gz"
-  },
-  "/_nuxt/CohZEmhy.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"214-LDHim8GN3WgpFw3WZa1nFksQXYs\"",
-    "mtime": "2026-11-24T06:34:58.947Z",
-    "size": 532,
-    "path": "../public/_nuxt/CohZEmhy.js"
-  },
-  "/_nuxt/CoppBsfX.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6ef-cTFSkRWKW/HBI+HqnRZMd37S7RM\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 1775,
-    "path": "../public/_nuxt/CoppBsfX.js"
-  },
-  "/_nuxt/CoppBsfX.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"325-JoSTiLsf0hCI5re+IccUsWo66BM\"",
-    "mtime": "2026-11-24T06:34:59.605Z",
-    "size": 805,
-    "path": "../public/_nuxt/CoppBsfX.js.br"
-  },
-  "/_nuxt/CoppBsfX.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"37a-Jauan9rEo599TLw7xhjuX17DbZw\"",
-    "mtime": "2026-11-24T06:34:59.605Z",
-    "size": 890,
-    "path": "../public/_nuxt/CoppBsfX.js.gz"
-  },
-  "/_nuxt/CrTQiDJf.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1703-gyXNecArNag7QHGtLRuyORULu1U\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 5891,
-    "path": "../public/_nuxt/CrTQiDJf.js"
-  },
-  "/_nuxt/CrTQiDJf.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"720-SQm9JmX7cBOsgG0copbGd1RjSHI\"",
-    "mtime": "2026-11-24T06:34:59.635Z",
-    "size": 1824,
-    "path": "../public/_nuxt/CrTQiDJf.js.br"
-  },
-  "/_nuxt/CrTQiDJf.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"80c-kXlhs+oLT9rNj848N5IRvePdHpI\"",
-    "mtime": "2026-11-24T06:34:59.635Z",
-    "size": 2060,
-    "path": "../public/_nuxt/CrTQiDJf.js.gz"
-  },
-  "/_nuxt/Cszwvh35.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1778-8z7wRXW4v0QuaRodCNw3SvYiPqA\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 6008,
-    "path": "../public/_nuxt/Cszwvh35.js"
-  },
-  "/_nuxt/Cszwvh35.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"595-dYPf6GPBoPGHqcJVtA60JNLGFUo\"",
-    "mtime": "2026-11-24T06:34:59.641Z",
-    "size": 1429,
-    "path": "../public/_nuxt/Cszwvh35.js.br"
-  },
-  "/_nuxt/Cszwvh35.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"68a-14CtsqLfE8bHhVrGkr+sMuI5jvU\"",
-    "mtime": "2026-11-24T06:34:59.641Z",
-    "size": 1674,
-    "path": "../public/_nuxt/Cszwvh35.js.gz"
-  },
-  "/_nuxt/Cu5ueRGM.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"16e1-NrqOp0CO8tTFsiunb1OXMGxvbag\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 5857,
-    "path": "../public/_nuxt/Cu5ueRGM.js"
-  },
-  "/_nuxt/Cu5ueRGM.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8a5-41ezDtUPzmdpZ8ROeaoxFwCdsTs\"",
-    "mtime": "2026-11-24T06:34:59.646Z",
-    "size": 2213,
-    "path": "../public/_nuxt/Cu5ueRGM.js.br"
-  },
-  "/_nuxt/Cu5ueRGM.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"9e1-BxHzdZeZpJW5o8qK+ZXKxKrF1SM\"",
-    "mtime": "2026-11-24T06:34:59.646Z",
-    "size": 2529,
-    "path": "../public/_nuxt/Cu5ueRGM.js.gz"
-  },
-  "/_nuxt/Cw_ik924.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6607-wRYRk+EgeTvAZKXc0PJ+Kya4aOM\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 26119,
-    "path": "../public/_nuxt/Cw_ik924.js"
-  },
-  "/_nuxt/Cw_ik924.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"19bd-XMnVPJbr3+KYkTbTj0owSW0kVUM\"",
-    "mtime": "2026-11-24T06:34:59.658Z",
-    "size": 6589,
-    "path": "../public/_nuxt/Cw_ik924.js.br"
-  },
-  "/_nuxt/Cw_ik924.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1e82-33AxSqCfnwZQEsJAFTo7dCYKltA\"",
-    "mtime": "2026-11-24T06:34:59.646Z",
-    "size": 7810,
-    "path": "../public/_nuxt/Cw_ik924.js.gz"
-  },
-  "/_nuxt/CwsjGVgn.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"13a-Fzp46A5EGcXcIMHXyxLbLPTRucc\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 314,
-    "path": "../public/_nuxt/CwsjGVgn.js"
-  },
-  "/_nuxt/CxCyOhgF.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"197-I+b7B7W+XhlVKkDHeFzKuNQ410Q\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 407,
-    "path": "../public/_nuxt/CxCyOhgF.js"
-  },
-  "/_nuxt/D-e9ahMZ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"20a-UEWlkW8GN+8kTjupJafNMQkyaJg\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
+    "etag": "\"20a-K7e6Vcxfi89FwiPABct960OYvco\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
     "size": 522,
-    "path": "../public/_nuxt/D-e9ahMZ.js"
+    "path": "../public/_nuxt/CgpJ6Jy8.js"
+  },
+  "/_nuxt/ChNZBF45.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"12b4-R+J5YE76ZqqSZXV4DwaEtltbswY\"",
+    "mtime": "2026-11-29T09:47:24.836Z",
+    "size": 4788,
+    "path": "../public/_nuxt/ChNZBF45.js.br"
+  },
+  "/_nuxt/ChNZBF45.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"37c4-Z4m+FXcU97Lqbo4TMg29t9mKFJk\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
+    "size": 14276,
+    "path": "../public/_nuxt/ChNZBF45.js"
+  },
+  "/_nuxt/Chnq0Ry-.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"169-HaL56n4pRsAQe2agj4b/922oPfQ\"",
+    "mtime": "2026-11-29T09:47:24.365Z",
+    "size": 361,
+    "path": "../public/_nuxt/Chnq0Ry-.js"
+  },
+  "/_nuxt/CjeOJu2z.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1207e-0mq0kFR/ufyU2+YsqWiEldvG7H8\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 73854,
+    "path": "../public/_nuxt/CjeOJu2z.js"
+  },
+  "/_nuxt/ChNZBF45.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"14dc-lY16HIRoRkW+ltPpDgwyAUGKbFA\"",
+    "mtime": "2026-11-29T09:47:24.809Z",
+    "size": 5340,
+    "path": "../public/_nuxt/ChNZBF45.js.gz"
+  },
+  "/_nuxt/CjeOJu2z.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4ea7-rW127Gz8zdYyWOOmLsCCp0UG+v0\"",
+    "mtime": "2026-11-29T09:47:25.060Z",
+    "size": 20135,
+    "path": "../public/_nuxt/CjeOJu2z.js.br"
+  },
+  "/_nuxt/CjeOJu2z.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"5a47-IIbwOL4iiP8yyiECztcj0wWCFKk\"",
+    "mtime": "2026-11-29T09:47:24.848Z",
+    "size": 23111,
+    "path": "../public/_nuxt/CjeOJu2z.js.gz"
+  },
+  "/_nuxt/Ck6DpyDp.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"bb35-PK3GN0wGXBpO+7ZQq54RdR9yfkk\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 47925,
+    "path": "../public/_nuxt/Ck6DpyDp.js"
+  },
+  "/_nuxt/Ck6DpyDp.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2a44-IXLn+vn88VR+R5FpzexfgD+e2J0\"",
+    "mtime": "2026-11-29T09:47:24.866Z",
+    "size": 10820,
+    "path": "../public/_nuxt/Ck6DpyDp.js.br"
+  },
+  "/_nuxt/ClMvkmHI.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1703-ugyKrvX6qp7elr59w+QShDhZ6Fc\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 5891,
+    "path": "../public/_nuxt/ClMvkmHI.js"
+  },
+  "/_nuxt/Ck6DpyDp.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3151-qRvuIUZpTtznY29gc1x0HVR4CQQ\"",
+    "mtime": "2026-11-29T09:47:24.847Z",
+    "size": 12625,
+    "path": "../public/_nuxt/Ck6DpyDp.js.gz"
+  },
+  "/_nuxt/CkQBGTUt.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"200-poE8aEeKPPy3xUokTRaz5ZWMp9c\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 512,
+    "path": "../public/_nuxt/CkQBGTUt.js"
+  },
+  "/_nuxt/ClMvkmHI.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"720-Us6+QF6zuBtETEVjXVYVmBYMhGI\"",
+    "mtime": "2026-11-29T09:47:24.976Z",
+    "size": 1824,
+    "path": "../public/_nuxt/ClMvkmHI.js.br"
+  },
+  "/_nuxt/ClMvkmHI.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"80d-K1tMVvfpyZG08tqY0uld/GlnWhY\"",
+    "mtime": "2026-11-29T09:47:24.866Z",
+    "size": 2061,
+    "path": "../public/_nuxt/ClMvkmHI.js.gz"
+  },
+  "/_nuxt/CmRrqKIY.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"20e-lk9o3e01ifTqhSALKc0j7F4Yobc\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 526,
+    "path": "../public/_nuxt/CmRrqKIY.js"
+  },
+  "/_nuxt/CpKKnTih.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1890e-L6rg90rNXooxBqiiQQ9mdxCOqOw\"",
+    "mtime": "2026-11-29T09:47:25.482Z",
+    "size": 100622,
+    "path": "../public/_nuxt/CpKKnTih.js.br"
+  },
+  "/_nuxt/CpKKnTih.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"59171-CJtMoVF6FiGQRmU8MeX0c17X3z8\"",
+    "mtime": "2026-11-29T09:47:24.367Z",
+    "size": 364913,
+    "path": "../public/_nuxt/CpKKnTih.js"
+  },
+  "/_nuxt/CpKKnTih.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"21873-a3LTYIT6UFRpYqtGD4L/pgdpD/c\"",
+    "mtime": "2026-11-29T09:47:25.465Z",
+    "size": 137331,
+    "path": "../public/_nuxt/CpKKnTih.js.gz"
+  },
+  "/_nuxt/Cr9Y_2TJ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"255-+Yk0+P6pbh7aizgSTvKhtBE7cbY\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 597,
+    "path": "../public/_nuxt/Cr9Y_2TJ.js"
+  },
+  "/_nuxt/Ct4-Bvzg.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6f0-wRWvBbOPSFFUsaeJ8PJUgPlpvh4\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 1776,
+    "path": "../public/_nuxt/Ct4-Bvzg.js"
+  },
+  "/_nuxt/Ct4-Bvzg.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"348-uOr5dWhJonPm9wlr8/T7G+QKYwQ\"",
+    "mtime": "2026-11-29T09:47:25.038Z",
+    "size": 840,
+    "path": "../public/_nuxt/Ct4-Bvzg.js.br"
+  },
+  "/_nuxt/Ct4-Bvzg.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3cf-YgbOLE/f49wUGBpIs16A+dTRtxs\"",
+    "mtime": "2026-11-29T09:47:25.038Z",
+    "size": 975,
+    "path": "../public/_nuxt/Ct4-Bvzg.js.gz"
+  },
+  "/_nuxt/CtrGOKl3.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1edb-6SEzgylP+kTXgI3tfBi929+5wYE\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 7899,
+    "path": "../public/_nuxt/CtrGOKl3.js"
+  },
+  "/_nuxt/CtrGOKl3.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"88c-vJ2CPn/6E0+4aexvUPtvQNciik4\"",
+    "mtime": "2026-11-29T09:47:25.085Z",
+    "size": 2188,
+    "path": "../public/_nuxt/CtrGOKl3.js.br"
+  },
+  "/_nuxt/CtrGOKl3.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"983-/Gtqm4hG2AvbJjrWVsgwM/Ehfiw\"",
+    "mtime": "2026-11-29T09:47:25.085Z",
+    "size": 2435,
+    "path": "../public/_nuxt/CtrGOKl3.js.gz"
+  },
+  "/_nuxt/CuLQxfO_.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"29ca-5fgppjbY9osw19Na7JWWnbReycc\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 10698,
+    "path": "../public/_nuxt/CuLQxfO_.js"
+  },
+  "/_nuxt/CuLQxfO_.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"bd1-XIvCioG4DRGqp4o004WvMakWIlU\"",
+    "mtime": "2026-11-29T09:47:25.100Z",
+    "size": 3025,
+    "path": "../public/_nuxt/CuLQxfO_.js.br"
+  },
+  "/_nuxt/CuLQxfO_.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"ddd-uv58UexkAdrqtZX7UcHPZWY1iB4\"",
+    "mtime": "2026-11-29T09:47:25.100Z",
+    "size": 3549,
+    "path": "../public/_nuxt/CuLQxfO_.js.gz"
+  },
+  "/_nuxt/Cv9l3BvH.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"d01-9tgIZh9lOepKUN69bdFXo/p8Akk\"",
+    "mtime": "2026-11-29T09:47:24.366Z",
+    "size": 3329,
+    "path": "../public/_nuxt/Cv9l3BvH.js"
+  },
+  "/_nuxt/Cv9l3BvH.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"470-5WfWsL09JtTBKtNBRSEkrCv3Hlk\"",
+    "mtime": "2026-11-29T09:47:25.102Z",
+    "size": 1136,
+    "path": "../public/_nuxt/Cv9l3BvH.js.br"
+  },
+  "/_nuxt/Cv9l3BvH.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"50f-IPV0VIjgjJxD3Trwod6IfjCykD8\"",
+    "mtime": "2026-11-29T09:47:25.101Z",
+    "size": 1295,
+    "path": "../public/_nuxt/Cv9l3BvH.js.gz"
+  },
+  "/_nuxt/CxHAzeES.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"91ae-XjsoGRZMWkUWjFPyRvsHLYBbn10\"",
+    "mtime": "2026-11-29T09:47:24.367Z",
+    "size": 37294,
+    "path": "../public/_nuxt/CxHAzeES.js"
+  },
+  "/_nuxt/CxHAzeES.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"22c0-W+FGGlDzrccyFR0+IaOUYhyzl30\"",
+    "mtime": "2026-11-29T09:47:25.164Z",
+    "size": 8896,
+    "path": "../public/_nuxt/CxHAzeES.js.br"
+  },
+  "/_nuxt/CxHAzeES.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"26cc-TQ7AMXKBY6no2NvBKdt76GpF1e4\"",
+    "mtime": "2026-11-29T09:47:25.137Z",
+    "size": 9932,
+    "path": "../public/_nuxt/CxHAzeES.js.gz"
+  },
+  "/_nuxt/CxWcWdsy.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"aab-zQO/UWE1h6GNJ7buMuxYuhIhnPs\"",
+    "mtime": "2026-11-29T09:47:24.367Z",
+    "size": 2731,
+    "path": "../public/_nuxt/CxWcWdsy.js"
+  },
+  "/_nuxt/CxWcWdsy.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"43a-5GmVLBGfUt34w1L8J/435cHdNCA\"",
+    "mtime": "2026-11-29T09:47:25.219Z",
+    "size": 1082,
+    "path": "../public/_nuxt/CxWcWdsy.js.br"
+  },
+  "/_nuxt/CxWcWdsy.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"4b8-FTGgGTWk1blayy5xE6M9yMSgzTE\"",
+    "mtime": "2026-11-29T09:47:25.217Z",
+    "size": 1208,
+    "path": "../public/_nuxt/CxWcWdsy.js.gz"
+  },
+  "/_nuxt/CyNX9_h_.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3d3-+r4XjNSMLae0FS6WXfQy1RltEzw\"",
+    "mtime": "2026-11-29T09:47:24.386Z",
+    "size": 979,
+    "path": "../public/_nuxt/CyNX9_h_.js"
+  },
+  "/_nuxt/CyeRGeJY.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"48c6-DZej3jWRTOfh0EQP6lpOOa2BXn0\"",
+    "mtime": "2026-11-29T09:47:24.374Z",
+    "size": 18630,
+    "path": "../public/_nuxt/CyeRGeJY.js"
+  },
+  "/_nuxt/CyeRGeJY.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1103-23mw7YGV+swieDr/ZU9uGzn6XHI\"",
+    "mtime": "2026-11-29T09:47:25.366Z",
+    "size": 4355,
+    "path": "../public/_nuxt/CyeRGeJY.js.br"
+  },
+  "/_nuxt/CyeRGeJY.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1314-qEEOLn+3d3rJ+kQ00PT61SPfruM\"",
+    "mtime": "2026-11-29T09:47:25.365Z",
+    "size": 4884,
+    "path": "../public/_nuxt/CyeRGeJY.js.gz"
+  },
+  "/_nuxt/D-Dbayts.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"fe8b-urr9wqNC56l3yaIV6yZqaLWV3Lo\"",
+    "mtime": "2026-11-29T09:47:24.367Z",
+    "size": 65163,
+    "path": "../public/_nuxt/D-Dbayts.js"
+  },
+  "/_nuxt/D-Dbayts.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2cd9-QZyrJj2wLvpKjDjbrjT2dsyBBR4\"",
+    "mtime": "2026-11-29T09:47:25.452Z",
+    "size": 11481,
+    "path": "../public/_nuxt/D-Dbayts.js.br"
   },
   "/_nuxt/D-pctMGk.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"412-inEFlcCql3bPPdHGI/Nq8giKjX8\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
+    "mtime": "2026-11-29T09:47:24.367Z",
     "size": 1042,
     "path": "../public/_nuxt/D-pctMGk.js"
+  },
+  "/_nuxt/D-Dbayts.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"33ee-+fFgvjMNlGbSQdDtUwbe++J1d3c\"",
+    "mtime": "2026-11-29T09:47:25.451Z",
+    "size": 13294,
+    "path": "../public/_nuxt/D-Dbayts.js.gz"
   },
   "/_nuxt/D-pctMGk.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"20c-vWDGzzbCCYRsBpBNHCu2oSEFT0c\"",
-    "mtime": "2026-11-24T06:34:59.898Z",
+    "mtime": "2026-11-29T09:47:25.451Z",
     "size": 524,
     "path": "../public/_nuxt/D-pctMGk.js.br"
   },
@@ -40605,204 +41008,242 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"264-4YC/adMV2yIG7eIyFzWy47Zz5j8\"",
-    "mtime": "2026-11-24T06:34:59.898Z",
+    "mtime": "2026-11-29T09:47:25.451Z",
     "size": 612,
     "path": "../public/_nuxt/D-pctMGk.js.gz"
+  },
+  "/_nuxt/D0PvvNDB.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"4944-aL6VRA9mcIP3lwaFyQYJuGySh1c\"",
+    "mtime": "2026-11-29T09:47:24.367Z",
+    "size": 18756,
+    "path": "../public/_nuxt/D0PvvNDB.js"
+  },
+  "/_nuxt/D0PvvNDB.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1d21-+2J6Xn241msb5rUBM+crtOyQVPQ\"",
+    "mtime": "2026-11-29T09:47:25.451Z",
+    "size": 7457,
+    "path": "../public/_nuxt/D0PvvNDB.js.gz"
+  },
+  "/_nuxt/D0PvvNDB.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"19a7-egZwaU+45FbkY8+A0CKQLjjVEdk\"",
+    "mtime": "2026-11-29T09:47:25.463Z",
+    "size": 6567,
+    "path": "../public/_nuxt/D0PvvNDB.js.br"
   },
   "/_nuxt/D0RMEd96.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"283-WakOrxlztqoO0p11Zm5+b0HpZGY\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
+    "mtime": "2026-11-29T09:47:24.368Z",
     "size": 643,
     "path": "../public/_nuxt/D0RMEd96.js"
   },
-  "/_nuxt/D15279x2.js": {
+  "/_nuxt/D2gr4q9E.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"204d-RCENCTolEiI/XPle9oTyyYnM9MA\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 8269,
-    "path": "../public/_nuxt/D15279x2.js"
+    "etag": "\"170a-2ladbSWX+sqAIHfdBzwH4oJSawg\"",
+    "mtime": "2026-11-29T09:47:24.389Z",
+    "size": 5898,
+    "path": "../public/_nuxt/D2gr4q9E.js"
   },
-  "/_nuxt/D15279x2.js.br": {
+  "/_nuxt/D2gr4q9E.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"8f6-50zSTgbc+FY7+MVhs+v38tn+uW8\"",
-    "mtime": "2026-11-24T06:34:59.900Z",
-    "size": 2294,
-    "path": "../public/_nuxt/D15279x2.js.br"
+    "etag": "\"7d9-kc2Rm/+pfkgUZEvWJFpMiQlwF8Y\"",
+    "mtime": "2026-11-29T09:47:25.452Z",
+    "size": 2009,
+    "path": "../public/_nuxt/D2gr4q9E.js.br"
   },
-  "/_nuxt/D15279x2.js.gz": {
+  "/_nuxt/D2gr4q9E.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"a1f-PKElS5HSNKj6fP4rJPwiJAM0mVQ\"",
-    "mtime": "2026-11-24T06:34:59.900Z",
-    "size": 2591,
-    "path": "../public/_nuxt/D15279x2.js.gz"
+    "etag": "\"8e4-eFcjPe0CAbafT6i1JIQ1crhT2G8\"",
+    "mtime": "2026-11-29T09:47:25.451Z",
+    "size": 2276,
+    "path": "../public/_nuxt/D2gr4q9E.js.gz"
   },
-  "/_nuxt/D24rGgkp.js": {
+  "/_nuxt/D36kLbte.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"f71-OPNEOMEUKn+cqNLQnY13wyO6RzY\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 3953,
-    "path": "../public/_nuxt/D24rGgkp.js"
+    "etag": "\"a14-WYT70O6XRn1pRh/5ryoIOt2saOw\"",
+    "mtime": "2026-11-29T09:47:24.368Z",
+    "size": 2580,
+    "path": "../public/_nuxt/D36kLbte.js"
   },
-  "/_nuxt/D24rGgkp.js.br": {
+  "/_nuxt/D36kLbte.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"4ca-xZQvkUCnbulaiY4H0ktpYugmq8o\"",
-    "mtime": "2026-11-24T06:34:59.900Z",
-    "size": 1226,
-    "path": "../public/_nuxt/D24rGgkp.js.br"
+    "etag": "\"47a-S//1YR851MxrmBdVKtO1PEJDcSs\"",
+    "mtime": "2026-11-29T09:47:25.466Z",
+    "size": 1146,
+    "path": "../public/_nuxt/D36kLbte.js.br"
   },
-  "/_nuxt/D24rGgkp.js.gz": {
+  "/_nuxt/D36kLbte.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"567-AJmDuuW0o+r9bLRtEKo/HfOlR/s\"",
-    "mtime": "2026-11-24T06:34:59.900Z",
-    "size": 1383,
-    "path": "../public/_nuxt/D24rGgkp.js.gz"
+    "etag": "\"4f6-OxrFX1tTC39IIvmTubR6TGjS3Ag\"",
+    "mtime": "2026-11-29T09:47:25.463Z",
+    "size": 1270,
+    "path": "../public/_nuxt/D36kLbte.js.gz"
   },
-  "/_nuxt/D5X1y5Bz.js": {
+  "/_nuxt/D4XybroT.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"1f8-X4SKS7Ij913ASQ0CBLueDKCrvgY\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 504,
-    "path": "../public/_nuxt/D5X1y5Bz.js"
+    "etag": "\"244-vCPFubJS5Q+XJhmbvX5mK4cY0e8\"",
+    "mtime": "2026-11-29T09:47:24.374Z",
+    "size": 580,
+    "path": "../public/_nuxt/D4XybroT.js"
   },
-  "/_nuxt/D6dmLX8e.js": {
+  "/_nuxt/D4hubtKc.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"5215-p+TtlhxRK7tS8kiWMMWZ5GvwIss\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 21013,
-    "path": "../public/_nuxt/D6dmLX8e.js"
+    "etag": "\"64e-YpYDF0EgKCYD5+07oHkerPP7ZMk\"",
+    "mtime": "2026-11-29T09:47:24.374Z",
+    "size": 1614,
+    "path": "../public/_nuxt/D4hubtKc.js"
   },
-  "/_nuxt/D6dmLX8e.js.br": {
+  "/_nuxt/D4hubtKc.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1765-YKwgHHMm4iEWLQW4x2MyZswpqh8\"",
-    "mtime": "2026-11-24T06:34:59.923Z",
-    "size": 5989,
-    "path": "../public/_nuxt/D6dmLX8e.js.br"
+    "etag": "\"2fb-QJRo1qoc5y+miXp7Vf8SAL+3Gzk\"",
+    "mtime": "2026-11-29T09:47:25.465Z",
+    "size": 763,
+    "path": "../public/_nuxt/D4hubtKc.js.br"
   },
-  "/_nuxt/D6dmLX8e.js.gz": {
+  "/_nuxt/D4hubtKc.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1b4b-0oW1FqzJHAz54whtNq24Ln0G7ug\"",
-    "mtime": "2026-11-24T06:34:59.901Z",
-    "size": 6987,
-    "path": "../public/_nuxt/D6dmLX8e.js.gz"
+    "etag": "\"361-39+zFKTPIJ5NmSpdje1fvPytrys\"",
+    "mtime": "2026-11-29T09:47:25.464Z",
+    "size": 865,
+    "path": "../public/_nuxt/D4hubtKc.js.gz"
   },
-  "/_nuxt/D6jas0By.js": {
+  "/_nuxt/D62NtnR2.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2ad-fkwF6gxRMiiXuzxdMfQQNP++jWk\"",
+    "mtime": "2026-11-29T09:47:24.368Z",
+    "size": 685,
+    "path": "../public/_nuxt/D62NtnR2.js"
+  },
+  "/_nuxt/D80wVIZg.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"81b-ZQg2ljgfGDqZacmksa88ehVCX2Y\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 2075,
-    "path": "../public/_nuxt/D6jas0By.js"
+    "etag": "\"856c-gdjB3cqaXS5JeF3G1wIFDpHZ1Dc\"",
+    "mtime": "2026-11-29T09:47:24.382Z",
+    "size": 34156,
+    "path": "../public/_nuxt/D80wVIZg.js"
   },
-  "/_nuxt/D6jas0By.js.br": {
+  "/_nuxt/D80wVIZg.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"260-mVRmV8s7byTMjXbj1LNKAlSIiYg\"",
-    "mtime": "2026-11-24T06:34:59.904Z",
-    "size": 608,
-    "path": "../public/_nuxt/D6jas0By.js.br"
+    "etag": "\"21be-acDlUCDIJ7CHArLdN+6Ha3AUOr0\"",
+    "mtime": "2026-11-29T09:47:25.498Z",
+    "size": 8638,
+    "path": "../public/_nuxt/D80wVIZg.js.br"
   },
-  "/_nuxt/D6jas0By.js.gz": {
+  "/_nuxt/D80wVIZg.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"2ce-9MNyTSDuwaOWVinzSBISDfOl6jY\"",
-    "mtime": "2026-11-24T06:34:59.903Z",
-    "size": 718,
-    "path": "../public/_nuxt/D6jas0By.js.gz"
+    "etag": "\"26a4-zX+eZZDZprBO9Eeh755vCmvu4T4\"",
+    "mtime": "2026-11-29T09:47:25.481Z",
+    "size": 9892,
+    "path": "../public/_nuxt/D80wVIZg.js.gz"
   },
-  "/_nuxt/D8UM4Mby.js": {
+  "/_nuxt/D8X5vH_f.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"d01-0GjZC7QFgFfOTXqbyFsnNH+MZEA\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 3329,
-    "path": "../public/_nuxt/D8UM4Mby.js"
+    "etag": "\"7fd8-5UjN2Mtz6IQBFgyeWjlNL3UXWgQ\"",
+    "mtime": "2026-11-29T09:47:24.382Z",
+    "size": 32728,
+    "path": "../public/_nuxt/D8X5vH_f.js"
   },
-  "/_nuxt/D8UM4Mby.js.br": {
+  "/_nuxt/D8X5vH_f.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"470-lE5bFB27ZxQj2jnoyS8wJEilqGk\"",
-    "mtime": "2026-11-24T06:34:59.904Z",
-    "size": 1136,
-    "path": "../public/_nuxt/D8UM4Mby.js.br"
+    "etag": "\"1dad-tP/MvNtNWpapVm8zI6egOakipvU\"",
+    "mtime": "2026-11-29T09:47:25.498Z",
+    "size": 7597,
+    "path": "../public/_nuxt/D8X5vH_f.js.br"
   },
-  "/_nuxt/D8UM4Mby.js.gz": {
+  "/_nuxt/D8X5vH_f.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"50e-GNd2/0QHC6TkZH/QeshexJWjLQ4\"",
-    "mtime": "2026-11-24T06:34:59.903Z",
-    "size": 1294,
-    "path": "../public/_nuxt/D8UM4Mby.js.gz"
+    "etag": "\"218a-4NmIlgQUy6EPNSTNbkZ9o1YNUH0\"",
+    "mtime": "2026-11-29T09:47:25.466Z",
+    "size": 8586,
+    "path": "../public/_nuxt/D8X5vH_f.js.gz"
   },
-  "/_nuxt/D8XeZC3v.js": {
+  "/_nuxt/DAQ7-o4R.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"d33-cCYMYcZzgBhTBb77nB42or3Hkuo\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 3379,
-    "path": "../public/_nuxt/D8XeZC3v.js"
+    "etag": "\"f3b-QtOpjv3FrJ9vW89BzVp6SghGBN8\"",
+    "mtime": "2026-11-29T09:47:24.382Z",
+    "size": 3899,
+    "path": "../public/_nuxt/DAQ7-o4R.js"
   },
-  "/_nuxt/D8XeZC3v.js.br": {
+  "/_nuxt/DAQ7-o4R.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"4b4-SIlDJLh7rJB0dLOwkuoPQqMOK/w\"",
-    "mtime": "2026-11-24T06:34:59.904Z",
-    "size": 1204,
-    "path": "../public/_nuxt/D8XeZC3v.js.br"
+    "etag": "\"654-J5nwBaoi+1BZ01W5B+4ZUz5TRF0\"",
+    "mtime": "2026-11-29T09:47:25.482Z",
+    "size": 1620,
+    "path": "../public/_nuxt/DAQ7-o4R.js.br"
   },
-  "/_nuxt/D8XeZC3v.js.gz": {
+  "/_nuxt/DAQ7-o4R.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"537-H2rL/IMZ6BPR/gqE9w+spG1h4PQ\"",
-    "mtime": "2026-11-24T06:34:59.904Z",
-    "size": 1335,
-    "path": "../public/_nuxt/D8XeZC3v.js.gz"
+    "etag": "\"793-imImba0r/4RjNHuDenoPmnomrcw\"",
+    "mtime": "2026-11-29T09:47:25.471Z",
+    "size": 1939,
+    "path": "../public/_nuxt/DAQ7-o4R.js.gz"
   },
-  "/_nuxt/D8dIcxjD.js": {
+  "/_nuxt/DCynfrPF.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2928-qAqoSMyDYoRHqibizfJEk4v4ihw\"",
-    "mtime": "2026-11-24T06:34:58.948Z",
-    "size": 10536,
-    "path": "../public/_nuxt/D8dIcxjD.js"
-  },
-  "/_nuxt/D8dIcxjD.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"9db-Uj1Bz6HuPzDHVJBokZ40Zy7pUHY\"",
-    "mtime": "2026-11-24T06:34:59.921Z",
-    "size": 2523,
-    "path": "../public/_nuxt/D8dIcxjD.js.br"
-  },
-  "/_nuxt/D8dIcxjD.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"b2a-q1SegXM5naPqJpx9rMYiwju8CGg\"",
-    "mtime": "2026-11-24T06:34:59.904Z",
-    "size": 2858,
-    "path": "../public/_nuxt/D8dIcxjD.js.gz"
-  },
-  "/_nuxt/DDEcylPi.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2a2-sv6CW/pCgKkmulWchVimUO5aLfs\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
+    "etag": "\"2a2-dwXNqEv4jRtvaM+OOABDaurEugA\"",
+    "mtime": "2026-11-29T09:47:24.383Z",
     "size": 674,
-    "path": "../public/_nuxt/DDEcylPi.js"
+    "path": "../public/_nuxt/DCynfrPF.js"
+  },
+  "/_nuxt/DF47iU0g.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"c3-ZhA7TFGGFCJ9sQk1Usyqp3qJTQo\"",
+    "mtime": "2026-11-29T09:47:24.383Z",
+    "size": 195,
+    "path": "../public/_nuxt/DF47iU0g.js"
+  },
+  "/_nuxt/DFad3dWj.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"370f-YT4hivrBXVRaHXmfYdtINKEm+BY\"",
+    "mtime": "2026-11-29T09:47:24.383Z",
+    "size": 14095,
+    "path": "../public/_nuxt/DFad3dWj.js"
+  },
+  "/_nuxt/DFad3dWj.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"10a4-WZ7k28YWzyl9xJ8ZHG/ra87ZWEw\"",
+    "mtime": "2026-11-29T09:47:25.482Z",
+    "size": 4260,
+    "path": "../public/_nuxt/DFad3dWj.js.br"
+  },
+  "/_nuxt/DFad3dWj.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1335-R2mMsq/vS8/nYX7x0m4R5F29paU\"",
+    "mtime": "2026-11-29T09:47:25.481Z",
+    "size": 4917,
+    "path": "../public/_nuxt/DFad3dWj.js.gz"
   },
   "/_nuxt/DFhgoXCT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"19d1-pbhQOOmEugoSRiBUxofqjhrhZbE\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
+    "mtime": "2026-11-29T09:47:24.383Z",
     "size": 6609,
     "path": "../public/_nuxt/DFhgoXCT.js"
   },
@@ -40810,7 +41251,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"a7c-tChhPBJGOPSeT9NPptTof3tHMxE\"",
-    "mtime": "2026-11-24T06:34:59.922Z",
+    "mtime": "2026-11-29T09:47:25.483Z",
     "size": 2684,
     "path": "../public/_nuxt/DFhgoXCT.js.br"
   },
@@ -40818,15 +41259,39 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"b6d-VSVqmVnpsoJz3Euy3BwZKKTj+KM\"",
-    "mtime": "2026-11-24T06:34:59.921Z",
+    "mtime": "2026-11-29T09:47:25.482Z",
     "size": 2925,
     "path": "../public/_nuxt/DFhgoXCT.js.gz"
+  },
+  "/_nuxt/DGiKKeIS.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1602-cE4V6zx9NYIYye5LxI5FoKUENVM\"",
+    "mtime": "2026-11-29T09:47:24.383Z",
+    "size": 5634,
+    "path": "../public/_nuxt/DGiKKeIS.js"
+  },
+  "/_nuxt/DGiKKeIS.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"72b-7831uaCtjhxYOeldfGKHJg8Hvp8\"",
+    "mtime": "2026-11-29T09:47:25.494Z",
+    "size": 1835,
+    "path": "../public/_nuxt/DGiKKeIS.js.br"
+  },
+  "/_nuxt/DGiKKeIS.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"82a-6dombK3zBIGOz9Uvuse6T1LrahI\"",
+    "mtime": "2026-11-29T09:47:25.482Z",
+    "size": 2090,
+    "path": "../public/_nuxt/DGiKKeIS.js.gz"
   },
   "/_nuxt/DGmfF0zg.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"43a2-L8mMjv3uSn32id5sFB3TtwxCNKI\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
+    "mtime": "2026-11-29T09:47:24.383Z",
     "size": 17314,
     "path": "../public/_nuxt/DGmfF0zg.js"
   },
@@ -40834,7 +41299,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"1020-AFVR4nNXo5jNXyU8HeeWN1YD7SQ\"",
-    "mtime": "2026-11-24T06:34:59.924Z",
+    "mtime": "2026-11-29T09:47:25.505Z",
     "size": 4128,
     "path": "../public/_nuxt/DGmfF0zg.js.br"
   },
@@ -40842,7 +41307,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"140f-MH5K+BF1C0POEsios9l5IR/QvNo\"",
-    "mtime": "2026-11-24T06:34:59.922Z",
+    "mtime": "2026-11-29T09:47:25.495Z",
     "size": 5135,
     "path": "../public/_nuxt/DGmfF0zg.js.gz"
   },
@@ -40850,7 +41315,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"204ca-q1sVnB6r3WFf7B+pH2K10d0yIHo\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
+    "mtime": "2026-11-29T09:47:24.384Z",
     "size": 132298,
     "path": "../public/_nuxt/DGuwjjjZ.js"
   },
@@ -40858,7 +41323,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"98d8-1t2wMAnERxr8LXSS75vcdFxthJI\"",
-    "mtime": "2026-11-24T06:35:00.051Z",
+    "mtime": "2026-11-29T09:47:25.635Z",
     "size": 39128,
     "path": "../public/_nuxt/DGuwjjjZ.js.br"
   },
@@ -40866,39 +41331,39 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"ac94-OuVtE5fOYHwwofJJdJWFdeM3y/E\"",
-    "mtime": "2026-11-24T06:34:59.928Z",
+    "mtime": "2026-11-29T09:47:25.508Z",
     "size": 44180,
     "path": "../public/_nuxt/DGuwjjjZ.js.gz"
   },
-  "/_nuxt/DI-nBeBD.js": {
+  "/_nuxt/DINxfnK5.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"29ca-7P3WUS5+qwH/4cexsSx67nAYni4\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 10698,
-    "path": "../public/_nuxt/DI-nBeBD.js"
+    "etag": "\"2a951-4ZiXYXL1u9rYaqHEV9la3oiapV8\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 174417,
+    "path": "../public/_nuxt/DINxfnK5.js"
   },
-  "/_nuxt/DI-nBeBD.js.br": {
+  "/_nuxt/DINxfnK5.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"bd0-ZEdzIwBM81rMwJfci9M6P/pjRjk\"",
-    "mtime": "2026-11-24T06:34:59.924Z",
-    "size": 3024,
-    "path": "../public/_nuxt/DI-nBeBD.js.br"
+    "etag": "\"b351-/Vq8gp2bgYtN6CyDeAer8dZ0Fd0\"",
+    "mtime": "2026-11-29T09:47:25.728Z",
+    "size": 45905,
+    "path": "../public/_nuxt/DINxfnK5.js.br"
   },
-  "/_nuxt/DI-nBeBD.js.gz": {
+  "/_nuxt/DINxfnK5.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"ddc-eCGsk0cTUJ+8wLAYIqWbZpAkJrE\"",
-    "mtime": "2026-11-24T06:34:59.924Z",
-    "size": 3548,
-    "path": "../public/_nuxt/DI-nBeBD.js.gz"
+    "etag": "\"cf5c-0FuYLtpuCXj6xkPTe8zXIPniDvA\"",
+    "mtime": "2026-11-29T09:47:25.523Z",
+    "size": 53084,
+    "path": "../public/_nuxt/DINxfnK5.js.gz"
   },
   "/_nuxt/DIqsPpJ0.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"19f7-UzMvop+6YdGKa1ULZpwziNsjY4A\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
+    "mtime": "2026-11-29T09:47:24.386Z",
     "size": 6647,
     "path": "../public/_nuxt/DIqsPpJ0.js"
   },
@@ -40906,54 +41371,38 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"514-2Zpf90bcSWaXaMdde8t9bIJaHes\"",
-    "mtime": "2026-11-24T06:34:59.928Z",
+    "mtime": "2026-11-29T09:47:25.508Z",
     "size": 1300,
     "path": "../public/_nuxt/DIqsPpJ0.js.br"
   },
-  "/_nuxt/DIqsPpJ0.js.gz": {
+  "/_nuxt/DOMFcjTq.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"625-oFwyUOa/535kwfhcl/T9MEWpPKQ\"",
-    "mtime": "2026-11-24T06:34:59.924Z",
-    "size": 1573,
-    "path": "../public/_nuxt/DIqsPpJ0.js.gz"
-  },
-  "/_nuxt/DIxoOfiv.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"19e-MdCY1ShENmjp1BbKd1azgIsNXX0\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 414,
-    "path": "../public/_nuxt/DIxoOfiv.js"
-  },
-  "/_nuxt/DMPUvehZ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2353-QwA8+UvPJcD2jQD8GCpEx5/jZPo\"",
-    "mtime": "2026-11-24T06:34:59.956Z",
-    "size": 9043,
-    "path": "../public/_nuxt/DMPUvehZ.js.br"
-  },
-  "/_nuxt/DMPUvehZ.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"28b8-udllUJF3NhQUoGyPIbfObnQgYHE\"",
-    "mtime": "2026-11-24T06:34:59.928Z",
-    "size": 10424,
-    "path": "../public/_nuxt/DMPUvehZ.js.gz"
+    "etag": "\"296-MkUw7QHabNJJGW4+Xoraqcw0xA4\"",
+    "mtime": "2026-11-29T09:47:24.383Z",
+    "size": 662,
+    "path": "../public/_nuxt/DOMFcjTq.js"
   },
   "/_nuxt/DOOt-YQg.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"1dd8-jJiqRnFpRyKd8JCkDCRQ2I5rCAM\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
+    "mtime": "2026-11-29T09:47:24.384Z",
     "size": 7640,
     "path": "../public/_nuxt/DOOt-YQg.js"
+  },
+  "/_nuxt/DIqsPpJ0.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"625-oFwyUOa/535kwfhcl/T9MEWpPKQ\"",
+    "mtime": "2026-11-29T09:47:25.505Z",
+    "size": 1573,
+    "path": "../public/_nuxt/DIqsPpJ0.js.gz"
   },
   "/_nuxt/DOOt-YQg.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"6d8-uXywjlMM9TPJprP5qZzdfGjuqCA\"",
-    "mtime": "2026-11-24T06:34:59.947Z",
+    "mtime": "2026-11-29T09:47:25.508Z",
     "size": 1752,
     "path": "../public/_nuxt/DOOt-YQg.js.br"
   },
@@ -40961,298 +41410,177 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"828-CO7/4zyZUj78EgoCF3yomBqiW7w\"",
-    "mtime": "2026-11-24T06:34:59.947Z",
+    "mtime": "2026-11-29T09:47:25.508Z",
     "size": 2088,
     "path": "../public/_nuxt/DOOt-YQg.js.gz"
   },
-  "/_nuxt/DMPUvehZ.js": {
+  "/_nuxt/DQ3SjtVB.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"88e3-gG0e6FrsNHZaF3ChenMaaBDIY1c\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 35043,
-    "path": "../public/_nuxt/DMPUvehZ.js"
-  },
-  "/_nuxt/DOUlIiVR.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"26e7-tW6X+3f+y1+PiYKrqbGvEvQokUg\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 9959,
-    "path": "../public/_nuxt/DOUlIiVR.js"
-  },
-  "/_nuxt/DOUlIiVR.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"b8d-lN28Px5HEfPiqZopd5z44P35ln4\"",
-    "mtime": "2026-11-24T06:34:59.949Z",
-    "size": 2957,
-    "path": "../public/_nuxt/DOUlIiVR.js.br"
-  },
-  "/_nuxt/DOUlIiVR.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"cc0-D5DfcTDKiTNb4pz6H4TkqYfO6m8\"",
-    "mtime": "2026-11-24T06:34:59.949Z",
-    "size": 3264,
-    "path": "../public/_nuxt/DOUlIiVR.js.gz"
-  },
-  "/_nuxt/DQ7F9dje.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2b1-C8PmqRcFneEh3Hm8SnJZinxArVA\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 689,
-    "path": "../public/_nuxt/DQ7F9dje.js"
-  },
-  "/_nuxt/DQDlERP8.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"13e3-m8sQg3rYWi3Sv4w8Ye2QHlp6Ifs\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 5091,
-    "path": "../public/_nuxt/DQDlERP8.js"
-  },
-  "/_nuxt/DQDlERP8.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"6f5-WEprioB5oe2MZ98K45ZcvYRnstc\"",
-    "mtime": "2026-11-24T06:34:59.956Z",
-    "size": 1781,
-    "path": "../public/_nuxt/DQDlERP8.js.br"
-  },
-  "/_nuxt/DQDlERP8.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7c7-2DkIWXf4nN/J3G2w24YCCr3j4y8\"",
-    "mtime": "2026-11-24T06:34:59.956Z",
-    "size": 1991,
-    "path": "../public/_nuxt/DQDlERP8.js.gz"
-  },
-  "/_nuxt/DRaX_nTg.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2ce0-jWRc/dSaQG1O6CmxfMA8qQYjfK0\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 11488,
-    "path": "../public/_nuxt/DRaX_nTg.js"
-  },
-  "/_nuxt/DRaX_nTg.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"d77-gsL5OF3Hrn+lp/g5MK3bk2JKFiA\"",
-    "mtime": "2026-11-24T06:34:59.958Z",
-    "size": 3447,
-    "path": "../public/_nuxt/DRaX_nTg.js.br"
-  },
-  "/_nuxt/DRaX_nTg.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"fbe-ZXMWHsoIVO6Y3bPFm1i3nC7syY0\"",
-    "mtime": "2026-11-24T06:34:59.956Z",
-    "size": 4030,
-    "path": "../public/_nuxt/DRaX_nTg.js.gz"
-  },
-  "/_nuxt/DU4zcnWD.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"d42-UkY9lsoXCRr1P1oFExUxvpzmFEE\"",
-    "mtime": "2026-11-24T06:34:58.949Z",
-    "size": 3394,
-    "path": "../public/_nuxt/DU4zcnWD.js"
-  },
-  "/_nuxt/DU4zcnWD.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"362-+q73JOdqkev4MCg6AeGTyW1bty0\"",
-    "mtime": "2026-11-24T06:34:59.956Z",
-    "size": 866,
-    "path": "../public/_nuxt/DU4zcnWD.js.br"
-  },
-  "/_nuxt/DU4zcnWD.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3ac-qgbwTemlZCPs9SrjciU/etz76Cg\"",
-    "mtime": "2026-11-24T06:34:59.956Z",
-    "size": 940,
-    "path": "../public/_nuxt/DU4zcnWD.js.gz"
-  },
-  "/_nuxt/DV-PmQIV.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"20152-8vdScS4Ng95dwoQ9TE1k1a7FYFc\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 131410,
-    "path": "../public/_nuxt/DV-PmQIV.js"
-  },
-  "/_nuxt/DV-PmQIV.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8cc0-Ln50FStQ8q+w+qgpUVdmKxNwuA0\"",
-    "mtime": "2026-11-24T06:35:00.066Z",
-    "size": 36032,
-    "path": "../public/_nuxt/DV-PmQIV.js.br"
-  },
-  "/_nuxt/DV-PmQIV.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"ae7b-LMS0Zsj+AS6YPnUh4wBmg/amUFA\"",
-    "mtime": "2026-11-24T06:34:59.968Z",
-    "size": 44667,
-    "path": "../public/_nuxt/DV-PmQIV.js.gz"
-  },
-  "/_nuxt/DWT3HqTx.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6f0-DhP2vALzrkBluvINppxJ83/QYB4\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 1776,
-    "path": "../public/_nuxt/DWT3HqTx.js"
-  },
-  "/_nuxt/DWT3HqTx.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"349-pUgzfT2PZg+nYJ1y2oovwN8rxHE\"",
-    "mtime": "2026-11-24T06:34:59.958Z",
-    "size": 841,
-    "path": "../public/_nuxt/DWT3HqTx.js.br"
-  },
-  "/_nuxt/DWT3HqTx.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3cd-FG0R3YMxyiCLsLM/98e1fxoyEYA\"",
-    "mtime": "2026-11-24T06:34:59.958Z",
-    "size": 973,
-    "path": "../public/_nuxt/DWT3HqTx.js.gz"
-  },
-  "/_nuxt/DZ-t1J6D.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1304-ItMeyj6USPOvH2BzH7k8qwauuHg\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
+    "etag": "\"1304-goUoDkLo8WULLi9eT3Ee3JzvfCk\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
     "size": 4868,
-    "path": "../public/_nuxt/DZ-t1J6D.js"
+    "path": "../public/_nuxt/DQ3SjtVB.js"
   },
-  "/_nuxt/DZ-t1J6D.js.br": {
+  "/_nuxt/DQ3SjtVB.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"70a-IlgqytD57KPB/QAuWkRtTfbP2nI\"",
-    "mtime": "2026-11-24T06:34:59.969Z",
-    "size": 1802,
-    "path": "../public/_nuxt/DZ-t1J6D.js.br"
+    "etag": "\"71d-axUR6LJjqFEa0m6JabrY4E6Tj8w\"",
+    "mtime": "2026-11-29T09:47:25.508Z",
+    "size": 1821,
+    "path": "../public/_nuxt/DQ3SjtVB.js.br"
   },
-  "/_nuxt/DZ-t1J6D.js.gz": {
+  "/_nuxt/DQ3SjtVB.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"7d4-gnN8TbdIVy/qdli7BpuJDhYzvsg\"",
-    "mtime": "2026-11-24T06:34:59.969Z",
-    "size": 2004,
-    "path": "../public/_nuxt/DZ-t1J6D.js.gz"
+    "etag": "\"7d6-iMj5INEJtxJ9CEyrxf8qWP60KdA\"",
+    "mtime": "2026-11-29T09:47:25.508Z",
+    "size": 2006,
+    "path": "../public/_nuxt/DQ3SjtVB.js.gz"
   },
-  "/_nuxt/DZLR0aw3.js": {
+  "/_nuxt/DSZU4s2M.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1edb-KrIlTsm+KSNilQaRLvbXGwzaMvI\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 7899,
-    "path": "../public/_nuxt/DZLR0aw3.js"
+    "etag": "\"8293-MYZc1NICrpdeIlSkV9Ab8HR1u/o\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 33427,
+    "path": "../public/_nuxt/DSZU4s2M.js"
   },
-  "/_nuxt/DZLR0aw3.js.br": {
+  "/_nuxt/DSZU4s2M.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"895-h00PGdr2FGv1qiNr09DhKmLHckc\"",
-    "mtime": "2026-11-24T06:34:59.973Z",
-    "size": 2197,
-    "path": "../public/_nuxt/DZLR0aw3.js.br"
+    "etag": "\"1f9a-QJatTUUdkb4zVk/yOfbBHHABAnE\"",
+    "mtime": "2026-11-29T09:47:25.532Z",
+    "size": 8090,
+    "path": "../public/_nuxt/DSZU4s2M.js.br"
   },
-  "/_nuxt/DZLR0aw3.js.gz": {
+  "/_nuxt/DSZU4s2M.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"982-Spz7ADvIPeMlOTgmUOeiljVxk4A\"",
-    "mtime": "2026-11-24T06:34:59.973Z",
-    "size": 2434,
-    "path": "../public/_nuxt/DZLR0aw3.js.gz"
+    "etag": "\"259f-c6AQd9LFHU/ozfh8imv7BaplVRc\"",
+    "mtime": "2026-11-29T09:47:25.508Z",
+    "size": 9631,
+    "path": "../public/_nuxt/DSZU4s2M.js.gz"
   },
-  "/_nuxt/DZXIePQn.js": {
+  "/_nuxt/DTNpc7O0.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"2ad-UQGI967TCZxl8z7gtLHz/rB0xhs\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 685,
-    "path": "../public/_nuxt/DZXIePQn.js"
+    "etag": "\"2e8-GTxTbKvtGiwb+DRMhiZMtTEDEBY\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 744,
+    "path": "../public/_nuxt/DTNpc7O0.js"
   },
-  "/_nuxt/DaoVsa_5.js": {
+  "/_nuxt/DTrfP8a-.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"245-UMMWf68dXXYRXY9E3o7Qiw8GmHo\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 581,
+    "path": "../public/_nuxt/DTrfP8a-.js"
+  },
+  "/_nuxt/DULyPEmU.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"12d9-NKJUJxWzeB+dX3hiVTtWvo7nX3c\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 4825,
-    "path": "../public/_nuxt/DaoVsa_5.js"
+    "etag": "\"1778-8ovUaNWdmxsk0xQDlHj7oq4w8sU\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 6008,
+    "path": "../public/_nuxt/DULyPEmU.js"
   },
-  "/_nuxt/DaoVsa_5.js.br": {
+  "/_nuxt/DULyPEmU.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"75d-2268q+0zymGQqldZYX4zSwngEzU\"",
-    "mtime": "2026-11-24T06:34:59.975Z",
-    "size": 1885,
-    "path": "../public/_nuxt/DaoVsa_5.js.br"
+    "etag": "\"59b-APXBM+klnbfB3XHtmnBTk1KaYmI\"",
+    "mtime": "2026-11-29T09:47:25.531Z",
+    "size": 1435,
+    "path": "../public/_nuxt/DULyPEmU.js.br"
   },
-  "/_nuxt/DaoVsa_5.js.gz": {
+  "/_nuxt/DULyPEmU.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"89f-ttBM6IDmiR+JEReJCS12KTiQBMQ\"",
-    "mtime": "2026-11-24T06:34:59.975Z",
-    "size": 2207,
-    "path": "../public/_nuxt/DaoVsa_5.js.gz"
+    "etag": "\"68c-iZ6ukD0XN0yKgngX3GGktPoXzVw\"",
+    "mtime": "2026-11-29T09:47:25.531Z",
+    "size": 1676,
+    "path": "../public/_nuxt/DULyPEmU.js.gz"
   },
-  "/_nuxt/DaymairU.js": {
+  "/_nuxt/DVsYH8ns.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"52c-46Jhoisy9vZ/wtXv6pR88R7RoBA\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 1324,
-    "path": "../public/_nuxt/DaymairU.js"
+    "etag": "\"2ce0-m+eL69i7VdVDNirpEnY7MX72Kpw\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 11488,
+    "path": "../public/_nuxt/DVsYH8ns.js"
   },
-  "/_nuxt/DaymairU.js.br": {
+  "/_nuxt/DVsYH8ns.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2b7-2Pg0mFEndVYuRiM3rKsc5L/X9jo\"",
-    "mtime": "2026-11-24T06:34:59.976Z",
-    "size": 695,
-    "path": "../public/_nuxt/DaymairU.js.br"
+    "etag": "\"d7b-I/2Lcg/qpaPS/vX8o+n3BRRLzoI\"",
+    "mtime": "2026-11-29T09:47:25.531Z",
+    "size": 3451,
+    "path": "../public/_nuxt/DVsYH8ns.js.br"
   },
-  "/_nuxt/DaymairU.js.gz": {
+  "/_nuxt/DVsYH8ns.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"2f8-L4fkEMo1qEoQMT6dPJwImztMp7E\"",
-    "mtime": "2026-11-24T06:34:59.975Z",
-    "size": 760,
-    "path": "../public/_nuxt/DaymairU.js.gz"
+    "etag": "\"fbf-gD2N6fvHg5Ljnkd4+vm+2KyxY1g\"",
+    "mtime": "2026-11-29T09:47:25.531Z",
+    "size": 4031,
+    "path": "../public/_nuxt/DVsYH8ns.js.gz"
   },
-  "/_nuxt/DcAfNSL_.js": {
+  "/_nuxt/DYa-pMgh.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"c3-7vS5lWdWBmTXrWcaCyNkMk2sEJk\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 195,
-    "path": "../public/_nuxt/DcAfNSL_.js"
+    "etag": "\"f1-zj511lZxgsfowgaAExEY1Z6dqMo\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 241,
+    "path": "../public/_nuxt/DYa-pMgh.js"
+  },
+  "/_nuxt/DZWWcbTQ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1090e-PCrCC/WglfKj3T9ZZZcZm0wItuA\"",
+    "mtime": "2026-11-29T09:47:24.385Z",
+    "size": 67854,
+    "path": "../public/_nuxt/DZWWcbTQ.js"
+  },
+  "/_nuxt/DZWWcbTQ.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"36bb-QB+CN8f580E3gqVnZ3ZSVF078S0\"",
+    "mtime": "2026-11-29T09:47:25.591Z",
+    "size": 14011,
+    "path": "../public/_nuxt/DZWWcbTQ.js.br"
+  },
+  "/_nuxt/DZWWcbTQ.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3f46-51hgXAij8DC8U719NRiVmpEF5og\"",
+    "mtime": "2026-11-29T09:47:25.532Z",
+    "size": 16198,
+    "path": "../public/_nuxt/DZWWcbTQ.js.gz"
+  },
+  "/_nuxt/DbzqUFXA.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"244-fSLKfWQBZKDykSoDnJUXDkj2tjk\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 580,
+    "path": "../public/_nuxt/DbzqUFXA.js"
   },
   "/_nuxt/Ddyvc1_j.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"27e-aqzSgGJEtNFfsMqWSz8/NYcn5T8\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
+    "mtime": "2026-11-29T09:47:24.384Z",
     "size": 638,
     "path": "../public/_nuxt/Ddyvc1_j.js"
   },
-  "/_nuxt/Dh553kSO.js": {
+  "/_nuxt/De3Ye125.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"29a-byEqIdpIcr6R6KKUBrwH3vrZvc8\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 666,
-    "path": "../public/_nuxt/Dh553kSO.js"
+    "etag": "\"1f8-fxPML1VN/81+tFDdTWp+noezg5Y\"",
+    "mtime": "2026-11-29T09:47:24.384Z",
+    "size": 504,
+    "path": "../public/_nuxt/De3Ye125.js"
   },
   "/_nuxt/DhmSR7aP.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"5427-0JVZAmvXutM9Os9fpsMq/VLUrN8\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
+    "mtime": "2026-11-29T09:47:24.385Z",
     "size": 21543,
     "path": "../public/_nuxt/DhmSR7aP.js"
   },
@@ -41260,7 +41588,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"1367-xpWAK0O3D4ixPMgr1Ta1enahmco\"",
-    "mtime": "2026-11-24T06:35:00.017Z",
+    "mtime": "2026-11-29T09:47:25.578Z",
     "size": 4967,
     "path": "../public/_nuxt/DhmSR7aP.js.br"
   },
@@ -41268,108 +41596,101 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"166f-mCpwmKIO75+Gr3A80Fy4i/6sl5A\"",
-    "mtime": "2026-11-24T06:35:00.017Z",
+    "mtime": "2026-11-29T09:47:25.578Z",
     "size": 5743,
     "path": "../public/_nuxt/DhmSR7aP.js.gz"
   },
-  "/_nuxt/DjBOEvh7.js": {
+  "/_nuxt/DiNwBbNh.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"91b6-eVCPzXgI4WuPILaHYOQbiWUkPU4\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 37302,
-    "path": "../public/_nuxt/DjBOEvh7.js"
+    "etag": "\"2928-h/uxa3OmSF7afbd1+iEZby5ESyo\"",
+    "mtime": "2026-11-29T09:47:24.385Z",
+    "size": 10536,
+    "path": "../public/_nuxt/DiNwBbNh.js"
   },
-  "/_nuxt/DjBOEvh7.js.br": {
+  "/_nuxt/DiNwBbNh.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"255a-a0FJUKJH4598UkujmBF+BVSHVQM\"",
-    "mtime": "2026-11-24T06:35:00.017Z",
-    "size": 9562,
-    "path": "../public/_nuxt/DjBOEvh7.js.br"
+    "etag": "\"9de-X5vP2jApwTPEvG6UAPQ/zefelC8\"",
+    "mtime": "2026-11-29T09:47:25.578Z",
+    "size": 2526,
+    "path": "../public/_nuxt/DiNwBbNh.js.br"
   },
-  "/_nuxt/DjBOEvh7.js.gz": {
+  "/_nuxt/DiNwBbNh.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"2cdd-hzmzCEn/Gk9P+4pQJpdU+9RWRJE\"",
-    "mtime": "2026-11-24T06:35:00.017Z",
-    "size": 11485,
-    "path": "../public/_nuxt/DjBOEvh7.js.gz"
+    "etag": "\"b2b-IduNjAh7+c015fWfafnWGUGE8tk\"",
+    "mtime": "2026-11-29T09:47:25.578Z",
+    "size": 2859,
+    "path": "../public/_nuxt/DiNwBbNh.js.gz"
   },
-  "/_nuxt/Dmz6u1Zj.js": {
+  "/_nuxt/DpTBN2Ee.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"3f0-bGHe3x+RlmqYCdU9YIN/J0fM+RU\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 1008,
-    "path": "../public/_nuxt/Dmz6u1Zj.js"
+    "etag": "\"149-CLPg3ot1G8LL4UGwAlUHjKKBf0s\"",
+    "mtime": "2026-11-29T09:47:24.385Z",
+    "size": 329,
+    "path": "../public/_nuxt/DpTBN2Ee.js"
   },
-  "/_nuxt/DoIt3S6N.js": {
+  "/_nuxt/Dq4tGLDZ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"6dd-rdJ/TNuW6syot8DS0uxMXsRMp+M\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 1757,
-    "path": "../public/_nuxt/DoIt3S6N.js"
+    "etag": "\"a621-PFA6s5/McjLSdswVl7fcZeUD39k\"",
+    "mtime": "2026-11-29T09:47:24.385Z",
+    "size": 42529,
+    "path": "../public/_nuxt/Dq4tGLDZ.js"
   },
-  "/_nuxt/DoIt3S6N.js.br": {
+  "/_nuxt/Dq4tGLDZ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2d4-FrgyDVqXhp/5s10MGkStdY28DQw\"",
-    "mtime": "2026-11-24T06:35:00.028Z",
-    "size": 724,
-    "path": "../public/_nuxt/DoIt3S6N.js.br"
+    "etag": "\"278c-gN2CatKXDHNzNyXXIoAsSD7x9ck\"",
+    "mtime": "2026-11-29T09:47:25.592Z",
+    "size": 10124,
+    "path": "../public/_nuxt/Dq4tGLDZ.js.br"
   },
-  "/_nuxt/DoIt3S6N.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"31e-EmVMob30dvRIe7y60zyXoFebrTg\"",
-    "mtime": "2026-11-24T06:35:00.028Z",
-    "size": 798,
-    "path": "../public/_nuxt/DoIt3S6N.js.gz"
-  },
-  "/_nuxt/DsjFaEZI.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"f1-kO8Ix1WP8kP+O2Tvr01YtD/MXEM\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 241,
-    "path": "../public/_nuxt/DsjFaEZI.js"
-  },
-  "/_nuxt/Dt0qitwU.js": {
+  "/_nuxt/Dr4sL0Kj.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"312a-NU6vau/CTPCtKZ8KJuVPNmc7OfU\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 12586,
-    "path": "../public/_nuxt/Dt0qitwU.js"
+    "etag": "\"3e7d-peu1bKyvbSzNTbLrkwB8MSlwcwQ\"",
+    "mtime": "2026-11-29T09:47:24.385Z",
+    "size": 15997,
+    "path": "../public/_nuxt/Dr4sL0Kj.js"
   },
-  "/_nuxt/Dt0qitwU.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"10a0-sLeGnWTLuuubuLiAHP8ecrtR2pw\"",
-    "mtime": "2026-11-24T06:35:00.032Z",
-    "size": 4256,
-    "path": "../public/_nuxt/Dt0qitwU.js.br"
-  },
-  "/_nuxt/Dt0qitwU.js.gz": {
+  "/_nuxt/Dq4tGLDZ.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1238-jUmfHU2potlznykwmhahnA+VN5M\"",
-    "mtime": "2026-11-24T06:35:00.032Z",
-    "size": 4664,
-    "path": "../public/_nuxt/Dt0qitwU.js.gz"
+    "etag": "\"2ec9-pC1qhtRGRSg5bmmN3IYOBGMEgJ0\"",
+    "mtime": "2026-11-29T09:47:25.590Z",
+    "size": 11977,
+    "path": "../public/_nuxt/Dq4tGLDZ.js.gz"
   },
-  "/_nuxt/DtZIGnrr.js": {
+  "/_nuxt/Dr4sL0Kj.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"2c6-a0S1ExKcY1DeHAl0ezeE5xqGvX4\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 710,
-    "path": "../public/_nuxt/DtZIGnrr.js"
+    "encoding": "gzip",
+    "etag": "\"fbc-wLx+b0Lpg8mGpArBgsYLenZEISw\"",
+    "mtime": "2026-11-29T09:47:25.592Z",
+    "size": 4028,
+    "path": "../public/_nuxt/Dr4sL0Kj.js.gz"
+  },
+  "/_nuxt/Dr4sL0Kj.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"da9-r9WCd8P6z/p2Ib4PtkgP8jWK47I\"",
+    "mtime": "2026-11-29T09:47:25.600Z",
+    "size": 3497,
+    "path": "../public/_nuxt/Dr4sL0Kj.js.br"
+  },
+  "/_nuxt/DrlWrZJK.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"29d-UC7KlPqNFZ7JQYSy3myY0vB58uo\"",
+    "mtime": "2026-11-29T09:47:24.385Z",
+    "size": 669,
+    "path": "../public/_nuxt/DrlWrZJK.js"
   },
   "/_nuxt/Dtrtw0zj.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"8ec-t/8yON9u9zlH31H2vzAFCzU+lvo\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
+    "mtime": "2026-11-29T09:47:24.385Z",
     "size": 2284,
     "path": "../public/_nuxt/Dtrtw0zj.js"
   },
@@ -41377,7 +41698,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"387-AScbTNuNpMswOBV6e5UZF0lDcYg\"",
-    "mtime": "2026-11-24T06:35:00.036Z",
+    "mtime": "2026-11-29T09:47:25.601Z",
     "size": 903,
     "path": "../public/_nuxt/Dtrtw0zj.js.br"
   },
@@ -41385,157 +41706,157 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"3f9-FVRRlfjvig2JfF8kbnsUrucqHvU\"",
-    "mtime": "2026-11-24T06:35:00.036Z",
+    "mtime": "2026-11-29T09:47:25.600Z",
     "size": 1017,
     "path": "../public/_nuxt/Dtrtw0zj.js.gz"
   },
-  "/_nuxt/DuFJT3MN.js": {
+  "/_nuxt/Du8vxNOC.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1c5b-d22hP3Y5fdqf0zdJjNCvkqcn6rM\"",
-    "mtime": "2026-11-24T06:34:58.950Z",
-    "size": 7259,
-    "path": "../public/_nuxt/DuFJT3MN.js"
+    "etag": "\"5414-O13JscjS5M312Wwn1sFWJaJsRaY\"",
+    "mtime": "2026-11-29T09:47:24.389Z",
+    "size": 21524,
+    "path": "../public/_nuxt/Du8vxNOC.js"
   },
-  "/_nuxt/DuFJT3MN.js.br": {
+  "/_nuxt/Du8vxNOC.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"9d0-wfm6jPKRdYJ6FDyI8bpA4SbM7MA\"",
-    "mtime": "2026-11-24T06:35:00.050Z",
-    "size": 2512,
-    "path": "../public/_nuxt/DuFJT3MN.js.br"
+    "etag": "\"147c-F6xEd4tttRBhD3zk9MwNg9bGIDY\"",
+    "mtime": "2026-11-29T09:47:25.625Z",
+    "size": 5244,
+    "path": "../public/_nuxt/Du8vxNOC.js.br"
+  },
+  "/_nuxt/Du8vxNOC.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1756-lUoFTR9kpI9lOeeSVXxvS9lD+gQ\"",
+    "mtime": "2026-11-29T09:47:25.600Z",
+    "size": 5974,
+    "path": "../public/_nuxt/Du8vxNOC.js.gz"
+  },
+  "/_nuxt/Duo_hbNd.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"14fc-3og00QuzDGvObT/KJdeYZkVxO7s\"",
+    "mtime": "2026-11-29T09:47:24.386Z",
+    "size": 5372,
+    "path": "../public/_nuxt/Duo_hbNd.js"
+  },
+  "/_nuxt/Duo_hbNd.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6e1-jcvkfIC3qkV6H6bcm/rMnEYRIIk\"",
+    "mtime": "2026-11-29T09:47:25.601Z",
+    "size": 1761,
+    "path": "../public/_nuxt/Duo_hbNd.js.br"
+  },
+  "/_nuxt/Duo_hbNd.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"7a8-H3zMdgYn736AGsqOBtwOWj8T6qg\"",
+    "mtime": "2026-11-29T09:47:25.601Z",
+    "size": 1960,
+    "path": "../public/_nuxt/Duo_hbNd.js.gz"
   },
   "/_nuxt/Durot5E0.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"47e6-TzTxYRKmBz4w13I3LSJ+QSI2yBM\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
+    "mtime": "2026-11-29T09:47:24.385Z",
     "size": 18406,
     "path": "../public/_nuxt/Durot5E0.js"
-  },
-  "/_nuxt/DuFJT3MN.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"b75-WKsfOATmKapNMgS+3bfP/DhkczQ\"",
-    "mtime": "2026-11-24T06:35:00.036Z",
-    "size": 2933,
-    "path": "../public/_nuxt/DuFJT3MN.js.gz"
-  },
-  "/_nuxt/Durot5E0.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1327-OboXf1WmVqGnakjCCJXH5qgfh8k\"",
-    "mtime": "2026-11-24T06:35:00.050Z",
-    "size": 4903,
-    "path": "../public/_nuxt/Durot5E0.js.gz"
-  },
-  "/_nuxt/DuxtSjVb.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"7fd8-TbfyV9YaewboI6wESayAERy7gJc\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 32728,
-    "path": "../public/_nuxt/DuxtSjVb.js"
-  },
-  "/_nuxt/DuxtSjVb.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1daf-fEuGZlhhucnxe5l9dWKBoQBPHwQ\"",
-    "mtime": "2026-11-24T06:35:00.064Z",
-    "size": 7599,
-    "path": "../public/_nuxt/DuxtSjVb.js.br"
-  },
-  "/_nuxt/DuxtSjVb.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"218b-euzjE1e3grvnDJHdH1HBkTii710\"",
-    "mtime": "2026-11-24T06:35:00.050Z",
-    "size": 8587,
-    "path": "../public/_nuxt/DuxtSjVb.js.gz"
   },
   "/_nuxt/Durot5E0.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"fd0-TJeTmB4g358daQvZF/5n5a1ge2A\"",
-    "mtime": "2026-11-24T06:35:00.050Z",
+    "mtime": "2026-11-29T09:47:25.628Z",
     "size": 4048,
     "path": "../public/_nuxt/Durot5E0.js.br"
   },
-  "/_nuxt/Dw1LQ3Hf.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"18ab-At37unfvQwdmIjSB6GQlbJJRUo8\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 6315,
-    "path": "../public/_nuxt/Dw1LQ3Hf.js"
-  },
-  "/_nuxt/Dw1LQ3Hf.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"843-rDZcr833LniVThDXtBxzTRwdsek\"",
-    "mtime": "2026-11-24T06:35:00.050Z",
-    "size": 2115,
-    "path": "../public/_nuxt/Dw1LQ3Hf.js.br"
-  },
-  "/_nuxt/Dw1LQ3Hf.js.gz": {
+  "/_nuxt/Durot5E0.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"93c-DT0GTVT6t6SZCe/FjX9NXAQVrfE\"",
-    "mtime": "2026-11-24T06:35:00.050Z",
-    "size": 2364,
-    "path": "../public/_nuxt/Dw1LQ3Hf.js.gz"
+    "etag": "\"1327-OboXf1WmVqGnakjCCJXH5qgfh8k\"",
+    "mtime": "2026-11-29T09:47:25.625Z",
+    "size": 4903,
+    "path": "../public/_nuxt/Durot5E0.js.gz"
   },
-  "/_nuxt/Dyn2EhiT.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3d3-aMhAZz1PNl5Hoynu1g4tQ3npA5o\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 979,
-    "path": "../public/_nuxt/Dyn2EhiT.js"
-  },
-  "/_nuxt/Fxut7W3U.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"234-EvLsU3W1lxUmY0V7US5VZMD4DR8\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 564,
-    "path": "../public/_nuxt/Fxut7W3U.js"
-  },
-  "/_nuxt/Gepdjjn_.js": {
+  "/_nuxt/DxkktISj.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"c5bc-NI5Qw0GO460dzxESuvo3KkgTfMI\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 50620,
-    "path": "../public/_nuxt/Gepdjjn_.js"
+    "etag": "\"1c5b-Abf6fRDKUdxFMMcYsC4HoF98Yko\"",
+    "mtime": "2026-11-29T09:47:24.385Z",
+    "size": 7259,
+    "path": "../public/_nuxt/DxkktISj.js"
   },
-  "/_nuxt/Gepdjjn_.js.br": {
+  "/_nuxt/DxkktISj.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"b77-ik/aJmguZ/aiO+BbZjLQylgNVtY\"",
+    "mtime": "2026-11-29T09:47:25.625Z",
+    "size": 2935,
+    "path": "../public/_nuxt/DxkktISj.js.gz"
+  },
+  "/_nuxt/DxkktISj.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2642-EHpj4Z1xaO03yzktqtk7TNivalQ\"",
-    "mtime": "2026-11-24T06:35:00.091Z",
-    "size": 9794,
-    "path": "../public/_nuxt/Gepdjjn_.js.br"
+    "etag": "\"9cc-n8PdD5MddBZIRi65ahxQOkfM1D8\"",
+    "mtime": "2026-11-29T09:47:25.625Z",
+    "size": 2508,
+    "path": "../public/_nuxt/DxkktISj.js.br"
+  },
+  "/_nuxt/F35vxS7U.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"d0-2poN3lTmNNyE/NBp4TfWnUe30lw\"",
+    "mtime": "2026-11-29T09:47:24.386Z",
+    "size": 208,
+    "path": "../public/_nuxt/F35vxS7U.js"
+  },
+  "/_nuxt/GP4qp-9-.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"202c-NDu4cMJsNBiQX7J7rtqoTtHfFlI\"",
+    "mtime": "2026-11-29T09:47:24.386Z",
+    "size": 8236,
+    "path": "../public/_nuxt/GP4qp-9-.js"
+  },
+  "/_nuxt/GP4qp-9-.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"7b5-WJPWL1WCC474hgbtydR28k8iqoc\"",
+    "mtime": "2026-11-29T09:47:25.633Z",
+    "size": 1973,
+    "path": "../public/_nuxt/GP4qp-9-.js.br"
+  },
+  "/_nuxt/GP4qp-9-.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"8b3-kF0ppmNoHcy4aR5SA3ACjjHBCEM\"",
+    "mtime": "2026-11-29T09:47:25.626Z",
+    "size": 2227,
+    "path": "../public/_nuxt/GP4qp-9-.js.gz"
+  },
+  "/_nuxt/Gmuwy0Ip.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"197-8JMCCVpOjPrIPScaJEWWM8VS+Ac\"",
+    "mtime": "2026-11-29T09:47:24.386Z",
+    "size": 407,
+    "path": "../public/_nuxt/Gmuwy0Ip.js"
   },
   "/_nuxt/J5b7rhvv.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"1a16-b+B3e57swF2zX+/K9ke3HDe55co\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
+    "mtime": "2026-11-29T09:47:24.386Z",
     "size": 6678,
     "path": "../public/_nuxt/J5b7rhvv.js"
-  },
-  "/_nuxt/Gepdjjn_.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2aeb-9umgskl7dHjLJ1CDsysDL8D90ME\"",
-    "mtime": "2026-11-24T06:35:00.063Z",
-    "size": 10987,
-    "path": "../public/_nuxt/Gepdjjn_.js.gz"
   },
   "/_nuxt/J5b7rhvv.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"594-gpCvwx3ul71v2aRzW/C+5hpGCMI\"",
-    "mtime": "2026-11-24T06:35:00.064Z",
+    "mtime": "2026-11-29T09:47:25.633Z",
     "size": 1428,
     "path": "../public/_nuxt/J5b7rhvv.js.br"
   },
@@ -41543,15 +41864,63 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"75a-qp/lvE56R6h6ZjEcaNirKYSyJh4\"",
-    "mtime": "2026-11-24T06:35:00.064Z",
+    "mtime": "2026-11-29T09:47:25.632Z",
     "size": 1882,
     "path": "../public/_nuxt/J5b7rhvv.js.gz"
+  },
+  "/_nuxt/J5eimFTW.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6fa-xoav1Qdzb0oiLqg7XIBWLvwTEU4\"",
+    "mtime": "2026-11-29T09:47:24.390Z",
+    "size": 1786,
+    "path": "../public/_nuxt/J5eimFTW.js"
+  },
+  "/_nuxt/J5eimFTW.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"32a-nYzvd5fsx2TNKSWWJ9BkTb9aQgM\"",
+    "mtime": "2026-11-29T09:47:25.633Z",
+    "size": 810,
+    "path": "../public/_nuxt/J5eimFTW.js.br"
+  },
+  "/_nuxt/J5eimFTW.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"384-SzRrQueC2AV/8nptoqqwNMkVVPU\"",
+    "mtime": "2026-11-29T09:47:25.633Z",
+    "size": 900,
+    "path": "../public/_nuxt/J5eimFTW.js.gz"
+  },
+  "/_nuxt/KZzovswj.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"91b6-6CZkCx1BCkbHv418Ogy8OxyHqHY\"",
+    "mtime": "2026-11-29T09:47:24.386Z",
+    "size": 37302,
+    "path": "../public/_nuxt/KZzovswj.js"
+  },
+  "/_nuxt/KZzovswj.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2569-wS7Q+AM3+smFgFDcIuf4rNXlofk\"",
+    "mtime": "2026-11-29T09:47:25.676Z",
+    "size": 9577,
+    "path": "../public/_nuxt/KZzovswj.js.br"
+  },
+  "/_nuxt/KZzovswj.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2cde-YUQ4mnRQDLeN1a8EGMOQ4VPUvBA\"",
+    "mtime": "2026-11-29T09:47:25.633Z",
+    "size": 11486,
+    "path": "../public/_nuxt/KZzovswj.js.gz"
   },
   "/_nuxt/LVG_eY9u.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"948-QG26pf/JC91P4klg7Q49eOHG5Bc\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
+    "mtime": "2026-11-29T09:47:24.386Z",
     "size": 2376,
     "path": "../public/_nuxt/LVG_eY9u.js"
   },
@@ -41559,7 +41928,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"3f5-66YP/yRhRrOr4FQ7a6zfJeVzOuI\"",
-    "mtime": "2026-11-24T06:35:00.064Z",
+    "mtime": "2026-11-29T09:47:25.636Z",
     "size": 1013,
     "path": "../public/_nuxt/LVG_eY9u.js.br"
   },
@@ -41567,60 +41936,77 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"466-CdMFGmoJQy5vM2msUW/erXYlxaM\"",
-    "mtime": "2026-11-24T06:35:00.064Z",
+    "mtime": "2026-11-29T09:47:25.633Z",
     "size": 1126,
     "path": "../public/_nuxt/LVG_eY9u.js.gz"
   },
-  "/_nuxt/M4LJ1c3y.js": {
+  "/_nuxt/NJC85w3u.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"370f-anQJjAEhUnXC1+2CvRabDJkPFmo\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 14095,
-    "path": "../public/_nuxt/M4LJ1c3y.js"
+    "etag": "\"fe2-dkQbInKJiflpmKlwB1N5sct7weM\"",
+    "mtime": "2026-11-29T09:47:24.386Z",
+    "size": 4066,
+    "path": "../public/_nuxt/NJC85w3u.js"
   },
-  "/_nuxt/M4LJ1c3y.js.gz": {
+  "/_nuxt/NJC85w3u.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"493-9dl1l6c38naQMxPZe0k6mrD6FoM\"",
+    "mtime": "2026-11-29T09:47:25.641Z",
+    "size": 1171,
+    "path": "../public/_nuxt/NJC85w3u.js.br"
+  },
+  "/_nuxt/NJC85w3u.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1334-+xtpVj20chLFAUyiQVjyfkNsRqI\"",
-    "mtime": "2026-11-24T06:35:00.064Z",
-    "size": 4916,
-    "path": "../public/_nuxt/M4LJ1c3y.js.gz"
+    "etag": "\"542-xOzqBbpfXtQxKmFo3FAq9+bJTlk\"",
+    "mtime": "2026-11-29T09:47:25.636Z",
+    "size": 1346,
+    "path": "../public/_nuxt/NJC85w3u.js.gz"
   },
   "/_nuxt/Nav.i2QDemxK.css": {
     "type": "text/css; charset=utf-8",
     "etag": "\"9a-Iw6vkapJneP10fcSvbSmE2Oa1sI\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
+    "mtime": "2026-11-29T09:47:24.387Z",
     "size": 154,
     "path": "../public/_nuxt/Nav.i2QDemxK.css"
   },
-  "/_nuxt/M4LJ1c3y.js.br": {
+  "/_nuxt/Np7ME9SD.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3ce-FEbhSG3Cw/mrfM/U6yGKcGGUoHU\"",
+    "mtime": "2026-11-29T09:47:24.387Z",
+    "size": 974,
+    "path": "../public/_nuxt/Np7ME9SD.js"
+  },
+  "/_nuxt/QMpda2qH.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"9a36-hWifXC3u518WsGAdSPuB99ZAypo\"",
+    "mtime": "2026-11-29T09:47:24.387Z",
+    "size": 39478,
+    "path": "../public/_nuxt/QMpda2qH.js"
+  },
+  "/_nuxt/QMpda2qH.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"33fb-/NcVgmB2UWr+m7vmndvPVlX4tnY\"",
+    "mtime": "2026-11-29T09:47:25.641Z",
+    "size": 13307,
+    "path": "../public/_nuxt/QMpda2qH.js.gz"
+  },
+  "/_nuxt/QMpda2qH.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"10a7-dKTsxfLyFzpq6+8jSe7Orna3ynM\"",
-    "mtime": "2026-11-24T06:35:00.081Z",
-    "size": 4263,
-    "path": "../public/_nuxt/M4LJ1c3y.js.br"
-  },
-  "/_nuxt/Pd9eAkWQ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"212-XI4z8aOtK/Xxh90riTDCXexEOT4\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 530,
-    "path": "../public/_nuxt/Pd9eAkWQ.js"
-  },
-  "/_nuxt/PigwBrk4.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"169-cc5+kKbTbZncb5sUOMBliNicINQ\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 361,
-    "path": "../public/_nuxt/PigwBrk4.js"
+    "etag": "\"2f4e-Brl9CdSD8c6D1QEoLS8Q0dOB3VI\"",
+    "mtime": "2026-11-29T09:47:25.716Z",
+    "size": 12110,
+    "path": "../public/_nuxt/QMpda2qH.js.br"
   },
   "/_nuxt/RichEditor.CAjjQC0A.css": {
     "type": "text/css; charset=utf-8",
     "encoding": null,
     "etag": "\"790-U+C3txmyoC5Z3UB+thY148e+S20\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
+    "mtime": "2026-11-29T09:47:24.387Z",
     "size": 1936,
     "path": "../public/_nuxt/RichEditor.CAjjQC0A.css"
   },
@@ -41628,108 +42014,93 @@ const assets = {
     "type": "text/css; charset=utf-8",
     "encoding": "br",
     "etag": "\"1cc-EEFhETXCQSu9bIgiNQZSxTsaBDU\"",
-    "mtime": "2026-11-24T06:35:00.075Z",
+    "mtime": "2026-11-29T09:47:25.650Z",
     "size": 460,
     "path": "../public/_nuxt/RichEditor.CAjjQC0A.css.br"
+  },
+  "/_nuxt/SkyB_zxv.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6ef-zQE3vNiznIKmqHHDmOhcrm7iSps\"",
+    "mtime": "2026-11-29T09:47:24.387Z",
+    "size": 1775,
+    "path": "../public/_nuxt/SkyB_zxv.js"
   },
   "/_nuxt/RichEditor.CAjjQC0A.css.gz": {
     "type": "text/css; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"237-nPwKmwFBMamwhB4SrbhSZlDg6OE\"",
-    "mtime": "2026-11-24T06:35:00.075Z",
+    "mtime": "2026-11-29T09:47:25.649Z",
     "size": 567,
     "path": "../public/_nuxt/RichEditor.CAjjQC0A.css.gz"
   },
-  "/_nuxt/Sy9Bk4WN.js": {
+  "/_nuxt/SkyB_zxv.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"3ba-kaL2diwecK5GYVlBK52J3sBrEvg\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
+    "encoding": "br",
+    "etag": "\"327-puOLaZV3owdZKqmr1k4mAA22v/A\"",
+    "mtime": "2026-11-29T09:47:25.652Z",
+    "size": 807,
+    "path": "../public/_nuxt/SkyB_zxv.js.br"
+  },
+  "/_nuxt/SkyB_zxv.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"37b-0CF/kMxP0QJkRLOIBxPVfz6R0Xo\"",
+    "mtime": "2026-11-29T09:47:25.652Z",
+    "size": 891,
+    "path": "../public/_nuxt/SkyB_zxv.js.gz"
+  },
+  "/_nuxt/VikJX9iq.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"405f9-A+zp0gXJ9KzueRsMBU1ngQGMyQs\"",
+    "mtime": "2026-11-29T09:47:27.252Z",
+    "size": 263673,
+    "path": "../public/_nuxt/VikJX9iq.js.br"
+  },
+  "/_nuxt/W2DlTlRe.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3ba-wAXMEqAO/q0NgG3oLnwXzHeOfes\"",
+    "mtime": "2026-11-29T09:47:24.387Z",
     "size": 954,
-    "path": "../public/_nuxt/Sy9Bk4WN.js"
+    "path": "../public/_nuxt/W2DlTlRe.js"
   },
-  "/_nuxt/UGnzNLmm.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2dce-IJnY+j2M4qpipB8Ob+Z3jto0tto\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 11726,
-    "path": "../public/_nuxt/UGnzNLmm.js"
-  },
-  "/_nuxt/UGnzNLmm.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"c66-VwPtNmExS3Y3gA68vqMHz7OlqJA\"",
-    "mtime": "2026-11-24T06:35:00.082Z",
-    "size": 3174,
-    "path": "../public/_nuxt/UGnzNLmm.js.br"
-  },
-  "/_nuxt/UGnzNLmm.js.gz": {
+  "/_nuxt/VikJX9iq.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"ddd-1d5MeLbiV4cpXbi7RGF+8irsA2M\"",
-    "mtime": "2026-11-24T06:35:00.080Z",
-    "size": 3549,
-    "path": "../public/_nuxt/UGnzNLmm.js.gz"
+    "etag": "\"52895-+uPmbX13DQHfZKDprnWoZoUj+/s\"",
+    "mtime": "2026-11-29T09:47:26.188Z",
+    "size": 338069,
+    "path": "../public/_nuxt/VikJX9iq.js.gz"
   },
-  "/_nuxt/V4XlnUN6.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"155-pZsgVLW89jLLuBwDgvPzhLUGrc4\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 341,
-    "path": "../public/_nuxt/V4XlnUN6.js"
-  },
-  "/_nuxt/YVO8Qorp.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"5414-+SJQlhnKSwb2IFyCG1JRIEXEEnU\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
-    "size": 21524,
-    "path": "../public/_nuxt/YVO8Qorp.js"
-  },
-  "/_nuxt/YVO8Qorp.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"148a-nTUMHJOUvKC4z4HoSIyVvFKss1c\"",
-    "mtime": "2026-11-24T06:35:00.094Z",
-    "size": 5258,
-    "path": "../public/_nuxt/YVO8Qorp.js.br"
-  },
-  "/_nuxt/YVO8Qorp.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1754-SsE/YwU6YxpR3Au5aW8mAc83HVw\"",
-    "mtime": "2026-11-24T06:35:00.090Z",
-    "size": 5972,
-    "path": "../public/_nuxt/YVO8Qorp.js.gz"
-  },
-  "/_nuxt/_slug_.BZa0wGvg.css": {
+  "/_nuxt/_slug_.Cew4cUIK.css": {
     "type": "text/css; charset=utf-8",
     "encoding": null,
-    "etag": "\"4b2-ytipzxFrI/a9GhizgwMGz960Kb0\"",
-    "mtime": "2026-11-24T06:34:58.951Z",
+    "etag": "\"4b2-fGQ+i44JZzDv/trd7tF193Pz0KQ\"",
+    "mtime": "2026-11-29T09:47:24.387Z",
     "size": 1202,
-    "path": "../public/_nuxt/_slug_.BZa0wGvg.css"
+    "path": "../public/_nuxt/_slug_.Cew4cUIK.css"
   },
-  "/_nuxt/_slug_.BZa0wGvg.css.br": {
+  "/_nuxt/_slug_.Cew4cUIK.css.br": {
     "type": "text/css; charset=utf-8",
     "encoding": "br",
-    "etag": "\"13c-kpN6qoaFabe5JFOQIelZq4Bp+rg\"",
-    "mtime": "2026-11-24T06:35:00.091Z",
-    "size": 316,
-    "path": "../public/_nuxt/_slug_.BZa0wGvg.css.br"
+    "etag": "\"13b-8vQXp92l6b++/GxdTV8fyk9ZJ+4\"",
+    "mtime": "2026-11-29T09:47:25.665Z",
+    "size": 315,
+    "path": "../public/_nuxt/_slug_.Cew4cUIK.css.br"
   },
-  "/_nuxt/_slug_.BZa0wGvg.css.gz": {
+  "/_nuxt/_slug_.Cew4cUIK.css.gz": {
     "type": "text/css; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"198-t3oDky7zWzTy9T3qNilen44ySYg\"",
-    "mtime": "2026-11-24T06:35:00.091Z",
+    "etag": "\"198-JZ+ZXYqDwkLcOOFXPgUeOazfVcs\"",
+    "mtime": "2026-11-29T09:47:25.665Z",
     "size": 408,
-    "path": "../public/_nuxt/_slug_.BZa0wGvg.css.gz"
+    "path": "../public/_nuxt/_slug_.Cew4cUIK.css.gz"
   },
   "/_nuxt/admin.DuGxMKaJ.css": {
     "type": "text/css; charset=utf-8",
     "etag": "\"29a-f8cBY4ic+ZI14xDVMYnlSSNPOLY\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
+    "mtime": "2026-11-29T09:47:24.387Z",
     "size": 666,
     "path": "../public/_nuxt/admin.DuGxMKaJ.css"
   },
@@ -41737,7 +42108,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"17a7f-knBvgaz+z6aVJ2fUcOZrNaJQNNw\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
+    "mtime": "2026-11-29T09:47:24.388Z",
     "size": 96895,
     "path": "../public/_nuxt/cpVCuZ5F.js"
   },
@@ -41745,7 +42116,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"552c-3T3lQNIShauZcfh2dJt4EkEB6tc\"",
-    "mtime": "2026-11-24T06:35:00.171Z",
+    "mtime": "2026-11-29T09:47:25.751Z",
     "size": 21804,
     "path": "../public/_nuxt/cpVCuZ5F.js.br"
   },
@@ -41753,149 +42124,118 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"660e-Rhlon6Yx8nRaKP570bO5kEzkHOk\"",
-    "mtime": "2026-11-24T06:35:00.098Z",
+    "mtime": "2026-11-29T09:47:25.702Z",
     "size": 26126,
     "path": "../public/_nuxt/cpVCuZ5F.js.gz"
   },
   "/_nuxt/dashboard.PAwA8xaz.css": {
     "type": "text/css; charset=utf-8",
     "etag": "\"152-eh5AU3OJf8cJAkgghwKRPC22up8\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
+    "mtime": "2026-11-29T09:47:24.387Z",
     "size": 338,
     "path": "../public/_nuxt/dashboard.PAwA8xaz.css"
   },
-  "/_nuxt/entry.B8YJ-ktn.css.br": {
+  "/_nuxt/entry.2Bpwp9zY.css.br": {
     "type": "text/css; charset=utf-8",
     "encoding": "br",
-    "etag": "\"98c8-eniJ+LDTz27whyDVsz0/Wg+FG2s\"",
-    "mtime": "2026-11-24T06:35:00.468Z",
-    "size": 39112,
-    "path": "../public/_nuxt/entry.B8YJ-ktn.css.br"
+    "etag": "\"99a6-9BjzrPWfNK1DXvARja/MR0vWJ/4\"",
+    "mtime": "2026-11-29T09:47:26.188Z",
+    "size": 39334,
+    "path": "../public/_nuxt/entry.2Bpwp9zY.css.br"
   },
-  "/_nuxt/entry.B8YJ-ktn.css": {
+  "/_nuxt/entry.2Bpwp9zY.css": {
     "type": "text/css; charset=utf-8",
     "encoding": null,
-    "etag": "\"6a4e3-VMwPeGBIMMiQwUMjF/C6uOPbO9Q\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 435427,
-    "path": "../public/_nuxt/entry.B8YJ-ktn.css"
+    "etag": "\"6ab97-okK/dfyWMcibH8FGPnDyDekYJz4\"",
+    "mtime": "2026-11-29T09:47:24.389Z",
+    "size": 437143,
+    "path": "../public/_nuxt/entry.2Bpwp9zY.css"
   },
-  "/_nuxt/entry.B8YJ-ktn.css.gz": {
+  "/_nuxt/gHEDJazJ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"5de9-ENzlP/1RpxmkydQ7vizd71JnRJU\"",
+    "mtime": "2026-11-29T09:47:24.388Z",
+    "size": 24041,
+    "path": "../public/_nuxt/gHEDJazJ.js"
+  },
+  "/_nuxt/gHEDJazJ.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1629-DQ//dExm93OP9m0Vs0LQE1Zc8ak\"",
+    "mtime": "2026-11-29T09:47:25.719Z",
+    "size": 5673,
+    "path": "../public/_nuxt/gHEDJazJ.js.br"
+  },
+  "/_nuxt/entry.2Bpwp9zY.css.gz": {
     "type": "text/css; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"ca93-RO4SOSre0lodGuk5fbwNX/teilM\"",
-    "mtime": "2026-11-24T06:35:00.171Z",
-    "size": 51859,
-    "path": "../public/_nuxt/entry.B8YJ-ktn.css.gz"
+    "etag": "\"cb98-73lV5VJnICQme11QlUMygC545a0\"",
+    "mtime": "2026-11-29T09:47:25.743Z",
+    "size": 52120,
+    "path": "../public/_nuxt/entry.2Bpwp9zY.css.gz"
   },
-  "/_nuxt/hl3fX4BK.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"bbf-nykfd9+JC7HJ9W9fhTFHoGkIMSc\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 3007,
-    "path": "../public/_nuxt/hl3fX4BK.js"
-  },
-  "/_nuxt/hl3fX4BK.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"502-4myyyAo14YFnwpqYYAEXom+NJug\"",
-    "mtime": "2026-11-24T06:35:00.115Z",
-    "size": 1282,
-    "path": "../public/_nuxt/hl3fX4BK.js.br"
-  },
-  "/_nuxt/hl3fX4BK.js.gz": {
+  "/_nuxt/gHEDJazJ.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"597-uBO9qCeHezFYfiPz+DwwcLtzHBs\"",
-    "mtime": "2026-11-24T06:35:00.115Z",
-    "size": 1431,
-    "path": "../public/_nuxt/hl3fX4BK.js.gz"
+    "etag": "\"19db-3ZVz9A9F0ATWZP55upwyBy4rN0Q\"",
+    "mtime": "2026-11-29T09:47:25.719Z",
+    "size": 6619,
+    "path": "../public/_nuxt/gHEDJazJ.js.gz"
   },
-  "/_nuxt/hup9yxA2.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"1b1-3WufTkLv8v3ITqtgVVl3/Odnhec\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 433,
-    "path": "../public/_nuxt/hup9yxA2.js"
-  },
-  "/_nuxt/iHtC0QZC.js": {
+  "/_nuxt/jR2JUa9K.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"100e-QmBuTaEi6s9sLNRh86clHaXchC0\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 4110,
-    "path": "../public/_nuxt/iHtC0QZC.js"
+    "etag": "\"16e1-yr66f8DKLBWug+SDud2lORbfBBU\"",
+    "mtime": "2026-11-29T09:47:24.388Z",
+    "size": 5857,
+    "path": "../public/_nuxt/jR2JUa9K.js"
   },
-  "/_nuxt/iHtC0QZC.js.br": {
+  "/_nuxt/jR2JUa9K.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"675-5vyyN4ctXYC2DGzcU+MzZHV//Uk\"",
-    "mtime": "2026-11-24T06:35:00.165Z",
-    "size": 1653,
-    "path": "../public/_nuxt/iHtC0QZC.js.br"
+    "etag": "\"8a3-/b8/flWbsrC734lxuaKy4S0VV2o\"",
+    "mtime": "2026-11-29T09:47:25.719Z",
+    "size": 2211,
+    "path": "../public/_nuxt/jR2JUa9K.js.br"
   },
-  "/_nuxt/iHtC0QZC.js.gz": {
+  "/_nuxt/jR2JUa9K.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"72e-L2fmfFrum8Y6MaStLXiGTdJslGA\"",
-    "mtime": "2026-11-24T06:35:00.165Z",
-    "size": 1838,
-    "path": "../public/_nuxt/iHtC0QZC.js.gz"
+    "etag": "\"9e2-3kFjvixMUndwfjwiELxemq5oIT8\"",
+    "mtime": "2026-11-29T09:47:25.719Z",
+    "size": 2530,
+    "path": "../public/_nuxt/jR2JUa9K.js.gz"
   },
-  "/_nuxt/ks905-fu.js": {
+  "/_nuxt/kDw7Y8IU.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"3e7d-SHv+hyZee2EE8lUAhCvTBO9pKjs\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 15997,
-    "path": "../public/_nuxt/ks905-fu.js"
+    "etag": "\"3443-3r6uflmkMSHUI8ExKGU6ugC+m0w\"",
+    "mtime": "2026-11-29T09:47:24.388Z",
+    "size": 13379,
+    "path": "../public/_nuxt/kDw7Y8IU.js"
   },
-  "/_nuxt/ks905-fu.js.br": {
+  "/_nuxt/kDw7Y8IU.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"dac-DwAgFNW84Ay3PXrHZILvVAdYBJw\"",
-    "mtime": "2026-11-24T06:35:00.167Z",
-    "size": 3500,
-    "path": "../public/_nuxt/ks905-fu.js.br"
+    "etag": "\"f10-AtNerGRSAsFTsOtGz2DhUcS4s+k\"",
+    "mtime": "2026-11-29T09:47:25.727Z",
+    "size": 3856,
+    "path": "../public/_nuxt/kDw7Y8IU.js.br"
   },
-  "/_nuxt/ks905-fu.js.gz": {
+  "/_nuxt/kDw7Y8IU.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"fbc-R8wQ1rJLEGB+Kt4FvaYj0mUVuV4\"",
-    "mtime": "2026-11-24T06:35:00.167Z",
-    "size": 4028,
-    "path": "../public/_nuxt/ks905-fu.js.gz"
-  },
-  "/_nuxt/l5GlvfdU.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1090e-DsmVBqOiS+1Asy+SspRZE1ADC5A\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 67854,
-    "path": "../public/_nuxt/l5GlvfdU.js"
-  },
-  "/_nuxt/l5GlvfdU.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"36c3-CHzlIEhmqa41NBal84L19Mn2iFA\"",
-    "mtime": "2026-11-24T06:35:00.171Z",
-    "size": 14019,
-    "path": "../public/_nuxt/l5GlvfdU.js.br"
-  },
-  "/_nuxt/l5GlvfdU.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3f44-k2Ib2U5LVH7Rn/xlnFGzJt7vV5c\"",
-    "mtime": "2026-11-24T06:35:00.167Z",
-    "size": 16196,
-    "path": "../public/_nuxt/l5GlvfdU.js.gz"
+    "etag": "\"10c3-fl3owEEol0fPxdRHcBL2n1ELmfc\"",
+    "mtime": "2026-11-29T09:47:25.727Z",
+    "size": 4291,
+    "path": "../public/_nuxt/kDw7Y8IU.js.gz"
   },
   "/_nuxt/logo.amu2WdSZ.svg": {
     "type": "image/svg+xml",
     "encoding": null,
     "etag": "\"28b5-iaE9o/6qMcgcBuvT3KvzWIyiPag\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
+    "mtime": "2026-11-29T09:47:24.389Z",
     "size": 10421,
     "path": "../public/_nuxt/logo.amu2WdSZ.svg"
   },
@@ -41903,7 +42243,7 @@ const assets = {
     "type": "image/svg+xml",
     "encoding": "br",
     "etag": "\"a0f-gDoGzhfA1qO0nGNESwenJeDO8O8\"",
-    "mtime": "2026-11-24T06:35:00.178Z",
+    "mtime": "2026-11-29T09:47:25.731Z",
     "size": 2575,
     "path": "../public/_nuxt/logo.amu2WdSZ.svg.br"
   },
@@ -41911,7 +42251,7 @@ const assets = {
     "type": "image/svg+xml",
     "encoding": "gzip",
     "etag": "\"bb4-0a+NFTh0ZnHz9d7znzgbmX+yUpY\"",
-    "mtime": "2026-11-24T06:35:00.171Z",
+    "mtime": "2026-11-29T09:47:25.731Z",
     "size": 2996,
     "path": "../public/_nuxt/logo.amu2WdSZ.svg.gz"
   },
@@ -41919,7 +42259,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"63d-k+e6wp4VdGsQZ6xL3ecMKNGnomo\"",
-    "mtime": "2026-11-24T06:34:58.953Z",
+    "mtime": "2026-11-29T09:47:24.389Z",
     "size": 1597,
     "path": "../public/_nuxt/mhJ-osCf.js"
   },
@@ -41927,7 +42267,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"2bd-19X1RH2qYb4xV+/q5rwlWKFTAQo\"",
-    "mtime": "2026-11-24T06:35:00.171Z",
+    "mtime": "2026-11-29T09:47:25.733Z",
     "size": 701,
     "path": "../public/_nuxt/mhJ-osCf.js.br"
   },
@@ -41935,22 +42275,39 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"2fb-kK3B0EucyESaCMJqg5EwyfPjvJQ\"",
-    "mtime": "2026-11-24T06:35:00.171Z",
+    "mtime": "2026-11-29T09:47:25.733Z",
     "size": 763,
     "path": "../public/_nuxt/mhJ-osCf.js.gz"
   },
-  "/_nuxt/rFZUMEe9.js": {
+  "/_nuxt/nuaea5sb.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"1ab-bsaS/C9VHX4jrUC8QrTR8OpMgm0\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 427,
-    "path": "../public/_nuxt/rFZUMEe9.js"
+    "encoding": "br",
+    "etag": "\"d52-oIxOx0jnKAFuv6TsfeTqV0FuCUg\"",
+    "mtime": "2026-11-29T09:47:25.748Z",
+    "size": 3410,
+    "path": "../public/_nuxt/nuaea5sb.js.br"
+  },
+  "/_nuxt/nuaea5sb.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"3889-v6eZP/br8KQ2vU3DH9ykAhiZzgs\"",
+    "mtime": "2026-11-29T09:47:24.388Z",
+    "size": 14473,
+    "path": "../public/_nuxt/nuaea5sb.js"
+  },
+  "/_nuxt/nuaea5sb.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"f1b-lrQyWvdE+Z6Fam1mipCqdF7jQ9I\"",
+    "mtime": "2026-11-29T09:47:25.748Z",
+    "size": 3867,
+    "path": "../public/_nuxt/nuaea5sb.js.gz"
   },
   "/_nuxt/rzODOs4m.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"f5d9-XsXGCMA3+YEMAyWA9QmEuRChFcc\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
+    "mtime": "2026-11-29T09:47:24.389Z",
     "size": 62937,
     "path": "../public/_nuxt/rzODOs4m.js"
   },
@@ -41958,7 +42315,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"4a34-MC7Pnar7nNoEsDM/zYQdVQk7KNo\"",
-    "mtime": "2026-11-24T06:35:00.438Z",
+    "mtime": "2026-11-29T09:47:26.165Z",
     "size": 18996,
     "path": "../public/_nuxt/rzODOs4m.js.br"
   },
@@ -41966,53 +42323,77 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"5874-NeMPEdw/8UHd//2JYMhGc9/xtCM\"",
-    "mtime": "2026-11-24T06:35:00.179Z",
+    "mtime": "2026-11-29T09:47:25.752Z",
     "size": 22644,
     "path": "../public/_nuxt/rzODOs4m.js.gz"
   },
-  "/_nuxt/sFx-L2z_.js": {
+  "/_nuxt/s-H9hyNq.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"f3b-f9/A1H8H4nCJ8fnm0IT93bDlvhk\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 3899,
-    "path": "../public/_nuxt/sFx-L2z_.js"
+    "etag": "\"c19-aG2d52chQt1T9UV/+T5KdJyBnXo\"",
+    "mtime": "2026-11-29T09:47:24.388Z",
+    "size": 3097,
+    "path": "../public/_nuxt/s-H9hyNq.js"
   },
-  "/_nuxt/sFx-L2z_.js.br": {
+  "/_nuxt/s-H9hyNq.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"652-Qq1aJ4La1IQNDwo0pqWBQZnYL6Y\"",
-    "mtime": "2026-11-24T06:35:00.178Z",
-    "size": 1618,
-    "path": "../public/_nuxt/sFx-L2z_.js.br"
+    "etag": "\"356-h+R6fWSS3KKrPfXLPrYpNV1CHkE\"",
+    "mtime": "2026-11-29T09:47:25.748Z",
+    "size": 854,
+    "path": "../public/_nuxt/s-H9hyNq.js.br"
   },
-  "/_nuxt/sFx-L2z_.js.gz": {
+  "/_nuxt/s-H9hyNq.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"792-74KiJjYMoBYLMUwaWukPIK7P4xs\"",
-    "mtime": "2026-11-24T06:35:00.178Z",
-    "size": 1938,
-    "path": "../public/_nuxt/sFx-L2z_.js.gz"
+    "etag": "\"3b7-5Ce0AYrCz2SJJBL5dblWrX4/KaY\"",
+    "mtime": "2026-11-29T09:47:25.748Z",
+    "size": 951,
+    "path": "../public/_nuxt/s-H9hyNq.js.gz"
   },
   "/_nuxt/stats.Bfw_m7yE.css": {
     "type": "text/css; charset=utf-8",
     "etag": "\"152-G6JcInYkQFs1geUB9NcjGcMXmCY\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
+    "mtime": "2026-11-29T09:47:24.390Z",
     "size": 338,
     "path": "../public/_nuxt/stats.Bfw_m7yE.css"
   },
-  "/_nuxt/uX59f6TX.js": {
+  "/_nuxt/tAqQF1lM.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"255-mOVI3ANmcFC7b2SfAkm9A14e61g\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
-    "size": 597,
-    "path": "../public/_nuxt/uX59f6TX.js"
+    "encoding": null,
+    "etag": "\"699-SCX/wJpiHO7n4TlRTKgMtzQ6Tf4\"",
+    "mtime": "2026-11-29T09:47:24.389Z",
+    "size": 1689,
+    "path": "../public/_nuxt/tAqQF1lM.js"
+  },
+  "/_nuxt/tAqQF1lM.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"34b-YuMxsLNeRgT15LIuH1rondaCqp0\"",
+    "mtime": "2026-11-29T09:47:25.751Z",
+    "size": 843,
+    "path": "../public/_nuxt/tAqQF1lM.js.br"
+  },
+  "/_nuxt/tAqQF1lM.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3ba-CK3X/0P2ejACJNKBChMAM5fwT0Q\"",
+    "mtime": "2026-11-29T09:47:25.750Z",
+    "size": 954,
+    "path": "../public/_nuxt/tAqQF1lM.js.gz"
+  },
+  "/_nuxt/wRFY3Ytw.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"214-3YuYtQHJ9aTYnAXMo9GWZClVlXU\"",
+    "mtime": "2026-11-29T09:47:24.389Z",
+    "size": 532,
+    "path": "../public/_nuxt/wRFY3Ytw.js"
   },
   "/_nuxt/wrqBHFeW.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"b27-wdlq5AEpSpfKVKeSlqdiD6+4u10\"",
-    "mtime": "2026-11-24T06:34:58.952Z",
+    "mtime": "2026-11-29T09:47:24.390Z",
     "size": 2855,
     "path": "../public/_nuxt/wrqBHFeW.js"
   },
@@ -42020,7 +42401,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"4a4-d5pquh/yETALe+rhk+eIXETB88M\"",
-    "mtime": "2026-11-24T06:35:00.188Z",
+    "mtime": "2026-11-29T09:47:25.753Z",
     "size": 1188,
     "path": "../public/_nuxt/wrqBHFeW.js.br"
   },
@@ -42028,108 +42409,84 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"522-OJ0MmPP2iinPcE6j5jgaoj5E32c\"",
-    "mtime": "2026-11-24T06:35:00.188Z",
+    "mtime": "2026-11-29T09:47:25.753Z",
     "size": 1314,
     "path": "../public/_nuxt/wrqBHFeW.js.gz"
   },
-  "/_nuxt/xD1SVn1v.js": {
+  "/_nuxt/zzoagGBS.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"21c-Fpa8ObJtagpwnSuTl7rZG44kIKc\"",
-    "mtime": "2026-11-24T06:34:58.953Z",
-    "size": 540,
-    "path": "../public/_nuxt/xD1SVn1v.js"
-  },
-  "/_nuxt/yXIyz96U.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1ffa-hi8aaspRrF7RbhtAgNmzHtRSJFw\"",
-    "mtime": "2026-11-24T06:34:58.953Z",
-    "size": 8186,
-    "path": "../public/_nuxt/yXIyz96U.js"
-  },
-  "/_nuxt/yXIyz96U.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"a78-MZYbGhAsiJYVRIpcCk5dNJNzEEc\"",
-    "mtime": "2026-11-24T06:35:00.188Z",
-    "size": 2680,
-    "path": "../public/_nuxt/yXIyz96U.js.br"
-  },
-  "/_nuxt/yXIyz96U.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"bb9-fS5c1SA8OQA2oawrie0LlCSIMak\"",
-    "mtime": "2026-11-24T06:35:00.188Z",
-    "size": 3001,
-    "path": "../public/_nuxt/yXIyz96U.js.gz"
-  },
-  "/__nuxt_content/docs_en/sql_dump.txt": {
-    "type": "text/plain; charset=utf-8",
-    "encoding": null,
-    "etag": "\"28a54-V4UnsjPQNMspFA4mBwQEQ6XQNi0\"",
-    "mtime": "2026-11-24T06:34:58.758Z",
-    "size": 166484,
-    "path": "../public/__nuxt_content/docs_en/sql_dump.txt"
+    "etag": "\"13a-qnVUIowkSVTzgKe8C5AHngxPsbI\"",
+    "mtime": "2026-11-29T09:47:24.389Z",
+    "size": 314,
+    "path": "../public/_nuxt/zzoagGBS.js"
   },
   "/themes/panel/preview.png": {
     "type": "image/png",
     "etag": "\"61d40-k3pukbnsvpMdJlYxecT5yJHlqoI\"",
-    "mtime": "2026-11-24T06:34:58.957Z",
+    "mtime": "2026-11-29T09:47:24.398Z",
     "size": 400704,
     "path": "../public/themes/panel/preview.png"
   },
-  "/__nuxt_content/docs_en/sql_dump.txt.br": {
+  "/__nuxt_content/docs_en/sql_dump.txt": {
     "type": "text/plain; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1e7fe-w4RrlIJDeYoJZJg2lOtDFhqf8fg\"",
-    "mtime": "2026-11-24T06:34:58.883Z",
-    "size": 124926,
-    "path": "../public/__nuxt_content/docs_en/sql_dump.txt.br"
+    "encoding": null,
+    "etag": "\"28d24-m5rUk0DxZWbH6S+A+ObLTUpZN8I\"",
+    "mtime": "2026-11-29T09:47:24.137Z",
+    "size": 167204,
+    "path": "../public/__nuxt_content/docs_en/sql_dump.txt"
   },
   "/__nuxt_content/docs_en/sql_dump.txt.gz": {
     "type": "text/plain; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1ec93-OWXOuMXAqVQRUCB3NvESpSRivA0\"",
-    "mtime": "2026-11-24T06:34:58.765Z",
-    "size": 126099,
+    "etag": "\"1ee97-/c+4Nubkgpd7flZhFNPB/ojhW78\"",
+    "mtime": "2026-11-29T09:47:24.142Z",
+    "size": 126615,
     "path": "../public/__nuxt_content/docs_en/sql_dump.txt.gz"
+  },
+  "/__nuxt_content/docs_en/sql_dump.txt.br": {
+    "type": "text/plain; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1ea75-E7IK4V6f/3W7NIUS3y1IGmXf6fs\"",
+    "mtime": "2026-11-29T09:47:24.285Z",
+    "size": 125557,
+    "path": "../public/__nuxt_content/docs_en/sql_dump.txt.br"
+  },
+  "/__nuxt_content/docs_zh/sql_dump.txt": {
+    "type": "text/plain; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2b2ec-/19mEeBmc/xfj1qdLt6ee5VgY1g\"",
+    "mtime": "2026-11-29T09:47:24.137Z",
+    "size": 176876,
+    "path": "../public/__nuxt_content/docs_zh/sql_dump.txt"
   },
   "/__nuxt_content/docs_zh/sql_dump.txt.br": {
     "type": "text/plain; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2054d-1QHvY3sSjGr+08dbPrG1IIBoznY\"",
-    "mtime": "2026-11-24T06:34:58.883Z",
-    "size": 132429,
+    "etag": "\"206e6-MA/yRPibhPW/yYhiJPzAKEhT2Mg\"",
+    "mtime": "2026-11-29T09:47:24.287Z",
+    "size": 132838,
     "path": "../public/__nuxt_content/docs_zh/sql_dump.txt.br"
   },
   "/__nuxt_content/docs_zh/sql_dump.txt.gz": {
     "type": "text/plain; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"208f7-fSAozsoLx0q+aEgxumcuQkbzGfk\"",
-    "mtime": "2026-11-24T06:34:58.765Z",
-    "size": 133367,
+    "etag": "\"20b08-wWu1GaXvjNc/6RgWaagZvpJFQzs\"",
+    "mtime": "2026-11-29T09:47:24.143Z",
+    "size": 133896,
     "path": "../public/__nuxt_content/docs_zh/sql_dump.txt.gz"
   },
   "/_nuxt/builds/latest.json": {
     "type": "application/json",
-    "etag": "\"47-q2zK4FlNcRjKceanOyrNdvg1DVw\"",
-    "mtime": "2026-11-24T06:34:58.922Z",
+    "etag": "\"47-KG3FQrJ3ndZmcIH9ZzYMwehLl6o\"",
+    "mtime": "2026-11-29T09:47:24.332Z",
     "size": 71,
     "path": "../public/_nuxt/builds/latest.json"
-  },
-  "/__nuxt_content/docs_zh/sql_dump.txt": {
-    "type": "text/plain; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2aff8-6JoplsPILYEsQ4LxOIMvkQTaYdE\"",
-    "mtime": "2026-11-24T06:34:58.758Z",
-    "size": 176120,
-    "path": "../public/__nuxt_content/docs_zh/sql_dump.txt"
   },
   "/themes/panel/apps/1panel.json.br": {
     "type": "application/json",
     "encoding": "br",
     "etag": "\"4f5da-jEZOnUmMt2RQdq1g9udutpHvR5A\"",
-    "mtime": "2026-11-24T06:35:02.582Z",
+    "mtime": "2026-11-29T09:47:29.089Z",
     "size": 325082,
     "path": "../public/themes/panel/apps/1panel.json.br"
   },
@@ -42137,52 +42494,60 @@ const assets = {
     "type": "application/json",
     "encoding": "br",
     "etag": "\"4f5da-jEZOnUmMt2RQdq1g9udutpHvR5A\"",
-    "mtime": "2026-11-24T06:35:02.609Z",
+    "mtime": "2026-11-29T09:47:29.116Z",
     "size": 325082,
     "path": "../public/themes/panel/apps/gopanel.json.br"
   },
-  "/_nuxt/builds/meta/f7dda7be-5301-47a5-8c8b-e4cb233a733e.json": {
+  "/_nuxt/builds/meta/ad8d213f-2eaf-45c4-97ce-8b78c3104ee8.json": {
     "type": "application/json",
-    "etag": "\"58-OLYM/FPguXtA2Y8ZEV2aTlUegkM\"",
-    "mtime": "2026-11-24T06:34:58.919Z",
+    "etag": "\"58-N/hfSfnUqyVINM1Z3PmWH+Qp12g\"",
+    "mtime": "2026-11-29T09:47:24.326Z",
     "size": 88,
-    "path": "../public/_nuxt/builds/meta/f7dda7be-5301-47a5-8c8b-e4cb233a733e.json"
+    "path": "../public/_nuxt/builds/meta/ad8d213f-2eaf-45c4-97ce-8b78c3104ee8.json"
+  },
+  "/_nuxt/VikJX9iq.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1116c6-W0MN6Dj7dWh2+UjyX87JiXd0b84\"",
+    "mtime": "2026-11-29T09:47:24.388Z",
+    "size": 1119942,
+    "path": "../public/_nuxt/VikJX9iq.js"
   },
   "/themes/panel/apps/1panel.json.gz": {
     "type": "application/json",
     "encoding": "gzip",
     "etag": "\"8d10d-zZJEC6vmFOLk5dkUCby2/lF+ELw\"",
-    "mtime": "2026-11-24T06:35:00.493Z",
+    "mtime": "2026-11-29T09:47:26.341Z",
     "size": 577805,
     "path": "../public/themes/panel/apps/1panel.json.gz"
   },
   "/themes/panel/apps/1panel.json.zip": {
     "type": "application/zip",
     "etag": "\"8db5b-WZsfhqrp9fH3Zk5Nxn0STl2UYb4\"",
-    "mtime": "2026-11-24T06:34:58.958Z",
+    "mtime": "2026-11-29T09:47:24.401Z",
     "size": 580443,
     "path": "../public/themes/panel/apps/1panel.json.zip"
+  },
+  "/themes/panel/apps/gopanel.json.zip": {
+    "type": "application/zip",
+    "etag": "\"8db5d-OOyPerNMHQNA4JyLuH9D+SngxpY\"",
+    "mtime": "2026-11-29T09:47:24.400Z",
+    "size": 580445,
+    "path": "../public/themes/panel/apps/gopanel.json.zip"
   },
   "/themes/panel/apps/gopanel.json.gz": {
     "type": "application/json",
     "encoding": "gzip",
     "etag": "\"8d10d-zZJEC6vmFOLk5dkUCby2/lF+ELw\"",
-    "mtime": "2026-11-24T06:35:00.494Z",
+    "mtime": "2026-11-29T09:47:26.341Z",
     "size": 577805,
     "path": "../public/themes/panel/apps/gopanel.json.gz"
-  },
-  "/themes/panel/apps/gopanel.json.zip": {
-    "type": "application/zip",
-    "etag": "\"8db5d-OOyPerNMHQNA4JyLuH9D+SngxpY\"",
-    "mtime": "2026-11-24T06:34:58.957Z",
-    "size": 580445,
-    "path": "../public/themes/panel/apps/gopanel.json.zip"
   },
   "/themes/panel/apps/1panel.json": {
     "type": "application/json",
     "encoding": null,
     "etag": "\"450bda-R8eLJL/sJcSoZDhe7OYArm0z/2k\"",
-    "mtime": "2026-11-24T06:34:58.959Z",
+    "mtime": "2026-11-29T09:47:24.406Z",
     "size": 4525018,
     "path": "../public/themes/panel/apps/1panel.json"
   },
@@ -42190,7 +42555,7 @@ const assets = {
     "type": "application/json",
     "encoding": null,
     "etag": "\"450bda-R8eLJL/sJcSoZDhe7OYArm0z/2k\"",
-    "mtime": "2026-11-24T06:34:58.959Z",
+    "mtime": "2026-11-29T09:47:24.406Z",
     "size": 4525018,
     "path": "../public/themes/panel/apps/gopanel.json"
   }
@@ -42793,31 +43158,34 @@ const _sRH49u = defineEventHandler(async (event) => {
   if (normalizedPath.startsWith("/api") || normalizedPath.startsWith("/admin")) {
     return;
   }
-  const syncLocaleCookie = (localeValue) => {
-    setCookie(event, "i18n_redirected", localeValue, { maxAge: 60 * 60 * 24 * 30 });
+  if (normalizedPath.startsWith("/_nuxt/") || normalizedPath.startsWith("/_ipx/") || isGeoCorpusRequestPath(path)) {
+    return;
+  }
+  const injectRequestLocaleCookie = (userLocale2) => {
     const cookies = String(event.node.req.headers.cookie || "").split(";").map((cookie) => cookie.trim()).filter((cookie) => cookie && !cookie.startsWith("i18n_redirected="));
-    cookies.push(`i18n_redirected=${encodeURIComponent(localeValue)}`);
+    cookies.push(`i18n_redirected=${encodeURIComponent(userLocale2)}`);
     event.node.req.headers.cookie = cookies.join("; ");
   };
+  const syncLocaleCookie = (localeValue) => {
+    setCookie(event, "i18n_redirected", localeValue, { maxAge: 60 * 60 * 24 * 30 });
+    injectRequestLocaleCookie(localeValue);
+  };
+  const userAgent = getHeader(event, "user-agent") || "";
+  const isCrawler = isGeoRedirectExemptCrawler(userAgent);
   let currency = getCookie(event, "currency");
   let userLocale = getCookie(event, "i18n_redirected");
   const config = useRuntimeConfig(event);
   const owners = config.public.apayLocaleDomains;
-  if (domainLocale && Object.keys(owners).length) {
+  if (!isCrawler && domainLocale && Object.keys(owners).length) {
     const resolved = resolveLocaleDomainPath(path, domainLocale, Object.keys(owners));
     if (isLocaleDomainPage(resolved.path) && userLocale !== resolved.locale) {
       userLocale = resolved.locale;
-      setCookie(event, "i18n_redirected", userLocale, { maxAge: 60 * 60 * 24 * 30 });
-      const cookies = String(event.node.req.headers.cookie || "").split(";").map((cookie) => cookie.trim()).filter((cookie) => cookie && !cookie.startsWith("i18n_redirected="));
-      cookies.push(`i18n_redirected=${encodeURIComponent(userLocale)}`);
-      event.node.req.headers.cookie = cookies.join("; ");
+      syncLocaleCookie(userLocale);
     }
   }
-  if (!userLocale && domainLocale) {
+  if (!isCrawler && !userLocale && domainLocale) {
     userLocale = domainLocale;
-    setCookie(event, "i18n_redirected", userLocale, { maxAge: 60 * 60 * 24 * 30 });
-    const requestCookie = String(event.node.req.headers.cookie || "").trim();
-    event.node.req.headers.cookie = requestCookie ? `${requestCookie}; i18n_redirected=${encodeURIComponent(userLocale)}` : `i18n_redirected=${encodeURIComponent(userLocale)}`;
+    syncLocaleCookie(userLocale);
   }
   const registeredLocales = (Array.isArray(config.public.apayLocales) ? config.public.apayLocales : []).flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
@@ -42837,20 +43205,36 @@ const _sRH49u = defineEventHandler(async (event) => {
   } catch {
   }
   const fallbackLocale = ((_b = enabledLocales.find((item) => normalizeLocaleKey(item.code) === normalizeLocaleKey(routeDefaultLocale))) == null ? void 0 : _b.code) || ((_c = enabledLocales[0]) == null ? void 0 : _c.code) || routeDefaultLocale;
-  const resolveAllowedLocale = (candidate) => {
+  const matchAllowedLocale = (candidate, allowBaseFallback = false) => {
     const normalized = normalizeLocaleKey(candidate);
-    if (!normalized) return fallbackLocale;
+    if (!normalized) return "";
     const exact = enabledLocales.find((item) => normalizeLocaleKey(item.code) === normalized);
     if (exact) return exact.code;
-    if (normalized === "zh-tw" || normalized === "zh-hk") {
+    if (normalized === "zh-tw" || normalized === "zh-hk" || normalized === "zh-mo" || normalized.startsWith("zh-hant")) {
       const traditional = enabledLocales.find((item) => {
         const code = normalizeLocaleKey(item.code);
         return code === "zh-hk" || code === "zh-tw";
       });
       if (traditional) return traditional.code;
     }
-    return fallbackLocale;
+    if (allowBaseFallback) {
+      const base = normalized.split("-")[0] || "";
+      const canonicalBase = base === "in" ? "id" : base;
+      if (canonicalBase) {
+        const baseMatch = enabledLocales.find((item) => normalizeLocaleKey(item.code) === canonicalBase);
+        if (baseMatch) return baseMatch.code;
+      }
+    }
+    return "";
   };
+  const resolveAllowedLocale = (candidate) => matchAllowedLocale(candidate) || fallbackLocale;
+  const pathname = path.split(/[?#]/, 1)[0] || "/";
+  const firstSegment = pathname.split("/").filter(Boolean)[0] || "";
+  const explicitUrlLocale = matchAllowedLocale(firstSegment);
+  if (isCrawler) {
+    injectRequestLocaleCookie(explicitUrlLocale || fallbackLocale);
+    return;
+  }
   if (userLocale) {
     const sanitized = resolveAllowedLocale(userLocale);
     if (sanitized !== userLocale) {
@@ -42861,6 +43245,29 @@ const _sRH49u = defineEventHandler(async (event) => {
   if (currency && userLocale) {
     return;
   }
+  const resolveAcceptLanguageLocale = (headerValue) => {
+    if (!headerValue) return "";
+    const preferences = headerValue.split(",").map((part, index) => {
+      const [rawTag, ...params] = part.trim().split(";");
+      const tag = normalizeLocaleKey(rawTag);
+      if (!tag || tag === "*") return null;
+      let q = 1;
+      for (const param of params) {
+        const [key, value] = param.trim().split("=");
+        if ((key == null ? void 0 : key.toLowerCase()) === "q") {
+          const parsed = Number.parseFloat(value || "");
+          if (Number.isFinite(parsed)) q = parsed;
+        }
+      }
+      return q > 0 ? { tag, q, index } : null;
+    }).filter((item) => item !== null).sort((a, b) => b.q - a.q || a.index - b.index);
+    for (const pref of preferences) {
+      const matched = matchAllowedLocale(pref.tag, true);
+      if (matched) return matched;
+    }
+    return "";
+  };
+  const preferredHumanLocale = !userLocale ? explicitUrlLocale || resolveAcceptLanguageLocale(getHeader(event, "accept-language")) : "";
   try {
     const geo = await resolveRequestGeo(event);
     if (geo.country) {
@@ -42870,20 +43277,20 @@ const _sRH49u = defineEventHandler(async (event) => {
         setCookie(event, "currency", currency, { maxAge: 60 * 60 * 24 * 30 });
       }
       if (!userLocale) {
-        userLocale = resolveAllowedLocale(countryLocaleMap[countryCode] || fallbackLocale);
+        userLocale = preferredHumanLocale || resolveAllowedLocale(countryLocaleMap[countryCode] || fallbackLocale);
         syncLocaleCookie(userLocale);
       }
     } else {
       if (!currency) setCookie(event, "currency", "USD", { maxAge: 60 * 60 * 24 * 30 });
       if (!userLocale) {
-        userLocale = fallbackLocale;
+        userLocale = preferredHumanLocale || fallbackLocale;
         syncLocaleCookie(userLocale);
       }
     }
   } catch (e) {
     console.error("[GeoIP Middleware] Failed to detect user location", e);
     if (!userLocale) {
-      userLocale = fallbackLocale;
+      userLocale = preferredHumanLocale || fallbackLocale;
       syncLocaleCookie(userLocale);
     }
   }
@@ -51241,6 +51648,165 @@ dist.stringify = publicApi.stringify;
 dist.visit = visit.visit;
 dist.visitAsync = visit.visitAsync;
 
+const PACKAGE_SEGMENT_PATTERN$1 = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+const MAX_TAR_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
+const MAX_ZIP_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
+const ARCHIVE_EXEC_TIMEOUT_MS = 6e4;
+function assertSafePackageSegment(value, label) {
+  const trimmed = String(value || "").trim();
+  if (!PACKAGE_SEGMENT_PATTERN$1.test(trimmed) || trimmed.includes("..")) {
+    throw new Error(`Invalid package ${label}`);
+  }
+  return trimmed;
+}
+function assertSafeEntryPath(entry, kind) {
+  if (!entry) return;
+  if (entry.startsWith("/") || entry.startsWith("\\") || entry.includes("\0") || /^[A-Za-z]:/.test(entry)) {
+    throw new Error(`Unsafe ${kind} entry: ${entry}`);
+  }
+  const normalized = path$2.posix.normalize(entry.replace(/\\/g, "/"));
+  if (normalized === ".." || normalized.startsWith("../") || normalized.includes("/../")) {
+    throw new Error(`${kind} path traversal blocked: ${entry}`);
+  }
+}
+function parseTarString(buf, start, end) {
+  const slice = buf.subarray(start, end);
+  const nul = slice.indexOf(0);
+  return (nul === -1 ? slice : slice.subarray(0, nul)).toString("utf-8");
+}
+function parseTarOctal(buf, start, end) {
+  const raw = parseTarString(buf, start, end).trim();
+  if (!raw) return 0;
+  if ((buf[start] & 128) !== 0) {
+    let val = 0;
+    for (let i = start + 1; i < end; i++) val = val * 256 + buf[i];
+    return val;
+  }
+  const parsed = parseInt(raw, 8);
+  if (!Number.isFinite(parsed) || parsed < 0) throw new Error("Invalid tar header size");
+  return parsed;
+}
+function parsePaxPath(payload) {
+  const text = payload.toString("utf-8");
+  let idx = 0;
+  while (idx < text.length) {
+    const space = text.indexOf(" ", idx);
+    if (space === -1) break;
+    const len = parseInt(text.slice(idx, space), 10);
+    if (!Number.isFinite(len) || len <= 0) break;
+    const record = text.slice(space + 1, idx + len);
+    if (record.startsWith("path=")) return record.slice(5).replace(/\n$/, "");
+    idx += len;
+  }
+  return null;
+}
+function assertSafeTarArchive(archivePath) {
+  var _a;
+  const gz = fs$1.readFileSync(archivePath);
+  const tarBuf = zlib.gunzipSync(gz, { maxOutputLength: MAX_TAR_UNCOMPRESSED_BYTES });
+  let offset = 0;
+  let nextLongName = null;
+  let nextPaxPath = null;
+  while (offset + 512 <= tarBuf.length) {
+    const header = tarBuf.subarray(offset, offset + 512);
+    let allZero = true;
+    for (let i = 0; i < 512; i++) {
+      if (header[i] !== 0) {
+        allZero = false;
+        break;
+      }
+    }
+    if (allZero) break;
+    const size = parseTarOctal(header, 124, 136);
+    const typeByte = header[156];
+    const typeFlag = typeByte === 0 ? "0" : String.fromCharCode(typeByte);
+    const dataStart = offset + 512;
+    const dataEnd = dataStart + size;
+    if (dataEnd > tarBuf.length) throw new Error("Truncated tar archive");
+    if (typeFlag === "L") {
+      nextLongName = parseTarString(tarBuf, dataStart, dataEnd);
+    } else if (typeFlag === "x") {
+      nextPaxPath = parsePaxPath(tarBuf.subarray(dataStart, dataEnd));
+    } else if (typeFlag === "g") ; else if (typeFlag === "0" || typeFlag === "5") {
+      const name = parseTarString(header, 0, 100);
+      const prefix = parseTarString(header, 345, 500);
+      const entry = (_a = nextPaxPath != null ? nextPaxPath : nextLongName) != null ? _a : prefix ? `${prefix}/${name}` : name;
+      nextLongName = null;
+      nextPaxPath = null;
+      assertSafeEntryPath(entry, "archive");
+    } else {
+      throw new Error(`Unsupported or unsafe tar entry type (${typeFlag})`);
+    }
+    const padded = Math.ceil(size / 512) * 512;
+    offset = dataStart + padded;
+  }
+}
+function assertSafeZipArchive(archivePath) {
+  const buf = fs$1.readFileSync(archivePath);
+  if (buf.length < 22) throw new Error("Invalid zip archive");
+  const minEocdOffset = Math.max(0, buf.length - 22 - 65535);
+  let eocdOffset = -1;
+  for (let i = buf.length - 22; i >= minEocdOffset; i--) {
+    if (buf.readUInt32LE(i) === 101010256) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) throw new Error("Invalid zip archive: missing EOCD");
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10);
+  const cdSize = buf.readUInt32LE(eocdOffset + 12);
+  const cdOffset = buf.readUInt32LE(eocdOffset + 16);
+  if (cdOffset + cdSize > buf.length) throw new Error("Invalid zip central directory bounds");
+  let pos = cdOffset;
+  let totalUncompressed = 0;
+  for (let i = 0; i < totalEntries; i++) {
+    if (pos + 46 > cdOffset + cdSize || buf.readUInt32LE(pos) !== 33639248) {
+      throw new Error("Invalid zip central directory header");
+    }
+    const versionMadeBy = buf.readUInt16LE(pos + 4);
+    const uncompressedSize = buf.readUInt32LE(pos + 24);
+    const nameLen = buf.readUInt16LE(pos + 28);
+    const extraLen = buf.readUInt16LE(pos + 30);
+    const commentLen = buf.readUInt16LE(pos + 32);
+    const extAttr = buf.readUInt32LE(pos + 38);
+    if (pos + 46 + nameLen + extraLen + commentLen > cdOffset + cdSize) {
+      throw new Error("Truncated zip central directory entry");
+    }
+    const entryName = buf.subarray(pos + 46, pos + 46 + nameLen).toString("utf-8");
+    assertSafeEntryPath(entryName, "zip");
+    const creatorOs = versionMadeBy >> 8;
+    const unixMode = extAttr >>> 16 & 61440;
+    if (creatorOs === 3 && unixMode === 40960) {
+      throw new Error(`Zip symlink blocked: ${entryName}`);
+    }
+    totalUncompressed += uncompressedSize;
+    if (totalUncompressed > MAX_ZIP_UNCOMPRESSED_BYTES) {
+      throw new Error("Zip archive exceeds safe uncompressed size limit");
+    }
+    pos += 46 + nameLen + extraLen + commentLen;
+  }
+}
+function assertPathWithinDir(baseDir, targetPath) {
+  const resolvedBase = path$2.resolve(baseDir);
+  const resolvedTarget = path$2.resolve(targetPath);
+  if (resolvedTarget !== resolvedBase && !resolvedTarget.startsWith(resolvedBase + path$2.sep)) {
+    throw new Error("Package path escapes packages directory");
+  }
+  return resolvedTarget;
+}
+function moveFileSync(src, dest) {
+  fs$1.mkdirSync(path$2.dirname(dest), { recursive: true });
+  try {
+    fs$1.renameSync(src, dest);
+  } catch (err) {
+    if ((err == null ? void 0 : err.code) !== "EXDEV") throw err;
+    fs$1.copyFileSync(src, dest);
+    try {
+      fs$1.unlinkSync(src);
+    } catch {
+    }
+  }
+}
 function resolveDirs$1() {
   let themeRoot = path$2.resolve(process.cwd(), "app/themes/panel");
   if (!fs$1.existsSync(themeRoot) && fs$1.existsSync(path$2.resolve(process.cwd(), "data"))) {
@@ -51255,9 +51821,11 @@ function resolveDirs$1() {
   return { themeRoot, dataDir, publicAppsDir, packagesDir };
 }
 function getPackageFilePath(key, version) {
+  const safeKey = assertSafePackageSegment(key, "key");
+  const safeVersion = assertSafePackageSegment(version, "version");
   const { packagesDir } = resolveDirs$1();
-  const flat = path$2.join(packagesDir, `${key}-${version}.tar.gz`);
-  const nested = path$2.join(packagesDir, key, version, `${key}-${version}.tar.gz`);
+  const flat = assertPathWithinDir(packagesDir, path$2.join(packagesDir, `${safeKey}-${safeVersion}.tar.gz`));
+  const nested = assertPathWithinDir(packagesDir, path$2.join(packagesDir, safeKey, safeVersion, `${safeKey}-${safeVersion}.tar.gz`));
   if (fs$1.existsSync(nested)) {
     return nested;
   }
@@ -51276,7 +51844,8 @@ function cleanDirectoryContents(dir) {
     for (const item of items) {
       if (item === ".git" || item === "node_modules" || item === ".DS_Store") continue;
       const fullPath = path$2.join(currentDir, item);
-      const stat = fs$1.statSync(fullPath);
+      const stat = fs$1.lstatSync(fullPath);
+      if (stat.isSymbolicLink()) continue;
       if (stat.isDirectory()) {
         walk(fullPath);
       } else if (stat.isFile()) {
@@ -51330,7 +51899,8 @@ function findComposeFile(dir, key, version) {
     for (const item of items) {
       if (item === ".git" || item === "node_modules" || item === ".DS_Store") continue;
       const full = path$2.join(d, item);
-      const stat = fs$1.statSync(full);
+      const stat = fs$1.lstatSync(full);
+      if (stat.isSymbolicLink()) continue;
       if (stat.isDirectory()) {
         walk(full);
       } else if (item === "docker-compose.yml" || item === "docker-compose.yaml") {
@@ -51343,15 +51913,17 @@ function findComposeFile(dir, key, version) {
   return found;
 }
 async function ensureCleanedPackage(key, version, options = {}) {
-  const destPath = getPackageFilePath(key, version);
+  const safeKey = assertSafePackageSegment(key, "key");
+  const safeVersion = assertSafePackageSegment(version, "version");
+  const destPath = getPackageFilePath(safeKey, safeVersion);
   if (!options.force && fs$1.existsSync(destPath)) {
     return { filePath: destPath, isFromCache: true };
   }
   try {
     const { getCustomApp, generateCustomPackage } = await Promise.resolve().then(function () { return customAppsStore; });
-    const customApp = getCustomApp(key);
+    const customApp = getCustomApp(safeKey);
     if (customApp) {
-      const ver = customApp.versions.find((v) => v.name === version);
+      const ver = customApp.versions.find((v) => v.name === safeVersion);
       if (ver && ver.compose) {
         const genPath = await generateCustomPackage(customApp, ver);
         if (fs$1.existsSync(genPath)) {
@@ -51360,11 +51932,11 @@ async function ensureCleanedPackage(key, version, options = {}) {
       }
     }
   } catch (err) {
-    console.warn(`[PackageManager] Failed to generate custom package for ${key}@${version}:`, err);
+    console.warn(`[PackageManager] Failed to generate custom package for ${safeKey}@${safeVersion}:`, err);
   }
   const upstreamUrls = [
-    `https://apps-assets.fit2cloud.com/stable/1panel/${encodeURIComponent(key)}/${encodeURIComponent(version)}/${encodeURIComponent(key)}-${encodeURIComponent(version)}.tar.gz`,
-    `https://apps.1panel.pro/stable/1panel/${encodeURIComponent(key)}/${encodeURIComponent(version)}/${encodeURIComponent(key)}-${encodeURIComponent(version)}.tar.gz`
+    `https://apps-assets.fit2cloud.com/stable/1panel/${encodeURIComponent(safeKey)}/${encodeURIComponent(safeVersion)}/${encodeURIComponent(safeKey)}-${encodeURIComponent(safeVersion)}.tar.gz`,
+    `https://apps.1panel.pro/stable/1panel/${encodeURIComponent(safeKey)}/${encodeURIComponent(safeVersion)}/${encodeURIComponent(safeKey)}-${encodeURIComponent(safeVersion)}.tar.gz`
   ];
   let resp = null;
   let successUrl = "";
@@ -51389,20 +51961,22 @@ async function ensureCleanedPackage(key, version, options = {}) {
   }
   const arrayBuf = await resp.arrayBuffer();
   const buffer = Buffer.from(arrayBuf);
-  const tempDir = path$2.join(os.tmpdir(), `gopanel-pkg-${key}-${version}-${Date.now()}`);
-  fs$1.mkdirSync(tempDir, { recursive: true });
+  const tempDir = fs$1.mkdtempSync(path$2.join(os.tmpdir(), `gopanel-pkg-${safeKey}-`));
   const rawTar = path$2.join(tempDir, "raw.tar.gz");
   fs$1.writeFileSync(rawTar, buffer);
   const extractDir = path$2.join(tempDir, "extracted");
   fs$1.mkdirSync(extractDir, { recursive: true });
   try {
-    execSync(`tar -xzf "${rawTar}" -C "${extractDir}"`, { stdio: "pipe" });
+    assertSafeTarArchive(rawTar);
+    execFileSync("tar", ["-xzf", rawTar, "-C", extractDir], { stdio: "pipe", timeout: ARCHIVE_EXEC_TIMEOUT_MS });
     cleanDirectoryContents(extractDir);
-    const entries = fs$1.readdirSync(extractDir).filter((e) => e !== ".DS_Store");
+    const entries = fs$1.readdirSync(extractDir).filter((e) => e !== ".DS_Store" && !e.startsWith("-"));
+    if (entries.length === 0) {
+      throw new Error(`\u4E0A\u6E38\u5E94\u7528\u5305\u5185\u5BB9\u4E3A\u7A7A: ${safeKey}@${safeVersion}`);
+    }
     const outTar = path$2.join(tempDir, "cleaned.tar.gz");
-    execSync(`tar -czf "${outTar}" -C "${extractDir}" ${entries.map((e) => `"${e}"`).join(" ")}`, { stdio: "pipe" });
-    fs$1.mkdirSync(path$2.dirname(destPath), { recursive: true });
-    fs$1.renameSync(outTar, destPath);
+    execFileSync("tar", ["-czf", outTar, "-C", extractDir, "--", ...entries], { stdio: "pipe", timeout: ARCHIVE_EXEC_TIMEOUT_MS });
+    moveFileSync(outTar, destPath);
     console.log(`[PackageManager] Successfully saved cleaned package to: ${destPath} (source: ${successUrl})`);
     return { filePath: destPath, isFromCache: false };
   } finally {
@@ -51413,22 +51987,24 @@ async function ensureCleanedPackage(key, version, options = {}) {
   }
 }
 async function getPackageCompose(key, version) {
-  const isLocal = hasLocalPackage(key, version);
+  const safeKey = assertSafePackageSegment(key, "key");
+  const safeVersion = assertSafePackageSegment(version, "version");
+  const isLocal = hasLocalPackage(safeKey, safeVersion);
   let filePath = "";
   let loadError = "";
   try {
-    const res = await ensureCleanedPackage(key, version);
+    const res = await ensureCleanedPackage(safeKey, safeVersion);
     filePath = res.filePath;
   } catch (err) {
     loadError = (err == null ? void 0 : err.message) || "\u65E0\u6CD5\u83B7\u53D6\u5B89\u88C5\u5305";
-    console.warn(`[PackageManager] Package not available for ${key}@${version}:`, loadError);
+    console.warn(`[PackageManager] Package not available for ${safeKey}@${safeVersion}:`, loadError);
   }
   if (filePath && fs$1.existsSync(filePath)) {
-    const tempDir = path$2.join(os.tmpdir(), `gopanel-read-compose-${key}-${version}-${Date.now()}`);
-    fs$1.mkdirSync(tempDir, { recursive: true });
+    const tempDir = fs$1.mkdtempSync(path$2.join(os.tmpdir(), `gopanel-read-compose-${safeKey}-`));
     try {
-      execSync(`tar -xzf "${filePath}" -C "${tempDir}"`, { stdio: "pipe" });
-      const composeFile = findComposeFile(tempDir, key, version);
+      assertSafeTarArchive(filePath);
+      execFileSync("tar", ["-xzf", filePath, "-C", tempDir], { stdio: "pipe", timeout: ARCHIVE_EXEC_TIMEOUT_MS });
+      const composeFile = findComposeFile(tempDir, safeKey, safeVersion);
       if (composeFile && fs$1.existsSync(composeFile)) {
         const compose = fs$1.readFileSync(composeFile, "utf-8");
         const appDir = path$2.dirname(composeFile);
@@ -51474,22 +52050,24 @@ networks:
   };
 }
 async function savePackageCompose(key, version, newCompose) {
+  const safeKey = assertSafePackageSegment(key, "key");
+  const safeVersion = assertSafePackageSegment(version, "version");
   let currentPkgPath = null;
   try {
-    const res = await ensureCleanedPackage(key, version);
+    const res = await ensureCleanedPackage(safeKey, safeVersion);
     currentPkgPath = res.filePath;
   } catch (err) {
-    console.warn(`[PackageManager] Creating new package from compose for ${key}@${version}`);
+    console.warn(`[PackageManager] Creating new package from compose for ${safeKey}@${safeVersion}`);
   }
-  const tempDir = path$2.join(os.tmpdir(), `gopanel-edit-compose-${key}-${version}-${Date.now()}`);
-  fs$1.mkdirSync(tempDir, { recursive: true });
+  const tempDir = fs$1.mkdtempSync(path$2.join(os.tmpdir(), `gopanel-edit-compose-${safeKey}-`));
   try {
     if (currentPkgPath && fs$1.existsSync(currentPkgPath)) {
-      execSync(`tar -xzf "${currentPkgPath}" -C "${tempDir}"`, { stdio: "pipe" });
+      assertSafeTarArchive(currentPkgPath);
+      execFileSync("tar", ["-xzf", currentPkgPath, "-C", tempDir], { stdio: "pipe", timeout: ARCHIVE_EXEC_TIMEOUT_MS });
     }
-    let composeFile = findComposeFile(tempDir, key, version);
+    let composeFile = findComposeFile(tempDir, safeKey, safeVersion);
     if (!composeFile) {
-      const defaultDir = path$2.join(tempDir, key, version);
+      const defaultDir = path$2.join(tempDir, safeKey, safeVersion);
       fs$1.mkdirSync(defaultDir, { recursive: true });
       composeFile = path$2.join(defaultDir, "docker-compose.yml");
     }
@@ -51497,16 +52075,18 @@ async function savePackageCompose(key, version, newCompose) {
     const appDir = path$2.dirname(composeFile);
     const dataYml = path$2.join(appDir, "data.yml");
     if (!fs$1.existsSync(dataYml)) {
-      fs$1.writeFileSync(dataYml, `name: ${key}
-version: ${version}
+      fs$1.writeFileSync(dataYml, `name: ${safeKey}
+version: ${safeVersion}
 `, "utf-8");
     }
-    const entries = fs$1.readdirSync(tempDir).filter((e) => e !== ".DS_Store");
-    const repackedTar = path$2.join(os.tmpdir(), `repacked-${key}-${version}-${Date.now()}.tar.gz`);
-    execSync(`tar -czf "${repackedTar}" -C "${tempDir}" ${entries.map((e) => `"${e}"`).join(" ")}`, { stdio: "pipe" });
-    const destPath = getPackageFilePath(key, version);
-    fs$1.mkdirSync(path$2.dirname(destPath), { recursive: true });
-    fs$1.renameSync(repackedTar, destPath);
+    const entries = fs$1.readdirSync(tempDir).filter((e) => e !== ".DS_Store" && !e.startsWith("-"));
+    if (entries.length === 0) {
+      throw new Error(`\u6253\u5305\u76EE\u5F55\u5185\u5BB9\u4E3A\u7A7A: ${safeKey}@${safeVersion}`);
+    }
+    const repackedTar = path$2.join(tempDir, `repacked-${safeKey}-${safeVersion}.tar.gz`);
+    execFileSync("tar", ["-czf", repackedTar, "-C", tempDir, "--", ...entries], { stdio: "pipe", timeout: ARCHIVE_EXEC_TIMEOUT_MS });
+    const destPath = getPackageFilePath(safeKey, safeVersion);
+    moveFileSync(repackedTar, destPath);
     const size = fs$1.statSync(destPath).size;
     const sizeFormatted = size > 1024 * 1024 ? `${(size / 1024 / 1024).toFixed(2)} MB` : `${(size / 1024).toFixed(1)} KB`;
     console.log(`[PackageManager] Successfully repacked and updated: ${destPath} (${sizeFormatted})`);
@@ -51660,20 +52240,21 @@ function getCustomApp(key) {
 }
 async function generateCustomPackage(app, version, sourceDirectory) {
   const { packagesDir } = resolveDirs$1();
-  const key = app.key;
-  const verName = version.name;
-  const destDir = path$2.join(packagesDir, key, verName);
+  const key = assertSafePackageSegment(app.key, "key");
+  const verName = assertSafePackageSegment(version.name, "version");
+  const previousPackage = getPackageFilePath(key, verName);
+  const destDir = assertPathWithinDir(packagesDir, path$2.join(packagesDir, key, verName));
   fs$1.mkdirSync(destDir, { recursive: true });
-  const destPath = path$2.join(packagesDir, `${key}-${verName}.tar.gz`);
+  const destPath = assertPathWithinDir(packagesDir, path$2.join(packagesDir, `${key}-${verName}.tar.gz`));
   const tempDir = fs$1.mkdtempSync(path$2.join(os.tmpdir(), "gopanel-custom-pkg-"));
   const contentsDir = path$2.join(tempDir, "contents");
   fs$1.mkdirSync(contentsDir);
   try {
-    const previousPackage = getPackageFilePath(key, verName);
     if (sourceDirectory) {
       fs$1.cpSync(sourceDirectory, contentsDir, { recursive: true });
     } else if (fs$1.existsSync(previousPackage)) {
-      execFileSync("tar", ["-xzf", previousPackage, "-C", contentsDir], { stdio: "pipe" });
+      assertSafeTarArchive(previousPackage);
+      execFileSync("tar", ["-xzf", previousPackage, "-C", contentsDir], { stdio: "pipe", timeout: 6e4 });
     }
     const previousCompose = findComposeFile(contentsDir, key, verName);
     const appDir = previousCompose ? path$2.dirname(previousCompose) : contentsDir;
@@ -51691,7 +52272,7 @@ async function generateCustomPackage(app, version, sourceDirectory) {
     }
     if (version.envContent !== void 0) fs$1.writeFileSync(envPath, version.envContent, "utf-8");
     const outTar = path$2.join(tempDir, "package.tar.gz");
-    execFileSync("tar", ["-czf", outTar, "-C", contentsDir, "."], { stdio: "pipe" });
+    execFileSync("tar", ["-czf", outTar, "-C", contentsDir, "."], { stdio: "pipe", timeout: 6e4 });
     fs$1.copyFileSync(outTar, destPath);
     fs$1.copyFileSync(outTar, path$2.join(destDir, `${key}-${verName}.tar.gz`));
     try {
@@ -51714,7 +52295,7 @@ async function saveOrUpdateCustomApp(input, options = {}) {
   const now = (/* @__PURE__ */ new Date()).toISOString();
   const key = input.key.trim();
   const versionName = input.version.trim();
-  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(key) || !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(versionName)) {
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(key) || !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(versionName) || key.includes("..") || versionName.includes("..")) {
     throw new Error("\u5E94\u7528 Key \u6216\u7248\u672C\u53F7\u683C\u5F0F\u65E0\u6548");
   }
   let app = apps.find((a) => a.key === key);
@@ -51770,45 +52351,55 @@ async function saveOrUpdateCustomApp(input, options = {}) {
   return app;
 }
 async function deleteCustomApp(key) {
+  const safeKey = assertSafePackageSegment(key, "key");
   const apps = loadCustomApps();
-  const index = apps.findIndex((a) => a.key === key);
+  const index = apps.findIndex((a) => a.key === safeKey);
   if (index === -1) return false;
   const [removed] = apps.splice(index, 1);
   saveCustomApps(apps);
   const { packagesDir } = resolveDirs$1();
   for (const v of removed.versions) {
-    const flat = path$2.join(packagesDir, `${key}-${v.name}.tar.gz`);
-    const nested = path$2.join(packagesDir, key);
     try {
+      const safeVer = assertSafePackageSegment(v.name, "version");
+      const flat = assertPathWithinDir(packagesDir, path$2.join(packagesDir, `${safeKey}-${safeVer}.tar.gz`));
       if (fs$1.existsSync(flat)) fs$1.unlinkSync(flat);
     } catch {
     }
-    try {
-      if (fs$1.existsSync(nested)) fs$1.rmSync(nested, { recursive: true, force: true });
-    } catch {
-    }
+  }
+  try {
+    const nested = assertPathWithinDir(packagesDir, path$2.join(packagesDir, safeKey));
+    if (fs$1.existsSync(nested)) fs$1.rmSync(nested, { recursive: true, force: true });
+  } catch {
   }
   return true;
 }
 async function parseUploadedPackage(fileBuffer, filename, overrides = {}) {
   const logs = [];
-  const tempDir = path$2.join(os.tmpdir(), `gopanel-upload-${Date.now()}`);
-  fs$1.mkdirSync(tempDir, { recursive: true });
-  const archivePath = path$2.join(tempDir, filename);
+  const tempDir = fs$1.mkdtempSync(path$2.join(os.tmpdir(), "gopanel-upload-"));
+  const baseName = path$2.basename(String(filename || "app.zip"));
+  const lowerName = baseName.toLowerCase();
+  const isZip = lowerName.endsWith(".zip");
+  const isTar = lowerName.endsWith(".tar.gz") || lowerName.endsWith(".tgz");
+  if (!isZip && !isTar) {
+    try {
+      fs$1.rmSync(tempDir, { recursive: true, force: true });
+    } catch {
+    }
+    throw new Error("\u53EA\u652F\u6301 .zip \u6216 .tar.gz / .tgz \u683C\u5F0F\u7684\u5B89\u88C5\u5305");
+  }
+  const archivePath = path$2.join(tempDir, isZip ? "upload.zip" : "upload.tar.gz");
   fs$1.writeFileSync(archivePath, fileBuffer);
   const extractDir = path$2.join(tempDir, "extracted");
   fs$1.mkdirSync(extractDir, { recursive: true });
   try {
-    const isZip = filename.toLowerCase().endsWith(".zip");
-    const isTar = filename.toLowerCase().endsWith(".tar.gz") || filename.toLowerCase().endsWith(".tgz");
     if (isZip) {
-      execSync(`unzip -q -o "${archivePath}" -d "${extractDir}"`, { stdio: "pipe" });
+      assertSafeZipArchive(archivePath);
+      execFileSync("unzip", ["-q", "-o", archivePath, "-d", extractDir], { stdio: "pipe", timeout: 6e4 });
       logs.push("\u5DF2\u89E3\u538B ZIP \u5E94\u7528\u5305");
-    } else if (isTar) {
-      execSync(`tar -xzf "${archivePath}" -C "${extractDir}"`, { stdio: "pipe" });
-      logs.push("\u5DF2\u89E3\u538B tar.gz \u5E94\u7528\u5305");
     } else {
-      throw new Error("\u53EA\u652F\u6301 .zip \u6216 .tar.gz / .tgz \u683C\u5F0F\u7684\u5B89\u88C5\u5305");
+      assertSafeTarArchive(archivePath);
+      execFileSync("tar", ["-xzf", archivePath, "-C", extractDir], { stdio: "pipe", timeout: 6e4 });
+      logs.push("\u5DF2\u89E3\u538B tar.gz \u5E94\u7528\u5305");
     }
     cleanDirectoryContents(extractDir);
     logs.push("\u5DF2\u5B8C\u6210\u76EE\u5F55\u5185\u914D\u7F6E\u53C2\u6570\u4E0E\u7F51\u7EDC\u540D\u81EA\u52A8\u6E05\u6D17\u89C4\u8303");
@@ -51819,7 +52410,8 @@ async function parseUploadedPackage(fileBuffer, filename, overrides = {}) {
       for (const entry of entries) {
         if (entry === ".git" || entry === "node_modules" || entry === ".DS_Store") continue;
         const full = path$2.join(d, entry);
-        const stat = fs$1.statSync(full);
+        const stat = fs$1.lstatSync(full);
+        if (stat.isSymbolicLink()) continue;
         if (stat.isDirectory()) {
           walk(full);
         } else if (entry === "docker-compose.yml" || entry === "docker-compose.yaml") {
@@ -52238,6 +52830,303 @@ const customAppsStore = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.definePro
   saveOrUpdateCustomApp: saveOrUpdateCustomApp
 }, Symbol.toStringTag, { value: 'Module' }));
 
+const PROBE_TIMEOUT_MS = 1e4;
+const MAX_TARGET_LENGTH = 512;
+const parseIpv4 = (address) => {
+  const parts = address.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return null;
+  return ((parts[0] * 256 + parts[1]) * 256 + parts[2]) * 256 + parts[3] >>> 0;
+};
+const inIpv4Range = (address, base, prefix) => {
+  const baseAddress = parseIpv4(base);
+  if (baseAddress === null) return false;
+  const mask = prefix === 0 ? 0 : 4294967295 << 32 - prefix >>> 0;
+  return (address & mask) === (baseAddress & mask);
+};
+const BLOCKED_IPV4_RANGES = [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4]
+];
+const BLOCKED_IPV6_RANGES = [
+  ["::", 96],
+  ["::ffff:0.0.0.0", 96],
+  ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
+  ["100::", 64],
+  ["2001:2::", 48],
+  ["2001:db8::", 32],
+  ["2002::", 16],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["ff00::", 8]
+];
+const blockedIpv6 = new net.BlockList();
+for (const [base, prefix] of BLOCKED_IPV6_RANGES) blockedIpv6.addSubnet(base, prefix, "ipv6");
+const isPublicAddress = (address) => {
+  const family = net.isIP(address);
+  if (family === 4) {
+    const parsed = parseIpv4(address);
+    return parsed !== null && !BLOCKED_IPV4_RANGES.some(([base, prefix]) => inIpv4Range(parsed, base, prefix));
+  }
+  if (family !== 6) return false;
+  return !blockedIpv6.check(address.toLowerCase().split("%")[0], "ipv6");
+};
+const stripBrackets = (host) => host.replace(/^\[|\]$/g, "");
+const isBlockedHostLiteral = (host) => {
+  const literal = stripBrackets(host);
+  if (net.isIP(literal) === 0) return false;
+  return !isPublicAddress(literal);
+};
+const resolvePublicAddresses = async (host) => {
+  const literal = stripBrackets(host);
+  const addresses = net.isIP(literal) ? [{ address: literal, family: net.isIP(literal) }] : await lookup$1(literal, { all: true, verbatim: true }).catch(() => []);
+  if (!addresses.length) throw new Error("host did not resolve");
+  if (addresses.some((item) => !isPublicAddress(item.address))) throw new Error("host resolves to a private address");
+  return addresses;
+};
+const pinnedLookup = (addresses) => (_hostname, options, callback) => {
+  if (options == null ? void 0 : options.all) callback(null, addresses.map((item) => ({ address: item.address, family: item.family })));
+  else callback(null, addresses[0].address, addresses[0].family);
+};
+const parseProbeTarget = (kind, raw) => {
+  const value = String(raw != null ? raw : "").trim();
+  if (!value || value.length > MAX_TARGET_LENGTH) throw new Error("MONITOR_TARGET_INVALID");
+  if (kind === "http") {
+    let url;
+    try {
+      url = new URL(value);
+    } catch {
+      throw new Error("MONITOR_TARGET_INVALID");
+    }
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+      throw new Error("MONITOR_TARGET_INVALID");
+    }
+    if (!url.hostname || isBlockedHostLiteral(url.hostname)) throw new Error("MONITOR_TARGET_PRIVATE");
+    return { kind: "http", url: url.toString() };
+  }
+  if (kind === "tcp") {
+    const match = value.match(/^(\[[^\]]+\]|[^:]+):(\d{1,5})$/);
+    if (!match) throw new Error("MONITOR_TARGET_INVALID");
+    const host = stripBrackets(match[1]);
+    const port = Number(match[2]);
+    if (!host || !Number.isFinite(port) || port < 1 || port > 65535) throw new Error("MONITOR_TARGET_INVALID");
+    if (isBlockedHostLiteral(host)) throw new Error("MONITOR_TARGET_PRIVATE");
+    return { kind: "tcp", host, port };
+  }
+  throw new Error("MONITOR_TARGET_INVALID");
+};
+const formatProbeTarget = (spec) => spec.kind === "http" ? spec.url : `${net.isIP(spec.host) === 6 ? `[${spec.host}]` : spec.host}:${spec.port}`;
+const probeHttp = async (url) => {
+  const started = Date.now();
+  try {
+    const parsed = new URL(url);
+    const addresses = await resolvePublicAddresses(parsed.hostname);
+    const transport = parsed.protocol === "https:" ? https : http;
+    const status = await new Promise((resolve, reject) => {
+      const request = transport.request(parsed, {
+        method: "GET",
+        headers: { "User-Agent": "GoPanel-Monitor/1.0", Accept: "*/*" },
+        lookup: pinnedLookup(addresses),
+        timeout: PROBE_TIMEOUT_MS
+      }, (response) => {
+        resolve(Number(response.statusCode || 0));
+        response.destroy();
+      });
+      request.once("timeout", () => request.destroy(new Error("timeout")));
+      request.once("error", reject);
+      request.end();
+    });
+    const latencyMs = Date.now() - started;
+    return { ok: status > 0 && status < 500, latencyMs, statusCode: status, detail: null };
+  } catch (error) {
+    return { ok: false, latencyMs: Date.now() - started, statusCode: null, detail: errorMessage(error) };
+  }
+};
+const probeTcp = async (host, port) => {
+  const started = Date.now();
+  try {
+    const addresses = await resolvePublicAddresses(host);
+    const selected = addresses[0];
+    await new Promise((resolve, reject) => {
+      const socket = net.connect({ host: selected.address, port, timeout: PROBE_TIMEOUT_MS });
+      socket.once("connect", () => {
+        socket.destroy();
+        resolve();
+      });
+      socket.once("timeout", () => {
+        socket.destroy();
+        reject(new Error("timeout"));
+      });
+      socket.once("error", reject);
+    });
+    return { ok: true, latencyMs: Date.now() - started, statusCode: null, detail: null };
+  } catch (error) {
+    return { ok: false, latencyMs: Date.now() - started, statusCode: null, detail: errorMessage(error) };
+  }
+};
+const errorMessage = (error) => String((error == null ? void 0 : error.message) || error).slice(0, 200);
+const postJsonToPublic = async (url, payload) => {
+  try {
+    const parsed = new URL(url);
+    if (!["http:", "https:"].includes(parsed.protocol)) return { ok: false, status: 0, text: "invalid protocol" };
+    const addresses = await resolvePublicAddresses(parsed.hostname);
+    const transport = parsed.protocol === "https:" ? https : http;
+    const body = JSON.stringify(payload);
+    return await new Promise((resolve) => {
+      const request = transport.request(parsed, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "content-length": Buffer.byteLength(body),
+          "User-Agent": "GoPanel-Monitor/1.0"
+        },
+        lookup: pinnedLookup(addresses),
+        timeout: PROBE_TIMEOUT_MS
+      }, (response) => {
+        const MAX_RESPONSE_BYTES = 4096;
+        const chunks = [];
+        let totalBytes = 0;
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          const text = Buffer.concat(chunks).toString("utf8").slice(0, 512);
+          const status = Number(response.statusCode || 0);
+          resolve({ ok: status >= 200 && status < 300, status, text });
+        };
+        response.on("data", (chunk) => {
+          if (settled) return;
+          const remain = MAX_RESPONSE_BYTES - totalBytes;
+          if (remain > 0) {
+            chunks.push(chunk.length > remain ? chunk.subarray(0, remain) : chunk);
+            totalBytes += Math.min(chunk.length, remain);
+          }
+          if (totalBytes >= MAX_RESPONSE_BYTES) {
+            finish();
+            response.destroy();
+          }
+        });
+        response.on("end", finish);
+        response.on("error", () => {
+          if (settled) return;
+          settled = true;
+          resolve({ ok: false, status: 0, text: "response error" });
+        });
+      });
+      request.once("timeout", () => {
+        request.destroy(new Error("timeout"));
+        resolve({ ok: false, status: 0, text: "timeout" });
+      });
+      request.once("error", (error) => resolve({ ok: false, status: 0, text: errorMessage(error) }));
+      request.end(body);
+    });
+  } catch (error) {
+    return { ok: false, status: 0, text: errorMessage(error) };
+  }
+};
+const fetchPublicHttpsBuffer = async (rawUrl, options = {}) => {
+  var _a, _b;
+  const parsed = new URL(rawUrl);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    throw new Error("\u4EC5\u652F\u6301\u65E0\u51ED\u636E HTTPS \u516C\u7F51\u6570\u636E\u6E90");
+  }
+  const host = stripBrackets(parsed.hostname).toLowerCase();
+  if (!host || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || isBlockedHostLiteral(host)) {
+    throw new Error("\u7981\u6B62\u8BBF\u95EE\u5185\u7F51\u6216\u672C\u5730\u6570\u636E\u6E90\u5730\u5740");
+  }
+  const addresses = await resolvePublicAddresses(host);
+  const timeoutMs = (_a = options.timeoutMs) != null ? _a : 3e4;
+  const maxBytes = (_b = options.maxBytes) != null ? _b : 50 * 1024 * 1024;
+  return await new Promise((resolve, reject) => {
+    const request = https.request(parsed, {
+      method: "GET",
+      headers: { "User-Agent": "GoPanel-AppStore/1.0", Accept: "*/*" },
+      lookup: pinnedLookup(addresses),
+      timeout: timeoutMs
+    }, (response) => {
+      const status = Number(response.statusCode || 0);
+      if (status >= 300 && status < 400) {
+        response.destroy();
+        reject(new Error(`\u7981\u6B62\u8DDF\u968F\u8FDC\u7A0B\u6570\u636E\u6E90\u91CD\u5B9A\u5411 (${status})`));
+        return;
+      }
+      const chunks = [];
+      let total = 0;
+      response.on("data", (chunk) => {
+        total += chunk.length;
+        if (total > maxBytes) {
+          response.destroy();
+          reject(new Error("\u8FDC\u7A0B\u6570\u636E\u6E90\u54CD\u5E94\u4F53\u8D85\u51FA\u5927\u5C0F\u9650\u5236"));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      response.on("end", () => {
+        resolve({
+          status,
+          contentType: String(response.headers["content-type"] || ""),
+          buffer: Buffer.concat(chunks)
+        });
+      });
+      response.on("error", reject);
+    });
+    request.once("timeout", () => request.destroy(new Error("\u8FDC\u7A0B\u6570\u636E\u6E90\u8BF7\u6C42\u8D85\u65F6")));
+    request.once("error", reject);
+    request.end();
+  });
+};
+
+function validateRemoteSourceUrl(raw) {
+  if (!raw || typeof raw !== "string") return void 0;
+  const trimmed = raw.trim();
+  if (!trimmed) return void 0;
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    throw new Error("\u4EC5\u652F\u6301\u65E0\u51ED\u636E HTTPS \u8FDC\u7A0B\u5E94\u7528\u6570\u636E\u6E90");
+  }
+  const host = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!host || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || isBlockedHostLiteral(host)) {
+    throw new Error("\u7981\u6B62\u8BBF\u95EE\u5185\u7F51\u6216\u672C\u5730\u6570\u636E\u6E90\u5730\u5740");
+  }
+  return parsed.toString();
+}
+function resolveAllowedSourcePath(raw, allowedRoots) {
+  if (!raw || typeof raw !== "string") return void 0;
+  const trimmed = raw.trim();
+  if (!trimmed) return void 0;
+  const resolved = path$2.resolve(trimmed);
+  if (!resolved.toLowerCase().endsWith(".json")) {
+    throw new Error("\u672C\u5730\u6570\u636E\u6E90\u4EC5\u652F\u6301 JSON \u6587\u4EF6");
+  }
+  const checkWithin = (candidate) => allowedRoots.some((root) => {
+    const base = fs$1.existsSync(root) ? fs$1.realpathSync(root) : path$2.resolve(root);
+    return candidate === base || candidate.startsWith(base + path$2.sep);
+  });
+  if (!checkWithin(resolved)) {
+    throw new Error("\u672C\u5730\u6570\u636E\u6E90\u8DEF\u5F84\u8D85\u51FA\u5E94\u7528\u6570\u636E\u76EE\u5F55\u8303\u56F4");
+  }
+  if (fs$1.existsSync(resolved)) {
+    const real = fs$1.realpathSync(resolved);
+    if (!checkWithin(real)) {
+      throw new Error("\u672C\u5730\u6570\u636E\u6E90\u771F\u5B9E\u8DEF\u5F84\u8D85\u51FA\u5E94\u7528\u6570\u636E\u76EE\u5F55\u8303\u56F4");
+    }
+    return real;
+  }
+  return resolved;
+}
 function resolveDirs() {
   let themeRoot = path$2.resolve(process.cwd(), "app/themes/panel");
   if (!fs$1.existsSync(themeRoot) && fs$1.existsSync(path$2.resolve(process.cwd(), "data"))) {
@@ -52276,9 +53165,11 @@ async function buildAppStore(options = {}) {
   };
   log("\u5F00\u59CB\u8BFB\u53D6\u5E94\u7528\u5546\u5E97\u6570\u636E\u6E90...");
   const { dataDir, publicAppsDir } = resolveDirs();
+  const safeSourceUrl = validateRemoteSourceUrl(options.sourceUrl);
+  const safeSourcePath = resolveAllowedSourcePath(options.sourcePath, [dataDir, publicAppsDir]);
   let rawContent = "";
   const remoteCandidates = [
-    options.sourceUrl,
+    safeSourceUrl,
     "https://apps-assets.fit2cloud.com/stable/1panel.json",
     "https://apps-assets.fit2cloud.com/stable/1panel.json.zip",
     "https://apps.1panel.pro/stable/1panel.json.zip"
@@ -52287,18 +53178,17 @@ async function buildAppStore(options = {}) {
     if (rawContent) break;
     log(`\u5C1D\u8BD5\u4ECE\u8FDC\u7A0B\u6570\u636E\u6E90\u540C\u6B65: ${remoteUrl}`);
     try {
-      const resp = await fetch(remoteUrl);
-      if (resp.ok) {
-        const isZip = remoteUrl.toLowerCase().endsWith(".zip") || (resp.headers.get("content-type") || "").includes("zip");
+      const resp = await fetchPublicHttpsBuffer(remoteUrl, { timeoutMs: 3e4, maxBytes: 50 * 1024 * 1024 });
+      if (resp.status >= 200 && resp.status < 300) {
+        const isZip = remoteUrl.toLowerCase().endsWith(".zip") || resp.contentType.includes("zip");
         if (isZip) {
-          const arrayBuf = await resp.arrayBuffer();
-          const tempDir = path$2.join(os.tmpdir(), `gopanel-zip-${Date.now()}`);
-          fs$1.mkdirSync(tempDir, { recursive: true });
+          const tempDir = fs$1.mkdtempSync(path$2.join(os.tmpdir(), "gopanel-zip-"));
           const zipFile2 = path$2.join(tempDir, "source.zip");
-          fs$1.writeFileSync(zipFile2, Buffer.from(arrayBuf));
+          fs$1.writeFileSync(zipFile2, resp.buffer);
           try {
-            execSync(`unzip -q -o "${zipFile2}" -d "${tempDir}"`, { stdio: "pipe" });
-            const jsonFiles = fs$1.readdirSync(tempDir).filter((f) => f.endsWith(".json"));
+            assertSafeZipArchive(zipFile2);
+            execFileSync("unzip", ["-q", "-o", zipFile2, "-d", tempDir], { stdio: "pipe", timeout: 6e4 });
+            const jsonFiles = fs$1.readdirSync(tempDir).filter((f) => f.endsWith(".json") && fs$1.lstatSync(path$2.join(tempDir, f)).isFile());
             if (jsonFiles.length > 0) {
               rawContent = fs$1.readFileSync(path$2.join(tempDir, jsonFiles[0]), "utf-8");
               log(`\u6210\u529F\u89E3\u538B\u5E76\u83B7\u53D6 JSON \u6570\u636E (${jsonFiles[0]})\uFF0C\u5927\u5C0F: ${(rawContent.length / 1024).toFixed(1)} KB`);
@@ -52310,7 +53200,7 @@ async function buildAppStore(options = {}) {
             }
           }
         } else {
-          rawContent = await resp.text();
+          rawContent = resp.buffer.toString("utf-8");
           log(`\u6210\u529F\u4ECE\u8FDC\u7A0B\u83B7\u53D6\u6570\u636E\uFF0C\u5927\u5C0F: ${(rawContent.length / 1024).toFixed(1)} KB`);
         }
       } else {
@@ -52320,9 +53210,9 @@ async function buildAppStore(options = {}) {
       log(`\u8FDC\u7A0B\u62C9\u53D6\u5931\u8D25: ${err.message} (${remoteUrl})`);
     }
   }
-  if (!rawContent && options.sourcePath && fs$1.existsSync(options.sourcePath)) {
-    log(`\u4F7F\u7528\u6307\u5B9A\u7684\u672C\u5730\u6570\u636E\u6587\u4EF6: ${options.sourcePath}`);
-    rawContent = fs$1.readFileSync(options.sourcePath, "utf-8");
+  if (!rawContent && safeSourcePath && fs$1.existsSync(safeSourcePath)) {
+    log(`\u4F7F\u7528\u6307\u5B9A\u7684\u672C\u5730\u6570\u636E\u6587\u4EF6: ${safeSourcePath}`);
+    rawContent = fs$1.readFileSync(safeSourcePath, "utf-8");
   }
   if (!rawContent) {
     const candidatePaths = [
@@ -52412,7 +53302,8 @@ async function buildAppStore(options = {}) {
   fs$1.writeFileSync(public1PanelJson, cleanedJson, "utf-8");
   fs$1.writeFileSync(publicGoPanelJson, cleanedJson, "utf-8");
   try {
-    execSync(`cd "${publicAppsDir}" && zip -q -9 1panel.json.zip 1panel.json && zip -q -9 gopanel.json.zip gopanel.json`, { stdio: "pipe" });
+    execFileSync("zip", ["-q", "-9", "1panel.json.zip", "1panel.json"], { cwd: publicAppsDir, stdio: "pipe", timeout: 6e4 });
+    execFileSync("zip", ["-q", "-9", "gopanel.json.zip", "gopanel.json"], { cwd: publicAppsDir, stdio: "pipe", timeout: 6e4 });
     log("\u5DF2\u751F\u6210 1panel.json.zip \u4E0E gopanel.json.zip");
   } catch (err) {
     log(`zip \u547D\u4EE4\u6253\u5305\u63D0\u793A: ${err.message}`);
@@ -52510,15 +53401,16 @@ const _u4f4cx = defineEventHandler(async (event) => {
   }
 });
 
+const isSafeSegment = (value) => PACKAGE_SEGMENT_PATTERN$1.test(value) && !value.includes("..");
 const _kXL_41 = defineEventHandler(async (event) => {
   const method = getMethod(event);
   const query = getQuery(event);
   const key = String(query.key || "").trim();
   const version = String(query.version || "").trim();
   if (method === "GET") {
-    if (!key || !version) {
+    if (!key || !version || !isSafeSegment(key) || !isSafeSegment(version)) {
       setResponseStatus(event, 400);
-      return { code: 400, message: "\u7F3A\u5C11 key \u6216 version \u67E5\u8BE2\u53C2\u6570" };
+      return { code: 400, message: "key \u6216 version \u53C2\u6570\u65E0\u6548" };
     }
     try {
       const data = await getPackageCompose(key, version);
@@ -52540,9 +53432,9 @@ const _kXL_41 = defineEventHandler(async (event) => {
     const targetKey = String((body == null ? void 0 : body.key) || key || "").trim();
     const targetVersion = String((body == null ? void 0 : body.version) || version || "").trim();
     const composeContent = typeof (body == null ? void 0 : body.compose) === "string" ? body.compose : "";
-    if (!targetKey || !targetVersion) {
+    if (!targetKey || !targetVersion || !isSafeSegment(targetKey) || !isSafeSegment(targetVersion)) {
       setResponseStatus(event, 400);
-      return { code: 400, message: "\u7F3A\u5C11 key \u6216 version \u53C2\u6570" };
+      return { code: 400, message: "key \u6216 version \u53C2\u6570\u65E0\u6548" };
     }
     if (!composeContent.trim()) {
       setResponseStatus(event, 400);
@@ -52564,9 +53456,9 @@ const _kXL_41 = defineEventHandler(async (event) => {
     }
   }
   if (method === "DELETE") {
-    if (!key || !version) {
+    if (!key || !version || !isSafeSegment(key) || !isSafeSegment(version)) {
       setResponseStatus(event, 400);
-      return { code: 400, message: "\u7F3A\u5C11 key \u6216 version \u67E5\u8BE2\u53C2\u6570" };
+      return { code: 400, message: "key \u6216 version \u53C2\u6570\u65E0\u6548" };
     }
     try {
       const result = await resetPackage(key, version);
@@ -52735,6 +53627,11 @@ const _IddD5r = defineEventHandler(async (event) => {
   if (!fileItem || !fileItem.data || !fileItem.data.length) {
     setResponseStatus(event, 400);
     return { code: 400, message: "\u7F3A\u5C11\u6587\u4EF6\u6570\u636E\uFF0C\u652F\u6301 .zip \u6216 .tar.gz / .tgz" };
+  }
+  const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+  if (fileItem.data.length > MAX_UPLOAD_BYTES) {
+    setResponseStatus(event, 413);
+    return { code: 413, message: "\u5E94\u7528\u5B89\u88C5\u5305\u5927\u5C0F\u4E0D\u80FD\u8D85\u8FC7 50MB" };
   }
   const filename = fileItem.filename || "app.zip";
   const isZip = filename.toLowerCase().endsWith(".zip");
@@ -52910,8 +53807,10 @@ const recordInstallEvent = async (report) => {
 const _2fdz5R = defineEventHandler(async (event) => {
   const query = getQuery(event);
   const pkg = typeof query.pkg === "string" && query.pkg ? query.pkg.slice(0, 32) : "gopanel";
-  const page = Math.max(1, Math.trunc(Number(query.page)) || 1);
-  const pageSize = Math.min(Math.max(1, Math.trunc(Number(query.pageSize)) || 25), 100);
+  const rawPage = Number(query.page);
+  const rawPageSize = Number(query.pageSize);
+  const page = Number.isFinite(rawPage) ? Math.min(Math.max(1, Math.trunc(rawPage)), 1e5) : 1;
+  const pageSize = Number.isFinite(rawPageSize) ? Math.min(Math.max(1, Math.trunc(rawPageSize)), 100) : 25;
   const installId = typeof query.installId === "string" ? query.installId.trim().slice(0, 64) : "";
   const eventName = typeof query.event === "string" && INSTALL_EVENTS.includes(query.event) ? query.event : "";
   const conditions = [sql`package = ${pkg}`];
@@ -52938,8 +53837,10 @@ const _2fdz5R = defineEventHandler(async (event) => {
 const _PaFnQq = defineEventHandler(async (event) => {
   const query = getQuery(event);
   const pkg = typeof query.pkg === "string" && query.pkg ? query.pkg.slice(0, 32) : "gopanel";
-  const page = Math.max(1, Math.trunc(Number(query.page)) || 1);
-  const pageSize = Math.min(Math.max(1, Math.trunc(Number(query.pageSize)) || 25), 100);
+  const rawPage = Number(query.page);
+  const rawPageSize = Number(query.pageSize);
+  const page = Number.isFinite(rawPage) ? Math.min(Math.max(1, Math.trunc(rawPage)), 1e5) : 1;
+  const pageSize = Number.isFinite(rawPageSize) ? Math.min(Math.max(1, Math.trunc(rawPageSize)), 100) : 25;
   const keyword = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const pattern = `%${keyword}%`;
   const where = keyword ? sql`package = ${pkg} AND (install_id LIKE ${pattern} OR public_ip LIKE ${pattern})` : sql`package = ${pkg}`;
@@ -53021,193 +53922,6 @@ const _DnkeTE = defineEventHandler(async (event) => {
   };
 });
 
-const PROBE_TIMEOUT_MS = 1e4;
-const MAX_TARGET_LENGTH = 512;
-const parseIpv4 = (address) => {
-  const parts = address.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return null;
-  return ((parts[0] * 256 + parts[1]) * 256 + parts[2]) * 256 + parts[3] >>> 0;
-};
-const inIpv4Range = (address, base, prefix) => {
-  const baseAddress = parseIpv4(base);
-  if (baseAddress === null) return false;
-  const mask = prefix === 0 ? 0 : 4294967295 << 32 - prefix >>> 0;
-  return (address & mask) === (baseAddress & mask);
-};
-const BLOCKED_IPV4_RANGES = [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["100.64.0.0", 10],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.0.0.0", 24],
-  ["192.0.2.0", 24],
-  ["192.88.99.0", 24],
-  ["192.168.0.0", 16],
-  ["198.18.0.0", 15],
-  ["198.51.100.0", 24],
-  ["203.0.113.0", 24],
-  ["224.0.0.0", 4],
-  ["240.0.0.0", 4]
-];
-const BLOCKED_IPV6_RANGES = [
-  ["::", 96],
-  ["::ffff:0.0.0.0", 96],
-  ["64:ff9b::", 96],
-  ["64:ff9b:1::", 48],
-  ["100::", 64],
-  ["2001:2::", 48],
-  ["2001:db8::", 32],
-  ["2002::", 16],
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["ff00::", 8]
-];
-const blockedIpv6 = new net.BlockList();
-for (const [base, prefix] of BLOCKED_IPV6_RANGES) blockedIpv6.addSubnet(base, prefix, "ipv6");
-const isPublicAddress = (address) => {
-  const family = net.isIP(address);
-  if (family === 4) {
-    const parsed = parseIpv4(address);
-    return parsed !== null && !BLOCKED_IPV4_RANGES.some(([base, prefix]) => inIpv4Range(parsed, base, prefix));
-  }
-  if (family !== 6) return false;
-  return !blockedIpv6.check(address.toLowerCase().split("%")[0], "ipv6");
-};
-const stripBrackets = (host) => host.replace(/^\[|\]$/g, "");
-const isBlockedHostLiteral = (host) => {
-  const literal = stripBrackets(host);
-  if (net.isIP(literal) === 0) return false;
-  return !isPublicAddress(literal);
-};
-const resolvePublicAddresses = async (host) => {
-  const literal = stripBrackets(host);
-  const addresses = net.isIP(literal) ? [{ address: literal, family: net.isIP(literal) }] : await lookup$1(literal, { all: true, verbatim: true }).catch(() => []);
-  if (!addresses.length) throw new Error("host did not resolve");
-  if (addresses.some((item) => !isPublicAddress(item.address))) throw new Error("host resolves to a private address");
-  return addresses;
-};
-const pinnedLookup = (addresses) => (_hostname, options, callback) => {
-  if (options == null ? void 0 : options.all) callback(null, addresses.map((item) => ({ address: item.address, family: item.family })));
-  else callback(null, addresses[0].address, addresses[0].family);
-};
-const parseProbeTarget = (kind, raw) => {
-  const value = String(raw != null ? raw : "").trim();
-  if (!value || value.length > MAX_TARGET_LENGTH) throw new Error("MONITOR_TARGET_INVALID");
-  if (kind === "http") {
-    let url;
-    try {
-      url = new URL(value);
-    } catch {
-      throw new Error("MONITOR_TARGET_INVALID");
-    }
-    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
-      throw new Error("MONITOR_TARGET_INVALID");
-    }
-    if (!url.hostname || isBlockedHostLiteral(url.hostname)) throw new Error("MONITOR_TARGET_PRIVATE");
-    return { kind: "http", url: url.toString() };
-  }
-  if (kind === "tcp") {
-    const match = value.match(/^(\[[^\]]+\]|[^:]+):(\d{1,5})$/);
-    if (!match) throw new Error("MONITOR_TARGET_INVALID");
-    const host = stripBrackets(match[1]);
-    const port = Number(match[2]);
-    if (!host || !Number.isFinite(port) || port < 1 || port > 65535) throw new Error("MONITOR_TARGET_INVALID");
-    if (isBlockedHostLiteral(host)) throw new Error("MONITOR_TARGET_PRIVATE");
-    return { kind: "tcp", host, port };
-  }
-  throw new Error("MONITOR_TARGET_INVALID");
-};
-const formatProbeTarget = (spec) => spec.kind === "http" ? spec.url : `${net.isIP(spec.host) === 6 ? `[${spec.host}]` : spec.host}:${spec.port}`;
-const probeHttp = async (url) => {
-  const started = Date.now();
-  try {
-    const parsed = new URL(url);
-    const addresses = await resolvePublicAddresses(parsed.hostname);
-    const transport = parsed.protocol === "https:" ? https : http;
-    const status = await new Promise((resolve, reject) => {
-      const request = transport.request(parsed, {
-        method: "GET",
-        headers: { "User-Agent": "GoPanel-Monitor/1.0", Accept: "*/*" },
-        lookup: pinnedLookup(addresses),
-        timeout: PROBE_TIMEOUT_MS
-      }, (response) => {
-        resolve(Number(response.statusCode || 0));
-        response.destroy();
-      });
-      request.once("timeout", () => request.destroy(new Error("timeout")));
-      request.once("error", reject);
-      request.end();
-    });
-    const latencyMs = Date.now() - started;
-    return { ok: status > 0 && status < 500, latencyMs, statusCode: status, detail: null };
-  } catch (error) {
-    return { ok: false, latencyMs: Date.now() - started, statusCode: null, detail: errorMessage(error) };
-  }
-};
-const probeTcp = async (host, port) => {
-  const started = Date.now();
-  try {
-    const addresses = await resolvePublicAddresses(host);
-    const selected = addresses[0];
-    await new Promise((resolve, reject) => {
-      const socket = net.connect({ host: selected.address, port, timeout: PROBE_TIMEOUT_MS });
-      socket.once("connect", () => {
-        socket.destroy();
-        resolve();
-      });
-      socket.once("timeout", () => {
-        socket.destroy();
-        reject(new Error("timeout"));
-      });
-      socket.once("error", reject);
-    });
-    return { ok: true, latencyMs: Date.now() - started, statusCode: null, detail: null };
-  } catch (error) {
-    return { ok: false, latencyMs: Date.now() - started, statusCode: null, detail: errorMessage(error) };
-  }
-};
-const errorMessage = (error) => String((error == null ? void 0 : error.message) || error).slice(0, 200);
-const postJsonToPublic = async (url, payload) => {
-  try {
-    const parsed = new URL(url);
-    if (!["http:", "https:"].includes(parsed.protocol)) return { ok: false, status: 0, text: "invalid protocol" };
-    const addresses = await resolvePublicAddresses(parsed.hostname);
-    const transport = parsed.protocol === "https:" ? https : http;
-    const body = JSON.stringify(payload);
-    return await new Promise((resolve) => {
-      const request = transport.request(parsed, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json; charset=utf-8",
-          "content-length": Buffer.byteLength(body),
-          "User-Agent": "GoPanel-Monitor/1.0"
-        },
-        lookup: pinnedLookup(addresses),
-        timeout: PROBE_TIMEOUT_MS
-      }, (response) => {
-        const chunks = [];
-        response.on("data", (chunk) => chunks.push(chunk));
-        response.on("end", () => {
-          const text = Buffer.concat(chunks).toString("utf8").slice(0, 512);
-          const status = Number(response.statusCode || 0);
-          resolve({ ok: status >= 200 && status < 300, status, text });
-        });
-        response.on("error", () => resolve({ ok: false, status: 0, text: "response error" }));
-      });
-      request.once("timeout", () => {
-        request.destroy(new Error("timeout"));
-        resolve({ ok: false, status: 0, text: "timeout" });
-      });
-      request.once("error", (error) => resolve({ ok: false, status: 0, text: errorMessage(error) }));
-      request.end(body);
-    });
-  } catch (error) {
-    return { ok: false, status: 0, text: errorMessage(error) };
-  }
-};
-
 const CHANNEL_TYPES = ["wecom", "dingtalk", "feishu", "bark", "telegram", "webhook"];
 const maskChannelTarget = (type, target) => {
   const trimmed = target.trim();
@@ -53267,13 +53981,14 @@ const limitBytes = (value, limit) => {
   const buffer = Buffer.from(value);
   return buffer.byteLength <= limit ? value : buffer.subarray(0, limit).toString("utf8");
 };
+const TELEGRAM_BOT_TOKEN_PATTERN = /^\d{5,20}:[A-Za-z0-9_-]{20,128}$/;
 const normalizeChannelInput = (type, body) => {
   const name = typeof (body == null ? void 0 : body.name) === "string" ? body.name.trim().slice(0, 64) : "";
   const secret = typeof (body == null ? void 0 : body.secret) === "string" ? body.secret.trim().slice(0, 256) : "";
   const chatId = typeof (body == null ? void 0 : body.chatId) === "string" ? body.chatId.trim().slice(0, 128) : "";
   if (type === "telegram") {
     const target = typeof (body == null ? void 0 : body.target) === "string" ? body.target.trim().slice(0, 256) : "";
-    if (!target || !chatId) throw new Error("MONITOR_CHANNEL_INVALID");
+    if (!target || !chatId || !TELEGRAM_BOT_TOKEN_PATTERN.test(target)) throw new Error("MONITOR_CHANNEL_INVALID");
     return { type, name: name || "Telegram", target, secret: "", chatId };
   }
   const spec = parseProbeTarget("http", body == null ? void 0 : body.target);
@@ -53478,6 +54193,12 @@ const getNotifyConfig = async (userId) => {
   const rows = await queryRows(sql`SELECT email_enabled FROM panel_monitor_notify WHERE user_id = ${userId} LIMIT 1`);
   return { emailEnabled: rows[0] ? Number((_a = rows[0].email_enabled) != null ? _a : 1) === 1 : true };
 };
+const isDuplicateKeyError = (error) => {
+  var _a, _b;
+  const text = String((_b = (_a = error == null ? void 0 : error.message) != null ? _a : error) != null ? _b : "");
+  return /unique|duplicate|constraint/i.test(text);
+};
+const MAX_INBOUND_PER_USER = 100;
 const saveEmailEnabled = async (userId, emailEnabled) => {
   const ts = (/* @__PURE__ */ new Date()).toISOString();
   const value = emailEnabled ? 1 : 0;
@@ -53486,10 +54207,15 @@ const saveEmailEnabled = async (userId, emailEnabled) => {
     await runStatement(sql`UPDATE panel_monitor_notify SET email_enabled = ${value}, updated_at = ${ts} WHERE user_id = ${userId}`);
     return;
   }
-  await runStatement(sql`
-    INSERT INTO panel_monitor_notify (user_id, email_enabled, webhook_enabled, webhook_url, inbound_token, updated_at)
-    VALUES (${userId}, ${value}, 0, ${null}, ${null}, ${ts})
-  `);
+  try {
+    await runStatement(sql`
+      INSERT INTO panel_monitor_notify (user_id, email_enabled, webhook_enabled, webhook_url, inbound_token, updated_at)
+      VALUES (${userId}, ${value}, 0, ${null}, ${null}, ${ts})
+    `);
+  } catch (error) {
+    if (!isDuplicateKeyError(error)) throw error;
+    await runStatement(sql`UPDATE panel_monitor_notify SET email_enabled = ${value}, updated_at = ${ts} WHERE user_id = ${userId}`);
+  }
 };
 const getUserEmail = async (userId) => {
   var _a, _b;
@@ -53497,23 +54223,30 @@ const getUserEmail = async (userId) => {
   return (_b = (_a = rows[0]) == null ? void 0 : _a.email) != null ? _b : null;
 };
 const getInboundToken = async (userId) => {
-  var _a;
+  var _a, _b;
   const rows = await queryRows(sql`SELECT inbound_token FROM panel_monitor_notify WHERE user_id = ${userId} LIMIT 1`);
   const existing = (_a = rows[0]) == null ? void 0 : _a.inbound_token;
   if (existing) return String(existing);
   const token = randomBytes$1(18).toString("base64url");
   const ts = (/* @__PURE__ */ new Date()).toISOString();
   if (rows[0]) {
-    await runStatement(sql`UPDATE panel_monitor_notify SET inbound_token = ${token}, updated_at = ${ts} WHERE user_id = ${userId}`);
+    await runStatement(sql`UPDATE panel_monitor_notify SET inbound_token = ${token}, updated_at = ${ts} WHERE user_id = ${userId} AND inbound_token IS NULL`);
   } else {
-    await runStatement(sql`
-      INSERT INTO panel_monitor_notify (user_id, email_enabled, webhook_enabled, webhook_url, inbound_token, updated_at)
-      VALUES (${userId}, 1, 0, ${null}, ${token}, ${ts})
-    `);
+    try {
+      await runStatement(sql`
+        INSERT INTO panel_monitor_notify (user_id, email_enabled, webhook_enabled, webhook_url, inbound_token, updated_at)
+        VALUES (${userId}, 1, 0, ${null}, ${token}, ${ts})
+      `);
+    } catch (error) {
+      if (!isDuplicateKeyError(error)) throw error;
+      await runStatement(sql`UPDATE panel_monitor_notify SET inbound_token = ${token}, updated_at = ${ts} WHERE user_id = ${userId} AND inbound_token IS NULL`);
+    }
   }
-  return token;
+  const latest = await queryRows(sql`SELECT inbound_token FROM panel_monitor_notify WHERE user_id = ${userId} LIMIT 1`);
+  return String(((_b = latest[0]) == null ? void 0 : _b.inbound_token) || token);
 };
 const recordInbound = async (token, payload) => {
+  var _a;
   const rows = await queryRows(sql`SELECT user_id FROM panel_monitor_notify WHERE inbound_token = ${token} LIMIT 1`);
   if (!rows[0]) return false;
   const userId = Number(rows[0].user_id);
@@ -53528,6 +54261,18 @@ const recordInbound = async (token, payload) => {
     INSERT INTO panel_monitor_inbound (user_id, payload, created_at)
     VALUES (${userId}, ${text.slice(0, 4096)}, ${ts})
   `);
+  const kept = await queryRows(sql`
+    SELECT id FROM panel_monitor_inbound
+    WHERE user_id = ${userId}
+    ORDER BY id DESC
+    LIMIT ${sql.raw(String(MAX_INBOUND_PER_USER))}
+  `);
+  if (kept.length >= MAX_INBOUND_PER_USER) {
+    const cutoffId = Number(((_a = kept[kept.length - 1]) == null ? void 0 : _a.id) || 0);
+    if (cutoffId > 0) {
+      await runStatement(sql`DELETE FROM panel_monitor_inbound WHERE user_id = ${userId} AND id < ${cutoffId}`);
+    }
+  }
   return true;
 };
 const listInbound = async (userId, limit = 20) => {
@@ -53587,6 +54332,199 @@ const getNotifyOverview = async (userId) => {
   return { config, email, channels, inboundToken };
 };
 
+const DEFAULT_CHECKS_LIMIT = 50;
+const MAX_CHECKS_LIMIT = 200;
+const SUMMARY_WINDOW_HOURS = 24;
+const CHECK_RETENTION_DAYS = 30;
+const MAX_CHECKS_PER_TARGET = 5e3;
+const CHECK_CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1e3;
+const HOUR_MS = 3600 * 1e3;
+const DAY_MS = 24 * HOUR_MS;
+const normalizeChecksLimit = (value) => {
+  if (value === void 0 || value === null || value === "") return DEFAULT_CHECKS_LIMIT;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return DEFAULT_CHECKS_LIMIT;
+  return Math.max(1, Math.min(MAX_CHECKS_LIMIT, Math.trunc(parsed)));
+};
+const asNullableNumber = (value) => {
+  if (value === null || value === void 0 || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+const toMonitorCheck = (row) => {
+  var _a, _b;
+  return {
+    id: Number(row.id),
+    targetId: Number(row.target_id),
+    ok: Number((_a = row.ok) != null ? _a : 0) === 1,
+    latencyMs: asNullableNumber(row.latency_ms),
+    statusCode: asNullableNumber(row.status_code),
+    detail: row.detail == null ? null : String(row.detail),
+    createdAt: String((_b = row.created_at) != null ? _b : "")
+  };
+};
+const buildChecksSummary = (row, windowHours = SUMMARY_WINDOW_HOURS) => {
+  var _a, _b;
+  const total = Math.max(0, Number((_a = row == null ? void 0 : row.total) != null ? _a : 0) || 0);
+  const okCount = Math.min(total, Math.max(0, Number((_b = row == null ? void 0 : row.ok_count) != null ? _b : 0) || 0));
+  const failCount = Math.max(0, total - okCount);
+  const uptimePercent = total > 0 ? Math.round(okCount / total * 1e4) / 100 : null;
+  const rawAvg = asNullableNumber(row == null ? void 0 : row.avg_latency_ms);
+  const avgLatencyMs = rawAvg === null ? null : Math.round(rawAvg);
+  return {
+    windowHours,
+    total,
+    okCount,
+    failCount,
+    uptimePercent,
+    avgLatencyMs
+  };
+};
+const computeWindowStartIso = (nowMs, windowHours = SUMMARY_WINDOW_HOURS) => new Date(nowMs - Math.max(1, Math.trunc(windowHours)) * HOUR_MS).toISOString();
+const computeRetentionCutoffIso = (nowMs, retentionDays = CHECK_RETENTION_DAYS) => new Date(nowMs - Math.max(1, Math.trunc(retentionDays)) * DAY_MS).toISOString();
+const toPositiveInt = (value, fallback) => {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.max(1, Math.trunc(value));
+};
+const heartbeatUptime = (rows, start, end, downSince) => {
+  var _a;
+  const confirmedDownAt = downSince ? Date.parse(downSince) : NaN;
+  const events = rows.map((row) => ({ at: Date.parse(String(row.created_at)), up: Number(row.ok) === 1 }));
+  const last = events[events.length - 1];
+  if (confirmedDownAt <= end && (!last || last.up && confirmedDownAt >= last.at)) {
+    events.push({ at: confirmedDownAt, up: false });
+  }
+  let observed = 0;
+  let online = 0;
+  for (const [index, event] of events.entries()) {
+    const next = events[index + 1];
+    const duration = Math.max(0, Math.min(end, (_a = next == null ? void 0 : next.at) != null ? _a : end) - Math.max(start, event.at));
+    observed += duration;
+    if (event.up) online += duration;
+  }
+  return observed > 0 ? Math.round(online / observed * 1e4) / 100 : null;
+};
+const fetchTargetChecks = async (store, targetId, opts) => {
+  var _a, _b, _c, _d;
+  const limit = normalizeChecksLimit(opts.limit);
+  const windowHours = toPositiveInt((_a = opts.windowHours) != null ? _a : SUMMARY_WINDOW_HOURS, SUMMARY_WINDOW_HOURS);
+  const nowMs = (_b = opts.nowMs) != null ? _b : Date.now();
+  const sinceIso = computeWindowStartIso(nowMs, windowHours);
+  const nowIso = new Date(nowMs).toISOString();
+  const { sql, queryRows } = store;
+  const scope = sql`
+    FROM panel_monitor_checks c
+    JOIN panel_monitor_targets t ON t.id = c.target_id
+    WHERE c.target_id = ${targetId} AND t.user_id = ${opts.userId} AND t.deleted_at IS NULL
+      AND (t.source <> 'panel' OR (t.history_started_at = ${(_c = opts.historyStartedAt) != null ? _c : null} AND c.created_at > t.history_started_at))
+  `;
+  const window = sql`${scope} AND c.created_at >= ${sinceIso} AND c.created_at <= ${nowIso}`;
+  const [checkRows, summaryRows, preceding, timeline] = await Promise.all([
+    queryRows(sql`
+      SELECT c.id, c.target_id, c.ok, c.latency_ms, c.status_code, c.detail, c.created_at
+      ${scope}
+      ORDER BY c.created_at DESC, c.id DESC
+      ${sql.raw(`LIMIT ${limit}`)}
+    `),
+    queryRows(sql`
+      SELECT
+        COUNT(*) AS total,
+        COALESCE(SUM(CASE WHEN c.ok = 1 THEN 1 ELSE 0 END), 0) AS ok_count,
+        AVG(c.latency_ms) AS avg_latency_ms
+      ${window}
+    `),
+    opts.heartbeat ? queryRows(sql`
+      SELECT c.ok, c.created_at ${scope} AND c.created_at < ${sinceIso}
+      ORDER BY c.created_at DESC, c.id DESC LIMIT 1
+    `) : [],
+    opts.heartbeat ? queryRows(sql`
+      SELECT c.ok, c.created_at ${window} ORDER BY c.created_at ASC, c.id ASC
+    `) : []
+  ]);
+  const summary = buildChecksSummary(summaryRows[0], windowHours);
+  if (opts.heartbeat) {
+    const boundAt = opts.historyStartedAt ? Date.parse(opts.historyStartedAt) : -Infinity;
+    summary.uptimePercent = heartbeatUptime([...preceding, ...timeline], Math.max(Date.parse(sinceIso), boundAt), nowMs, (_d = opts.downSince) != null ? _d : null);
+  }
+  return {
+    checks: checkRows.map(toMonitorCheck),
+    summary
+  };
+};
+const pruneMonitorChecks = async (store, opts = {}) => {
+  var _a, _b, _c, _d;
+  const retentionDays = toPositiveInt((_a = opts.retentionDays) != null ? _a : CHECK_RETENTION_DAYS, CHECK_RETENTION_DAYS);
+  const maxPerTarget = toPositiveInt((_b = opts.maxPerTarget) != null ? _b : MAX_CHECKS_PER_TARGET, MAX_CHECKS_PER_TARGET);
+  const nowMs = (_c = opts.nowMs) != null ? _c : Date.now();
+  const cutoffIso = computeRetentionCutoffIso(nowMs, retentionDays);
+  const { sql, queryRows, runStatement } = store;
+  await runStatement(sql`
+    DELETE FROM panel_monitor_checks
+    WHERE created_at < ${cutoffIso}
+  `);
+  const overflowRows = await queryRows(sql`
+    SELECT target_id
+    FROM panel_monitor_checks
+    GROUP BY target_id
+    HAVING COUNT(*) > ${sql.raw(String(maxPerTarget))}
+  `);
+  let trimmedTargets = 0;
+  const boundaryOffset = maxPerTarget - 1;
+  for (const row of overflowRows) {
+    const targetId = Number(row.target_id);
+    if (!Number.isFinite(targetId)) continue;
+    const boundaryRows = await queryRows(sql`
+      SELECT id, created_at
+      FROM panel_monitor_checks
+      WHERE target_id = ${targetId}
+      ORDER BY created_at DESC, id DESC
+      ${sql.raw(`LIMIT 1 OFFSET ${boundaryOffset}`)}
+    `);
+    const boundary = boundaryRows[0];
+    if (!boundary) continue;
+    const boundaryId = Number(boundary.id);
+    const boundaryCreatedAt = String((_d = boundary.created_at) != null ? _d : "");
+    if (!Number.isFinite(boundaryId) || !boundaryCreatedAt) continue;
+    await runStatement(sql`
+      DELETE FROM panel_monitor_checks
+      WHERE target_id = ${targetId}
+        AND (
+          created_at < ${boundaryCreatedAt}
+          OR (created_at = ${boundaryCreatedAt} AND id < ${boundaryId})
+        )
+    `);
+    trimmedTargets += 1;
+  }
+  return { cutoffIso, trimmedTargets };
+};
+const createThrottledCleanup = (run, opts = {}) => {
+  var _a, _b;
+  const intervalMs = toPositiveInt((_a = opts.intervalMs) != null ? _a : CHECK_CLEANUP_INTERVAL_MS, CHECK_CLEANUP_INTERVAL_MS);
+  const onError = (_b = opts.onError) != null ? _b : ((error) => console.error("[panel-monitor] cleanup checks failed:", error));
+  let lastStartedAtMs = null;
+  let inFlight = null;
+  return {
+    trigger(nowMs = Date.now()) {
+      if (inFlight) return null;
+      if (lastStartedAtMs !== null && nowMs - lastStartedAtMs < intervalMs) return null;
+      lastStartedAtMs = nowMs;
+      inFlight = Promise.resolve().then(() => run(nowMs)).then(() => void 0).catch((error) => {
+        onError(error);
+      }).finally(() => {
+        inFlight = null;
+      });
+      return inFlight;
+    },
+    isRunning() {
+      return inFlight !== null;
+    },
+    reset() {
+      lastStartedAtMs = null;
+      inFlight = null;
+    }
+  };
+};
+
 const MONITOR_KINDS = ["heartbeat", "http", "tcp"];
 const DEFAULT_FREE_LIMIT = 3;
 const DEFAULT_INTERVAL_SECONDS = 180;
@@ -53614,6 +54552,7 @@ const toTarget = (row) => {
     lastSeenAt: asNullableString(row.last_seen_at),
     lastNotifiedAt: asNullableString(row.last_notified_at),
     downSince: asNullableString(row.down_since),
+    historyStartedAt: asNullableString(row.history_started_at),
     createdAt: String((_g = row.created_at) != null ? _g : ""),
     updatedAt: String((_h = row.updated_at) != null ? _h : "")
   };
@@ -53725,14 +54664,13 @@ const recordCheckin = async (token) => {
   `);
   if (!rows[0]) return null;
   const target = toTarget(rows[0]);
+  if (!target.enabled) return target;
   const ts = (/* @__PURE__ */ new Date()).toISOString();
   await runStatement(sql`
     INSERT INTO panel_monitor_checks (target_id, ok, latency_ms, detail, created_at)
     VALUES (${target.id}, 1, ${null}, ${null}, ${ts})
   `);
-  if (target.enabled) {
-    await applyOutcome(target, { ok: true, latencyMs: 0, statusCode: null, detail: null }, { seeNow: true });
-  }
+  await applyOutcome(target, { ok: true, latencyMs: 0, statusCode: null, detail: null }, { seeNow: true });
   return target;
 };
 const isHeartbeatOverdue = (target, nowMs) => {
@@ -53810,29 +54748,50 @@ const applyOutcome = async (target, outcome, opts) => {
       WHERE id = ${target.id}
     `);
   }
-  if (opts.recordCheck) {
+  const transitionedHeartbeatDown = Boolean(opts.heartbeat) && !outcome.ok && status === "down" && target.status !== "down" && (target.source !== "panel" || target.userId > 0);
+  if (opts.recordCheck || transitionedHeartbeatDown) {
     await runStatement(sql`
       INSERT INTO panel_monitor_checks (target_id, ok, latency_ms, status_code, detail, created_at)
-      VALUES (${target.id}, ${outcome.ok ? 1 : 0}, ${(_a = outcome.latencyMs) != null ? _a : null}, ${(_b = outcome.statusCode) != null ? _b : null}, ${(_c = outcome.detail) != null ? _c : null}, ${ts})
+      SELECT id,
+        ${outcome.ok ? 1 : 0},
+        ${opts.recordCheck ? (_a = outcome.latencyMs) != null ? _a : null : null},
+        ${opts.recordCheck ? (_b = outcome.statusCode) != null ? _b : null : null},
+        ${(_c = outcome.detail) != null ? _c : null},
+        ${ts}
+      FROM panel_monitor_targets
+      WHERE id = ${target.id} AND user_id = ${target.userId} AND deleted_at IS NULL
+        AND (source <> 'panel' OR history_started_at = ${target.historyStartedAt})
     `);
   }
   if (notify && target.userId > 0) await dispatchMonitorNotify(target.userId, target.name, notify, target.targetUrl);
 };
+const checksStore = { sql, queryRows, runStatement };
+const listTargetChecks = async (target, limit = DEFAULT_CHECKS_LIMIT, nowMs = Date.now()) => fetchTargetChecks(checksStore, target.id, {
+  limit,
+  nowMs,
+  userId: target.userId,
+  heartbeat: target.kind === "heartbeat",
+  downSince: target.status === "down" ? target.downSince : null,
+  historyStartedAt: target.historyStartedAt
+});
+const cleanupExpiredChecks = async (opts = {}) => pruneMonitorChecks(checksStore, opts);
+const checksCleanupRunner = createThrottledCleanup(
+  (nowMs) => cleanupExpiredChecks({ nowMs }),
+  { intervalMs: CHECK_CLEANUP_INTERVAL_MS }
+);
+const EVALUATE_BATCH_SIZE = 500;
+const EVALUATE_MAX_BATCHES = 40;
+const EVALUATE_CONCURRENCY = 8;
 const evaluateMonitors = async () => {
-  const nowMs = Date.now();
-  const rows = await queryRows(sql`
-    SELECT * FROM panel_monitor_targets
-    WHERE deleted_at IS NULL AND enabled = 1
-    LIMIT 1000
-  `);
-  for (const row of rows) {
+  const evaluateRow = async (row) => {
+    const nowMs = Date.now();
     const target = toTarget(row);
     if (target.kind === "heartbeat") {
       if (!target.lastSeenAt) {
         if (isHeartbeatOverdue(target, nowMs)) {
           await applyOutcome(target, { ok: false, latencyMs: 0, statusCode: null, detail: "heartbeat overdue" }, { heartbeat: true });
         }
-        continue;
+        return;
       }
       const ok = !isHeartbeatOverdue(target, nowMs);
       await applyOutcome(target, {
@@ -53842,10 +54801,40 @@ const evaluateMonitors = async () => {
         detail: ok ? null : "heartbeat overdue"
       }, { heartbeat: true });
     } else if (target.kind === "http" || target.kind === "tcp") {
-      if (!isProbeDue(target, nowMs)) continue;
+      if (!isProbeDue(target, nowMs)) return;
       await applyOutcome(target, await runProbe(target), { recordCheck: true });
     }
+  };
+  for (const ownedOnly of [true, false]) {
+    let lastId = 0;
+    for (let batch = 0; batch < EVALUATE_MAX_BATCHES; batch += 1) {
+      const ownerCond = ownedOnly ? sql.raw("user_id > 0") : sql.raw("user_id = 0");
+      const rows = await queryRows(sql`
+        SELECT * FROM panel_monitor_targets
+        WHERE deleted_at IS NULL AND enabled = 1 AND ${ownerCond} AND id > ${lastId}
+        ORDER BY id ASC
+        LIMIT ${sql.raw(String(EVALUATE_BATCH_SIZE))}
+      `);
+      if (rows.length === 0) break;
+      for (const row of rows) {
+        lastId = Math.max(lastId, Number(row.id) || lastId);
+      }
+      let cursor = 0;
+      const workers = Array.from({ length: Math.min(EVALUATE_CONCURRENCY, rows.length) }, async () => {
+        while (cursor < rows.length) {
+          const row = rows[cursor++];
+          try {
+            await evaluateRow(row);
+          } catch (error) {
+            console.error("[Monitor] evaluateRow failed:", row.id, error);
+          }
+        }
+      });
+      await Promise.all(workers);
+      if (rows.length < EVALUATE_BATCH_SIZE) break;
+    }
   }
+  void checksCleanupRunner.trigger(Date.now());
 };
 const PANEL_HEARTBEAT_INTERVAL_SECONDS = 300;
 const recordPanelHeartbeat = async (installId) => {
@@ -53856,7 +54845,17 @@ const recordPanelHeartbeat = async (installId) => {
   `);
   const ts = (/* @__PURE__ */ new Date()).toISOString();
   if (rows[0]) {
-    await applyOutcome(toTarget(rows[0]), { ok: true, latencyMs: 0, statusCode: null, detail: null }, { seeNow: true });
+    const target = toTarget(rows[0]);
+    if (!target.enabled) return;
+    if (target.userId > 0 && target.historyStartedAt) {
+      await runStatement(sql`
+        INSERT INTO panel_monitor_checks (target_id, ok, latency_ms, status_code, detail, created_at)
+        SELECT id, 1, NULL, NULL, NULL, ${ts}
+        FROM panel_monitor_targets
+        WHERE id = ${target.id} AND user_id = ${target.userId} AND history_started_at = ${target.historyStartedAt} AND deleted_at IS NULL
+      `);
+    }
+    await applyOutcome(target, { ok: true, latencyMs: 0, statusCode: null, detail: null }, { seeNow: true });
     return;
   }
   await runStatement(sql`
@@ -53884,11 +54883,18 @@ const listAllTargets = async (page, pageSize, keyword) => {
 
 const _mLsup1 = defineEventHandler(async (event) => {
   const query = getQuery(event);
-  const page = Math.max(1, Math.trunc(Number(query.page)) || 1);
-  const pageSize = Math.min(Math.max(1, Math.trunc(Number(query.pageSize)) || 25), 100);
+  const rawPage = Number(query.page);
+  const rawPageSize = Number(query.pageSize);
+  const page = Number.isFinite(rawPage) ? Math.min(Math.max(1, Math.trunc(rawPage)), 1e5) : 1;
+  const pageSize = Number.isFinite(rawPageSize) ? Math.min(Math.max(1, Math.trunc(rawPageSize)), 100) : 25;
   const keyword = typeof query.q === "string" ? query.q.trim().slice(0, 64) : "";
   const { total, targets } = await listAllTargets(page, pageSize, keyword);
-  return { total, page, pageSize, targets };
+  return {
+    total,
+    page,
+    pageSize,
+    targets: targets.map(({ token: _token, ...rest }) => ({ ...rest, token: null }))
+  };
 });
 
 const PACKAGE_SEGMENT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -53901,8 +54907,8 @@ function loadAppsData() {
   } catch {
   }
   const candidates = [
-    path$2.resolve(process.cwd(), "data/apps.json"),
     path$2.resolve(process.cwd(), "app/themes/panel/data/apps.json"),
+    path$2.resolve(process.cwd(), "data/apps.json"),
     path$2.resolve(process.cwd(), "public/apps/gopanel.json"),
     path$2.resolve(process.cwd(), "public/apps/1panel.json"),
     path$2.resolve(process.cwd(), ".output/public/apps/gopanel.json"),
@@ -53946,7 +54952,7 @@ const _OnF7Aq = defineEventHandler(async (event) => {
   }
   if (action === "download" || action === "package" || format === "zip") {
     if (key && version) {
-      if (!PACKAGE_SEGMENT_PATTERN.test(key) || !PACKAGE_SEGMENT_PATTERN.test(version)) {
+      if (!PACKAGE_SEGMENT_PATTERN.test(key) || !PACKAGE_SEGMENT_PATTERN.test(version) || key.includes("..") || version.includes("..")) {
         setResponseStatus(event, 400);
         return { code: 400, message: "\u975E\u6CD5\u7684 key \u6216 version" };
       }
@@ -53967,10 +54973,10 @@ const _OnF7Aq = defineEventHandler(async (event) => {
       return sendRedirect(event, targetUrl, 302);
     }
     const zipCandidates = [
-      path$2.resolve(process.cwd(), "public/apps/gopanel.json.zip"),
-      path$2.resolve(process.cwd(), "public/apps/1panel.json.zip"),
       path$2.resolve(process.cwd(), "app/themes/panel/public/apps/gopanel.json.zip"),
       path$2.resolve(process.cwd(), "app/themes/panel/public/apps/1panel.json.zip"),
+      path$2.resolve(process.cwd(), "public/apps/gopanel.json.zip"),
+      path$2.resolve(process.cwd(), "public/apps/1panel.json.zip"),
       path$2.resolve(process.cwd(), ".output/public/apps/gopanel.json.zip"),
       path$2.resolve(process.cwd(), ".output/public/apps/1panel.json.zip")
     ];
@@ -54230,21 +55236,40 @@ async function ensurePanelCollectorScheduler() {
   if (process.env.APAY_MIGRATE_ONLY === "1") return;
   try {
     const jobs = await loadSchedulerJobs();
-    if (jobs.some((j) => j.path === CRON_PATH && j.name === "panel-blog-harvest")) return;
+    const existing = jobs.find((j) => j.path === CRON_PATH && j.name === "panel-blog-harvest");
+    if (existing) {
+      if (existing.useCronSecret === true) return;
+      existing.useCronSecret = true;
+      await saveSchedulerJobs(jobs);
+      return;
+    }
     jobs.push({
       name: "panel-blog-harvest",
       path: CRON_PATH,
       method: "POST",
       schedule: CRON_SCHEDULE_MINUTES,
       enabled: true,
-      useCronSecret: false
+      useCronSecret: true
     });
     await saveSchedulerJobs(jobs);
   } catch {
   }
 }
 
+const isAuthorizedCron$1 = (event) => {
+  const config = useRuntimeConfig(event);
+  const expected = String(config.cronSecret || process.env.CRON_SECRET || "").trim();
+  const authHeader = String(getHeader(event, "Authorization") || "").trim();
+  if (!expected || !authHeader.startsWith("Bearer ")) return false;
+  const received = authHeader.slice(7).trim();
+  const a = Buffer.from(received);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
 const _GdNvuV = defineEventHandler(async (event) => {
+  if (!isAuthorizedCron$1(event)) {
+    throw createError$1({ statusCode: 401, message: "Unauthorized" });
+  }
   const res = await harvestPanelBlogIntelligence(event);
   return {
     ok: true,
@@ -54253,7 +55278,20 @@ const _GdNvuV = defineEventHandler(async (event) => {
   };
 });
 
+const isAuthorizedCron = (event) => {
+  const config = useRuntimeConfig(event);
+  const expected = String(config.cronSecret || process.env.CRON_SECRET || "").trim();
+  const authHeader = String(getHeader(event, "Authorization") || "").trim();
+  if (!expected || !authHeader.startsWith("Bearer ")) return false;
+  const received = authHeader.slice(7).trim();
+  const a = Buffer.from(received);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
 const _SsdZAR = defineEventHandler(async (event) => {
+  if (!isAuthorizedCron(event)) {
+    throw createError$1({ statusCode: 401, message: "Unauthorized" });
+  }
   const res = await harvestPanelBlogIntelligence(event);
   return {
     ok: true,
@@ -54314,8 +55352,13 @@ const _Vc1616 = defineEventHandler(async (event) => {
     throw createError$1({ statusCode: 429, statusMessage: "Too many install reports" });
   }
   const requiredToken = await readSetting$1(`${pkg}.install_token`);
-  if (requiredToken && text(query.token, 256) !== requiredToken) {
-    throw createError$1({ statusCode: 401, statusMessage: "Invalid token" });
+  if (requiredToken) {
+    const provided = text(query.token, 256) || "";
+    const a = Buffer.from(provided, "utf8");
+    const b = Buffer.from(requiredToken, "utf8");
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      throw createError$1({ statusCode: 401, statusMessage: "Invalid token" });
+    }
   }
   const source = text(query.source, 16);
   const result = await recordInstallEvent({
@@ -54341,11 +55384,35 @@ const _Vc1616 = defineEventHandler(async (event) => {
   return { success: true, deduped: result.deduped };
 });
 
+const _FcTJoc = defineEventHandler(async (event) => {
+  const session = await requireUserSession(event);
+  const userId = Number(session.user.id);
+  const id = Number(getRouterParam(event, "id"));
+  const target = Number.isInteger(userId) && userId > 0 && Number.isInteger(id) && id > 0 ? await getTarget(userId, id) : null;
+  if (!target) {
+    throw createError$1({ statusCode: 404, message: "Monitor target not found" });
+  }
+  const query = getQuery(event);
+  const limit = normalizeChecksLimit(query.limit);
+  const { checks, summary } = await listTargetChecks(target, limit);
+  return { target, checks, summary };
+});
+
 const _CYfPJw = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
   const id = Number(getRouterParam(event, "id"));
-  if (Number.isFinite(id)) await deleteTarget(userId, id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Unauthorized" });
+  }
+  if (!Number.isInteger(id) || id <= 0) {
+    return { success: true };
+  }
+  const existing = await getTarget(userId, id);
+  if ((existing == null ? void 0 : existing.source) === "panel") {
+    throw createError$1({ statusCode: 403, message: "Bound panel targets must be released instead of deleted" });
+  }
+  if (existing) await deleteTarget(userId, id);
   return { success: true };
 });
 
@@ -54353,7 +55420,7 @@ const _fR4kJw = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
   const id = Number(getRouterParam(event, "id"));
-  const target = Number.isFinite(id) ? await getTarget(userId, id) : null;
+  const target = Number.isInteger(userId) && userId > 0 && Number.isInteger(id) && id > 0 ? await getTarget(userId, id) : null;
   if (!target) {
     throw createError$1({ statusCode: 404, message: "Monitor target not found" });
   }
@@ -54364,23 +55431,26 @@ const _wEm2zg = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
   const id = Number(getRouterParam(event, "id"));
+  const existing = Number.isInteger(userId) && userId > 0 && Number.isInteger(id) && id > 0 ? await getTarget(userId, id) : null;
+  if (!existing) {
+    throw createError$1({ statusCode: 404, message: "Monitor target not found" });
+  }
+  if (existing.source === "panel") {
+    throw createError$1({ statusCode: 403, message: "Bound panel targets cannot be edited directly" });
+  }
   const body = await readBody(event).catch(() => ({}));
   const patch = {};
   if (typeof (body == null ? void 0 : body.name) === "string" && body.name.trim()) patch.name = body.name.trim().slice(0, 128);
   if ((body == null ? void 0 : body.intervalSeconds) !== void 0) patch.intervalSeconds = normalizeInterval(body.intervalSeconds);
   if (typeof (body == null ? void 0 : body.enabled) === "boolean") patch.enabled = body.enabled;
   if ((body == null ? void 0 : body.targetUrl) !== void 0) {
-    const existing = Number.isFinite(id) ? await getTarget(userId, id) : null;
-    if (!existing) {
-      throw createError$1({ statusCode: 404, message: "Monitor target not found" });
-    }
     try {
       patch.targetUrl = resolveTargetUrl(existing.kind, body.targetUrl);
     } catch (error) {
       throw createError$1({ statusCode: 400, message: "Invalid monitor target", data: { code: error.message } });
     }
   }
-  const target = Number.isFinite(id) ? await updateTarget(userId, id, patch) : null;
+  const target = await updateTarget(userId, id, patch);
   if (!target) {
     throw createError$1({ statusCode: 404, message: "Monitor target not found" });
   }
@@ -54389,6 +55459,11 @@ const _wEm2zg = defineEventHandler(async (event) => {
 
 const _ZOtiPU = defineEventHandler(async (event) => {
   var _a;
+  const ip = resolveClientIp(event);
+  const limit = checkIpRateLimit(`panel-monitor-checkin:${ip}`, { max: 120, windowMs: 6e4 });
+  if (!limit.ok) {
+    throw createError$1({ statusCode: 429, message: "Too many checkins" });
+  }
   const token = String((_a = getRouterParam(event, "token")) != null ? _a : "");
   if (!token || token.length > 64) {
     throw createError$1({ statusCode: 404, message: "Unknown monitor token" });
@@ -54401,6 +55476,12 @@ const _ZOtiPU = defineEventHandler(async (event) => {
 });
 
 const INSTALL_ID_PATTERN$2 = /^[A-Za-z0-9_-]{8,64}$/;
+const safeTokenEqual = (provided, expected) => {
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+};
 const readSetting = async (key) => {
   var _a;
   const rows = await db$1.select().from(settings).where(eq(settings.key, key)).limit(1);
@@ -54412,22 +55493,32 @@ const _uiYHPY = defineEventHandler(async (event) => {
   if (!INSTALL_ID_PATTERN$2.test(installId)) {
     throw createError$1({ statusCode: 400, message: "Invalid install id" });
   }
-  const ip = getRequestIP(event, { xForwardedFor: true }) || "unknown";
+  const ip = resolveClientIp(event);
   const limit = checkIpRateLimit(`panel-monitor-heartbeat:${ip}`, { max: 120, windowMs: 6e4 });
   if (!limit.ok) {
     throw createError$1({ statusCode: 429, message: "Too many heartbeats" });
   }
   const query = getQuery(event);
   const requiredToken = await readSetting("gopanel.install_token");
-  if (requiredToken && String((_b = query.token) != null ? _b : "") !== requiredToken) {
+  if (requiredToken && !safeTokenEqual(String((_b = query.token) != null ? _b : ""), requiredToken)) {
     throw createError$1({ statusCode: 401, message: "Invalid token" });
   }
   await recordPanelHeartbeat(installId);
   return { success: true };
 });
 
+const MAX_INBOUND_BODY_BYTES = 64 * 1024;
 const _BeOv6w = defineEventHandler(async (event) => {
   var _a;
+  const ip = resolveClientIp(event);
+  const limit = checkIpRateLimit(`panel-monitor-inbound:${ip}`, { max: 60, windowMs: 6e4 });
+  if (!limit.ok) {
+    throw createError$1({ statusCode: 429, message: "Too many inbound requests" });
+  }
+  const contentLength = Number(getHeader(event, "content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_INBOUND_BODY_BYTES) {
+    throw createError$1({ statusCode: 413, message: "Payload too large" });
+  }
   const token = String((_a = getRouterParam(event, "token")) != null ? _a : "");
   if (!token || token.length > 64) {
     throw createError$1({ statusCode: 404, message: "Unknown inbound token" });
@@ -54443,6 +55534,9 @@ const _BeOv6w = defineEventHandler(async (event) => {
 const _fz3SWh = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Unauthorized" });
+  }
   const [targets, limit, used] = await Promise.all([
     listTargets(userId),
     getFreeLimit(),
@@ -54454,6 +55548,9 @@ const _fz3SWh = defineEventHandler(async (event) => {
 const _druLk2 = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Unauthorized" });
+  }
   const body = await readBody(event).catch(() => ({}));
   const name = typeof (body == null ? void 0 : body.name) === "string" ? body.name.trim() : "";
   if (!name) {
@@ -54482,8 +55579,15 @@ const _druLk2 = defineEventHandler(async (event) => {
 const _6yvEwP = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Invalid user session" });
+  }
+  const limit = checkIpRateLimit(`panel-monitor-channel-test:${userId}`, { max: 10, windowMs: 6e4 });
+  if (!limit.ok) {
+    throw createError$1({ statusCode: 429, message: "Too many channel tests" });
+  }
   const id = Number(getRouterParam(event, "id"));
-  const channel = Number.isFinite(id) ? await getChannel(userId, id) : null;
+  const channel = Number.isInteger(id) && id > 0 ? await getChannel(userId, id) : null;
   if (!channel) {
     throw createError$1({ statusCode: 404, message: "Channel not found" });
   }
@@ -54493,22 +55597,34 @@ const _6yvEwP = defineEventHandler(async (event) => {
 const _iRZGUp = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Invalid user session" });
+  }
   const id = Number(getRouterParam(event, "id"));
-  if (Number.isFinite(id)) await deleteChannel(userId, id);
+  if (Number.isInteger(id) && id > 0) await deleteChannel(userId, id);
   return { success: true };
 });
 
 const _peNYUi = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Invalid user session" });
+  }
   const id = Number(getRouterParam(event, "id"));
-  const existing = Number.isFinite(id) ? await getChannel(userId, id) : null;
+  const existing = Number.isInteger(id) && id > 0 ? await getChannel(userId, id) : null;
   if (!existing) {
     throw createError$1({ statusCode: 404, message: "Channel not found" });
   }
   const body = await readBody(event).catch(() => ({}));
   const patch = {};
-  if (typeof (body == null ? void 0 : body.name) === "string") patch.name = body.name.trim().slice(0, 64);
+  if (typeof (body == null ? void 0 : body.name) === "string") {
+    const trimmedName = body.name.trim().slice(0, 64);
+    if (!trimmedName) {
+      throw createError$1({ statusCode: 400, message: "Channel name is required" });
+    }
+    patch.name = trimmedName;
+  }
   if (typeof (body == null ? void 0 : body.enabled) === "boolean") patch.enabled = body.enabled;
   const secretMut = resolveSecretMutation(body, existing.secret);
   if ((body == null ? void 0 : body.target) !== void 0 || secretMut.changed || (body == null ? void 0 : body.chatId) !== void 0) {
@@ -54531,9 +55647,17 @@ const _peNYUi = defineEventHandler(async (event) => {
   return { channel: channel ? toPublicChannel(channel) : null };
 });
 
+const MAX_CHANNELS_PER_USER = 20;
 const _Vo2xA1 = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Invalid user session" });
+  }
+  const existing = await listChannels(userId);
+  if (existing.length >= MAX_CHANNELS_PER_USER) {
+    throw createError$1({ statusCode: 400, message: "Channel limit reached", data: { code: "MONITOR_CHANNEL_LIMIT" } });
+  }
   const body = await readBody(event).catch(() => ({}));
   const type = body == null ? void 0 : body.type;
   if (!isChannelType(type)) {
@@ -54551,18 +55675,29 @@ const _Vo2xA1 = defineEventHandler(async (event) => {
 
 const __q5jZH = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
-  const items = await listInbound(Number(session.user.id), 20);
+  const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Invalid user session" });
+  }
+  const items = await listInbound(userId, 20);
   return { items };
 });
 
 const _x5U59Y = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
-  return await getNotifyOverview(Number(session.user.id));
+  const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Invalid user session" });
+  }
+  return await getNotifyOverview(userId);
 });
 
 const _d02WrS = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Invalid user session" });
+  }
   const body = await readBody(event).catch(() => ({}));
   const emailEnabled = (body == null ? void 0 : body.emailEnabled) !== false;
   await saveEmailEnabled(userId, emailEnabled);
@@ -54572,35 +55707,51 @@ const _d02WrS = defineEventHandler(async (event) => {
 const _9qLpXr = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Invalid user session" });
+  }
+  const limit = checkIpRateLimit(`panel-monitor-notify-test:${userId}`, { max: 5, windowMs: 6e4 });
+  if (!limit.ok) {
+    throw createError$1({ statusCode: 429, message: "Too many test notifications" });
+  }
   return await sendTestNotify(userId);
 });
 
 const _AJB858 = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
-  return await getOverviewStats(Number(session.user.id));
+  const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Unauthorized" });
+  }
+  return await getOverviewStats(userId);
 });
 
 const bindPanelTarget = async (userId, installId) => {
-  var _a;
   const rows = await queryRows(sql`
     SELECT id, user_id FROM panel_monitor_targets
     WHERE source = 'panel' AND install_id = ${installId} AND deleted_at IS NULL
     LIMIT 1
   `);
   if (!rows[0]) return "not_found";
-  const ownerId = Number((_a = rows[0].user_id) != null ? _a : 0);
-  if (ownerId > 0 && ownerId !== userId) return "taken";
+  const id = Number(rows[0].id);
+  const ownerId = Number(rows[0].user_id);
+  if (ownerId !== 0) return ownerId === userId ? "bound" : "taken";
   const ts = (/* @__PURE__ */ new Date()).toISOString();
   await runStatement(sql`
-    UPDATE panel_monitor_targets SET user_id = ${userId}, updated_at = ${ts}
-    WHERE id = ${Number(rows[0].id)}
+    UPDATE panel_monitor_targets SET user_id = ${userId}, updated_at = ${ts}, history_started_at = ${ts}
+    WHERE id = ${id} AND user_id = 0 AND deleted_at IS NULL
   `);
-  return "bound";
+  const current = await queryRows(sql`
+    SELECT user_id FROM panel_monitor_targets
+    WHERE id = ${id} AND deleted_at IS NULL
+  `);
+  if (!current[0]) return "not_found";
+  return Number(current[0].user_id) === userId ? "bound" : "taken";
 };
 const unbindPanelTarget = async (userId, installId) => {
   const ts = (/* @__PURE__ */ new Date()).toISOString();
   await runStatement(sql`
-    UPDATE panel_monitor_targets SET user_id = 0, updated_at = ${ts}
+    UPDATE panel_monitor_targets SET user_id = 0, updated_at = ${ts}, history_started_at = NULL
     WHERE source = 'panel' AND install_id = ${installId} AND user_id = ${userId} AND deleted_at IS NULL
   `);
   return true;
@@ -54610,6 +55761,9 @@ const INSTALL_ID_PATTERN$1 = /^[A-Za-z0-9_-]{8,64}$/;
 const _0vp5nY = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Unauthorized" });
+  }
   const body = await readBody(event).catch(() => ({}));
   const installId = typeof (body == null ? void 0 : body.installId) === "string" ? body.installId.trim() : "";
   if (!INSTALL_ID_PATTERN$1.test(installId)) {
@@ -54629,6 +55783,9 @@ const INSTALL_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
 const _73T8xS = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   const userId = Number(session.user.id);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    throw createError$1({ statusCode: 401, message: "Unauthorized" });
+  }
   const body = await readBody(event).catch(() => ({}));
   const installId = typeof (body == null ? void 0 : body.installId) === "string" ? body.installId.trim() : "";
   if (!INSTALL_ID_PATTERN.test(installId)) {
@@ -54674,16 +55831,45 @@ function shouldUpdate(clientCode, latestCode) {
   if (clientCode === null) return true;
   return latestCode > clientCode;
 }
+const ALLOWED_DOWNLOAD_BASE_URLS = {
+  github: "https://github.com/hoxiai/gopanel/releases/download/",
+  gitcode: "https://gitcode.com/hoxiai/gopanel/releases/download/"
+};
+function resolveDownloadSource(value) {
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "gitcode") return "gitcode";
+    if (normalized === "github") return "github";
+  }
+  return "github";
+}
+function resolveDownloadBaseUrl(source) {
+  return ALLOWED_DOWNLOAD_BASE_URLS[resolveDownloadSource(source)];
+}
+const ALLOWED_OS = /* @__PURE__ */ new Set(["linux", "darwin", "windows"]);
+const ALLOWED_ARCH = /* @__PURE__ */ new Set(["amd64", "arm64", "386", "arm"]);
+const ALLOWED_PACKAGES = /* @__PURE__ */ new Set(["gopanel", "gp-agent"]);
+function resolveUpgradeOS(value) {
+  const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return ALLOWED_OS.has(normalized) ? normalized : "linux";
+}
+function resolveUpgradeArch(value) {
+  const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return ALLOWED_ARCH.has(normalized) ? normalized : "amd64";
+}
+function resolveUpgradePackage(value) {
+  const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return ALLOWED_PACKAGES.has(normalized) ? normalized : "gopanel";
+}
 
 const _EBTkR8 = defineCachedEventHandler(async (event) => {
+  var _a;
   const query = getQuery(event);
-  const type = query.type || "changelog";
-  query.key || "";
-  const os = query.os || "linux";
-  const arch = query.arch || "amd64";
-  query.appBrand || "GoPanel";
-  const pkg = query.package || "gopanel";
-  const source = query.source || "github";
+  const type = "changelog";
+  const os = resolveUpgradeOS(query.os);
+  const arch = resolveUpgradeArch(query.arch);
+  const pkg = resolveUpgradePackage(query.package);
+  const source = resolveDownloadSource(query.source);
   const rawResult = await db$1.select({
     latestVersionName: posts.key,
     latestVersionCode: posts.sort,
@@ -54697,7 +55883,7 @@ const _EBTkR8 = defineCachedEventHandler(async (event) => {
     eq(posts.isActive, true),
     like(posts.slug, `${pkg}%`)
   )).orderBy(desc(sql`COALESCE(${posts.sort}, 0)`), desc(posts.id)).limit(1);
-  let repoUrl = `https://${source}.com/hoxiai/gopanel/releases/download/`;
+  const repoUrl = resolveDownloadBaseUrl(source);
   const clientVersionCode = resolveClientVersionCode({
     versionCode: query.versionCode,
     version: query.version
@@ -54711,7 +55897,7 @@ const _EBTkR8 = defineCachedEventHandler(async (event) => {
     })),
     downloadUrl: `${repoUrl}${item.latestVersionName}/${pkg}-${os}-${arch}.tar.gz`
   }));
-  return processedResult[0];
+  return (_a = processedResult[0]) != null ? _a : null;
 }, {
   maxAge: 60,
   // cache for 60 seconds
@@ -54719,7 +55905,15 @@ const _EBTkR8 = defineCachedEventHandler(async (event) => {
   name: "upgrade",
   getKey: (event) => {
     const query = getQuery(event);
-    return `upgrade-${query.type || "changelog"}-key-${query.key || ""}-ver-${query.versionCode || query.version || 0}-os-${query.os || "linux"}-arch-${query.arch || "amd64"}-appBrand-${query.appBrand || "GoPanel"}-package-${query.package || "gopanel"}-source-${query.source || "github"}`;
+    const source = resolveDownloadSource(query.source);
+    const os = resolveUpgradeOS(query.os);
+    const arch = resolveUpgradeArch(query.arch);
+    const pkg = resolveUpgradePackage(query.package);
+    const clientVer = resolveClientVersionCode({
+      versionCode: query.versionCode,
+      version: query.version
+    });
+    return `upgrade-changelog-ver-${clientVer != null ? clientVer : "none"}-os-${os}-arch-${arch}-package-${pkg}-source-${source}`;
   }
 });
 
@@ -55296,6 +56490,7 @@ const _lazy_rQIz62 = () => import('../routes/api/analytics/track.post.mjs');
 const _lazy_Akdws9 = () => import('../routes/api/auth/captcha/check.post.mjs');
 const _lazy_DnhGMu = () => import('../routes/api/auth/captcha/get.get.mjs');
 const _lazy_l9zInk = () => import('../routes/api/auth/check-email.get.mjs');
+const _lazy_4bZ7vY = () => import('../routes/api/auth/check-username.get.mjs');
 const _lazy_zLoaRj = () => import('../routes/api/auth/find-or-create.post.mjs');
 const _lazy_fzUFO9 = () => import('../routes/api/auth/github.get.mjs');
 const _lazy_q5Tfqk = () => import('../routes/api/auth/google.get.mjs');
@@ -55587,6 +56782,7 @@ const handlers = [
   { route: '/api/auth/captcha/check', handler: _lazy_Akdws9, lazy: true, middleware: false, method: "post" },
   { route: '/api/auth/captcha/get', handler: _lazy_DnhGMu, lazy: true, middleware: false, method: "get" },
   { route: '/api/auth/check-email', handler: _lazy_l9zInk, lazy: true, middleware: false, method: "get" },
+  { route: '/api/auth/check-username', handler: _lazy_4bZ7vY, lazy: true, middleware: false, method: "get" },
   { route: '/api/auth/find-or-create', handler: _lazy_zLoaRj, lazy: true, middleware: false, method: "post" },
   { route: '/api/auth/github', handler: _lazy_fzUFO9, lazy: true, middleware: false, method: "get" },
   { route: '/api/auth/google', handler: _lazy_q5Tfqk, lazy: true, middleware: false, method: "get" },
@@ -55750,6 +56946,7 @@ const handlers = [
   { route: '/api/panel/cron/blog-harvest', handler: _GdNvuV, lazy: false, middleware: false, method: "get" },
   { route: '/api/panel/cron/blog-harvest', handler: _SsdZAR, lazy: false, middleware: false, method: "post" },
   { route: '/api/panel/installs/track', handler: _Vc1616, lazy: false, middleware: false, method: undefined },
+  { route: '/api/panel/monitors/:id/checks', handler: _FcTJoc, lazy: false, middleware: false, method: "get" },
   { route: '/api/panel/monitors/:id', handler: _CYfPJw, lazy: false, middleware: false, method: "delete" },
   { route: '/api/panel/monitors/:id', handler: _fR4kJw, lazy: false, middleware: false, method: "get" },
   { route: '/api/panel/monitors/:id', handler: _wEm2zg, lazy: false, middleware: false, method: "put" },
@@ -56243,5 +57440,5 @@ trapUnhandledNodeErrors();
 setupGracefulShutdown(listener, nitroApp);
 const nodeServer = {};
 
-export { paymentMethods as $, ticketUnreadCounts as A, serializeTicketReadState as B, ticketReadSnapshot as C, notifications as D, getRequestURL as E, sendEmail as F, comments as G, syncPostCommentCount as H, getCommentAvatarUrl as I, commentSyncSources as J, syncExternalComments as K, runAutoCommentSync as L, orders as M, aggregateOrderAccountingTotals as N, visitorProfiles as O, getConfiguredTimezone as P, getStartOfDayUtc as Q, shiftZonedDay as R, getRequestHost as S, subscriptions as T, topups as U, newsletterSubscribers as V, promoInviteRelations as W, promoApplications as X, emailLogs as Y, logs as Z, paymentFailures as _, accessLogs as a, buildMinimalCheckoutBridgeMeta as a$, emailProviders as a0, buildLocaleCurrencyQuote as a1, ORDER_PAY_STATUS as a2, resolveOrderCurrencyAmounts as a3, getCurrencyTotal as a4, toZonedDateKey as a5, getCurrentHour as a6, buildApayDashboardTelemetry as a7, isVisitorRollupEnabled as a8, resolveRollupSiteHost as a9, refunds as aA, getAffectedRows as aB, isMinimalCheckoutRelayOrder as aC, readMinimalCheckoutBridgeMeta as aD, createOrderAttribution as aE, settlePaidTopup as aF, recoverCreditedApayTopup as aG, fulfillMinimalCheckoutRelay as aH, fulfillOrder as aI, settlePromoCommission as aJ, emitEvent as aK, cancelPromoCommission as aL, ORDER_STATUS as aM, reconcileOrder as aN, setHeader as aO, getUserSession as aP, requestOrderRefund as aQ, rejectOrderRefund as aR, reconcileRefund as aS, approveOrderRefund as aT, requireTrustedRequestOrigin as aU, ensurePromoMember as aV, getSiteLocaleConfig as aW, resolveRequestLocale as aX, resolveCurrencyRate as aY, roundCurrencyAmount as aZ, getMinimalCheckoutAdminConfig as a_, ensureRollupRange as aa, loadRollupDashboardTraffic as ab, buildRawDashboardTraffic as ac, loadVisitorReport as ad, createRollupBackgroundScheduler as ae, broadcastNewsletter as af, defaultEmailTemplates as ag, deliverEmail as ah, buildNewsletterTopicCondition as ai, subscribeNewsletter as aj, getLocalizedSettingValue as ak, eventRules as al, loadActiveThemeEventRules as am, resolveClientIp as an, checkIpRateLimit as ao, getAdminLoginSecurityState as ap, consumeCaptchaTicket as aq, verifyPassword as ar, clearAdminLoginFailure as as, recordOperationFromEvent as at, recordAdminLoginFailure as au, clearUserSession as av, operationLogs as aw, getOrderRefund as ax, orderMetaPathUpdate as ay, captureRefundAssetPolicy as az, db$1 as b, migrateExtensionDatabase as b$, mergeMinimalCheckoutMeta as b0, prepareOrderMetaForInsert as b1, ensureTopupRecordForOrder as b2, sweepPendingOrders as b3, normalizePaymentPluginOverrides as b4, failures as b5, readLocalPaymentPluginTemplates as b6, applyLocalPaymentPluginDefaults as b7, dispatchExtensionApi as b8, posts as b9, deleteReleaseRecordById as bA, normalizeAppKey as bB, normalizeReleaseChannel as bC, saveCustomReleaseApp as bD, updateReleaseRecordById as bE, updateReleaseStatusById as bF, releases as bG, mapDbRowToReleaseEntry as bH, compareSemVer as bI, listReleaseApps as bJ, deleteCustomReleaseApp as bK, discoverBundledReleaseApps as bL, getBundledReleasesForApp as bM, seedBundledReleasesForApp as bN, isValidAppKey as bO, normalizeReleaseVersion as bP, isValidSemVer as bQ, versionToCode as bR, upsertReleaseRecord as bS, listSchedulerStatus as bT, isSafeInternalSchedulerPath as bU, saveSchedulerJobs as bV, loadSchedulerJobs as bW, runSchedulerJob as bX, extensionManifests as bY, readExtensionMigrationStatus as bZ, readEnabledExtensionIds as b_, assertPostMutable as ba, normalizePostLocale as bb, notifyIndexNowEntityChange as bc, notifySubscribersOnPostPublished as bd, findUniqueViolation as be, postCategories as bf, parsePostCategoryLocales as bg, normalizePostCategorySlug as bh, normalizePostCategoryLocalesInput as bi, normalizeProductLocalePrices as bj, promoMembers as bk, PROMO_ROLE as bl, listPromoAgents as bm, assignPromoAgentByUserId as bn, promoCommissions as bo, listPromoCommissions as bp, ensureDefaultPromoTiers as bq, getPromoOverview as br, listPromoAttributions as bs, listPromoAgentRelations as bt, disablePromoAgentRelation as bu, updatePromoAgentRelation as bv, invalidatePublicSettingsCache as bw, listMasterAgentTeamOrders as bx, getMasterAgentTeamReport as by, promoAgentTiers as bz, getRequestLocale as c, getHeader as c$, normalizeEnabledExtensionIds as c0, ENABLED_EXTENSIONS_SETTING_KEY as c1, EMAIL_VERIFY_POLICY_KEY as c2, invalidateEmailVerifyPolicyCache as c3, SINGLE_WEB_SESSION_POLICY_KEY as c4, invalidateSingleWebSessionPolicyCache as c5, runtimeExtensionSettingPrefixes as c6, runtimeThemeSettingPrefixes as c7, runtimeExtensionSettingKeys as c8, runtimeThemeSettingKeys as c9, buildRollupStatsInput as cA, loadVisitorTrafficSummary as cB, buildRawStatsInput as cC, loadCachedVisitorTrafficSummary as cD, resolveSafeEventCleanupCutoff as cE, visitorEvents as cF, markRawEventsCleanedBefore as cG, clampStatsPage as cH, clampStatsPageSize as cI, toIsoTimestampOrEpoch as cJ, isExternalReferrer as cK, formatSourceBrand as cL, visitorSourceLabel as cM, VISITOR_REPORT_ACTIVITY_EVENTS as cN, loadRollupVisitorTouches as cO, zonedDayBounds as cP, loadRawEventsCompleteSince as cQ, isRawDayComplete as cR, computeRollupDay as cS, loadRollupVisitorList as cT, matchesVisitorReportRow as cU, usesExternalWallet as cV, appendRevokedPeriod as cW, syncWalletTierFromRemaining as cX, userWallets as cY, fromScaled as cZ, getWalletBackend as c_, AI_CRAWLER_SIGNATURES as ca, resolveServerSeoContext as cb, detectAiCrawler as cc, normalizeGeoKeySpecs as cd, normalizeGeoFaqs as ce, normalizeGeoRelatedLinks as cf, evaluateGeoSeoReadiness as cg, isPostFrozen as ch, classifySeoRoute as ci, seoRouteRegistry as cj, generateEntityGeoCitations as ck, submitIndexNowUrls as cl, localeSeoUrl as cm, collectAllPublicIndexNowUrls as cn, isGeoCorpusRequestPath as co, zonedDayStartUtc as cp, zonedDateKeysBetween as cq, ensureRollupDays as cr, loadRollupAggregates as cs, loadRollupPaidOverlay as ct, buildRollupGeoConversions as cu, buildVisitorGeoConversions as cv, isUniqueViolation as cw, parseStatsRange as cx, loadRollupTrafficSummary as cy, assembleStatsResponse as cz, defineEventHandler as d, appAuthorizationFailurePath as d$, creditExternalWalletCompensation as d0, changeBalance as d1, requireTicketReadAccess as d2, advanceTicketRead as d3, parseCustomerPushDevice as d4, pushHash as d5, customerPushDevices as d6, customerApnsConfigured as d7, uploadTicketAttachment as d8, balanceLogs as d9, getTopupRules as dA, compareCurrencySpendTotals as dB, normalizeAccountingCurrency as dC, activeApiTokenConditions as dD, isTrackableVisitorPath as dE, isBotRequest as dF, trackVisitorEvent as dG, verifyCaptchaChallengeToken as dH, issueCaptchaTicket as dI, createCaptchaChallengeToken as dJ, generateCaptchaBackgroundWithSlot as dK, generateCaptchaPiece as dL, PUZZLE_PATH as dM, CAPTCHA_BACKGROUNDS as dN, isUserStatusActive as dO, createAccountUnavailableError as dP, getIntegrationToken as dQ, eventHandler as dR, logger as dS, sendLocalizedRedirect as dT, getCookie as dU, deleteCookie as dV, beginAppOAuth as dW, setCookie as dX, sendRedirect as dY, withQuery as dZ, validateAppOAuth as d_, BALANCE_SCALE as da, getTopupManagementActions as db, adminHasPermission as dc, manageTopupRecord as dd, TOPUP_MANAGEMENT_ACTIONS as de, retryIncompleteTopups as df, readFormData as dg, archiveUserAccount as dh, oauthAccounts as di, userTokens as dj, apiTokenScope as dk, accountDeletionRequests as dl, formatDeletionRequestRow as dm, PASSWORD_MIN_LENGTH as dn, isUserStatusArchived as dp, validateEmail as dq, normalizeEmail as dr, revokeEmailVerifyTokens as ds, EMAIL_VERIFY_TOKEN_NAME as dt, MCP_OAUTH_CODE_TOKEN_NAME as du, MCP_OAUTH_REFRESH_TOKEN_NAME as dv, revokeAllUserCredentials as dw, loadActiveProxyAdapter as dx, reviewAccountDeletionRequest as dy, listAdminAccountDeletionRequests as dz, createError$1 as e, MCP_ACCESS_TOKEN_TTL_SECONDS as e$, handleOAuthLogin as e0, useRuntimeConfig as e1, validateLoginAuthorization as e2, getUserLoginSecurityState as e3, clearUserLoginFailure as e4, issueLoginSession as e5, ensureVisitorId as e6, recordUserLoginFailure as e7, endWebSession as e8, requireUserSession as e9, setResponseStatus as eA, setResponseHeader as eB, getActiveThemeName as eC, dispatchMcpJsonRpcRequest as eD, buildMcpWwwAuthenticateHeader as eE, normalizeSubscriberChannel as eF, normalizeSubscriberTopic as eG, validateAndNormalizeTarget as eH, resubscribeByToken as eI, unsubscribeByToken as eJ, normalizeMcpScopes as eK, resolveAndValidateMcpClient as eL, isValidPkceCodeChallenge as eM, MCP_DEFAULT_SCOPES as eN, MCP_SCOPE_DEFINITIONS as eO, createMcpAuthorizationCodeEnvelope as eP, hashMcpOAuthSecret as eQ, registerDynamicMcpClient as eR, isMcpAccessTokenValue as eS, hashMcpAccessToken as eT, verifyMcpAuthorizationCodeEnvelope as eU, verifyPkceS256 as eV, isValidPkceCodeVerifier as eW, computePkceS256Challenge as eX, generateMcpAccessToken as eY, generateMcpRefreshToken as eZ, setResponseHeaders as e_, overwriteSessionUser as ea, mergePromoTracking as eb, capturePromoTracking as ec, readPromoTracking as ed, bindInviteRelation as ee, requestPromoAgentJoin as ef, promoAgentRelations as eg, ACCOUNT_ARCHIVED_CODE as eh, getEmailVerifySendCooldown as ei, issueEmailVerification as ej, EMAIL_VERIFY_SEND_COOLDOWN_SECONDS as ek, getRequestIP as el, checkCommentRateLimit as em, sanitizeComment as en, getRequestHeader as eo, sweepRefunds as ep, generateRenewalInvoices as eq, RENEWAL_LEAD_DAYS as er, runVisitorRollupMaintenance as es, queryCollection as et, notifyCustomerMessage as eu, diagnoseTicketIssue as ev, likes as ew, syncLikesCount as ex, applyMcpPublicCors as ey, resolveMcpServerOrigin as ez, getRouterParam as f, listBalanceLogs as f$, MCP_REFRESH_TOKEN_TTL_MS as f0, getProductPricingContext as f1, quoteProductPrice as f2, ProductPricingError as f3, roundPrice as f4, stripReservedOrderMeta as f5, MINIMAL_CHECKOUT_SOURCE as f6, isMultiSeatSubscriptionProduct as f7, resolveCheckoutCurrentSubscriptionLevel as f8, getSubscriptionEntitlement as f9, normalizeReleaseLang as fA, listReleases as fB, buildSparkleAppcastXml as fC, checkReleaseUpgrade as fD, buildTauriUpdateManifest as fE, pickLatestReleaseForTarget as fF, resolveExpectedReleaseKey as fG, matchesReleasePublishKey as fH, readPublicSettingRows as fI, cancelAccountDeletionRequest as fJ, getAccountDeletionSummaryForUser as fK, submitAccountDeletionRequest as fL, getOrCreateUserWallet as fM, requireOrderOwnership as fN, requireAuthenticatedMember as fO, publicRefund as fP, checkUserPromoAccess as fQ, listUserPromoCommissions as fR, listUserPromoInviteRelations as fS, getUserPromoOverview as fT, listPendingPromoAgentRelations as fU, approvePendingPromoAgentRelation as fV, rejectPendingPromoAgentRelation as fW, listUserPromoTeam as fX, API_TOKEN_PREFIX as fY, isSingleUseTokenName as fZ, TOPUP_STATUSES as f_, matchesCheckoutSubscriptionTarget as fa, createNotification as fb, createFreeOrderCompletionHandler as fc, resolveOrderAccess as fd, buildTopupQuote as fe, TopupValidationError as ff, ensureTopupCarrierProduct as fg, createTopupRecord as fh, lockLegacyPendingOrderCurrency as fi, isPaymentMethodAvailableForLocale as fj, resolvePaymentPluginConfig as fk, isPaymentMethodCurrencySupported as fl, renderPaymentMethodHtml as fm, sortPaymentMethodsByGeo as fn, toPublicPaymentMethodView as fo, getPaymentAdapter as fp, resolvePaymentMethodCurrencies as fq, getRequestHeaders as fr, defineCachedEventHandler as fs, resolvePostRequestLocaleHint as ft, resolvePostLocaleContext as fu, localizePostCategory as fv, proxyExternalRequest as fw, getAIGatewayUrl as fx, normalizeImageProxyUrl as fy, getImageProxyReferer as fz, getQuery as g, normalizePricingLocale as g$, listUserTopups as g0, readRawBody as g1, markOrderPaid as g2, markTopupPaymentFailed as g3, recordGatewayFullRefund as g4, MCP_SUPPORTED_SCOPES as g5, collectGeoCorpus as g6, renderLlmsFullTxt as g7, renderLlmsTxt as g8, readGeoAiBotsPolicy as g9, defuFn as gA, REFUND_EFFECTS_COMPLETE as gB, htmlToCleanMarkdown as gC, appendResponseHeader as gD, resolveLocalizedSetting as gE, parse as gF, errorRecord as gG, errorData as gH, sanitizeStatusCode as gI, getContext as gJ, $fetch$1 as gK, baseURL as gL, hash$1 as gM, createHooks as gN, executeAsync as gO, normalizeSiteOrigin as gP, filterSeoLocales as gQ, stripLocalePrefix as gR, localePathForSeo as gS, isMarkdownMirrorPath as gT, safeJsonLd as gU, localeDomainUrl as gV, getRequestProtocol as gW, themeHostConfigs as gX, renderMarkdownDocument as gY, themeImageProxyDirectHostIncludes as gZ, validateLocalePrices as g_, renderRobotsTxt as ga, collectRssFeed as gb, renderRssXml as gc, generateAdaptiveSitemapXml as gd, parseSitemapShardParam as ge, generateSitemapShardXml as gf, sendStream as gg, buildAssetsURL as gh, getResponseStatusText as gi, getResponseStatus as gj, defineRenderHandler as gk, publicAssetsURL as gl, destr as gm, getRouteRules as gn, joinURL as go, useNitroApp as gp, ensurePanelCollectorScheduler as gq, evaluateMonitors as gr, serialize$1 as gs, createPricingContext as gt, defu as gu, isEqual as gv, SEO_LOCALE_LANGUAGE as gw, getErrorRequestId as gx, resolveActiveTheme as gy, upperFirst as gz, admins as h, productMetadata as h0, nodeServer as h1, isSuperAdmin as i, canGrantPermissions as j, adminTokens as k, hashPassword as l, setUserSession as m, normalizePermissions as n, summarizeAdminPermissions as o, cards as p, products as q, readBody as r, setAuditMeta as s, toIsoTimestamp as t, ticketReadColumns as u, tickets as v, users as w, settings as x, ticketMessages as y, normalizeTicketAttachments as z };
+export { paymentMethods as $, ticketUnreadCounts as A, serializeTicketReadState as B, ticketReadSnapshot as C, notifications as D, getRequestURL as E, sendEmail as F, comments as G, syncPostCommentCount as H, getCommentAvatarUrl as I, commentSyncSources as J, syncExternalComments as K, runAutoCommentSync as L, orders as M, aggregateOrderAccountingTotals as N, visitorProfiles as O, getConfiguredTimezone as P, getStartOfDayUtc as Q, shiftZonedDay as R, getRequestHost as S, subscriptions as T, topups as U, newsletterSubscribers as V, promoInviteRelations as W, promoApplications as X, emailLogs as Y, logs as Z, paymentFailures as _, accessLogs as a, buildMinimalCheckoutBridgeMeta as a$, emailProviders as a0, buildLocaleCurrencyQuote as a1, ORDER_PAY_STATUS as a2, resolveOrderCurrencyAmounts as a3, getCurrencyTotal as a4, toZonedDateKey as a5, getCurrentHour as a6, buildApayDashboardTelemetry as a7, isVisitorRollupEnabled as a8, resolveRollupSiteHost as a9, refunds as aA, getAffectedRows as aB, isMinimalCheckoutRelayOrder as aC, readMinimalCheckoutBridgeMeta as aD, createOrderAttribution as aE, settlePaidTopup as aF, recoverCreditedApayTopup as aG, fulfillMinimalCheckoutRelay as aH, fulfillOrder as aI, settlePromoCommission as aJ, emitEvent as aK, cancelPromoCommission as aL, ORDER_STATUS as aM, reconcileOrder as aN, setHeader as aO, getUserSession as aP, requestOrderRefund as aQ, rejectOrderRefund as aR, reconcileRefund as aS, approveOrderRefund as aT, requireTrustedRequestOrigin as aU, ensurePromoMember as aV, getSiteLocaleConfig as aW, resolveRequestLocale as aX, resolveCurrencyRate as aY, roundCurrencyAmount as aZ, getMinimalCheckoutAdminConfig as a_, ensureRollupRange as aa, loadRollupDashboardTraffic as ab, buildRawDashboardTraffic as ac, loadVisitorReport as ad, createRollupBackgroundScheduler as ae, broadcastNewsletter as af, defaultEmailTemplates as ag, deliverEmail as ah, buildNewsletterTopicCondition as ai, subscribeNewsletter as aj, getLocalizedSettingValue as ak, eventRules as al, loadActiveThemeEventRules as am, resolveClientIp as an, checkIpRateLimit as ao, getAdminLoginSecurityState as ap, consumeCaptchaTicket as aq, verifyPassword as ar, clearAdminLoginFailure as as, recordOperationFromEvent as at, recordAdminLoginFailure as au, clearUserSession as av, operationLogs as aw, getOrderRefund as ax, orderMetaPathUpdate as ay, captureRefundAssetPolicy as az, db$1 as b, migrateExtensionDatabase as b$, mergeMinimalCheckoutMeta as b0, prepareOrderMetaForInsert as b1, ensureTopupRecordForOrder as b2, sweepPendingOrders as b3, normalizePaymentPluginOverrides as b4, failures as b5, readLocalPaymentPluginTemplates as b6, applyLocalPaymentPluginDefaults as b7, dispatchExtensionApi as b8, posts as b9, deleteReleaseRecordById as bA, normalizeAppKey as bB, normalizeReleaseChannel as bC, saveCustomReleaseApp as bD, updateReleaseRecordById as bE, updateReleaseStatusById as bF, releases as bG, mapDbRowToReleaseEntry as bH, compareSemVer as bI, listReleaseApps as bJ, deleteCustomReleaseApp as bK, discoverBundledReleaseApps as bL, getBundledReleasesForApp as bM, seedBundledReleasesForApp as bN, isValidAppKey as bO, normalizeReleaseVersion as bP, isValidSemVer as bQ, versionToCode as bR, upsertReleaseRecord as bS, listSchedulerStatus as bT, isSafeInternalSchedulerPath as bU, saveSchedulerJobs as bV, loadSchedulerJobs as bW, runSchedulerJob as bX, extensionManifests as bY, readExtensionMigrationStatus as bZ, readEnabledExtensionIds as b_, assertPostMutable as ba, normalizePostLocale as bb, notifyIndexNowEntityChange as bc, notifySubscribersOnPostPublished as bd, findUniqueViolation as be, postCategories as bf, parsePostCategoryLocales as bg, normalizePostCategorySlug as bh, normalizePostCategoryLocalesInput as bi, normalizeProductLocalePrices as bj, promoMembers as bk, PROMO_ROLE as bl, listPromoAgents as bm, assignPromoAgentByUserId as bn, promoCommissions as bo, listPromoCommissions as bp, ensureDefaultPromoTiers as bq, getPromoOverview as br, listPromoAttributions as bs, listPromoAgentRelations as bt, disablePromoAgentRelation as bu, updatePromoAgentRelation as bv, invalidatePublicSettingsCache as bw, listMasterAgentTeamOrders as bx, getMasterAgentTeamReport as by, promoAgentTiers as bz, getRequestLocale as c, getHeader as c$, normalizeEnabledExtensionIds as c0, ENABLED_EXTENSIONS_SETTING_KEY as c1, EMAIL_VERIFY_POLICY_KEY as c2, invalidateEmailVerifyPolicyCache as c3, SINGLE_WEB_SESSION_POLICY_KEY as c4, invalidateSingleWebSessionPolicyCache as c5, runtimeExtensionSettingPrefixes as c6, runtimeThemeSettingPrefixes as c7, runtimeExtensionSettingKeys as c8, runtimeThemeSettingKeys as c9, buildRollupStatsInput as cA, loadVisitorTrafficSummary as cB, buildRawStatsInput as cC, loadCachedVisitorTrafficSummary as cD, resolveSafeEventCleanupCutoff as cE, visitorEvents as cF, markRawEventsCleanedBefore as cG, clampStatsPage as cH, clampStatsPageSize as cI, toIsoTimestampOrEpoch as cJ, isExternalReferrer as cK, formatSourceBrand as cL, visitorSourceLabel as cM, VISITOR_REPORT_ACTIVITY_EVENTS as cN, loadRollupVisitorTouches as cO, zonedDayBounds as cP, loadRawEventsCompleteSince as cQ, isRawDayComplete as cR, computeRollupDay as cS, loadRollupVisitorList as cT, matchesVisitorReportRow as cU, usesExternalWallet as cV, appendRevokedPeriod as cW, syncWalletTierFromRemaining as cX, userWallets as cY, fromScaled as cZ, getWalletBackend as c_, AI_CRAWLER_SIGNATURES as ca, resolveServerSeoContext as cb, detectAiCrawler as cc, normalizeGeoKeySpecs as cd, normalizeGeoFaqs as ce, normalizeGeoRelatedLinks as cf, evaluateGeoSeoReadiness as cg, isPostFrozen as ch, classifySeoRoute as ci, seoRouteRegistry as cj, generateEntityGeoCitations as ck, submitIndexNowUrls as cl, localeSeoUrl as cm, collectAllPublicIndexNowUrls as cn, isGeoCorpusRequestPath as co, zonedDayStartUtc as cp, zonedDateKeysBetween as cq, ensureRollupDays as cr, loadRollupAggregates as cs, loadRollupPaidOverlay as ct, buildRollupGeoConversions as cu, buildVisitorGeoConversions as cv, isUniqueViolation as cw, parseStatsRange as cx, loadRollupTrafficSummary as cy, assembleStatsResponse as cz, defineEventHandler as d, sendRedirect as d$, creditExternalWalletCompensation as d0, changeBalance as d1, requireTicketReadAccess as d2, advanceTicketRead as d3, parseCustomerPushDevice as d4, pushHash as d5, customerPushDevices as d6, customerApnsConfigured as d7, uploadTicketAttachment as d8, balanceLogs as d9, listAdminAccountDeletionRequests as dA, getTopupRules as dB, compareCurrencySpendTotals as dC, normalizeAccountingCurrency as dD, activeApiTokenConditions as dE, isTrackableVisitorPath as dF, isBotRequest as dG, trackVisitorEvent as dH, verifyCaptchaChallengeToken as dI, issueCaptchaTicket as dJ, createCaptchaChallengeToken as dK, generateCaptchaBackgroundWithSlot as dL, generateCaptchaPiece as dM, PUZZLE_PATH as dN, CAPTCHA_BACKGROUNDS as dO, validateUsername as dP, getUsernameErrorMessage as dQ, isUserStatusActive as dR, createAccountUnavailableError as dS, getIntegrationToken as dT, eventHandler as dU, logger as dV, sendLocalizedRedirect as dW, getCookie as dX, deleteCookie as dY, beginAppOAuth as dZ, setCookie as d_, BALANCE_SCALE as da, getTopupArchiveVersion as db, getTopupManagementActions as dc, adminHasPermission as dd, manageTopupRecord as de, TOPUP_MANAGEMENT_ACTIONS as df, retryIncompleteTopups as dg, readFormData as dh, archiveUserAccount as di, oauthAccounts as dj, userTokens as dk, apiTokenScope as dl, accountDeletionRequests as dm, formatDeletionRequestRow as dn, PASSWORD_MIN_LENGTH as dp, isUserStatusArchived as dq, validateEmail as dr, normalizeEmail as ds, revokeEmailVerifyTokens as dt, EMAIL_VERIFY_TOKEN_NAME as du, MCP_OAUTH_CODE_TOKEN_NAME as dv, MCP_OAUTH_REFRESH_TOKEN_NAME as dw, revokeAllUserCredentials as dx, loadActiveProxyAdapter as dy, reviewAccountDeletionRequest as dz, createError$1 as e, isValidPkceCodeVerifier as e$, withQuery as e0, validateAppOAuth as e1, appAuthorizationFailurePath as e2, handleOAuthLogin as e3, useRuntimeConfig as e4, validateLoginAuthorization as e5, getUserLoginSecurityState as e6, normalizeUsername as e7, clearUserLoginFailure as e8, issueLoginSession as e9, diagnoseTicketIssue as eA, likes as eB, syncLikesCount as eC, applyMcpPublicCors as eD, resolveMcpServerOrigin as eE, setResponseStatus as eF, setResponseHeader as eG, getActiveThemeName as eH, dispatchMcpJsonRpcRequest as eI, buildMcpWwwAuthenticateHeader as eJ, normalizeSubscriberChannel as eK, normalizeSubscriberTopic as eL, validateAndNormalizeTarget as eM, resubscribeByToken as eN, unsubscribeByToken as eO, normalizeMcpScopes as eP, resolveAndValidateMcpClient as eQ, isValidPkceCodeChallenge as eR, MCP_DEFAULT_SCOPES as eS, MCP_SCOPE_DEFINITIONS as eT, createMcpAuthorizationCodeEnvelope as eU, hashMcpOAuthSecret as eV, registerDynamicMcpClient as eW, isMcpAccessTokenValue as eX, hashMcpAccessToken as eY, verifyMcpAuthorizationCodeEnvelope as eZ, verifyPkceS256 as e_, ensureVisitorId as ea, recordUserLoginFailure as eb, endWebSession as ec, requireUserSession as ed, overwriteSessionUser as ee, mergePromoTracking as ef, capturePromoTracking as eg, readPromoTracking as eh, isUniqueConstraintError as ei, bindInviteRelation as ej, requestPromoAgentJoin as ek, promoAgentRelations as el, ACCOUNT_ARCHIVED_CODE as em, getEmailVerifySendCooldown as en, issueEmailVerification as eo, EMAIL_VERIFY_SEND_COOLDOWN_SECONDS as ep, getRequestIP as eq, checkCommentRateLimit as er, sanitizeComment as es, getRequestHeader as et, sweepRefunds as eu, generateRenewalInvoices as ev, RENEWAL_LEAD_DAYS as ew, runVisitorRollupMaintenance as ex, queryCollection as ey, notifyCustomerMessage as ez, getRouterParam as f, approvePendingPromoAgentRelation as f$, computePkceS256Challenge as f0, generateMcpAccessToken as f1, generateMcpRefreshToken as f2, setResponseHeaders as f3, MCP_ACCESS_TOKEN_TTL_SECONDS as f4, MCP_REFRESH_TOKEN_TTL_MS as f5, themeEventLoaders as f6, getProductPricingContext as f7, quoteProductPrice as f8, ProductPricingError as f9, resolvePostLocaleContext as fA, localizePostCategory as fB, proxyExternalRequest as fC, getAIGatewayUrl as fD, normalizeImageProxyUrl as fE, getImageProxyReferer as fF, normalizeReleaseLang as fG, listReleases as fH, buildSparkleAppcastXml as fI, checkReleaseUpgrade as fJ, buildTauriUpdateManifest as fK, pickLatestReleaseForTarget as fL, resolveExpectedReleaseKey as fM, matchesReleasePublishKey as fN, readPublicSettingRows as fO, cancelAccountDeletionRequest as fP, getAccountDeletionSummaryForUser as fQ, submitAccountDeletionRequest as fR, getOrCreateUserWallet as fS, requireOrderOwnership as fT, requireAuthenticatedMember as fU, publicRefund as fV, checkUserPromoAccess as fW, listUserPromoCommissions as fX, listUserPromoInviteRelations as fY, getUserPromoOverview as fZ, listPendingPromoAgentRelations as f_, roundPrice as fa, stripReservedOrderMeta as fb, MINIMAL_CHECKOUT_SOURCE as fc, isMultiSeatSubscriptionProduct as fd, resolveCheckoutCurrentSubscriptionLevel as fe, getSubscriptionEntitlement as ff, matchesCheckoutSubscriptionTarget as fg, createNotification as fh, createFreeOrderCompletionHandler as fi, resolveOrderAccess as fj, buildTopupQuote as fk, TopupValidationError as fl, ensureTopupCarrierProduct as fm, createTopupRecord as fn, lockLegacyPendingOrderCurrency as fo, isPaymentMethodAvailableForLocale as fp, resolvePaymentPluginConfig as fq, isPaymentMethodCurrencySupported as fr, renderPaymentMethodHtml as fs, sortPaymentMethodsByGeo as ft, toPublicPaymentMethodView as fu, getPaymentAdapter as fv, resolvePaymentMethodCurrencies as fw, getRequestHeaders as fx, defineCachedEventHandler as fy, resolvePostRequestLocaleHint as fz, getQuery as g, localeDomainUrl as g$, rejectPendingPromoAgentRelation as g0, listUserPromoTeam as g1, API_TOKEN_PREFIX as g2, isSingleUseTokenName as g3, TOPUP_STATUSES as g4, listBalanceLogs as g5, listUserTopups as g6, readRawBody as g7, markOrderPaid as g8, markTopupPaymentFailed as g9, defu as gA, isEqual as gB, SEO_LOCALE_LANGUAGE as gC, getErrorRequestId as gD, resolveActiveTheme as gE, upperFirst as gF, defuFn as gG, REFUND_EFFECTS_COMPLETE as gH, htmlToCleanMarkdown as gI, appendResponseHeader as gJ, resolveLocalizedSetting as gK, parse as gL, errorRecord as gM, errorData as gN, sanitizeStatusCode as gO, getContext as gP, $fetch$1 as gQ, baseURL as gR, hash$1 as gS, createHooks as gT, executeAsync as gU, normalizeSiteOrigin as gV, filterSeoLocales as gW, stripLocalePrefix as gX, localePathForSeo as gY, isMarkdownMirrorPath as gZ, safeJsonLd as g_, recordGatewayFullRefund as ga, MCP_SUPPORTED_SCOPES as gb, collectGeoCorpus as gc, renderLlmsFullTxt as gd, renderLlmsTxt as ge, readGeoAiBotsPolicy as gf, renderRobotsTxt as gg, collectRssFeed as gh, renderRssXml as gi, generateAdaptiveSitemapXml as gj, parseSitemapShardParam as gk, generateSitemapShardXml as gl, sendStream as gm, buildAssetsURL as gn, getResponseStatusText as go, getResponseStatus as gp, defineRenderHandler as gq, publicAssetsURL as gr, destr as gs, getRouteRules as gt, joinURL as gu, useNitroApp as gv, ensurePanelCollectorScheduler as gw, evaluateMonitors as gx, serialize$1 as gy, createPricingContext as gz, admins as h, getRequestProtocol as h0, themeHostConfigs as h1, renderMarkdownDocument as h2, themeImageProxyDirectHostIncludes as h3, validateLocalePrices as h4, normalizePricingLocale as h5, productMetadata as h6, nodeServer as h7, isSuperAdmin as i, canGrantPermissions as j, adminTokens as k, hashPassword as l, setUserSession as m, normalizePermissions as n, summarizeAdminPermissions as o, cards as p, products as q, readBody as r, setAuditMeta as s, toIsoTimestamp as t, ticketReadColumns as u, tickets as v, users as w, settings as x, ticketMessages as y, normalizeTicketAttachments as z };
 //# sourceMappingURL=nitro.mjs.map

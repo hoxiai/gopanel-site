@@ -1,4 +1,4 @@
-import { fs as defineCachedEventHandler, ft as resolvePostRequestLocaleHint, b as db, bf as postCategories, fu as resolvePostLocaleContext, fv as localizePostCategory } from '../../nitro/nitro.mjs';
+import { fy as defineCachedEventHandler, fz as resolvePostRequestLocaleHint, b as db, bf as postCategories, fA as resolvePostLocaleContext, fB as localizePostCategory } from '../../nitro/nitro.mjs';
 import { eq, asc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

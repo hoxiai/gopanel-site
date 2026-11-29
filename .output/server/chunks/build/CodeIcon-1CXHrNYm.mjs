@@ -1,6 +1,6 @@
 import { computed, mergeProps, useSSRContext } from 'vue';
 import { ssrRenderComponent } from 'vue/server-renderer';
-import { gu as defu } from '../nitro/nitro.mjs';
+import { gA as defu } from '../nitro/nitro.mjs';
 import { $ as useAppConfig, j as _sfc_main$10 } from './server.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
@@ -37,6 +37,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 import 'vue-router';

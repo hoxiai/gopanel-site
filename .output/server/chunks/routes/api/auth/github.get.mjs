@@ -1,4 +1,4 @@
-import { dR as eventHandler, g as getQuery, e as createError, dS as logger, dT as sendLocalizedRedirect, E as getRequestURL, dU as getCookie, dV as deleteCookie, dW as beginAppOAuth, dX as setCookie, dY as sendRedirect, dZ as withQuery, d_ as validateAppOAuth, d$ as appAuthorizationFailurePath, e0 as handleOAuthLogin, e1 as useRuntimeConfig } from '../../../nitro/nitro.mjs';
+import { dU as eventHandler, g as getQuery, e as createError, dV as logger, dW as sendLocalizedRedirect, E as getRequestURL, dX as getCookie, dY as deleteCookie, dZ as beginAppOAuth, d_ as setCookie, d$ as sendRedirect, e0 as withQuery, e1 as validateAppOAuth, e2 as appAuthorizationFailurePath, e3 as handleOAuthLogin, e4 as useRuntimeConfig } from '../../../nitro/nitro.mjs';
 import { randomBytes } from 'node:crypto';
 import 'drizzle-orm';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

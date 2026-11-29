@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, r as readBody, fd as resolveOrderAccess, aW as getSiteLocaleConfig, aX as resolveRequestLocale, fi as lockLegacyPendingOrderCurrency, b as db, $ as paymentMethods, b7 as applyLocalPaymentPluginDefaults, fj as isPaymentMethodAvailableForLocale, fk as resolvePaymentPluginConfig, fl as isPaymentMethodCurrencySupported, fm as renderPaymentMethodHtml, fn as sortPaymentMethodsByGeo, fo as toPublicPaymentMethodView } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, r as readBody, fj as resolveOrderAccess, aW as getSiteLocaleConfig, aX as resolveRequestLocale, fo as lockLegacyPendingOrderCurrency, b as db, $ as paymentMethods, b7 as applyLocalPaymentPluginDefaults, fp as isPaymentMethodAvailableForLocale, fq as resolvePaymentPluginConfig, fr as isPaymentMethodCurrencySupported, fs as renderPaymentMethodHtml, ft as sortPaymentMethodsByGeo, fu as toPublicPaymentMethodView } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import path from 'path';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

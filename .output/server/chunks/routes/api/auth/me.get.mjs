@@ -1,4 +1,4 @@
-import { d as defineEventHandler, e9 as requireUserSession, b as db, w as users, dO as isUserStatusActive, av as clearUserSession, dP as createAccountUnavailableError, c as getRequestLocale, ea as overwriteSessionUser } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, ed as requireUserSession, b as db, w as users, dR as isUserStatusActive, av as clearUserSession, dS as createAccountUnavailableError, c as getRequestLocale, ee as overwriteSessionUser } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
@@ -47,6 +48,7 @@ const me_get = defineEventHandler(async (event) => {
   const userRows = await db.select({
     id: users.id,
     email: users.email,
+    username: users.username,
     nickname: users.nickname,
     avatarUrl: users.avatarUrl,
     status: users.status,
@@ -66,6 +68,7 @@ const me_get = defineEventHandler(async (event) => {
     ...session.user,
     id: dbUser.id,
     email: dbUser.email,
+    username: dbUser.username || null,
     nickname: dbUser.nickname,
     avatarUrl: dbUser.avatarUrl,
     emailVerified,

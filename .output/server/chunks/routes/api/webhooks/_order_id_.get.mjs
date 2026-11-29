@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aO as setHeader, f as getRouterParam, eA as setResponseStatus, b as db, M as orders } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aO as setHeader, f as getRouterParam, eF as setResponseStatus, b as db, M as orders } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import postHandler from './_order_id_.post.mjs';
 import 'node:crypto';
@@ -35,6 +35,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { d as defineEventHandler, e as createError, aO as setHeader, c$ as getHeader, eA as setResponseStatus, gg as sendStream } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, e as createError, aO as setHeader, c$ as getHeader, eF as setResponseStatus, gm as sendStream } from '../../nitro/nitro.mjs';
 import { blob } from '@nuxthub/blob';
 import 'drizzle-orm';
 import 'node:crypto';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

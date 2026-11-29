@@ -1,6 +1,6 @@
 import process from 'node:process';globalThis._importMeta_=globalThis._importMeta_||{url:"file:///_entry.js",env:process.env};import * as vue from 'vue';
 import { useSlots, useId as useId$1, useAttrs, computed, unref, mergeProps, withCtx, openBlock, createBlock, createVNode, resolveDynamicComponent, renderSlot, createTextVNode, toDisplayString as toDisplayString$1, createCommentVNode, hasInjectionContext, inject, getCurrentInstance, ref, watch, nextTick, toValue, defineComponent, h, createElementBlock, Fragment, renderList, provide, customRef, shallowRef, toRefs, watchPostEffect, watchEffect, toRef as toRef$1, camelize as camelize$1, reactive, normalizeStyle, mergeDefaults, Teleport, useModel, mergeModels, markRaw, toHandlerKey, getCurrentScope, onScopeDispose, shallowReadonly, cloneVNode, isRef, toHandlers, normalizeProps, guardReactiveProps, readonly, useTemplateRef, withKeys, withModifiers, resolveComponent, Comment, withAsyncContext, onServerPrefetch, defineAsyncComponent, createSlots, resolveDirective, createElementVNode, effectScope, withDirectives, vModelCheckbox, useSSRContext, toRaw, shallowReactive, Suspense, createApp, Text, onErrorCaptured, isReadonly, isShallow, isReactive } from 'vue';
-import { gs as serialize, gt as createPricingContext, eA as setResponseStatus$1, gu as defu, E as getRequestURL, gv as isEqual$1, e as createError$1, gw as SEO_LOCALE_LANGUAGE, cd as normalizeGeoKeySpecs, ce as normalizeGeoFaqs, gx as getErrorRequestId, gy as resolveActiveTheme, gz as upperFirst, f2 as quoteProductPrice, gA as defuFn, gB as REFUND_EFFECTS_COMPLETE, gC as htmlToCleanMarkdown, gD as appendResponseHeader, gE as resolveLocalizedSetting, gF as parse$1, eo as getRequestHeader, gG as errorRecord, gH as errorData, gI as sanitizeStatusCode, gJ as getContext, dX as setCookie, dU as getCookie, dV as deleteCookie, cf as normalizeGeoRelatedLinks, fr as getRequestHeaders, gK as $fetch$1, gL as baseURL, gM as hash, gN as createHooks, gO as executeAsync, gP as normalizeSiteOrigin, gQ as filterSeoLocales, gR as stripLocalePrefix$1, ci as classifySeoRoute, cj as seoRouteRegistry, gS as localePathForSeo, gT as isMarkdownMirrorPath, gU as safeJsonLd, gV as localeDomainUrl, gW as getRequestProtocol, gX as themeHostConfigs } from '../nitro/nitro.mjs';
+import { gy as serialize, gz as createPricingContext, eF as setResponseStatus$1, gA as defu, E as getRequestURL, gB as isEqual$1, gC as SEO_LOCALE_LANGUAGE, cd as normalizeGeoKeySpecs, ce as normalizeGeoFaqs, e as createError$1, gD as getErrorRequestId, gE as resolveActiveTheme, gF as upperFirst, f8 as quoteProductPrice, gG as defuFn, gH as REFUND_EFFECTS_COMPLETE, gI as htmlToCleanMarkdown, gJ as appendResponseHeader, gK as resolveLocalizedSetting, gL as parse$1, et as getRequestHeader, gM as errorRecord, gN as errorData, gO as sanitizeStatusCode, gP as getContext, d_ as setCookie, dX as getCookie, dY as deleteCookie, cf as normalizeGeoRelatedLinks, fx as getRequestHeaders, gQ as $fetch$1, gR as baseURL, gS as hash, gT as createHooks, gU as executeAsync, gV as normalizeSiteOrigin, gW as filterSeoLocales, gX as stripLocalePrefix$1, ci as classifySeoRoute, cj as seoRouteRegistry, gY as localePathForSeo, gZ as isMarkdownMirrorPath, g_ as safeJsonLd, g$ as localeDomainUrl, h0 as getRequestProtocol, h1 as themeHostConfigs } from '../nitro/nitro.mjs';
 import { useRoute as useRoute$1, useRouter as useRouter$1, RouterView, isNavigationFailure, createMemoryHistory, createRouter, START_LOCATION } from 'vue-router';
 import { Icon, getIcon, loadIcon as loadIcon$1, _api, addAPIProvider, setCustomIconsLoader } from '@iconify/vue';
 import { getIconCSS } from '@iconify/utils/lib/css/icon';
@@ -53,6 +53,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 import 'vue-bundle-renderer/runtime';
@@ -5659,7 +5660,7 @@ const cfg0 = defineAppConfig({
   }
 });
 const inlineConfig = {
-  "appVersion": "1.1.12",
+  "appVersion": "1.1.13",
   "nuxt": {},
   "ui": {
     "colors": {
@@ -28690,7 +28691,7 @@ const corePageModules = Object.fromEntries(Object.entries(/* @__PURE__ */ Object
   "/core/pages/user/tokens/index.vue": __vite_glob_0_12
 })).map(([file, module]) => [file.replace("/", "../"), module]));
 const themePageModules = {
-  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/pages/auth/login.vue": () => import('./login-C7vTX_Lm.mjs'), "/themes/panel/pages/auth/register.vue": () => import('./register-sAZ4810H.mjs'), "/themes/panel/pages/blog/[slug].vue": () => import('./_slug_-DbylWb1U.mjs'), "/themes/panel/pages/blog/category/[slug].vue": () => import('./_slug_-ulmkUCN3.mjs'), "/themes/panel/pages/blog/index.vue": () => import('./index-DrrJD_kP.mjs'), "/themes/panel/pages/changelog.vue": () => import('./changelog-CQy2yqDX.mjs'), "/themes/panel/pages/docs/[slug].vue": () => import('./_slug_-BVD6o1LH.mjs'), "/themes/panel/pages/docs/index.vue": () => import('./index-D2TaoQ3A.mjs'), "/themes/panel/pages/features.vue": () => import('./features-BOH8VIXG.mjs'), "/themes/panel/pages/index.vue": () => import('./index-CIIOEcQe.mjs'), "/themes/panel/pages/licenses.vue": () => import('./licenses-B3Ac4px-.mjs'), "/themes/panel/pages/products/[slug].vue": () => import('./_slug_-Cz4hB2ac.mjs'), "/themes/panel/pages/products/index.vue": () => import('./index-CGnwFW_z.mjs'), "/themes/panel/pages/user/dashboard.vue": () => import('./dashboard-Cpuns5FV.mjs'), "/themes/panel/pages/user/index.vue": () => import('./index-Bc7w5bPH.mjs'), "/themes/panel/pages/user/layout.vue": () => import('./layout-DVinW12u.mjs'), "/themes/panel/pages/user/monitors.vue": () => import('./monitors-EMzfyAi0.mjs'), "/themes/panel/pages/user/notify.vue": () => import('./notify-B0DWKsBT.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
+  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/pages/auth/login.vue": () => import('./login-C7vTX_Lm.mjs'), "/themes/panel/pages/auth/register.vue": () => import('./register-sAZ4810H.mjs'), "/themes/panel/pages/blog/[slug].vue": () => import('./_slug_-14NGOxwJ.mjs'), "/themes/panel/pages/blog/category/[slug].vue": () => import('./_slug_-ClM_RZEf.mjs'), "/themes/panel/pages/blog/index.vue": () => import('./index-C4eDJS8A.mjs'), "/themes/panel/pages/changelog.vue": () => import('./changelog-CQy2yqDX.mjs'), "/themes/panel/pages/docs/[slug].vue": () => import('./_slug_-BCzKoIFy.mjs'), "/themes/panel/pages/docs/index.vue": () => import('./index-jHuBuUML.mjs'), "/themes/panel/pages/features.vue": () => import('./features-BOH8VIXG.mjs'), "/themes/panel/pages/index.vue": () => import('./index-CIIOEcQe.mjs'), "/themes/panel/pages/licenses.vue": () => import('./licenses-B3Ac4px-.mjs'), "/themes/panel/pages/products/[slug].vue": () => import('./_slug_-quRcfWSj.mjs'), "/themes/panel/pages/products/index.vue": () => import('./index-DSSYEyCk.mjs'), "/themes/panel/pages/user/dashboard.vue": () => import('./dashboard-Cpuns5FV.mjs'), "/themes/panel/pages/user/index.vue": () => import('./index-Bc7w5bPH.mjs'), "/themes/panel/pages/user/layout.vue": () => import('./layout-DVinW12u.mjs'), "/themes/panel/pages/user/monitors.vue": () => import('./monitors-BnnjmCB2.mjs'), "/themes/panel/pages/user/notify.vue": () => import('./notify-B0DWKsBT.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeAdminManifestModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
@@ -28707,7 +28708,7 @@ const themeAdminLocaleZhModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({})).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeLayoutLoaders = {
-  "panel": () => import('./default-CU4VTA3s.mjs')
+  "panel": () => import('./default-CkNTqkI2.mjs')
 };
 const pageLayoutMeta = { "../core/pages/payment/[order_id].vue": { "layout": false }, "../core/pages/user/mcp-authorize/index.vue": { "directoryLayout": false } };
 const useActiveTheme = (options = {}) => {
@@ -47156,6 +47157,16 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
       i18nEnabledSetting: getSetting("i18n_enabled"),
       defaultLocale: resolvedDefaultLocale.value
     }));
+    const allLocaleCodes = computed(() => localeEntries.value.map((item) => item.code));
+    const enabledLocaleCodes = computed(() => new Set(enabledLocaleEntries.value.map((item) => item.code)));
+    const isAssetLikePath = (path) => ["/uploads", "/assets", "/images", "/fonts", "/downloads", "/themes", "/res"].some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) || /^\/(?:favicon(?:\.[^/]+)?|icon\.png|logo\.(?:svg|png|webp))(?:$|[?#])/i.test(path);
+    const localizedSingleDomainPath = (rawPath, code = locale.value) => {
+      const barePath = stripLocalePrefix$1(rawPath || "/", allLocaleCodes.value);
+      if (enabledLocaleEntries.value.length > 1 && enabledLocaleCodes.value.has(code) && resolvedDefaultLocale.value && code !== resolvedDefaultLocale.value) {
+        return localePathForSeo(barePath, code, resolvedDefaultLocale.value);
+      }
+      return barePath;
+    };
     const absoluteUrl = (path) => {
       const candidate = new URL(path || "/", origin.value);
       const url = new URL(candidate.pathname, origin.value);
@@ -47166,15 +47177,25 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
     const absoluteEntityUrl = (value) => new URL(value, origin.value).toString();
     const pageUrl = (path, code = locale.value) => {
       const owned = localeDomainUrl(path, code, routing, origin.value);
-      if (!owned) return absoluteUrl(path);
+      if (!owned) return absoluteUrl(localizedSingleDomainPath(path, code));
       const url = new URL(owned);
       url.search = "";
       url.hash = "";
       return url.toString();
     };
-    const pageEntityUrl = (value) => localeDomainUrl(value, locale.value, routing, origin.value) || absoluteEntityUrl(value);
+    const pageEntityUrl = (value) => {
+      const owned = localeDomainUrl(value, locale.value, routing, origin.value);
+      if (owned) return owned;
+      if (value.startsWith("/") && !isAssetLikePath(value)) {
+        const hashIdx = value.indexOf("#");
+        const pathname = hashIdx >= 0 ? value.slice(0, hashIdx) : value;
+        const hash2 = hashIdx >= 0 ? value.slice(hashIdx) : "";
+        return `${absoluteEntityUrl(localizedSingleDomainPath(pathname, locale.value))}${hash2}`;
+      }
+      return absoluteEntityUrl(value);
+    };
     const localePath2 = (code) => switchLocalePath2(code) || (route.path === "/" ? "/" : "");
-    const routePath = computed(() => stripLocalePrefix$1(route.path, localeEntries.value.map((item) => item.code)));
+    const routePath = computed(() => stripLocalePrefix$1(route.path, allLocaleCodes.value));
     const routePolicy = computed(() => classifySeoRoute(seoRouteRegistry, activeTheme.value, routePath.value));
     const entityNodes = computed(() => Object.values(entityRegistry.value).flat());
     const isIndexable = computed(() => routePolicy.value.kind === "public" && Boolean(origin.value) && (!routePolicy.value.source || entityNodes.value.length > 0));
@@ -49002,7 +49023,7 @@ const __nuxt_component_1 = defineComponent({
 });
 const layouts = {
   admin: defineAsyncComponent(() => import('./admin-BXq4-tfp.mjs').then((m) => m.default || m)),
-  default: defineAsyncComponent(() => import('./default-D6Fg3Qw0.mjs').then((m) => m.default || m)),
+  default: defineAsyncComponent(() => import('./default-BAN-akVE.mjs').then((m) => m.default || m)),
   empty: defineAsyncComponent(() => import('./empty-LXGN-TMV.mjs').then((m) => m.default || m))
 };
 const routeRulesMatcher = _routeRulesMatcher;
@@ -50124,5 +50145,5 @@ let entry;
 }
 const entry_default = ((ssrContext) => entry(ssrContext));
 
-export { useAppConfig as $, ADMIN_PERMISSIONS as A, hasAllPermissions as B, _sfc_main$m as C, publishedOptionalThemes as D, useLocaleRouter as E, useProductPricing as F, useCurrencyFormat as G, _sfc_main$q as H, useRoute as I, stripLocalePrefix as J, themeAdminLocaleEnModules as K, themeAdminLocaleZhModules as L, useHead as M, useExtensions as N, setResponseStatus as O, __nuxt_component_3$2 as P, _export_sfc as Q, useAdminSession as R, firstAllowedAdminRoute as S, PageRequestError as T, useVModel as U, useForwardExpose as V, useFormControl as W, Primitive as X, VisuallyHiddenInput_default as Y, createContext as Z, _sfc_main$R as _, useToast as a, reactiveOmit as a$, useComponentUI as a0, useForwardPropsEmits as a1, reactivePick as a2, useFormField as a3, tv as a4, Label_default as a5, usePrimitiveElement as a6, useDirection as a7, PopperRoot_default as a8, createEventHook as a9, getFocusIntent as aA, refAutoReset as aB, handleAndDispatchCustomEvent$1 as aC, useParentElement as aD, MAP_KEY_TO_FOCUS_INTENT as aE, getActiveElement as aF, getNextMatch as aG, useResizeObserver as aH, RovingFocusGroup_default as aI, RovingFocusItem_default as aJ, useNuxtApp as aK, useRefundLabels as aL, __nuxt_component_10 as aM, useRequestURL as aN, useLocaleCurrency as aO, createSharedComposable as aP, getOpenState as aQ, PopperContentPropsDefaultValue as aR, isPointerInGraceArea as aS, isMouseEvent as aT, FIRST_LAST_KEYS as aU, LAST_KEYS as aV, focusFirst$1 as aW, SELECTION_KEYS$1 as aX, ITEM_SELECT as aY, isIndeterminate$1 as aZ, getCheckedState as a_, PopperAnchor_default as aa, useBodyScrollLock as ab, useFocusGuards as ac, useHideOthers as ad, useForwardProps as ae, FocusScope_default as af, DismissableLayer_default as ag, PopperContent_default as ah, PopperArrow_default as ai, useId as aj, Presence_default as ak, Teleport_default as al, useLocale as am, usePortal as an, useFieldGroup as ao, useComponentIcons as ap, createReusableTemplate as aq, isArrayOfArray as ar, compare as as, get as at, _sfc_main$_ as au, _sfc_main$$ as av, looseToNumber as aw, getDisplayValue as ax, useCollection as ay, useTypeahead as az, useAdminPermissions as b, SUB_CLOSE_KEYS as b0, SUB_OPEN_KEYS as b1, useEmitAsProps as b2, _sfc_main$Y as b3, pickLinkProps as b4, _sfc_main$Z as b5, omit as b6, tryOnScopeDispose$1 as b7, injectTooltipProviderContext as b8, useTimeoutFn as b9, createError as bA, useCollectionPageJsonLd as bB, useLocalizedProduct as bC, useProductJsonLd as bD, __nuxt_component_4$2 as bE, __nuxt_component_5$1 as bF, useUserSession as bG, __nuxt_component_2$2 as bH, refThrottled as bI, useDebounceFn as bJ, useActiveElement as bK, _sfc_main$o as bL, useState as bM, useLocalizedSettings as bN, __nuxt_component_1$2 as bO, useCookie as bP, _sfc_main$g as bQ, themeLayoutLoaders as bR, useSupportChat as bS, VisuallyHidden_default as ba, runtimeExtensionSettingPrefixes as bb, runtimeExtensionSettingKeys as bc, __nuxt_component_0$1 as bd, usePageFailureLog as be, useRequestEvent as bf, useActiveTheme as bg, __nuxt_component_4$1 as bh, isPathLocaleAllowed as bi, themePageModules as bj, corePageModules as bk, pageLayoutMeta as bl, isValueEqualOrExist as bm, transformUI as bn, useEventListener$1 as bo, useRuntimeConfig as bp, resolveBaseURL as bq, ImageComponent as br, DialogRoot_default as bs, DialogTrigger_default as bt, DialogPortal_default as bu, useClipboard as bv, useCustomerAuth as bw, useSeoMeta as bx, usePageResourceState as by, useBlogPostingJsonLd as bz, useSettings as c, _sfc_main$X as d, entry_default as default, _sfc_main$s as e, _sfc_main$L as f, _sfc_main$D as g, _sfc_main$E as h, useConfirm as i, _sfc_main$10 as j, _sfc_main$F as k, useFormatTime as l, useAdminExtensions as m, moduleViewCode as n, moduleEditCode as o, _sfc_main$u as p, navigateTo as q, useRouter as r, useRequestFetch as s, useAsyncData as t, useI18n as u, _sfc_main$z as v, themeExtensionPermissionCode as w, usePagination as x, useFetch as y, _sfc_main$w as z };
+export { useAppConfig as $, ADMIN_PERMISSIONS as A, hasAllPermissions as B, _sfc_main$m as C, publishedOptionalThemes as D, useLocaleRouter as E, useProductPricing as F, useCurrencyFormat as G, _sfc_main$q as H, useRoute as I, stripLocalePrefix as J, themeAdminLocaleEnModules as K, themeAdminLocaleZhModules as L, useHead as M, useExtensions as N, setResponseStatus as O, __nuxt_component_3$2 as P, _export_sfc as Q, useAdminSession as R, firstAllowedAdminRoute as S, PageRequestError as T, useVModel as U, useForwardExpose as V, useFormControl as W, Primitive as X, VisuallyHiddenInput_default as Y, createContext as Z, _sfc_main$R as _, useToast as a, reactiveOmit as a$, useComponentUI as a0, useForwardPropsEmits as a1, reactivePick as a2, useFormField as a3, tv as a4, Label_default as a5, usePrimitiveElement as a6, useDirection as a7, PopperRoot_default as a8, createEventHook as a9, getFocusIntent as aA, refAutoReset as aB, handleAndDispatchCustomEvent$1 as aC, useParentElement as aD, MAP_KEY_TO_FOCUS_INTENT as aE, getActiveElement as aF, getNextMatch as aG, useResizeObserver as aH, RovingFocusGroup_default as aI, RovingFocusItem_default as aJ, useNuxtApp as aK, useRefundLabels as aL, __nuxt_component_10 as aM, useRequestURL as aN, useLocaleCurrency as aO, createSharedComposable as aP, getOpenState as aQ, PopperContentPropsDefaultValue as aR, isPointerInGraceArea as aS, isMouseEvent as aT, FIRST_LAST_KEYS as aU, LAST_KEYS as aV, focusFirst$1 as aW, SELECTION_KEYS$1 as aX, ITEM_SELECT as aY, isIndeterminate$1 as aZ, getCheckedState as a_, PopperAnchor_default as aa, useBodyScrollLock as ab, useFocusGuards as ac, useHideOthers as ad, useForwardProps as ae, FocusScope_default as af, DismissableLayer_default as ag, PopperContent_default as ah, PopperArrow_default as ai, useId as aj, Presence_default as ak, Teleport_default as al, useLocale as am, usePortal as an, useFieldGroup as ao, useComponentIcons as ap, createReusableTemplate as aq, isArrayOfArray as ar, compare as as, get as at, _sfc_main$_ as au, _sfc_main$$ as av, looseToNumber as aw, getDisplayValue as ax, useCollection as ay, useTypeahead as az, useAdminPermissions as b, SUB_CLOSE_KEYS as b0, SUB_OPEN_KEYS as b1, useEmitAsProps as b2, _sfc_main$Y as b3, pickLinkProps as b4, _sfc_main$Z as b5, omit as b6, tryOnScopeDispose$1 as b7, injectTooltipProviderContext as b8, useTimeoutFn as b9, useCollectionPageJsonLd as bA, useJsonLd as bB, useLocalizedProduct as bC, useProductJsonLd as bD, __nuxt_component_4$2 as bE, __nuxt_component_5$1 as bF, useUserSession as bG, __nuxt_component_2$2 as bH, refThrottled as bI, useDebounceFn as bJ, useActiveElement as bK, _sfc_main$o as bL, useState as bM, useLocalizedSettings as bN, __nuxt_component_1$2 as bO, useCookie as bP, _sfc_main$g as bQ, themeLayoutLoaders as bR, createError as bS, useSupportChat as bT, VisuallyHidden_default as ba, runtimeExtensionSettingPrefixes as bb, runtimeExtensionSettingKeys as bc, __nuxt_component_0$1 as bd, usePageFailureLog as be, useRequestEvent as bf, useActiveTheme as bg, __nuxt_component_4$1 as bh, isPathLocaleAllowed as bi, themePageModules as bj, corePageModules as bk, pageLayoutMeta as bl, isValueEqualOrExist as bm, transformUI as bn, useEventListener$1 as bo, useRuntimeConfig as bp, resolveBaseURL as bq, ImageComponent as br, DialogRoot_default as bs, DialogTrigger_default as bt, DialogPortal_default as bu, useClipboard as bv, useCustomerAuth as bw, useSeoMeta as bx, usePageResourceState as by, useBlogPostingJsonLd as bz, useSettings as c, _sfc_main$X as d, entry_default as default, _sfc_main$s as e, _sfc_main$L as f, _sfc_main$D as g, _sfc_main$E as h, useConfirm as i, _sfc_main$10 as j, _sfc_main$F as k, useFormatTime as l, useAdminExtensions as m, moduleViewCode as n, moduleEditCode as o, _sfc_main$u as p, navigateTo as q, useRouter as r, useRequestFetch as s, useAsyncData as t, useI18n as u, _sfc_main$z as v, themeExtensionPermissionCode as w, usePagination as x, useFetch as y, _sfc_main$w as z };
 //# sourceMappingURL=server.mjs.map

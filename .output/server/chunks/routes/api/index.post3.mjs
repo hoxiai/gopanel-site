@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, c$ as getHeader, fG as resolveExpectedReleaseKey, e as createError, fH as matchesReleasePublishKey, r as readBody, bO as isValidAppKey, bB as normalizeAppKey, bC as normalizeReleaseChannel, bP as normalizeReleaseVersion, bQ as isValidSemVer, bR as versionToCode, bD as saveCustomReleaseApp, bS as upsertReleaseRecord, at as recordOperationFromEvent } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, c$ as getHeader, fM as resolveExpectedReleaseKey, e as createError, fN as matchesReleasePublishKey, r as readBody, bO as isValidAppKey, bB as normalizeAppKey, bC as normalizeReleaseChannel, bP as normalizeReleaseVersion, bQ as isValidSemVer, bR as versionToCode, bD as saveCustomReleaseApp, bS as upsertReleaseRecord, at as recordOperationFromEvent } from '../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

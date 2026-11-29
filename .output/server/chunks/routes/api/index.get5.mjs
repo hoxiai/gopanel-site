@@ -1,4 +1,4 @@
-import { fs as defineCachedEventHandler, g as getQuery, q as products, b as db } from '../../nitro/nitro.mjs';
+import { fy as defineCachedEventHandler, g as getQuery, q as products, b as db } from '../../nitro/nitro.mjs';
 import { and, eq, count, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

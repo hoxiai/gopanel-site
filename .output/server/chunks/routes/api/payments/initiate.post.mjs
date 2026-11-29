@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aU as requireTrustedRequestOrigin, c as getRequestLocale, r as readBody, fd as resolveOrderAccess, a2 as ORDER_PAY_STATUS, b as db, $ as paymentMethods, aW as getSiteLocaleConfig, aX as resolveRequestLocale, fj as isPaymentMethodAvailableForLocale, fp as getPaymentAdapter, fq as resolvePaymentMethodCurrencies, fl as isPaymentMethodCurrencySupported, el as getRequestIP, fr as getRequestHeaders, M as orders, aN as reconcileOrder } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aU as requireTrustedRequestOrigin, c as getRequestLocale, r as readBody, fj as resolveOrderAccess, a2 as ORDER_PAY_STATUS, b as db, $ as paymentMethods, aW as getSiteLocaleConfig, aX as resolveRequestLocale, fp as isPaymentMethodAvailableForLocale, fv as getPaymentAdapter, fw as resolvePaymentMethodCurrencies, fr as isPaymentMethodCurrencySupported, eq as getRequestIP, fx as getRequestHeaders, M as orders, aN as reconcileOrder } from '../../../nitro/nitro.mjs';
 import { z } from 'zod';
 import { eq, and, ne } from 'drizzle-orm';
 import 'node:crypto';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

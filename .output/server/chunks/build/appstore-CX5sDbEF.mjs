@@ -37,6 +37,7 @@ import 'node:url';
 import '@iconify/utils';
 import 'consola';
 import 'node:child_process';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 import 'vue-router';

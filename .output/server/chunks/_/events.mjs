@@ -1,4 +1,4 @@
-import { gq as ensurePanelCollectorScheduler, gr as evaluateMonitors } from '../nitro/nitro.mjs';
+import { gw as ensurePanelCollectorScheduler, gx as evaluateMonitors } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
@@ -56,7 +57,7 @@ async function startThemeBackgroundWorkers() {
   });
   if (timer) return;
   timer = setInterval(() => void tick(), TICK_MS);
-  console.log("[panel-monitor] heartbeat evaluator started");
+  console.log("[panel-monitor] monitor evaluator started");
 }
 async function stopThemeBackgroundWorkers() {
   if (timer) {

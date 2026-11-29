@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aO as setHeader, cb as resolveServerSeoContext, g9 as readGeoAiBotsPolicy, ga as renderRobotsTxt } from '../nitro/nitro.mjs';
+import { d as defineEventHandler, aO as setHeader, cb as resolveServerSeoContext, gf as readGeoAiBotsPolicy, gg as renderRobotsTxt } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -34,6 +34,7 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
+import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

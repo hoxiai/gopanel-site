@@ -1,8 +1,8 @@
 {
-  "version": "1.1.14",
-  "versionCode": 1001014,
+  "version": "1.1.15",
+  "versionCode": 1001015,
   "theme": "panel",
   "themeSourceCommit": "ddfe51625c404ce95e6f5c3ed7334c5c353fa46f",
   "apaySourceCommit": "61012ac6d72c730a1dd4c11dc73ca9b9f2aa202e",
-  "publishedAt": "2026-11-29T10:09:37.041Z"
+  "publishedAt": "2026-11-29T10:20:44.463Z"
 }

@@ -5660,7 +5660,7 @@ const cfg0 = defineAppConfig({
   }
 });
 const inlineConfig = {
-  "appVersion": "1.1.17",
+  "appVersion": "1.1.18",
   "nuxt": {},
   "ui": {
     "colors": {

@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, bB as normalizeAppKey, bC as normalizeReleaseChannel, fK as normalizeReleaseLang, bM as getBundledReleasesForApp, fL as listReleases, fP as pickLatestReleaseForTarget, fN as checkReleaseUpgrade, bJ as listReleaseApps } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, bB as normalizeAppKey, bC as normalizeReleaseChannel, g1 as normalizeReleaseLang, bM as getBundledReleasesForApp, g2 as listReleases, g6 as pickLatestReleaseForTarget, g4 as checkReleaseUpgrade, bJ as listReleaseApps } from '../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -44,7 +44,7 @@ const index_get = defineEventHandler(async (event) => {
   const appKey = rawApp === "all" ? "all" : normalizeAppKey(rawApp, "default");
   const channel = query.channel === "all" ? "all" : normalizeReleaseChannel(query.channel);
   const lang = normalizeReleaseLang(
-    typeof query.lang === "string" ? query.lang : typeof query.locale === "string" ? query.locale : "zh"
+    typeof query.lang === "string" ? query.lang : typeof query.locale === "string" ? query.locale : "en"
   );
   const limit = Math.min(100, Math.max(1, Number(query.limit) || 30));
   const pkg = typeof query.package === "string" ? query.package.trim() : void 0;

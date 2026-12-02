@@ -1,4 +1,4 @@
-import { fC as defineCachedEventHandler, f as getRouterParam, fD as resolvePostRequestLocaleHint, c as getRequestLocale, e as createError, b as db, b9 as posts, bf as postCategories, fE as resolvePostLocaleContext, fF as localizePostCategory } from '../../../nitro/nitro.mjs';
+import { fU as defineCachedEventHandler, f as getRouterParam, fV as resolvePostRequestLocaleHint, c as getRequestLocale, e as createError, b as db, b9 as posts, bf as postCategories, fW as resolvePostLocaleContext, fX as localizePostCategory } from '../../../nitro/nitro.mjs';
 import { and, or, eq, sql } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -44,7 +44,11 @@ const _slug__get = defineCachedEventHandler(async (event) => {
   if (!slug) {
     throw createError({ statusCode: 400, message: locale === "zh" ? "\u7F3A\u5C11\u6587\u7AE0 slug" : "Missing post slug" });
   }
-  const postList = await db.select().from(posts).where(and(or(eq(posts.slug, slug), eq(posts.key, slug)), eq(posts.isActive, true))).limit(1);
+  let postList = await db.select().from(posts).where(and(or(eq(posts.slug, slug), eq(posts.key, slug)), eq(posts.isActive, true))).limit(1);
+  if (!postList[0] && /-en$/i.test(slug) && slug.length > 3) {
+    const baseSlug = slug.replace(/-en$/i, "");
+    postList = await db.select().from(posts).where(and(or(eq(posts.slug, baseSlug), eq(posts.key, baseSlug)), eq(posts.isActive, true), eq(posts.type, "blog"))).limit(1);
+  }
   const post = postList[0];
   if (!post) {
     throw createError({ statusCode: 404, message: locale === "zh" ? "\u6587\u7AE0\u4E0D\u5B58\u5728" : "Post not found" });

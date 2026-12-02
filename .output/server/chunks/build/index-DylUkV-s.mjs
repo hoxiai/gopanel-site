@@ -4,7 +4,7 @@ import { _ as _sfc_main$2 } from './Switch-ETpgSsyM.mjs';
 import { defineComponent, computed, ref, watch, mergeProps, withCtx, createTextVNode, toDisplayString, unref, createVNode, openBlock, createBlock, createCommentVNode, withModifiers, useSSRContext } from 'vue';
 import { ssrRenderAttrs, ssrInterpolate, ssrRenderComponent, ssrRenderClass, ssrRenderAttr } from 'vue/server-renderer';
 import { u as useImageProxy } from './useImageProxy-DBzzMBty.mjs';
-import { h0 as localePathForSeo } from '../nitro/nitro.mjs';
+import { hi as localePathForSeo } from '../nitro/nitro.mjs';
 import 'vue-router';
 import '@iconify/vue';
 import '@iconify/utils/lib/css/icon';

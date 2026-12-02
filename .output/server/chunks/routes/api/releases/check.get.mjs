@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, bB as normalizeAppKey, bC as normalizeReleaseChannel, fK as normalizeReleaseLang, fN as checkReleaseUpgrade, bM as getBundledReleasesForApp, eJ as setResponseStatus, fO as buildTauriUpdateManifest } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, bB as normalizeAppKey, bC as normalizeReleaseChannel, g1 as normalizeReleaseLang, g4 as checkReleaseUpgrade, bM as getBundledReleasesForApp, f0 as setResponseStatus, g5 as buildTauriUpdateManifest } from '../../../nitro/nitro.mjs';
 import appcastHandler from './appcast.xml.get.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
@@ -48,7 +48,7 @@ const check_get = defineEventHandler(async (event) => {
   const appKey = normalizeAppKey(query.app || query.appKey || query.scope || "default", "default");
   const channel = normalizeReleaseChannel(query.channel);
   const lang = normalizeReleaseLang(
-    typeof query.lang === "string" ? query.lang : typeof query.locale === "string" ? query.locale : "zh"
+    typeof query.lang === "string" ? query.lang : typeof query.locale === "string" ? query.locale : "en"
   );
   const currentVersion = typeof query.version === "string" ? query.version.trim() : typeof query.currentVersion === "string" ? query.currentVersion.trim() : null;
   const pkg = typeof query.package === "string" ? query.package.trim() : null;

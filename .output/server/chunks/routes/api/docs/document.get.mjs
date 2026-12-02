@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, c as getRequestLocale, e as createError, eC as queryCollection } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, cc as resolveServerSeoContext, ck as seoRouteRegistry, cj as classifySeoRoute, e as createError, g as getQuery, c as getRequestLocale, eV as queryCollection } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -40,6 +40,12 @@ import 'node:net';
 
 const document_get = defineEventHandler(async (event) => {
   var _a;
+  const { theme } = await resolveServerSeoContext(event);
+  const manifest = theme ? seoRouteRegistry.themes[theme] : void 0;
+  const hasDocsRoute = [...seoRouteRegistry.core.dynamic || [], ...(manifest == null ? void 0 : manifest.dynamic) || []].some((route) => route.pattern === "/docs/**") && classifySeoRoute(seoRouteRegistry, theme, "/docs/getting-started").kind === "public";
+  if (!hasDocsRoute) {
+    throw createError({ statusCode: 404, statusMessage: "Document not found" });
+  }
   const query = getQuery(event);
   const rawPath = query.path;
   const locale = (_a = query.locale) != null ? _a : getRequestLocale(event);

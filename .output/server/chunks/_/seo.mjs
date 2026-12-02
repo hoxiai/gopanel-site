@@ -24,32 +24,32 @@ const gettingStarted = {
         ],
         items: [
           "Customize setup with -InstallDir, -Port, -User, -Password, -SafeEnter, -PackagePath, and -NoStart parameters.",
-          "Enforces the same strict SHA-256 checksum check, Zip/Tar path safety validation, and transactional upgrade rollback as Linux.",
+          "Enforces strict SHA-256 verification, tightened init.yaml ACL permissions, transactional gpc.exe rollback, and automatic GitCode mirror fallback to GitHub.",
           "For public production web hosting with systemd daemons and embedded Caddy, deploy GoPanel on a Linux server."
         ]
       },
       {
         title: "Environment variables & offline packages",
         paragraphs: [
-          "For standardized provisioning or air-gapped networks, pre-populate defaults with environment variables or place gopanel-<os>-<arch>.tar.gz in the working directory (or pass LOCAL_PACKAGE) to skip remote downloads.",
+          "For standardized provisioning or air-gapped networks, pre-populate defaults with environment variables and explicitly pass a SHA-256 verified archive via LOCAL_PACKAGE (Linux/macOS) or -PackagePath (Windows) to skip remote downloads\u2014untrusted archives in the current working directory are never loaded implicitly.",
           "When install.sh detects an existing gopanel binary, conf.yaml, or db directory in the target path, it switches into in-place upgrade mode and preserves your existing credentials, Safe Entrance, and SQLite data."
         ],
         items: [
           "Core init variables: CONFIG_INSTALL_DIR, CONFIG_PORT (default 5470), CONFIG_USER, CONFIG_PASSWORD, and CONFIG_SAFE_ENTER.",
           "Component & offline variables: CONFIG_INSTALL_GPAGENT (true/false) and LOCAL_PACKAGE (path to a local tar.gz archive).",
-          "Mainland China networks are automatically detected to route release downloads through accelerated mirror endpoints."
+          "Mainland China networks automatically prefer accelerated mirror endpoints and fall back to official GitHub releases on download failure."
         ]
       },
       {
-        title: "Anonymous telemetry & how to opt out",
+        title: "Telemetry, heartbeat & privacy controls",
         paragraphs: [
-          "The installer and panel send a single anonymous event on install or upgrade success/failure containing a random install_id, GoPanel version, OS, CPU architecture, Linux distro, kernel version, and container runtime. It never includes hostnames, usernames, or any data managed inside the panel.",
-          "You can opt out at install time with an environment variable or at any time afterward by creating a marker file in the installation directory."
+          "By default, install and upgrade events send a single pseudonymous record (random install_id, version, OS, CPU arch, and container runtime). The server logs request IP and city-level region for version distribution with a 90-day retention cap and never collects hostnames, usernames, or panel business data.",
+          "The 5-minute periodic online heartbeat is OFF by default (opt-in) and activates only when explicitly enabled in System Settings, via GOPANEL_HEARTBEAT=on, or by creating <install_dir>/heartbeat_enabled. Disabling telemetry also stops upgrade installId reporting and App Store download callbacks."
         ],
         items: [
-          "Pass GOPANEL_TELEMETRY=off or DO_NOT_TRACK=1 during install; the script also writes telemetry_disabled so future upgrades stay opted out.",
-          "On an existing installation, create an empty <install_dir>/telemetry_disabled file to disable telemetry permanently.",
-          "Release checks and App Store catalog syncs can be pointed at custom endpoints via GOPANEL_UPGRADE_URL and GOPANEL_APP_REPO_URL."
+          'Set GOPANEL_TELEMETRY=off or DO_NOT_TRACK=1 during installation (shell environment on Linux/macOS or $env:GOPANEL_TELEMETRY="off" in Windows PowerShell) to write telemetry_disabled automatically.',
+          "On an existing installation, toggle telemetry or heartbeat live in System Settings, or create an empty <install_dir>/telemetry_disabled file to opt out permanently.",
+          "Release checks query the hoxi.dev release center by default; both release and App Store catalog URLs can be redirected via GOPANEL_UPGRADE_URL and GOPANEL_APP_REPO_URL."
         ]
       }
     ]
@@ -110,32 +110,32 @@ const gettingStarted = {
     ]
   },
   clients: {
-    title: "Desktop App & Mobile Command Center",
-    desc: "Switch across local and remote servers in the Wails desktop client, and approve, diff, preview, and deploy from your phone.",
-    intro: "GoPanel pairs a multi-server Wails v2 desktop application with a purpose-built Flutter Mobile Command Center designed around decisions, approvals, previews, and incident recovery rather than cramming a desktop IDE onto a small screen.",
+    title: "Web Control Plane & Mobile Command Center",
+    desc: "Operate local and multi-node hosts directly from the embedded Web console, and approve, diff, preview, and deploy from your phone.",
+    intro: "GoPanel embeds its entire control plane directly inside the single Go binary\u2014requiring no separate desktop wrapper\u2014and pairs it with a purpose-built Flutter Mobile Command Center designed around decisions, approvals, previews, and incident recovery.",
     sections: [
       {
-        title: "Wails desktop app: remote proxy & built-in local modes",
+        title: "Browser-native Web Control Plane for local & production hosts",
         paragraphs: [
-          "The desktop client wraps the Vue management console in Wails v2 while reusing the exact Fiber HTTP API and WebSocket channels. On launch you can either connect to a remote GoPanel server (acting purely as a lightweight gateway proxy without opening local SQLite/cache) or start the built-in local server.",
-          "Built-in mode stores configuration, logs, and data in ~/.gopanel, creates an initial local admin account on first launch (displaying a random temporary password via a native dialog), and prints a LAN URL for pairing your phone."
+          "Every GoPanel binary serves the embedded Vue 3 management console over Fiber HTTP APIs and live WebSocket streams. Reach Linux production hosts over HTTPS with your custom domain, or open the local loopback URL in your browser on macOS and Windows dev workstations.",
+          "Because UI assets ship inside the main binary, frontend and backend versions stay strictly synchronized across upgrades\u2014use gpc panel user-info or gopanel -s anytime to inspect the active port, Safe Entrance path, and login URL."
         ],
         items: [
-          "Build natively on macOS, Linux, or Windows with ./build-desktop.sh (macOS bundle ID: ai.hoxi.gopanel).",
-          "Built-in mode prefers your configured port, automatically picks a free port on conflict, and stops AI tasks cleanly when the window closes.",
-          "Right-clicking blank workspace areas opens quick navigation actions while preserving native context menus inside editors, inputs, and terminals."
+          "Zero extra desktop client needed: use the code editor, AI conversation workspace, terminals, and live container logs in any modern browser.",
+          "Random Safe Entrance path plus automatic Caddy HTTPS protect public management endpoints from scanners.",
+          "Atomic single-binary upgrades keep Web UI contracts and backend APIs in lockstep without version drift."
         ]
       },
       {
-        title: "Multi-server Connection Center & session isolation",
+        title: "Multi-node browser hub & strict session isolation",
         paragraphs: [
-          "Operators managing multiple staging and production hosts can open the Connection Center from the application menu (persisted in ~/.gopanel/desktop.json) to add, edit, probe, and switch servers in one click.",
-          "When connecting to a remote server protected by a Safe Entrance, paste the full entrance URL or enter the slug separately\u2014the desktop gateway verifies server identity and attaches entrance credentials automatically."
+          "Operators managing multiple staging and production servers do not need to juggle dozens of isolated browser tabs: connect managed nodes to a primary GoPanel hub to monitor health, inspect metrics, and proxy containers or terminals from one console.",
+          "All browser sessions enforce strict authentication, CSRF protection, and Same-Origin WebSocket checks, while cross-node streams exchange short-lived one-time Stream Tickets so target credentials stay isolated."
         ],
         items: [
-          "Clean credential isolation: switching servers clears prior login cookies, CSRF state, and Safe Entrance caches while keeping UI theme and locale preferences.",
-          "The window title bar and Connection menu continuously display the active mode, target address, and online status.",
-          "Combines naturally with Multi-Node proxy so one desktop app can oversee your entire server fleet."
+          "Unified fleet console: pair the Web control plane with Multi-Node proxy (commercial Pro module) to manage all hosts from one hub.",
+          "Least-privilege node scoping: separate read-only summary tokens from remote-control tokens on every managed server.",
+          "Full audit trail: cross-node actions, terminal sessions, and approvals are logged independently on both hub and target hosts."
         ]
       },
       {
@@ -448,7 +448,7 @@ const coreServices = {
   container: {
     title: "Rootless Containers & App Store",
     desc: "Run Rootless Podman 5+ or Docker with built-in one-click runtime repairs, App Store templates, container adoption, and site binding.",
-    intro: "GoPanel treats containers as a first-class, least-privilege runtime: fresh Linux servers default to unprivileged Rootless Podman 5+ to contain escape blast radius, while existing Docker hosts remain 100% supported.",
+    intro: "GoPanel treats containers as a first-class, least-privilege runtime: fresh Linux servers default to unprivileged Rootless Podman 5+ to contain escape blast radius, while existing Docker hosts remain fully supported.",
     sections: [
       {
         title: "Rootless Podman 5+ vs Docker runtime model",
@@ -566,7 +566,7 @@ const networkSecurityOps = {
       {
         title: "Dual-end tunnel architecture & security boundaries",
         paragraphs: [
-          "A public GoPanel acts as the tunnel hub while one or more NAT/intranet GoPanel instances connect outbound over WSS. Domains, TLS certificates, and public Caddy routing remain 100% managed on the public GoPanel.",
+          "A public GoPanel acts as the tunnel hub while one or more NAT/intranet GoPanel instances connect outbound over WSS. Domains, TLS certificates, and public Caddy routing remain centrally managed on the public GoPanel.",
           "By design, the tunnel only transports HTTP, HTTPS, Server-Sent Events (SSE), and WebSocket traffic for loopback targets (127.0.0.1, ::1, or localhost). Arbitrary TCP/UDP forwarding, SOCKS proxies, and unauthenticated public relays are not supported."
         ],
         items: [
@@ -657,7 +657,7 @@ const networkSecurityOps = {
       {
         title: "Batch node import/export & hub migration",
         paragraphs: [
-          "Moving between a Wails desktop workstation and a cloud hub\u2014or replacing your primary controller\u2014takes seconds with JSON Node Export and Node Import.",
+          "Moving between a local development panel and a cloud hub\u2014or replacing your primary controller\u2014takes seconds with JSON Node Export and Node Import.",
           "Imported node definitions validate URLs and credentials up front, letting you run a batch refresh to verify connectivity across the entire fleet immediately."
         ],
         items: [
@@ -731,7 +731,7 @@ const networkSecurityOps = {
       {
         title: "Nine backup storage backends & verifiable restores",
         paragraphs: [
-          "Configure and test Backup Accounts across Local Disk, Amazon S3, Alibaba Cloud OSS, Tencent COS, Qiniu KODO, MinIO, SFTP, WebDAV, and OneDrive (with automatic bucket discovery for S3-compatible stores).",
+          "Configure and test Backup Accounts across Local Disk, Amazon S3, Alibaba Cloud OSS, Tencent COS, Qiniu KODO, MinIO, SFTP, and WebDAV (with automatic bucket discovery for S3-compatible stores).",
           "Create on-demand or scheduled backups for databases, websites, and installed apps, stream live backup logs, download archives locally, and restore either from recorded snapshots or uploaded backup files."
         ],
         items: [
@@ -927,10 +927,11 @@ bash <(curl -fsSL https://gopanel.run)`
     },
     1: {
       lang: "powershell",
-      code: `# Windows 10 1809+ (Build 17763+) 64-bit PowerShell
+      code: `# Windows 10 1809+ (Build 17763+) 64-bit PowerShell (HTTPS + SHA-256 verified)
 irm https://gopanel.run/install.ps1 | iex
 
-# Custom port, install directory, or local archive
+# Custom port, install directory, offline package, or telemetry opt-out
+$env:GOPANEL_TELEMETRY = "off"
 .\\install.ps1 -InstallDir "$env:USERPROFILE\\.gopanel" -Port 5470 -User admin`
     },
     2: {
@@ -993,12 +994,11 @@ bash <(curl -fsSL https://gopanel.run)`
   clients: {
     0: {
       lang: "bash",
-      code: `# Build native Wails v2 desktop bundle (macOS / Linux / Windows)
-./build-desktop.sh
-./build-desktop.sh -platform darwin/arm64
+      code: `# Inspect active Web Control Plane URL, Safe Entrance, and admin account
+sudo gpc panel user-info
 
-# Desktop server connection profiles & state
-cat ~/.gopanel/desktop.json`
+# Read listen port and Safe Entrance directly from conf.yaml
+sudo /opt/gopanel/gopanel -s -c /opt/gopanel/conf.yaml`
     },
     2: {
       lang: "text",
@@ -1192,6 +1192,18 @@ cat /opt/gopanel/install_id`
   }
 };
 
+const formatCodeFence = (lang, code) => {
+  const safeLang = String(lang || "").replace(/[^A-Za-z0-9_+-]/g, "");
+  const normalizedCode = String(code || "");
+  let maxBackticks = 0;
+  for (const match of normalizedCode.matchAll(/`+/g)) {
+    if (match[0].length > maxBackticks) maxBackticks = match[0].length;
+  }
+  const fence = "`".repeat(Math.max(3, maxBackticks + 1));
+  return `${fence}${safeLang}
+${normalizedCode}
+${fence}`;
+};
 const getSitemapEntries = async (source) => {
   if (source && source !== "panel-docs") return [];
   const modulesMap = docsEn.modules;
@@ -1205,9 +1217,7 @@ const getSitemapEntries = async (source) => {
         `### ${idx + 1}. ${section.title}`,
         ...section.paragraphs || [],
         ...((_a = section.items) == null ? void 0 : _a.length) ? section.items.map((item) => `- ${item}`) : [],
-        ...snippet ? [`\`\`\`${snippet.lang}
-${snippet.code}
-\`\`\``] : []
+        ...snippet ? [formatCodeFence(snippet.lang, snippet.code)] : []
       ];
       return parts.join("\n\n");
     });

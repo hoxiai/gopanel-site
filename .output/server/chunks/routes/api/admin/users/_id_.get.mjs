@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, b as db, cZ as userWallets, w as users, q as products, M as orders, T as subscriptions, dk as oauthAccounts, dl as userTokens, dm as apiTokenScope, O as visitorProfiles, bk as promoMembers, Y as emailLogs, dn as accountDeletionRequests, N as aggregateOrderAccountingTotals, dp as formatDeletionRequestRow } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, b as db, d4 as userWallets, w as users, q as products, M as orders, T as subscriptions, ds as oauthAccounts, dt as userTokens, du as apiTokenScope, O as visitorProfiles, bk as promoMembers, Y as emailLogs, dv as accountDeletionRequests, N as aggregateOrderAccountingTotals, dw as formatDeletionRequestRow } from '../../../../nitro/nitro.mjs';
 import { sql, eq, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -50,12 +50,14 @@ const _id__get = defineEventHandler(async (event) => {
     const userRows = await db.select({
       id: users.id,
       email: users.email,
+      phone: users.phone,
       nickname: users.nickname,
       avatarUrl: users.avatarUrl,
       status: users.status,
       createdAt: users.createdAt,
       lastLoginAt: users.lastLoginAt,
       emailVerifiedAt: users.emailVerifiedAt,
+      phoneVerifiedAt: users.phoneVerifiedAt,
       cashBalance: sql`coalesce(sum(${userWallets.cashBalance}), 0)`,
       grantBalance: sql`coalesce(sum(${userWallets.grantBalance}), 0)`,
       subBalance: sql`coalesce(sum(${userWallets.subBalance}), 0)`,
@@ -64,12 +66,14 @@ const _id__get = defineEventHandler(async (event) => {
     }).from(users).leftJoin(userWallets, eq(userWallets.userId, users.id)).where(eq(users.id, userId)).groupBy(
       users.id,
       users.email,
+      users.phone,
       users.nickname,
       users.avatarUrl,
       users.status,
       users.createdAt,
       users.lastLoginAt,
-      users.emailVerifiedAt
+      users.emailVerifiedAt,
+      users.phoneVerifiedAt
     ).limit(1);
     const user = userRows[0];
     if (!user) {

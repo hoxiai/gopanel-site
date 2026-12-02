@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, bB as normalizeAppKey, bC as normalizeReleaseChannel, fK as normalizeReleaseLang, bM as getBundledReleasesForApp, fL as listReleases, bJ as listReleaseApps, cb as resolveServerSeoContext, E as getRequestURL, fM as buildSparkleAppcastXml, aO as setHeader } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, bB as normalizeAppKey, bC as normalizeReleaseChannel, g1 as normalizeReleaseLang, bM as getBundledReleasesForApp, g2 as listReleases, bJ as listReleaseApps, cc as resolveServerSeoContext, E as getRequestURL, g3 as buildSparkleAppcastXml, aO as setHeader } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -43,7 +43,7 @@ const appcastHandler = defineEventHandler(async (event) => {
   const appKey = normalizeAppKey(query.app || query.appKey || query.scope || "default", "default");
   const channel = normalizeReleaseChannel(query.channel);
   const lang = normalizeReleaseLang(
-    typeof query.lang === "string" ? query.lang : typeof query.locale === "string" ? query.locale : "zh"
+    typeof query.lang === "string" ? query.lang : typeof query.locale === "string" ? query.locale : "en"
   );
   const pkg = typeof query.package === "string" ? query.package.trim() : null;
   const platform = typeof query.platform === "string" ? query.platform.trim() : typeof query.os === "string" ? query.os.trim() : null;

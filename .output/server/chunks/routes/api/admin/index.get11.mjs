@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, v as tickets, w as users, b as db, u as ticketReadColumns, y as ticketMessages, z as normalizeTicketAttachments, A as ticketUnreadCounts, B as serializeTicketReadState } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, dc as ticketHasUnreadMessages, v as tickets, w as users, b as db, u as ticketReadColumns, y as ticketMessages, z as normalizeTicketAttachments, A as ticketUnreadCounts, B as serializeTicketReadState } from '../../../nitro/nitro.mjs';
 import { eq, or, like, and, desc, count, inArray } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -49,6 +49,7 @@ const index_get = defineEventHandler(async (event) => {
   const priority = typeof query.priority === "string" && query.priority.trim() ? query.priority.trim() : "";
   const keyword = typeof query.keyword === "string" && query.keyword.trim() ? query.keyword.trim() : "";
   const conditions = [];
+  if (query.unread === "1") conditions.push(ticketHasUnreadMessages("admin"));
   if (status) {
     conditions.push(eq(tickets.status, status));
   }

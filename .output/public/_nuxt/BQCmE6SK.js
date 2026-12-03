@@ -1,0 +1,1 @@
+import{p as o}from"./8pMFejwe.js";import{m as p,aK as r}from"./BalTViiK.js";import"./DGuwjjjZ.js";import"./C3zinu_D.js";import"./CfYFMnge.js";const u=p({__name:"topups",async setup(a){let t,e;return[t,e]=r(()=>o("/admin/orders?tab=topups",{replace:!0})),await t,e(),()=>{}}});export{u as default};

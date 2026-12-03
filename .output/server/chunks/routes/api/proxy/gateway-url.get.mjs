@@ -1,4 +1,4 @@
-import { d as defineEventHandler, f_ as getAIGatewayUrl } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g0 as getAIGatewayUrl } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

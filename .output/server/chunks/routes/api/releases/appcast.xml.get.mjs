@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, bB as normalizeAppKey, bC as normalizeReleaseChannel, g1 as normalizeReleaseLang, bM as getBundledReleasesForApp, g2 as listReleases, bJ as listReleaseApps, cc as resolveServerSeoContext, E as getRequestURL, g3 as buildSparkleAppcastXml, aO as setHeader } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, bB as normalizeAppKey, bC as normalizeReleaseChannel, g3 as normalizeReleaseLang, bM as getBundledReleasesForApp, g4 as listReleases, bJ as listReleaseApps, cc as resolveServerSeoContext, E as getRequestURL, g5 as buildSparkleAppcastXml, aO as setHeader } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

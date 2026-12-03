@@ -1,4 +1,4 @@
-import { d as defineEventHandler, e_ as applyMcpPublicCors, e$ as resolveMcpServerOrigin, aP as getUserSession, f0 as setResponseStatus, eK as setResponseHeader, eQ as getRequestHeader, e as createError, r as readBody, f1 as getActiveThemeName, f2 as dispatchMcpJsonRpcRequest, f3 as buildMcpWwwAuthenticateHeader } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, f0 as applyMcpPublicCors, f1 as resolveMcpServerOrigin, aP as getUserSession, f2 as setResponseStatus, dh as setResponseHeader, eS as getRequestHeader, e as createError, r as readBody, f3 as getActiveThemeName, f4 as dispatchMcpJsonRpcRequest, f5 as buildMcpWwwAuthenticateHeader } from '../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

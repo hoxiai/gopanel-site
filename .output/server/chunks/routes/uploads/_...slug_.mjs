@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { d as defineEventHandler, e as createError, aO as setHeader, d7 as getHeader, f2 as setResponseStatus, gK as sendStream } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, e as createError, aT as setHeader, dg as getHeader, fb as setResponseStatus, gU as sendStream } from '../../nitro/nitro.mjs';
 import { blob } from '@nuxthub/blob';
 import 'drizzle-orm';
 import 'node:crypto';
@@ -8,6 +8,7 @@ import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
 import 'zod';
+import 'node:fs/promises';
 import 'crypto';
 import 'node:http';
 import 'node:https';
@@ -25,7 +26,6 @@ import 'drizzle-orm/sqlite-core';
 import 'drizzle-orm/mysql-core';
 import 'maxmind';
 import 'node:os';
-import 'node:fs/promises';
 import 'fs';
 import 'path';
 import 'node:url';
@@ -40,6 +40,7 @@ import 'node:net';
 
 const CONTENT_TYPES = {
   ".avif": "image/avif",
+  ".gif": "image/gif",
   ".ico": "image/vnd.microsoft.icon",
   ".jpeg": "image/jpeg",
   ".jpg": "image/jpeg",

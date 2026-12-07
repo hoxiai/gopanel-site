@@ -178,11 +178,38 @@ const amount = order && matchesSettlementOrder && !matchesOriginalOrder
   ? expectedOriginalAmount
   : sourceAmount;
 
+let effectiveAmount = amount;
+if (eventName === "minimal.checkout.refunded" && (data.refundAmount != null || data.sourceRefundAmount != null)) {
+  const rawRefundAmount = data.refundAmount != null ? Number(data.refundAmount) : rawCallbackAmount;
+  const sourceRefund = data.sourceRefundAmount != null ? Number(data.sourceRefundAmount) : null;
+  const maxNative = rawCallbackAmount + 0.004;
+  if (!Number.isFinite(rawRefundAmount) || !(rawRefundAmount > 0) || rawRefundAmount > maxNative) {
+    return { isSignValid: false, orderId, status: "failed", responseBody: "fail: invalid refund amount" };
+  }
+  if (sourceRefund != null) {
+    if (!Number.isFinite(sourceRefund) || !(sourceRefund > 0) || sourceRefund > amount + 0.004) {
+      return { isSignValid: false, orderId, status: "failed", responseBody: "fail: invalid source refund amount" };
+    }
+    const expectedFromNative = rawCallbackAmount > 0
+      ? Math.round(amount * (rawRefundAmount / rawCallbackAmount) * 100) / 100
+      : NaN;
+    if (!Number.isFinite(expectedFromNative) || Math.abs(sourceRefund - expectedFromNative) > 0.02) {
+      return { isSignValid: false, orderId, status: "failed", responseBody: "fail: refund ratio mismatch" };
+    }
+    effectiveAmount = sourceRefund;
+  } else {
+    effectiveAmount = rawCallbackAmount > 0
+      ? Math.round(amount * (rawRefundAmount / rawCallbackAmount) * 100) / 100
+      : amount;
+  }
+}
+
 const expectedPayStatus = eventName === "minimal.checkout.refunded" ? "refunded" : "paid";
 const storedTradeNo = order && order.tradeNo ? String(order.tradeNo) : "";
 // Keep the relay reference for new orders while accepting verified legacy native references.
 const tradeReferenceMatches = !storedTradeNo || storedTradeNo === String(data.orderId || "") || storedTradeNo === String(data.tradeNo || "");
 if (!Number.isFinite(amount) || amount < 0
+  || !Number.isFinite(effectiveAmount) || effectiveAmount < 0
   || !Number.isFinite(rawCallbackAmount) || rawCallbackAmount < 0
   || data.payStatus !== expectedPayStatus
   || !matchesCallbackActualAmount || !tradeReferenceMatches
@@ -195,6 +222,6 @@ return {
   orderId,
   tradeNo: storedTradeNo || (data.orderId ? String(data.orderId) : undefined),
   status: eventName === "minimal.checkout.refunded" ? "refunded" : "paid",
-  amount,
+  amount: effectiveAmount,
   responseBody: "success",
 };

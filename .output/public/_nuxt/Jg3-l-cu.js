@@ -1,0 +1,1 @@
+import{F as o,p as t}from"./CjLPRA8P.js";import{m as a,l as r,c as s,o as n}from"./SlU2Ci3j.js";import"./DLud2ly7.js";import"./BJaFxuqw.js";import"./CfYFMnge.js";const c={class:"py-16"},h=a({__name:"index",setup(p){const{localePath:e}=o();return r(()=>{t(e("/user/dashboard"),{replace:!0})}),(m,i)=>(n(),s("div",c))}});export{h as default};

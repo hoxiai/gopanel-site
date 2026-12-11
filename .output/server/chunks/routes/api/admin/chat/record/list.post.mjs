@@ -1,5 +1,5 @@
-import { d as defineEventHandler, r as readBody, g as getQuery, e as createError, b as db, v as tickets, y as ticketMessages, z as normalizeTicketAttachments, C as ticketReadSnapshot } from '../../../../../nitro/nitro.mjs';
-import { eq, asc } from 'drizzle-orm';
+import { d as defineEventHandler, r as readBody, g as getQuery, e as createError, b as db, v as tickets, D as fetchTicketMessagesPage, A as normalizeTicketAttachments, E as ticketReadSnapshot } from '../../../../../nitro/nitro.mjs';
+import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -39,7 +39,7 @@ import 'node:dns/promises';
 import 'node:net';
 
 const list_post = defineEventHandler(async (event) => {
-  var _a, _b, _c, _d;
+  var _a, _b, _c, _d, _e, _f, _g;
   const body = await readBody(event).catch(() => ({}));
   const query = getQuery(event);
   const chatId = Math.trunc(Number((_d = (_c = (_b = (_a = body == null ? void 0 : body.chatId) != null ? _a : body == null ? void 0 : body.id) != null ? _b : query.chatId) != null ? _c : query.id) != null ? _d : 0));
@@ -50,7 +50,11 @@ const list_post = defineEventHandler(async (event) => {
   if (!ticket) {
     throw createError({ statusCode: 404, statusMessage: "\u4F1A\u8BDD\u4E0D\u5B58\u5728" });
   }
-  const messages = await db.select().from(ticketMessages).where(eq(ticketMessages.ticketId, chatId)).orderBy(asc(ticketMessages.createdAt));
+  const { messages, messagesMeta } = await fetchTicketMessagesPage(chatId, {
+    limit: (_e = body == null ? void 0 : body.limit) != null ? _e : query.limit,
+    beforeId: (_f = body == null ? void 0 : body.beforeId) != null ? _f : query.beforeId,
+    afterId: (_g = body == null ? void 0 : body.afterId) != null ? _g : query.afterId
+  });
   const list = messages.map((msg) => {
     const senderType = msg.senderType === "admin" ? "store" : msg.senderType === "bot" ? "ai" : msg.senderType === "user" ? "visitor" : msg.senderType;
     const storedTime = msg.createdAt;
@@ -76,6 +80,7 @@ const list_post = defineEventHandler(async (event) => {
     code: 200,
     data: {
       list,
+      messagesMeta,
       ticketNo: ticket.ticketNo,
       status: ticket.status,
       ...receipt

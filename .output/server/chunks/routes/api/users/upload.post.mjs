@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, eC as requireUserSession, e as createError, dC as readFormData } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, eM as requireUserSession, e as createError, dM as readFormData } from '../../../nitro/nitro.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -53,12 +53,14 @@ const upload_post = defineEventHandler(async (event) => {
   const locale = getRequestLocale(event);
   const messages = locale === "zh" ? {
     unauthorized: "\u672A\u767B\u5F55",
+    forbidden: "\u4EC5\u4E3B\u8D26\u53F7\u53EF\u4E0A\u4F20\u8D26\u6237\u6587\u4EF6",
     noFileUploaded: "\u672A\u4E0A\u4F20\u6587\u4EF6",
     tooManyFiles: `\u6587\u4EF6\u6570\u91CF\u8FC7\u591A\uFF08\u6700\u591A ${MAX_FILES_PER_REQUEST} \u4E2A\uFF09`,
     fileTooLarge: `\u6587\u4EF6\u8FC7\u5927\uFF08\u6700\u5927 ${MAX_FILE_SIZE / 1024 / 1024}MB\uFF09`,
     unsupportedFileType: "\u4E0D\u652F\u6301\u7684\u6587\u4EF6\u7C7B\u578B\uFF08\u4EC5\u652F\u6301\u56FE\u7247\uFF09"
   } : {
     unauthorized: "Unauthorized",
+    forbidden: "Delegated sessions cannot upload account files",
     noFileUploaded: "No file uploaded",
     tooManyFiles: `Too many files (max ${MAX_FILES_PER_REQUEST})`,
     fileTooLarge: `File too large (max ${MAX_FILE_SIZE / 1024 / 1024}MB)`,
@@ -67,6 +69,9 @@ const upload_post = defineEventHandler(async (event) => {
   const session = await requireUserSession(event);
   if (!session.user) {
     throw createError({ statusCode: 401, message: messages.unauthorized });
+  }
+  if (session.delegated === true || session.employee) {
+    throw createError({ statusCode: 403, message: messages.forbidden });
   }
   const form = await readFormData(event);
   const files = form.getAll("files");

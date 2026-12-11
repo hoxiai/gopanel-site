@@ -1,4 +1,4 @@
-import { bo as pageLayoutMeta, bn as corePageModules, bm as themePageModules } from './server.mjs';
+import { bp as pageLayoutMeta, bo as corePageModules, bn as themePageModules } from './server.mjs';
 
 const allPageModules = { ...corePageModules, ...themePageModules };
 const routeTemplates = Array.from(

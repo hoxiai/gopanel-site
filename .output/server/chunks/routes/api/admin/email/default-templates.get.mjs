@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, ag as defaultEmailTemplates } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, al as defaultEmailTemplates } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

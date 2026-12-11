@@ -1,4 +1,4 @@
-import { d as defineEventHandler, f as getRouterParam, e as createError, b as db, v as tickets, r as readBody, da as usesExternalWallet, dg as getHeader, dh as creditExternalWalletCompensation, di as changeBalance, y as ticketMessages, D as notifications } from '../../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, f as getRouterParam, e as createError, b as db, v as tickets, r as readBody, dh as usesExternalWallet, dp as getHeader, dq as creditExternalWalletCompensation, dr as changeBalance, z as ticketMessages, ds as resolveTicketStatusOnCompensation, G as notifications } from '../../../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -108,7 +108,9 @@ ${actionSummary}${balanceLine}`,
     attachments: null,
     createdAt: /* @__PURE__ */ new Date()
   }).returning();
+  const nextStatus = resolveTicketStatusOnCompensation(ticket.status);
   await db.update(tickets).set({
+    ...nextStatus ? { status: nextStatus } : {},
     lastRepliedAt: /* @__PURE__ */ new Date(),
     lastRepliedBy: "admin",
     updatedAt: /* @__PURE__ */ new Date()

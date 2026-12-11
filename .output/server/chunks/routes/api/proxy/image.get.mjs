@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, g as getQuery, ga as normalizeImageProxyUrl, dg as getHeader, fb as setResponseStatus, dr as setResponseHeader, gb as getImageProxyReferer, e as createError } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, dB as setResponseHeader, c as getRequestLocale, g as getQuery, gn as normalizeImageProxyUrl, dp as getHeader, fo as setResponseStatus, go as fetchPublicProxyImage, e as createError } from '../../../nitro/nitro.mjs';
 import { createHash } from 'node:crypto';
 import 'drizzle-orm';
 import '@adonisjs/hash';
@@ -62,6 +62,7 @@ const setToCache = (key, entry) => {
   imageMemoryCache.set(key, entry);
 };
 const image_get = defineEventHandler(async (event) => {
+  setResponseHeader(event, "cache-control", "private, no-store");
   const locale = getRequestLocale(event);
   const query = getQuery(event);
   const targetUrl = normalizeImageProxyUrl(query.url);
@@ -83,14 +84,7 @@ const image_get = defineEventHandler(async (event) => {
     if (cached.lastModified) setResponseHeader(event, "last-modified", cached.lastModified);
     return cached.buffer;
   }
-  const upstream = await fetch(cacheKey, {
-    headers: {
-      Accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
-      Referer: getImageProxyReferer(targetUrl),
-      "User-Agent": "APay-ImageProxy/1.0"
-    },
-    signal: AbortSignal.timeout(2e4)
-  });
+  const upstream = await fetchPublicProxyImage(targetUrl);
   if (!upstream.ok) {
     throw createError({
       statusCode: upstream.status === 404 ? 404 : 502,

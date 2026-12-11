@@ -1,4 +1,4 @@
-import { d as defineEventHandler, eY as getRequestIP, eZ as checkCommentRateLimit, e as createError, aU as getUserSession, r as readBody, b as db, dE as oauthAccounts, e_ as sanitizeComment, e$ as getRequestHeader, x as settings, G as comments, H as syncPostCommentCount, I as getCommentAvatarUrl } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, f7 as getRequestIP, f8 as checkCommentRateLimit, e as createError, aZ as getUserSession, r as readBody, b as db, dO as oauthAccounts, f9 as sanitizeComment, fa as getRequestHeader, y as settings, K as comments, L as syncPostCommentCount, M as getCommentAvatarUrl } from '../../nitro/nitro.mjs';
 import { and, eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

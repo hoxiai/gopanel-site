@@ -180,8 +180,19 @@ const amount = order && matchesSettlementOrder && !matchesOriginalOrder
 
 let effectiveAmount = amount;
 if (eventName === "minimal.checkout.refunded" && (data.refundAmount != null || data.sourceRefundAmount != null)) {
-  const rawRefundAmount = data.refundAmount != null ? Number(data.refundAmount) : rawCallbackAmount;
-  const sourceRefund = data.sourceRefundAmount != null ? Number(data.sourceRefundAmount) : null;
+  const parseRefundNumber = (val) => {
+    if (typeof val === "number") return val;
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      return trimmed ? Number(trimmed) : NaN;
+    }
+    return NaN;
+  };
+  if (data.refundAmount == null) {
+    return { isSignValid: false, orderId, status: "failed", responseBody: "fail: missing refund amount" };
+  }
+  const rawRefundAmount = parseRefundNumber(data.refundAmount);
+  const sourceRefund = data.sourceRefundAmount != null ? parseRefundNumber(data.sourceRefundAmount) : null;
   const maxNative = rawCallbackAmount + 0.004;
   if (!Number.isFinite(rawRefundAmount) || !(rawRefundAmount > 0) || rawRefundAmount > maxNative) {
     return { isSignValid: false, orderId, status: "failed", responseBody: "fail: invalid refund amount" };
@@ -196,11 +207,15 @@ if (eventName === "minimal.checkout.refunded" && (data.refundAmount != null || d
     if (!Number.isFinite(expectedFromNative) || Math.abs(sourceRefund - expectedFromNative) > 0.02) {
       return { isSignValid: false, orderId, status: "failed", responseBody: "fail: refund ratio mismatch" };
     }
-    effectiveAmount = sourceRefund;
+    effectiveAmount = Math.min(amount, sourceRefund);
   } else {
-    effectiveAmount = rawCallbackAmount > 0
+    const scaled = rawCallbackAmount > 0
       ? Math.round(amount * (rawRefundAmount / rawCallbackAmount) * 100) / 100
       : amount;
+    effectiveAmount = Math.min(amount, scaled);
+    if (!Number.isFinite(effectiveAmount) || !(effectiveAmount > 0)) {
+      return { isSignValid: false, orderId, status: "failed", responseBody: "fail: invalid effective refund amount" };
+    }
   }
 }
 

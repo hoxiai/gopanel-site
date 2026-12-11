@@ -1,4 +1,4 @@
-import { d as defineEventHandler, f as getRouterParam, r as readBody, bE as updatePromoAgentRelation } from '../../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, f as getRouterParam, r as readBody, bL as updatePromoAgentRelation } from '../../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

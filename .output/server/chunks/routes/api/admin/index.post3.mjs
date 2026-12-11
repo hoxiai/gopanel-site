@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, r as readBody, e as createError, bk as normalizePostLocale, b as db, bi as posts, bl as notifyIndexNowEntityChange, bm as notifySubscribersOnPostPublished, bn as findUniqueViolation } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, r as readBody, e as createError, br as normalizePostLocale, b as db, bp as posts, bs as notifyIndexNowEntityChange, bt as notifySubscribersOnPostPublished, bu as findUniqueViolation } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -88,7 +88,8 @@ const index_post = defineEventHandler(async (event) => {
       notifyIndexNowEntityChange(event, {
         entityType: "post",
         slug: createdPost.slug,
-        locale: createdPost.locale
+        locale: createdPost.locale,
+        metaData: createdPost.metaData
       });
     }
     let newsletterResult = null;

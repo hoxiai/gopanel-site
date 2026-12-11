@@ -1,4 +1,4 @@
-import { d as defineEventHandler, eC as requireUserSession, e as createError, dt as uploadTicketAttachment } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, eM as requireUserSession, e as createError, dD as uploadTicketAttachment } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

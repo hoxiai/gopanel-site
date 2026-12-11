@@ -1,5 +1,5 @@
-import { d as defineEventHandler, f as getRouterParam, e as createError, b as db, u as ticketReadColumns, v as tickets, w as users, y as ticketMessages, dd as userWallets, M as orders, de as fromScaled, A as ticketUnreadCounts, df as getWalletBackend, B as serializeTicketReadState } from '../../../../nitro/nitro.mjs';
-import { eq, asc, sql, desc } from 'drizzle-orm';
+import { d as defineEventHandler, f as getRouterParam, e as createError, b as db, w as ticketReadColumns, v as tickets, x as users, g as getQuery, dk as parseTicketMessagePageQuery, D as fetchTicketMessagesPage, dl as userWallets, Q as orders, dm as fromScaled, B as ticketUnreadCounts, dn as getWalletBackend, C as serializeTicketReadState } from '../../../../nitro/nitro.mjs';
+import { eq, sql, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -68,10 +68,13 @@ const _id__get = defineEventHandler(async (event) => {
   if (!ticket) {
     throw createError({ statusCode: 404, statusMessage: "\u5DE5\u5355\u4E0D\u5B58\u5728" });
   }
+  const query = getQuery(event);
+  const pageQuery = parseTicketMessagePageQuery(query);
   const orderLookupEmail = ticket.userEmail || ticket.contactEmail || "";
-  const [messages, walletRows, recentOrders] = await Promise.all([
-    db.select().from(ticketMessages).where(eq(ticketMessages.ticketId, ticketId)).orderBy(asc(ticketMessages.createdAt)),
-    ticket.userId ? db.select({
+  const skipSidebarData = pageQuery.messagesOnly;
+  const [messagePage, walletRows, recentOrders] = await Promise.all([
+    fetchTicketMessagesPage(ticketId, query),
+    !skipSidebarData && ticket.userId ? db.select({
       userId: userWallets.userId,
       cashBalance: sql`coalesce(sum(${userWallets.cashBalance}), 0)`,
       grantBalance: sql`coalesce(sum(${userWallets.grantBalance}), 0)`,
@@ -80,7 +83,7 @@ const _id__get = defineEventHandler(async (event) => {
       tierLevel: sql`coalesce(max(${userWallets.tierLevel}), 0)`,
       subExpiresAt: sql`max(${userWallets.subExpiresAt})`
     }).from(userWallets).where(eq(userWallets.userId, ticket.userId)).groupBy(userWallets.userId).limit(1) : Promise.resolve([]),
-    orderLookupEmail ? db.select({
+    !skipSidebarData && orderLookupEmail ? db.select({
       id: orders.id,
       amount: orders.amount,
       currency: orders.currency,
@@ -103,11 +106,14 @@ const _id__get = defineEventHandler(async (event) => {
     code: 200,
     data: {
       ticket: { ...ticket, readState: serializeTicketReadState(ticket), unreadCount: unreadCounts.get(ticketId) || 0 },
-      messages,
-      userFinance,
-      recentOrders,
-      // 钱包归属：外部钱包站点补偿只能发充值余额（后台据此限定补偿类型）
-      walletBackend: getWalletBackend()
+      messages: messagePage.messages,
+      messagesMeta: messagePage.messagesMeta,
+      ...skipSidebarData ? {} : {
+        userFinance,
+        recentOrders,
+        // 钱包归属：外部钱包站点补偿只能发充值余额（后台据此限定补偿类型）
+        walletBackend: getWalletBackend()
+      }
     }
   };
 });

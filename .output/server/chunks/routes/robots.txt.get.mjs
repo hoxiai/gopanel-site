@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aT as setHeader, cl as resolveServerSeoContext, gN as readGeoAiBotsPolicy, gO as renderRobotsTxt } from '../nitro/nitro.mjs';
+import { d as defineEventHandler, aY as setHeader, cs as resolveServerSeoContext, h3 as readGeoAiBotsPolicy, h4 as renderRobotsTxt, eD as useRuntimeConfig } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -39,13 +39,26 @@ import 'node:dns/promises';
 import 'node:net';
 
 const robots_txt_get = defineEventHandler(async (event) => {
+  var _a;
   setHeader(event, "content-type", "text/plain; charset=utf-8");
-  setHeader(event, "cache-control", "public, max-age=300, stale-while-revalidate=3600");
-  const [{ origin, locales }, aiBotsPolicy] = await Promise.all([
-    resolveServerSeoContext(event),
-    readGeoAiBotsPolicy()
-  ]);
-  return renderRobotsTxt(origin, locales, { aiBotsPolicy });
+  try {
+    const [{ origin, locales }, aiBotsPolicy] = await Promise.all([
+      resolveServerSeoContext(event),
+      readGeoAiBotsPolicy()
+    ]);
+    setHeader(event, "cache-control", "public, max-age=300, stale-while-revalidate=3600");
+    return renderRobotsTxt(origin, locales, { aiBotsPolicy });
+  } catch (error) {
+    console.error("[robots.txt] Falling back to static directives after error:", error);
+    const config = useRuntimeConfig(event);
+    const fallbackLocales = (Array.isArray((_a = config == null ? void 0 : config.public) == null ? void 0 : _a.apayLocales) ? config.public.apayLocales : []).flatMap((entry) => {
+      if (!entry || typeof entry !== "object") return [];
+      const code = String(entry.code || "").trim();
+      return code ? [{ code }] : [];
+    });
+    setHeader(event, "cache-control", "no-store");
+    return renderRobotsTxt("", fallbackLocales, { aiBotsPolicy: "allow" });
+  }
 });
 
 export { robots_txt_get as default };

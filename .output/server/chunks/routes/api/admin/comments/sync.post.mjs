@@ -1,4 +1,4 @@
-import { d as defineEventHandler, r as readBody, e as createError, K as syncExternalComments } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, r as readBody, e as createError, O as syncExternalComments } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

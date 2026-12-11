@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, G as comments, b as db, w as users, I as getCommentAvatarUrl } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, K as comments, b as db, x as users, M as getCommentAvatarUrl } from '../../../nitro/nitro.mjs';
 import { eq, or, like, and, count, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

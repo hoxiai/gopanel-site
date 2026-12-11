@@ -1,5 +1,5 @@
 import { desc } from 'drizzle-orm';
-import { d as defineEventHandler, g as getQuery, bK as normalizeAppKey, bL as normalizeReleaseChannel, b as db, bP as releases, bQ as mapDbRowToReleaseEntry, bR as compareSemVer, bS as listReleaseApps } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, bR as normalizeAppKey, bS as normalizeReleaseChannel, b as db, bW as releases, bX as mapDbRowToReleaseEntry, bY as compareSemVer, bZ as listReleaseApps } from '../../../nitro/nitro.mjs';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';

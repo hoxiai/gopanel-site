@@ -1,4 +1,4 @@
-import { d as defineEventHandler, r as readBody, cx as collectAllPublicIndexNowUrls, cv as submitIndexNowUrls } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, r as readBody, cE as collectAllPublicIndexNowUrls, cC as submitIndexNowUrls } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

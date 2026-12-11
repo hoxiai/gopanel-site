@@ -1,5 +1,5 @@
-import { d as defineEventHandler, r as readBody, g as getQuery, b as db, u as ticketReadColumns, v as tickets, w as users, x as settings, y as ticketMessages, z as normalizeTicketAttachments, A as ticketUnreadCounts, B as serializeTicketReadState } from '../../../../nitro/nitro.mjs';
-import { eq, desc, inArray } from 'drizzle-orm';
+import { d as defineEventHandler, r as readBody, g as getQuery, u as parseTicketStatusFilter, v as tickets, b as db, w as ticketReadColumns, x as users, y as settings, z as ticketMessages, A as normalizeTicketAttachments, B as ticketUnreadCounts, C as serializeTicketReadState } from '../../../../nitro/nitro.mjs';
+import { eq, inArray, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -45,6 +45,9 @@ const listHandler = defineEventHandler(async (event) => {
   const page = Math.max(Number((_b = (_a = body == null ? void 0 : body.page) != null ? _a : query.page) != null ? _b : 1) || 1, 1);
   const limit = Math.min(Math.max(Number((_d = (_c = body == null ? void 0 : body.limit) != null ? _c : query.limit) != null ? _d : 20) || 20, 1), 100);
   const offset = (page - 1) * limit;
+  const rawStatus = typeof (body == null ? void 0 : body.status) === "string" ? body.status.trim() : typeof query.status === "string" ? query.status.trim() : "";
+  const parsedStatuses = parseTicketStatusFilter(rawStatus);
+  const statusCondition = rawStatus ? parsedStatuses.length === 1 ? eq(tickets.status, parsedStatuses[0]) : parsedStatuses.length > 1 ? inArray(tickets.status, parsedStatuses) : eq(tickets.status, rawStatus) : void 0;
   const [rows, siteSettings] = await Promise.all([
     db.select({
       id: tickets.id,
@@ -64,7 +67,7 @@ const listHandler = defineEventHandler(async (event) => {
       lastRepliedBy: tickets.lastRepliedBy,
       createdAt: tickets.createdAt,
       ...ticketReadColumns
-    }).from(tickets).leftJoin(users, eq(tickets.userId, users.id)).orderBy(desc(tickets.lastRepliedAt)).limit(limit).offset(offset),
+    }).from(tickets).leftJoin(users, eq(tickets.userId, users.id)).where(statusCondition).orderBy(desc(tickets.lastRepliedAt)).limit(limit).offset(offset),
     db.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, ["site_name", "currency"]))
   ]);
   const settingMap = new Map(siteSettings.map((s) => [String(s.key), String(s.value || "")]));

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { d as defineEventHandler, e as createError, aT as setHeader, dg as getHeader, fb as setResponseStatus, gU as sendStream } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, aY as setHeader, dp as getHeader, e as createError, fo as setResponseStatus, ha as sendStream } from '../../nitro/nitro.mjs';
 import { blob } from '@nuxthub/blob';
 import 'drizzle-orm';
 import 'node:crypto';
@@ -53,11 +53,20 @@ const CONTENT_TYPES = {
 };
 const ____slug_ = defineEventHandler(async (event) => {
   var _a;
-  const slug = ((_a = event.context.params) == null ? void 0 : _a.slug) || "";
+  const notFound = () => createError({ statusCode: 404, statusMessage: "File Not Found" });
+  let slug;
+  try {
+    slug = decodeURIComponent(((_a = event.context.params) == null ? void 0 : _a.slug) || "");
+  } catch {
+    throw notFound();
+  }
+  if (/[\\%\u0000-\u001f\u007f]/.test(slug) || slug.split("/").some((segment) => !segment || segment.startsWith("."))) {
+    throw notFound();
+  }
   const uploadsRoot = path.resolve(process.cwd(), "uploads");
   const filePath = path.resolve(uploadsRoot, slug);
   if (filePath !== uploadsRoot && !filePath.startsWith(uploadsRoot + path.sep)) {
-    throw createError({ statusCode: 404, statusMessage: "File Not Found" });
+    throw notFound();
   }
   if (fs.existsSync(filePath) && fs.lstatSync(filePath).isFile()) {
     const size = fs.statSync(filePath).size;
@@ -87,13 +96,7 @@ const ____slug_ = defineEventHandler(async (event) => {
     setHeader(event, "Content-Length", String(size));
     return sendStream(event, fs.createReadStream(filePath));
   }
-  if (slug && filePath !== uploadsRoot) {
-    return blob.serve(event, `uploads/${slug}`);
-  }
-  throw createError({
-    statusCode: 404,
-    statusMessage: "File Not Found"
-  });
+  return blob.serve(event, `uploads/${slug}`);
 });
 
 export { ____slug_ as default };

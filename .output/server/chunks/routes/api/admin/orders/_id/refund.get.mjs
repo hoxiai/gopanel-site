@@ -1,5 +1,5 @@
-import { d as defineEventHandler, aT as setHeader, f as getRouterParam, e as createError, ay as getOrderRefund } from '../../../../../nitro/nitro.mjs';
-import 'drizzle-orm';
+import { d as defineEventHandler, aY as setHeader, f as getRouterParam, e as createError, aD as getOrderRefund, b as db, Q as orders } from '../../../../../nitro/nitro.mjs';
+import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -42,7 +42,12 @@ const refund_get = defineEventHandler(async (event) => {
   setHeader(event, "cache-control", "no-store");
   const id = getRouterParam(event, "id");
   if (!id) throw createError({ statusCode: 400, message: "Missing order ID" });
-  return { data: await getOrderRefund(id) };
+  const [data, orderRows] = await Promise.all([
+    getOrderRefund(id),
+    db.select({ amount: orders.amount, currency: orders.currency }).from(orders).where(eq(orders.id, id)).limit(1)
+  ]);
+  const order = orderRows[0] ? { amount: Number(orderRows[0].amount), currency: String(orderRows[0].currency) } : null;
+  return { data, order };
 });
 
 export { refund_get as default };

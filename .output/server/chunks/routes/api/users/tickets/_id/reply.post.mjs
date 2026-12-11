@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aU as getUserSession, e as createError, f as getRouterParam, v as tickets, b as db, r as readBody, z as normalizeTicketAttachments, y as ticketMessages, f5 as notifyCustomerMessage } from '../../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aZ as getUserSession, e as createError, f as getRouterParam, v as tickets, b as db, r as readBody, A as normalizeTicketAttachments, z as ticketMessages, fg as resolveTicketStatusOnCustomerReply, fh as notifyCustomerMessage } from '../../../../../nitro/nitro.mjs';
 import { or, eq, and } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -76,7 +76,7 @@ const reply_post = defineEventHandler(async (event) => {
     attachments,
     createdAt: /* @__PURE__ */ new Date()
   }).returning();
-  const newStatus = ticket.status === "resolved" || ticket.status === "auto_resolved" ? "in_progress" : ticket.status;
+  const newStatus = resolveTicketStatusOnCustomerReply(ticket.status);
   await db.update(tickets).set({
     ...ticket.userId ? {} : { userId },
     status: newStatus,

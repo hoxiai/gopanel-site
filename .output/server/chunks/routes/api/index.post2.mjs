@@ -1,4 +1,4 @@
-import { d as defineEventHandler, an as resolveClientIp, ao as checkIpRateLimit, e as createError, aU as getUserSession, e0 as getCookie, r as readBody, z as normalizeTicketAttachments, b as db, v as tickets, y as ticketMessages, f6 as diagnoseTicketIssue, f5 as notifyCustomerMessage } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, as as resolveClientIp, at as checkIpRateLimit, e as createError, aZ as getUserSession, ea as getCookie, r as readBody, A as normalizeTicketAttachments, b as db, v as tickets, fi as TICKET_RESUMABLE_STATUSES, z as ticketMessages, fj as diagnoseTicketIssue, fg as resolveTicketStatusOnCustomerReply, fh as notifyCustomerMessage } from '../../nitro/nitro.mjs';
 import crypto from 'node:crypto';
 import { eq, and, or, inArray, desc, asc } from 'drizzle-orm';
 import '@adonisjs/hash';
@@ -126,7 +126,7 @@ const index_post = defineEventHandler(async (event) => {
       const [candidate] = await db.select().from(tickets).where(
         and(
           userEmail ? or(eq(tickets.userId, userId), eq(tickets.contactEmail, userEmail)) : eq(tickets.userId, userId),
-          inArray(tickets.status, ["open", "in_progress", "auto_resolved"])
+          inArray(tickets.status, [...TICKET_RESUMABLE_STATUSES])
         )
       ).orderBy(desc(tickets.lastRepliedAt)).limit(1);
       if (candidate) existingTicket = candidate;
@@ -161,7 +161,7 @@ const index_post = defineEventHandler(async (event) => {
           createdAt: new Date(now.getTime() + 500)
         });
       }
-      const nextStatus = existingTicket.status === "resolved" || existingTicket.status === "auto_resolved" ? "in_progress" : existingTicket.status;
+      const nextStatus = resolveTicketStatusOnCustomerReply(existingTicket.status);
       const mergedContext = {
         ...existingTicket.context && typeof existingTicket.context === "object" ? existingTicket.context : {},
         ...context

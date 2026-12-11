@@ -1,4 +1,4 @@
-import { d as defineEventHandler, an as resolveClientIp, ao as checkIpRateLimit, e as createError, e8 as createCaptchaChallengeToken, e9 as generateCaptchaBackgroundWithSlot, ea as generateCaptchaPiece, eb as PUZZLE_PATH, ec as CAPTCHA_BACKGROUNDS } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, as as resolveClientIp, at as checkIpRateLimit, e as createError, ei as createCaptchaChallengeToken, ej as generateCaptchaBackgroundWithSlot, ek as generateCaptchaPiece, el as PUZZLE_PATH, em as CAPTCHA_BACKGROUNDS } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

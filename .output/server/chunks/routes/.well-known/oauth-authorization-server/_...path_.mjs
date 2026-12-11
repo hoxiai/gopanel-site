@@ -1,4 +1,4 @@
-import { d as defineEventHandler, f9 as applyMcpPublicCors, fa as resolveMcpServerOrigin, gJ as MCP_SUPPORTED_SCOPES } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, fm as applyMcpPublicCors, fn as resolveMcpServerOrigin, g$ as MCP_SUPPORTED_SCOPES } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

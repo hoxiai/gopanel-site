@@ -1,11 +1,11 @@
 import process from 'node:process';globalThis._importMeta_=globalThis._importMeta_||{url:"file:///_entry.js",env:process.env};import * as vue from 'vue';
-import { useSlots, useId as useId$1, useAttrs, computed, unref, mergeProps, withCtx, openBlock, createBlock, createVNode, resolveDynamicComponent, renderSlot, createTextVNode, toDisplayString as toDisplayString$1, createCommentVNode, hasInjectionContext, inject, toRef as toRef$1, toHandlers, Fragment, getCurrentInstance, ref, watch, nextTick, toValue, defineComponent, h, createElementBlock, renderList, provide, customRef, shallowRef, toRefs, watchPostEffect, watchEffect, camelize as camelize$1, reactive, normalizeStyle, mergeDefaults, Teleport, useModel, mergeModels, markRaw, toHandlerKey, getCurrentScope, onScopeDispose, cloneVNode, shallowReadonly, isRef, normalizeProps, guardReactiveProps, readonly, useTemplateRef, withKeys, withModifiers, resolveComponent, Comment, withAsyncContext, onServerPrefetch, defineAsyncComponent, createSlots, resolveDirective, createElementVNode, effectScope, withDirectives, vModelCheckbox, useSSRContext, toRaw, shallowReactive, Suspense, createApp, Text, onErrorCaptured, isReadonly, isShallow, isReactive } from 'vue';
-import { h4 as serialize, h5 as createPricingContext, fb as setResponseStatus$1, h6 as defu, E as getRequestURL, h7 as isEqual$1, h8 as SEO_LOCALE_LANGUAGE, co as normalizeGeoFaqs, cn as normalizeGeoKeySpecs, e as createError$1, h9 as getErrorRequestId, ha as resolveActiveTheme, hb as upperFirst, fF as quoteProductPrice, hc as defuFn, hd as REFUND_EFFECTS_COMPLETE, he as appendResponseHeader, hf as htmlToCleanMarkdown, hg as resolveLocalizedSetting, hh as parse$1, e$ as getRequestHeader, hi as errorRecord, hj as errorData, hk as sanitizeStatusCode, hl as getContext, en as setCookie, e0 as getCookie, el as deleteCookie, cp as normalizeGeoRelatedLinks, g2 as getRequestHeaders, hm as $fetch$1, hn as baseURL, ho as hash, hp as createHooks, hq as executeAsync, hr as normalizeSiteOrigin, hs as filterSeoLocales, ht as stripLocalePrefix$1, cs as classifySeoRoute, ct as seoRouteRegistry, hu as localePathForSeo, hv as isMarkdownMirrorPath, hw as safeJsonLd, hx as localeDomainUrl, hy as getRequestProtocol, hz as themeHostConfigs } from '../nitro/nitro.mjs';
+import { useSlots, useId as useId$1, useAttrs, computed, unref, mergeProps, withCtx, openBlock, createBlock, createVNode, resolveDynamicComponent, renderSlot, createTextVNode, toDisplayString as toDisplayString$1, createCommentVNode, hasInjectionContext, inject, toRef as toRef$1, toHandlers, Fragment, getCurrentInstance, ref, watch, nextTick, toValue, defineComponent, h, createElementBlock, renderList, provide, customRef, shallowRef, toRefs, watchPostEffect, watchEffect, camelize as camelize$1, reactive, normalizeStyle, mergeDefaults, Teleport, useModel, mergeModels, markRaw, toHandlerKey, getCurrentScope, onScopeDispose, cloneVNode, shallowReadonly, isRef, normalizeProps, guardReactiveProps, readonly, useTemplateRef, withKeys, withModifiers, resolveComponent, Comment, withAsyncContext, triggerRef, onServerPrefetch, defineAsyncComponent, createSlots, resolveDirective, createElementVNode, effectScope, withDirectives, vModelCheckbox, useSSRContext, toRaw, shallowReactive, Suspense, createApp, Text, onErrorCaptured, isReadonly, isShallow, isReactive } from 'vue';
+import { hm as serialize, hn as createPricingContext, fo as setResponseStatus$1, ho as defu, H as getRequestURL, hp as isEqual$1, hq as SEO_LOCALE_LANGUAGE, cv as normalizeGeoFaqs, hr as normalizeIsoDate, cu as normalizeGeoKeySpecs, e as createError$1, hs as getErrorRequestId, ht as resolveActiveTheme, hu as upperFirst, fS as quoteProductPrice, hv as appendResponseHeader, hw as defuFn, hx as refundStatusColor, hy as isRefundEffectsComplete, hz as htmlToCleanMarkdown, hA as resolveLocalizedSetting, hB as parse$1, fa as getRequestHeader, hC as errorRecord, hD as errorData, hE as sanitizeStatusCode, hF as getContext, hG as classifyRefundActionFeedback, ex as setCookie, ea as getCookie, ev as deleteCookie, cw as normalizeGeoRelatedLinks, gf as getRequestHeaders, hH as $fetch$1, hI as baseURL, hJ as hash, hK as createEmptyTicketMessageMeta, hL as getTicketHistoryCopy, hM as createHooks, hN as getRequestProtocol, hO as normalizeChinesePostLocale, hP as isScrollNearBottom, hQ as getNewestMessageId, hR as DEFAULT_TICKET_MESSAGE_PAGE_SIZE, hS as mergeTicketMessages, hT as getOldestMessageId, hU as executeAsync, hV as normalizeSiteOrigin, hW as filterSeoLocales, hX as stripLocalePrefix$1, cz as classifySeoRoute, cA as seoRouteRegistry, hY as localePathForSeo, hZ as isMarkdownMirrorPath, h_ as safeJsonLd, h$ as localeDomainUrl, i0 as resolveSeoTrailingSlashPath, i1 as themeHostConfigs } from '../nitro/nitro.mjs';
 import { useRoute as useRoute$1, useRouter as useRouter$1, RouterView, isNavigationFailure, createMemoryHistory, createRouter, START_LOCATION } from 'vue-router';
+import { ssrRenderComponent, ssrRenderClass, ssrRenderVNode, ssrRenderSlot, ssrInterpolate, ssrRenderAttr, ssrRenderStyle, ssrRenderList, ssrRenderAttrs, ssrIncludeBooleanAttr, ssrGetDirectiveProps, ssrLooseContain, ssrRenderSuspense } from 'vue/server-renderer';
 import { Icon, getIcon, loadIcon as loadIcon$1, _api, addAPIProvider, setCustomIconsLoader } from '@iconify/vue';
 import { getIconCSS } from '@iconify/utils/lib/css/icon';
 import { debounce } from 'perfect-debounce';
-import { ssrRenderComponent, ssrRenderClass, ssrRenderVNode, ssrRenderSlot, ssrInterpolate, ssrRenderAttr, ssrRenderStyle, ssrRenderList, ssrRenderAttrs, ssrIncludeBooleanAttr, ssrGetDirectiveProps, ssrLooseContain, ssrRenderSuspense } from 'vue/server-renderer';
 import { createTV } from 'tailwind-variants';
 import { isPlainObject as isPlainObject$1 } from '@vue/shared';
 import useEmblaCarousel from 'embla-carousel-vue';
@@ -18,49 +18,13 @@ import { inertia, animate, velocityPerSecond, cubicBezier, bounceOut, bounceInOu
 import { number as number$1, complex, alpha, filter, px, progressPercentage, degrees, scale, color } from 'style-value-types';
 import colors from 'tailwindcss/colors';
 import { u as useHead$1, a as useSeoMeta$1, h as headSymbol } from '../routes/renderer.mjs';
-import 'drizzle-orm';
-import 'node:crypto';
-import '@adonisjs/hash';
-import '@adonisjs/hash/drivers/scrypt';
-import 'node:http2';
-import 'node:fs';
-import 'zod';
-import 'node:fs/promises';
-import 'node:path';
-import 'crypto';
-import '@nuxthub/blob';
-import 'node:http';
-import 'node:https';
-import 'node:events';
-import 'node:buffer';
-import 'node:async_hooks';
-import 'postgres';
-import 'drizzle-orm/postgres-js';
-import 'drizzle-orm/d1';
-import 'node:module';
-import 'mysql2/promise';
-import 'drizzle-orm/mysql2';
-import 'drizzle-orm/pg-core';
-import 'drizzle-orm/sqlite-core';
-import 'drizzle-orm/mysql-core';
-import 'maxmind';
-import 'node:os';
-import 'fs';
-import 'path';
-import 'node:url';
-import '@iconify/utils';
-import 'consola';
-import 'node:child_process';
-import 'process';
-import 'buffer';
-import 'node:zlib';
-import 'node:dns/promises';
-import 'node:net';
-import 'vue-bundle-renderer/runtime';
-import 'unhead/server';
-import 'devalue';
-import 'unhead/plugins';
-import 'unhead/utils';
+
+const themeDisplayMetadata = {
+  "panel": {
+    "name": "Analytics Panel",
+    "description": "\u6570\u636E\u4EEA\u8868\u76D8\u5BFC\u5411\u7684\u5B98\u7F51\u4E3B\u9898\uFF0C\u5F3A\u8C03\u7EDF\u8BA1\u3001\u62A5\u8868\u3001\u5B89\u88C5\u4E0E\u5347\u7EA7\u5206\u5E03\u7B49\u540E\u53F0\u5316\u5448\u73B0\u3002"
+  }
+};
 
 function diff(obj1, obj2) {
   const h1 = _toHashedObject(obj1);
@@ -780,7 +744,7 @@ const createError = (error) => {
   });
   return nuxtError;
 };
-const unhead_IdbBkSV9g3n46iAGqp0ysDB1_rxwTiDpHnNDi5eOCYk = /* @__PURE__ */ defineNuxtPlugin({
+const unhead_k2P3m_ZDyjlr2mMYnoDPwavjsDN8hBlk9cFai0bbopU = /* @__PURE__ */ defineNuxtPlugin({
   name: "nuxt:head",
   enforce: "pre",
   setup(nuxtApp) {
@@ -900,279 +864,279 @@ const _routes = [
     name: "admin-posts-categories",
     path: "/admin/posts/categories",
     meta: __nuxt_page_meta$v || {},
-    component: () => import('./categories-RtIzqFRi.mjs')
+    component: () => import('./categories-B-gTfkvR.mjs')
   },
   {
     name: "admin-posts-create",
     path: "/admin/posts/create",
     meta: __nuxt_page_meta$u || {},
-    component: () => import('./create-Bxwldozf.mjs')
+    component: () => import('./create-95ZqLKsX.mjs')
   },
   {
     name: "admin-products-create",
     path: "/admin/products/create",
     meta: __nuxt_page_meta$t || {},
-    component: () => import('./create-Cb0xjE3B.mjs')
+    component: () => import('./create-DvJ7ku9C.mjs')
   },
   {
     name: "admin-settings-authorization",
     path: "/admin/settings/authorization",
     meta: __nuxt_page_meta$s || {},
-    component: () => import('./authorization-BoWuJvL1.mjs')
+    component: () => import('./authorization-BlcM6JFF.mjs')
   },
   {
     name: "admin-settings-extensions",
     path: "/admin/settings/extensions",
     meta: __nuxt_page_meta$r || {},
-    component: () => import('./extensions-B5LCWhxc.mjs')
+    component: () => import('./extensions-D4P3Ufbs.mjs')
   },
   {
     name: "admin-settings-manages",
     path: "/admin/settings/manages",
     meta: __nuxt_page_meta$q || {},
-    component: () => import('./manages-Cv8QVZWn.mjs')
+    component: () => import('./manages-BqROA49I.mjs')
   },
   {
     name: "admin-settings-product-presets",
     path: "/admin/settings/product-presets",
     meta: __nuxt_page_meta$p || {},
-    component: () => import('./product-presets-BYPpU8u7.mjs')
+    component: () => import('./product-presets-DFoNCixk.mjs')
   },
   {
     name: "admin-settings-releases",
     path: "/admin/settings/releases",
     meta: __nuxt_page_meta$o || {},
-    component: () => import('./releases-Ba5r1BEt.mjs')
+    component: () => import('./releases-eK1LHuXA.mjs')
   },
   {
     name: "admin-settings-themes",
     path: "/admin/settings/themes",
     meta: __nuxt_page_meta$n || {},
-    component: () => import('./themes-DHs73rTb.mjs')
+    component: () => import('./themes-BBl1VINL.mjs')
   },
   {
     name: "admin-posts-id",
     path: "/admin/posts/:id()",
     meta: __nuxt_page_meta$m || {},
-    component: () => import('./_id_-BjWDKgzw.mjs')
+    component: () => import('./_id_-Cv83egCN.mjs')
   },
   {
     name: "admin-products-id",
     path: "/admin/products/:id()",
     meta: __nuxt_page_meta$l || {},
-    component: () => import('./_id_-BHDqisVt.mjs')
+    component: () => import('./_id_-eKASahWx.mjs')
   },
   {
     name: "admin-extensions-slug",
     path: "/admin/extensions/:slug(.*)*",
     meta: __nuxt_page_meta$k || {},
-    component: () => import('./_...slug_-B55l8Ti6.mjs')
+    component: () => import('./_...slug_-rssWpbwv.mjs')
   },
   {
     name: "admin-plugins-slug",
     path: "/admin/plugins/:slug(.*)*",
     meta: __nuxt_page_meta$j || {},
-    component: () => import('./_...slug_-Cyb8LAA3.mjs')
+    component: () => import('./_...slug_-CdEVKvQ5.mjs')
   },
   {
     name: "user-plugins-slug___en",
     path: "/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-CEDatTFY.mjs')
+    component: () => import('./_...slug_-BMbehUP5.mjs')
   },
   {
     name: "user-plugins-slug___zh___default",
     path: "/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-CEDatTFY.mjs')
+    component: () => import('./_...slug_-BMbehUP5.mjs')
   },
   {
     name: "user-plugins-slug___zh",
     path: "/zh/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-CEDatTFY.mjs')
+    component: () => import('./_...slug_-BMbehUP5.mjs')
   },
   {
     name: "user-plugins-slug___zh-HK___default",
     path: "/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-CEDatTFY.mjs')
+    component: () => import('./_...slug_-BMbehUP5.mjs')
   },
   {
     name: "user-plugins-slug___zh-HK",
     path: "/zh-HK/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-CEDatTFY.mjs')
+    component: () => import('./_...slug_-BMbehUP5.mjs')
   },
   {
     name: "user-plugins-slug___ja___default",
     path: "/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-CEDatTFY.mjs')
+    component: () => import('./_...slug_-BMbehUP5.mjs')
   },
   {
     name: "user-plugins-slug___ja",
     path: "/ja/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-CEDatTFY.mjs')
+    component: () => import('./_...slug_-BMbehUP5.mjs')
   },
   {
     name: "admin-cards",
     path: "/admin/cards",
-    component: () => import('./cards-BoZe_s-O.mjs')
+    component: () => import('./cards-BjeCFcAL.mjs')
   },
   {
     name: "admin-comments",
     path: "/admin/comments",
     meta: __nuxt_page_meta$i || {},
-    component: () => import('./comments-DREAV-Gb.mjs')
+    component: () => import('./comments-CO9REHUP.mjs')
   },
   {
     name: "admin-customers",
     path: "/admin/customers",
     meta: __nuxt_page_meta$h || {},
-    component: () => import('./customers-DKqohNZa.mjs')
+    component: () => import('./customers-BeVh3msK.mjs')
   },
   {
     name: "admin-dashboard",
     path: "/admin/dashboard",
     meta: __nuxt_page_meta$g || {},
-    component: () => import('./dashboard-C2k0uRnl.mjs')
+    component: () => import('./dashboard-BlZMiYO3.mjs')
   },
   {
     name: "admin-login",
     path: "/admin/login",
     meta: __nuxt_page_meta$f || {},
-    component: () => import('./login-CJNw5dTp.mjs')
+    component: () => import('./login-WVBknMSf.mjs')
   },
   {
     name: "admin-logs",
     path: "/admin/logs",
     meta: __nuxt_page_meta$e || {},
-    component: () => import('./logs-Dyq9mxTu.mjs')
+    component: () => import('./logs-D4stIDm0.mjs')
   },
   {
     name: "admin-newsletter",
     path: "/admin/newsletter",
     meta: __nuxt_page_meta$d || {},
-    component: () => import('./newsletter-D4C02EiE.mjs')
+    component: () => import('./newsletter-Bpgj1c3a.mjs')
   },
   {
     name: "admin-orders",
     path: "/admin/orders",
     meta: __nuxt_page_meta$c || {},
-    component: () => import('./orders-CPhfzmHI.mjs')
+    component: () => import('./orders-CQKN09Jl.mjs')
   },
   {
     name: "admin-payments",
     path: "/admin/payments",
     meta: __nuxt_page_meta$b || {},
-    component: () => import('./payments-C5MOxVpH.mjs')
+    component: () => import('./payments-CVD3YziP.mjs')
   },
   {
     name: "admin-posts",
     path: "/admin/posts",
     meta: __nuxt_page_meta$a || {},
-    component: () => import('./index-CjiJIs3i.mjs')
+    component: () => import('./index-C45aM_1m.mjs')
   },
   {
     name: "admin-products",
     path: "/admin/products",
     meta: __nuxt_page_meta$9 || {},
-    component: () => import('./index-CCINHfNa.mjs')
+    component: () => import('./index-_IqDr1Kv.mjs')
   },
   {
     name: "admin-profile",
     path: "/admin/profile",
     meta: __nuxt_page_meta$8 || {},
-    component: () => import('./profile-CCxtSk3D.mjs')
+    component: () => import('./profile-BOyUdE2E.mjs')
   },
   {
     name: "admin-promo",
     path: "/admin/promo",
     meta: __nuxt_page_meta$7 || {},
-    component: () => import('./promo-1TP8KI3S.mjs')
+    component: () => import('./promo-B2GPgHQv.mjs')
   },
   {
     name: "admin-releases",
     path: "/admin/releases",
     meta: __nuxt_page_meta$6 || {},
-    component: () => import('./releases-CbpiZ0XT.mjs')
+    component: () => import('./releases-BaedaC3V.mjs')
   },
   {
     name: "admin-settings",
     path: "/admin/settings",
     meta: __nuxt_page_meta$5 || {},
-    component: () => import('./index-_3tlR8nO.mjs')
+    component: () => import('./index-BJOyWlkg.mjs')
   },
   {
     name: "admin-setup",
     path: "/admin/setup",
     meta: __nuxt_page_meta$4 || {},
-    component: () => import('./setup-C4eRE1Uq.mjs')
+    component: () => import('./setup-CIBgBvuc.mjs')
   },
   {
     name: "admin-stats",
     path: "/admin/stats",
     meta: __nuxt_page_meta$3 || {},
-    component: () => import('./stats-DzWSqR7G.mjs')
+    component: () => import('./stats-B7OHKXZj.mjs')
   },
   {
     name: "admin-subscriptions",
     path: "/admin/subscriptions",
-    component: () => import('./subscriptions-C6kG2auV.mjs')
+    component: () => import('./subscriptions-jr0sTet2.mjs')
   },
   {
     name: "admin-tickets",
     path: "/admin/tickets",
     meta: __nuxt_page_meta$2 || {},
-    component: () => import('./tickets-DWzNpA-Q.mjs')
+    component: () => import('./tickets-CRe5x0FE.mjs')
   },
   {
     name: "admin-topups",
     path: "/admin/topups",
-    component: () => import('./topups-EwzM_gE_.mjs')
+    component: () => import('./topups-CFOZ4A0X.mjs')
   },
   {
     name: "admin-visitors",
     path: "/admin/stats/visitors",
     meta: __nuxt_page_meta$1 || {},
     alias: ["/admin/visitors"],
-    component: () => import('./visitors-CZn4wt4W.mjs')
+    component: () => import('./visitors-DJUfH910.mjs')
   },
   {
     name: "admin",
     path: "/admin",
     meta: __nuxt_page_meta || {},
-    component: () => import('./index-Cz1O3UWw.mjs')
+    component: () => import('./index-DXXbiHzY.mjs')
   },
   {
     name: "slug___en",
     path: "/:slug(.*)*",
-    component: () => import('./_...slug_-zhSCBAZG.mjs')
+    component: () => import('./_...slug_-D2s8YESt.mjs')
   },
   {
     name: "slug___zh___default",
     path: "/:slug(.*)*",
-    component: () => import('./_...slug_-zhSCBAZG.mjs')
+    component: () => import('./_...slug_-D2s8YESt.mjs')
   },
   {
     name: "slug___zh",
     path: "/zh/:slug(.*)*",
-    component: () => import('./_...slug_-zhSCBAZG.mjs')
+    component: () => import('./_...slug_-D2s8YESt.mjs')
   },
   {
     name: "slug___zh-HK___default",
     path: "/:slug(.*)*",
-    component: () => import('./_...slug_-zhSCBAZG.mjs')
+    component: () => import('./_...slug_-D2s8YESt.mjs')
   },
   {
     name: "slug___zh-HK",
     path: "/zh-HK/:slug(.*)*",
-    component: () => import('./_...slug_-zhSCBAZG.mjs')
+    component: () => import('./_...slug_-D2s8YESt.mjs')
   },
   {
     name: "slug___ja___default",
     path: "/:slug(.*)*",
-    component: () => import('./_...slug_-zhSCBAZG.mjs')
+    component: () => import('./_...slug_-D2s8YESt.mjs')
   },
   {
     name: "slug___ja",
     path: "/ja/:slug(.*)*",
-    component: () => import('./_...slug_-zhSCBAZG.mjs')
+    component: () => import('./_...slug_-D2s8YESt.mjs')
   }
 ];
 const _wrapInTransition = (props, children) => {
@@ -3636,7 +3600,7 @@ function resolveValue(obj, path) {
   }
   return last;
 }
-const VERSION$2 = "10.0.8";
+const VERSION$1 = "10.0.8";
 const NOT_REOSLVED = -1;
 const DEFAULT_LOCALE = "en-US";
 const MISSING_RESOLVE_VALUE = "";
@@ -3676,7 +3640,7 @@ const getFallbackContext = () => _fallbackContext;
 let _cid = 0;
 function createCoreContext(options = {}) {
   const onWarn = isFunction(options.onWarn) ? options.onWarn : warn;
-  const version2 = isString(options.version) ? options.version : VERSION$2;
+  const version2 = isString(options.version) ? options.version : VERSION$1;
   const locale = isString(options.locale) || isFunction(options.locale) ? options.locale : DEFAULT_LOCALE;
   const _locale = isFunction(locale) ? DEFAULT_LOCALE : locale;
   const fallbackLocale = isArray$1(options.fallbackLocale) || isPlainObject(options.fallbackLocale) || isString(options.fallbackLocale) || options.fallbackLocale === false ? options.fallbackLocale : _locale;
@@ -4306,8 +4270,8 @@ function getMessageContextOptions(context2, locale, message, options) {
   }
   return ctxOptions;
 }
-const VERSION$1 = "10.0.8";
-const I18nErrorCodes$1 = {
+const VERSION = "10.0.8";
+const I18nErrorCodes = {
   // composer module errors
   UNEXPECTED_RETURN_TYPE: CORE_ERROR_CODES_EXTEND_POINT,
   // 24
@@ -4322,16 +4286,16 @@ const I18nErrorCodes$1 = {
   NOT_INSTALLED_WITH_PROVIDE: 31,
   // unexpected error
   UNEXPECTED_ERROR: 32};
-function createI18nError$1(code, ...args) {
+function createI18nError(code, ...args) {
   return createCompileError(code, null, void 0);
 }
-const TranslateVNodeSymbol$1 = /* @__PURE__ */ makeSymbol("__translateVNode");
-const DatetimePartsSymbol$1 = /* @__PURE__ */ makeSymbol("__datetimeParts");
-const NumberPartsSymbol$1 = /* @__PURE__ */ makeSymbol("__numberParts");
-const SetPluralRulesSymbol$1 = makeSymbol("__setPluralRules");
-const InejctWithOptionSymbol$1 = /* @__PURE__ */ makeSymbol("__injectWithOption");
-const DisposeSymbol$1 = /* @__PURE__ */ makeSymbol("__dispose");
-function handleFlatJson$1(obj) {
+const TranslateVNodeSymbol = /* @__PURE__ */ makeSymbol("__translateVNode");
+const DatetimePartsSymbol = /* @__PURE__ */ makeSymbol("__datetimeParts");
+const NumberPartsSymbol = /* @__PURE__ */ makeSymbol("__numberParts");
+const SetPluralRulesSymbol = makeSymbol("__setPluralRules");
+const InejctWithOptionSymbol = /* @__PURE__ */ makeSymbol("__injectWithOption");
+const DisposeSymbol = /* @__PURE__ */ makeSymbol("__dispose");
+function handleFlatJson(obj) {
   if (!isObject$3(obj)) {
     return obj;
   }
@@ -4344,7 +4308,7 @@ function handleFlatJson$1(obj) {
     }
     if (!key.includes(".")) {
       if (isObject$3(obj[key])) {
-        handleFlatJson$1(obj[key]);
+        handleFlatJson(obj[key]);
       }
     } else {
       const subKeys = key.split(".");
@@ -4377,14 +4341,14 @@ function handleFlatJson$1(obj) {
       if (!isMessageAST(currentObj)) {
         const target = currentObj[subKeys[lastIndex]];
         if (isObject$3(target)) {
-          handleFlatJson$1(target);
+          handleFlatJson(target);
         }
       }
     }
   }
   return obj;
 }
-function getLocaleMessages$1(locale, options) {
+function getLocaleMessages(locale, options) {
   const { messages: messages2, __i18n, messageResolver, flatJson } = options;
   const ret = isPlainObject(messages2) ? messages2 : isArray$1(__i18n) ? create() : { [locale]: create() };
   if (isArray$1(__i18n)) {
@@ -4405,19 +4369,19 @@ function getLocaleMessages$1(locale, options) {
   if (messageResolver == null && flatJson) {
     for (const key in ret) {
       if (hasOwn(ret, key)) {
-        handleFlatJson$1(ret[key]);
+        handleFlatJson(ret[key]);
       }
     }
   }
   return ret;
 }
-function getComponentOptions$1(instance) {
+function getComponentOptions(instance) {
   return instance.type;
 }
-function adjustI18nResources$1(gl, options, componentOptions) {
+function adjustI18nResources(gl, options, componentOptions) {
   let messages2 = isObject$3(options.messages) ? options.messages : create();
   if ("__i18nGlobal" in componentOptions) {
-    messages2 = getLocaleMessages$1(gl.locale.value, {
+    messages2 = getLocaleMessages(gl.locale.value, {
       messages: messages2,
       __i18n: componentOptions.__i18nGlobal
     });
@@ -4447,24 +4411,24 @@ function adjustI18nResources$1(gl, options, componentOptions) {
     }
   }
 }
-function createTextNode$1(key) {
+function createTextNode(key) {
   return createVNode(Text, null, key, 0);
 }
-const DEVTOOLS_META$1 = "__INTLIFY_META__";
-const NOOP_RETURN_ARRAY$1 = () => [];
-const NOOP_RETURN_FALSE$1 = () => false;
-let composerID$1 = 0;
-function defineCoreMissingHandler$1(missing) {
+const DEVTOOLS_META = "__INTLIFY_META__";
+const NOOP_RETURN_ARRAY = () => [];
+const NOOP_RETURN_FALSE = () => false;
+let composerID = 0;
+function defineCoreMissingHandler(missing) {
   return ((ctx, locale, key, type) => {
     return missing(locale, key, getCurrentInstance() || void 0, type);
   });
 }
-const getMetaInfo$1 = /* @__NO_SIDE_EFFECTS__ */ () => {
+const getMetaInfo = /* @__NO_SIDE_EFFECTS__ */ () => {
   const instance = getCurrentInstance();
   let meta = null;
-  return instance && (meta = getComponentOptions$1(instance)[DEVTOOLS_META$1]) ? { [DEVTOOLS_META$1]: meta } : null;
+  return instance && (meta = getComponentOptions(instance)[DEVTOOLS_META]) ? { [DEVTOOLS_META]: meta } : null;
 };
-function createComposer$1(options = {}) {
+function createComposer(options = {}) {
   const { __root, __injectWithOption } = options;
   const _isGlobal = __root === void 0;
   const flatJson = options.flatJson;
@@ -4478,7 +4442,7 @@ function createComposer$1(options = {}) {
     // prettier-ignore
     __root && _inheritLocale ? __root.fallbackLocale.value : isString(options.fallbackLocale) || isArray$1(options.fallbackLocale) || isPlainObject(options.fallbackLocale) || options.fallbackLocale === false ? options.fallbackLocale : _locale.value
   );
-  const _messages = _ref(getLocaleMessages$1(_locale.value, options));
+  const _messages = _ref(getLocaleMessages(_locale.value, options));
   const _datetimeFormats = _ref(isPlainObject(options.datetimeFormats) ? options.datetimeFormats : { [_locale.value]: {} });
   const _numberFormats = _ref(isPlainObject(options.numberFormats) ? options.numberFormats : { [_locale.value]: {} });
   let _missingWarn = __root ? __root.missingWarn : isBoolean(options.missingWarn) || isRegExp(options.missingWarn) ? options.missingWarn : true;
@@ -4486,7 +4450,7 @@ function createComposer$1(options = {}) {
   let _fallbackRoot = __root ? __root.fallbackRoot : isBoolean(options.fallbackRoot) ? options.fallbackRoot : true;
   let _fallbackFormat = !!options.fallbackFormat;
   let _missing = isFunction(options.missing) ? options.missing : null;
-  let _runtimeMissing = isFunction(options.missing) ? defineCoreMissingHandler$1(options.missing) : null;
+  let _runtimeMissing = isFunction(options.missing) ? defineCoreMissingHandler(options.missing) : null;
   let _postTranslation = isFunction(options.postTranslation) ? options.postTranslation : null;
   let _warnHtmlMessage = __root ? __root.warnHtmlMessage : isBoolean(options.warnHtmlMessage) ? options.warnHtmlMessage : true;
   let _escapeParameter = !!options.escapeParameter;
@@ -4496,7 +4460,7 @@ function createComposer$1(options = {}) {
   const getCoreContext = () => {
     _isGlobal && setFallbackContext(null);
     const ctxOptions = {
-      version: VERSION$1,
+      version: VERSION,
       locale: _locale.value,
       fallbackLocale: _fallbackLocale.value,
       messages: _messages.value,
@@ -4565,7 +4529,7 @@ function createComposer$1(options = {}) {
   }
   function setMissingHandler(handler) {
     if (handler !== null) {
-      _runtimeMissing = defineCoreMissingHandler$1(handler);
+      _runtimeMissing = defineCoreMissingHandler(handler);
     }
     _missing = handler;
     _context.missing = _runtimeMissing;
@@ -4591,7 +4555,7 @@ function createComposer$1(options = {}) {
     } else if (successCondition(ret)) {
       return ret;
     } else {
-      throw createI18nError$1(I18nErrorCodes$1.UNEXPECTED_RETURN_TYPE);
+      throw createI18nError(I18nErrorCodes.UNEXPECTED_RETURN_TYPE);
     }
   };
   function t(...args) {
@@ -4600,7 +4564,7 @@ function createComposer$1(options = {}) {
   function rt(...args) {
     const [arg1, arg2, arg3] = args;
     if (arg3 && !isObject$3(arg3)) {
-      throw createI18nError$1(I18nErrorCodes$1.INVALID_ARGUMENT);
+      throw createI18nError(I18nErrorCodes.INVALID_ARGUMENT);
     }
     return t(...[arg1, arg2, assign({ resolvedMessage: true }, arg3 || {})]);
   }
@@ -4611,7 +4575,7 @@ function createComposer$1(options = {}) {
     return wrapWithDeps((context2) => Reflect.apply(number, null, [context2, ...args]), () => parseNumberArgs(...args), "number format", (root) => Reflect.apply(root.n, root, [...args]), () => MISSING_RESOLVE_VALUE, (val) => isString(val));
   }
   function normalize(values) {
-    return values.map((val) => isString(val) || isNumber$1(val) || isBoolean(val) ? createTextNode$1(String(val)) : val);
+    return values.map((val) => isString(val) || isNumber$1(val) || isBoolean(val) ? createTextNode(String(val)) : val);
   }
   const interpolate = (val) => val;
   const processor = {
@@ -4630,13 +4594,13 @@ function createComposer$1(options = {}) {
         _context2.processor = null;
       }
       return ret;
-    }, () => parseTranslateArgs(...args), "translate", (root) => root[TranslateVNodeSymbol$1](...args), (key) => [createTextNode$1(key)], (val) => isArray$1(val));
+    }, () => parseTranslateArgs(...args), "translate", (root) => root[TranslateVNodeSymbol](...args), (key) => [createTextNode(key)], (val) => isArray$1(val));
   }
   function numberParts(...args) {
-    return wrapWithDeps((context2) => Reflect.apply(number, null, [context2, ...args]), () => parseNumberArgs(...args), "number format", (root) => root[NumberPartsSymbol$1](...args), NOOP_RETURN_ARRAY$1, (val) => isString(val) || isArray$1(val));
+    return wrapWithDeps((context2) => Reflect.apply(number, null, [context2, ...args]), () => parseNumberArgs(...args), "number format", (root) => root[NumberPartsSymbol](...args), NOOP_RETURN_ARRAY, (val) => isString(val) || isArray$1(val));
   }
   function datetimeParts(...args) {
-    return wrapWithDeps((context2) => Reflect.apply(datetime, null, [context2, ...args]), () => parseDateTimeArgs(...args), "datetime format", (root) => root[DatetimePartsSymbol$1](...args), NOOP_RETURN_ARRAY$1, (val) => isString(val) || isArray$1(val));
+    return wrapWithDeps((context2) => Reflect.apply(datetime, null, [context2, ...args]), () => parseDateTimeArgs(...args), "datetime format", (root) => root[DatetimePartsSymbol](...args), NOOP_RETURN_ARRAY, (val) => isString(val) || isArray$1(val));
   }
   function setPluralRules(rules) {
     _pluralRules = rules;
@@ -4653,7 +4617,7 @@ function createComposer$1(options = {}) {
       return isMessageAST(resolved) || isMessageFunction(resolved) || isString(resolved);
     }, () => [key], "translate exists", (root) => {
       return Reflect.apply(root.te, root, [key, locale2]);
-    }, NOOP_RETURN_FALSE$1, (val) => isBoolean(val));
+    }, NOOP_RETURN_FALSE, (val) => isBoolean(val));
   }
   function resolveMessages(key) {
     let messages22 = null;
@@ -4680,7 +4644,7 @@ function createComposer$1(options = {}) {
       const _message = { [locale2]: message };
       for (const key in _message) {
         if (hasOwn(_message, key)) {
-          handleFlatJson$1(_message[key]);
+          handleFlatJson(_message[key]);
         }
       }
       message = _message[locale2];
@@ -4694,7 +4658,7 @@ function createComposer$1(options = {}) {
     if (flatJson) {
       for (const key in _message) {
         if (hasOwn(_message, key)) {
-          handleFlatJson$1(_message[key]);
+          handleFlatJson(_message[key]);
         }
       }
     }
@@ -4728,9 +4692,9 @@ function createComposer$1(options = {}) {
     _context.numberFormats = _numberFormats.value;
     clearNumberFormat(_context, locale2, format2);
   }
-  composerID$1++;
+  composerID++;
   const composer = {
-    id: composerID$1,
+    id: composerID,
     locale,
     fallbackLocale,
     get inheritLocale() {
@@ -4806,7 +4770,7 @@ function createComposer$1(options = {}) {
     setPostTranslationHandler,
     getMissingHandler,
     setMissingHandler,
-    [SetPluralRulesSymbol$1]: setPluralRules
+    [SetPluralRulesSymbol]: setPluralRules
   };
   {
     composer.datetimeFormats = datetimeFormats;
@@ -4822,14 +4786,14 @@ function createComposer$1(options = {}) {
     composer.getNumberFormat = getNumberFormat;
     composer.setNumberFormat = setNumberFormat;
     composer.mergeNumberFormat = mergeNumberFormat;
-    composer[InejctWithOptionSymbol$1] = __injectWithOption;
-    composer[TranslateVNodeSymbol$1] = translateVNode;
-    composer[DatetimePartsSymbol$1] = datetimeParts;
-    composer[NumberPartsSymbol$1] = numberParts;
+    composer[InejctWithOptionSymbol] = __injectWithOption;
+    composer[TranslateVNodeSymbol] = translateVNode;
+    composer[DatetimePartsSymbol] = datetimeParts;
+    composer[NumberPartsSymbol] = numberParts;
   }
   return composer;
 }
-const baseFormatProps$1 = {
+const baseFormatProps = {
   tag: {
     type: [String, Object]
   },
@@ -4847,7 +4811,7 @@ const baseFormatProps$1 = {
     type: Object
   }
 };
-function getInterpolateArg$1({ slots }, keys) {
+function getInterpolateArg({ slots }, keys) {
   if (keys.length === 1 && keys[0] === "default") {
     const ret = slots.default ? slots.default() : [];
     return ret.reduce((slot, current) => {
@@ -4867,7 +4831,7 @@ function getInterpolateArg$1({ slots }, keys) {
     }, create());
   }
 }
-function getFragmentableTag$1() {
+function getFragmentableTag() {
   return Fragment;
 }
 const TranslationImpl = /* @__PURE__ */ defineComponent({
@@ -4882,12 +4846,12 @@ const TranslationImpl = /* @__PURE__ */ defineComponent({
       type: [Number, String],
       validator: (val) => isNumber$1(val) || !isNaN(val)
     }
-  }, baseFormatProps$1),
+  }, baseFormatProps),
   /* eslint-enable */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setup(props, context2) {
     const { slots, attrs } = context2;
-    const i18n = props.i18n || useI18n$1({
+    const i18n = props.i18n || useI18n({
       useScope: props.scope,
       __useComponent: true
     });
@@ -4900,19 +4864,19 @@ const TranslationImpl = /* @__PURE__ */ defineComponent({
       if (props.plural !== void 0) {
         options.plural = isString(props.plural) ? +props.plural : props.plural;
       }
-      const arg = getInterpolateArg$1(context2, keys);
-      const children = i18n[TranslateVNodeSymbol$1](props.keypath, arg, options);
+      const arg = getInterpolateArg(context2, keys);
+      const children = i18n[TranslateVNodeSymbol](props.keypath, arg, options);
       const assignedAttrs = assign(create(), attrs);
-      const tag = isString(props.tag) || isObject$3(props.tag) ? props.tag : getFragmentableTag$1();
+      const tag = isString(props.tag) || isObject$3(props.tag) ? props.tag : getFragmentableTag();
       return h(tag, assignedAttrs, children);
     };
   }
 });
 const Translation = TranslationImpl;
-function isVNode$1(target) {
+function isVNode(target) {
   return isArray$1(target) && !isString(target[0]);
 }
-function renderFormatter$1(props, context2, slotKeys, partFormatter) {
+function renderFormatter(props, context2, slotKeys, partFormatter) {
   const { slots, attrs } = context2;
   return () => {
     const options = { part: true };
@@ -4936,7 +4900,7 @@ function renderFormatter$1(props, context2, slotKeys, partFormatter) {
       children = parts.map((part, index2) => {
         const slot = slots[part.type];
         const node = slot ? slot({ [part.type]: part.value, index: index2, parts }) : [part.value];
-        if (isVNode$1(node)) {
+        if (isVNode(node)) {
           node[0].key = `${part.type}-${index2}`;
         }
         return node;
@@ -4945,7 +4909,7 @@ function renderFormatter$1(props, context2, slotKeys, partFormatter) {
       children = [parts];
     }
     const assignedAttrs = assign(create(), attrs);
-    const tag = isString(props.tag) || isObject$3(props.tag) ? props.tag : getFragmentableTag$1();
+    const tag = isString(props.tag) || isObject$3(props.tag) ? props.tag : getFragmentableTag();
     return h(tag, assignedAttrs, children);
   };
 }
@@ -4960,17 +4924,17 @@ const NumberFormatImpl = /* @__PURE__ */ defineComponent({
     format: {
       type: [String, Object]
     }
-  }, baseFormatProps$1),
+  }, baseFormatProps),
   /* eslint-enable */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setup(props, context2) {
-    const i18n = props.i18n || useI18n$1({
+    const i18n = props.i18n || useI18n({
       useScope: props.scope,
       __useComponent: true
     });
-    return renderFormatter$1(props, context2, NUMBER_FORMAT_OPTIONS_KEYS, (...args) => (
+    return renderFormatter(props, context2, NUMBER_FORMAT_OPTIONS_KEYS, (...args) => (
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      i18n[NumberPartsSymbol$1](...args)
+      i18n[NumberPartsSymbol](...args)
     ));
   }
 });
@@ -4986,22 +4950,22 @@ const DatetimeFormatImpl = /* @__PURE__ */ defineComponent({
     format: {
       type: [String, Object]
     }
-  }, baseFormatProps$1),
+  }, baseFormatProps),
   /* eslint-enable */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   setup(props, context2) {
-    const i18n = props.i18n || useI18n$1({
+    const i18n = props.i18n || useI18n({
       useScope: props.scope,
       __useComponent: true
     });
-    return renderFormatter$1(props, context2, DATETIME_FORMAT_OPTIONS_KEYS, (...args) => (
+    return renderFormatter(props, context2, DATETIME_FORMAT_OPTIONS_KEYS, (...args) => (
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      i18n[DatetimePartsSymbol$1](...args)
+      i18n[DatetimePartsSymbol](...args)
     ));
   }
 });
 const DatetimeFormat = DatetimeFormatImpl;
-function getComposer$1$1(i18n, instance) {
+function getComposer$1(i18n, instance) {
   const i18nInternal = i18n;
   if (i18n.mode === "composition") {
     return i18nInternal.__getInstance(instance) || i18n.global;
@@ -5014,9 +4978,9 @@ function vTDirective(i18n) {
   const _process = (binding) => {
     const { instance, value } = binding;
     if (!instance || !instance.$) {
-      throw createI18nError$1(I18nErrorCodes$1.UNEXPECTED_ERROR);
+      throw createI18nError(I18nErrorCodes.UNEXPECTED_ERROR);
     }
-    const composer = getComposer$1$1(i18n, instance.$);
+    const composer = getComposer$1(i18n, instance.$);
     const parsedValue = parseValue(value);
     return [
       Reflect.apply(composer.t, composer, [...makeParams(parsedValue)]),
@@ -5059,11 +5023,11 @@ function parseValue(value) {
     return { path: value };
   } else if (isPlainObject(value)) {
     if (!("path" in value)) {
-      throw createI18nError$1(I18nErrorCodes$1.REQUIRED_VALUE, "path");
+      throw createI18nError(I18nErrorCodes.REQUIRED_VALUE, "path");
     }
     return value;
   } else {
-    throw createI18nError$1(I18nErrorCodes$1.INVALID_VALUE);
+    throw createI18nError(I18nErrorCodes.INVALID_VALUE);
   }
 }
 function makeParams(value) {
@@ -5093,7 +5057,7 @@ function apply(app, i18n, ...options) {
     app.directive("t", vTDirective(i18n));
   }
 }
-const I18nInjectionKey$1 = /* @__PURE__ */ makeSymbol("global-vue-i18n");
+const I18nInjectionKey = /* @__PURE__ */ makeSymbol("global-vue-i18n");
 function createI18n(options = {}, VueI18nLegacy) {
   const __globalInjection = isBoolean(options.globalInjection) ? options.globalInjection : true;
   const __instances = /* @__PURE__ */ new Map();
@@ -5154,20 +5118,20 @@ function createI18n(options = {}, VueI18nLegacy) {
   };
   return i18n;
 }
-function useI18n$1(options = {}) {
+function useI18n(options = {}) {
   const instance = getCurrentInstance();
   if (instance == null) {
-    throw createI18nError$1(I18nErrorCodes$1.MUST_BE_CALL_SETUP_TOP);
+    throw createI18nError(I18nErrorCodes.MUST_BE_CALL_SETUP_TOP);
   }
   if (!instance.isCE && instance.appContext.app != null && !instance.appContext.app.__VUE_I18N_SYMBOL__) {
-    throw createI18nError$1(I18nErrorCodes$1.NOT_INSTALLED);
+    throw createI18nError(I18nErrorCodes.NOT_INSTALLED);
   }
-  const i18n = getI18nInstance$1(instance);
-  const gl = getGlobalComposer$1(i18n);
-  const componentOptions = getComponentOptions$1(instance);
-  const scope = getScope$1(options, componentOptions);
+  const i18n = getI18nInstance(instance);
+  const gl = getGlobalComposer(i18n);
+  const componentOptions = getComponentOptions(instance);
+  const scope = getScope(options, componentOptions);
   if (scope === "global") {
-    adjustI18nResources$1(gl, options, componentOptions);
+    adjustI18nResources(gl, options, componentOptions);
     return gl;
   }
   if (scope === "parent") {
@@ -5187,9 +5151,9 @@ function useI18n$1(options = {}) {
     if (gl) {
       composerOptions.__root = gl;
     }
-    composer = createComposer$1(composerOptions);
+    composer = createComposer(composerOptions);
     if (i18nInternal.__composerExtend) {
-      composer[DisposeSymbol$1] = i18nInternal.__composerExtend(composer);
+      composer[DisposeSymbol] = i18nInternal.__composerExtend(composer);
     }
     i18nInternal.__setInstance(instance, composer);
   }
@@ -5197,29 +5161,29 @@ function useI18n$1(options = {}) {
 }
 function createGlobal(options, legacyMode, VueI18nLegacy) {
   const scope = effectScope();
-  const obj = scope.run(() => createComposer$1(options));
+  const obj = scope.run(() => createComposer(options));
   if (obj == null) {
-    throw createI18nError$1(I18nErrorCodes$1.UNEXPECTED_ERROR);
+    throw createI18nError(I18nErrorCodes.UNEXPECTED_ERROR);
   }
   return [scope, obj];
 }
-function getI18nInstance$1(instance) {
-  const i18n = inject(!instance.isCE ? instance.appContext.app.__VUE_I18N_SYMBOL__ : I18nInjectionKey$1);
+function getI18nInstance(instance) {
+  const i18n = inject(!instance.isCE ? instance.appContext.app.__VUE_I18N_SYMBOL__ : I18nInjectionKey);
   if (!i18n) {
-    throw createI18nError$1(!instance.isCE ? I18nErrorCodes$1.UNEXPECTED_ERROR : I18nErrorCodes$1.NOT_INSTALLED_WITH_PROVIDE);
+    throw createI18nError(!instance.isCE ? I18nErrorCodes.UNEXPECTED_ERROR : I18nErrorCodes.NOT_INSTALLED_WITH_PROVIDE);
   }
   return i18n;
 }
-function getScope$1(options, componentOptions) {
+function getScope(options, componentOptions) {
   return isEmptyObject(options) ? "__i18n" in componentOptions ? "local" : "global" : !options.useScope ? "local" : options.useScope;
 }
-function getGlobalComposer$1(i18n) {
+function getGlobalComposer(i18n) {
   return i18n.mode === "composition" ? i18n.global : i18n.global.__composer;
 }
 function getComposer$3(i18n, target, useComponent = false) {
   let composer = null;
   const root = target.root;
-  let current = getParentComponentInstance$1(target, useComponent);
+  let current = getParentComponentInstance(target, useComponent);
   while (current != null) {
     const i18nInternal = i18n;
     if (i18n.mode === "composition") {
@@ -5235,7 +5199,7 @@ function getComposer$3(i18n, target, useComponent = false) {
   }
   return composer;
 }
-function getParentComponentInstance$1(target, useComponent = false) {
+function getParentComponentInstance(target, useComponent = false) {
   if (target == null) {
     return null;
   }
@@ -5252,7 +5216,7 @@ function injectGlobalFields(app, composer) {
   globalExportProps.forEach((prop) => {
     const desc = Object.getOwnPropertyDescriptor(composer, prop);
     if (!desc) {
-      throw createI18nError$1(I18nErrorCodes$1.UNEXPECTED_ERROR);
+      throw createI18nError(I18nErrorCodes.UNEXPECTED_ERROR);
     }
     const wrap = isRef(desc.value) ? {
       get() {
@@ -5273,7 +5237,7 @@ function injectGlobalFields(app, composer) {
   globalExportMethods.forEach((method) => {
     const desc = Object.getOwnPropertyDescriptor(composer, method);
     if (!desc || !desc.value) {
-      throw createI18nError$1(I18nErrorCodes$1.UNEXPECTED_ERROR);
+      throw createI18nError(I18nErrorCodes.UNEXPECTED_ERROR);
     }
     Object.defineProperty(app.config.globalProperties, `$${method}`, desc);
   });
@@ -5519,7 +5483,7 @@ const useAdminSession = () => {
   return { admin: adminRef, loadAdmin, resetAdmin };
 };
 const useAdminPermissions = () => {
-  const { locale } = useI18n$1();
+  const { locale } = useI18n();
   const { admin: adminRef, loadAdmin, resetAdmin } = useAdminSession();
   const permissions = computed(() => adminRef.value?.permissions);
   const isSuper = computed(() => isSuperAdmin(adminRef.value?.username));
@@ -5601,6 +5565,158 @@ const useSettings = () => {
     getSetting
   };
 };
+const normalizeLocale = (locale) => String(locale || "").trim().replaceAll("_", "-");
+const toSettingLocale = (locale) => locale.replaceAll("-", "_");
+const resolveStrictLocalizedSetting = (settings, baseKey, locale) => {
+  const normalized = normalizeLocale(locale);
+  const lower = normalized.toLowerCase();
+  let candidates;
+  if (!normalized || lower === "en" || lower.startsWith("en-")) {
+    candidates = [baseKey, `en_${baseKey}`];
+  } else if (lower === "zh-hk" || lower === "zh-tw" || lower === "zh-mo") {
+    candidates = [
+      `${toSettingLocale(normalized)}_${baseKey}`,
+      `zh_HK_${baseKey}`,
+      `zh_TW_${baseKey}`
+    ];
+  } else {
+    const baseLang = normalized.split("-")[0] || "";
+    candidates = [
+      `${toSettingLocale(normalized)}_${baseKey}`,
+      ...baseLang && baseLang.toLowerCase() !== "en" ? [`${toSettingLocale(baseLang)}_${baseKey}`] : []
+    ];
+  }
+  for (const key of new Set(candidates)) {
+    const value = String(settings?.[key] ?? "").trim();
+    if (value) return value;
+  }
+  return "";
+};
+const resolveThemeDisplayName = (theme2) => {
+  const key = String(theme2 || "").trim();
+  if (!key) return "";
+  return String(themeDisplayMetadata[key]?.name || "").trim();
+};
+const resolveFixedThemeBrandName = (theme2) => {
+  const key = String(theme2 || "").trim();
+  if (!key) return "";
+  const meta = themeDisplayMetadata[key];
+  return meta?.fixedBrand === true ? String(meta.name || "").trim() : "";
+};
+const hasFixedThemeBrand = (theme2) => {
+  const key = String(theme2 || "").trim();
+  return Boolean(key && themeDisplayMetadata[key]?.fixedBrand === true);
+};
+const resolveSiteBrandName = (settings, locale, theme2, fallback = "") => {
+  const fixedBrand = resolveFixedThemeBrandName(theme2);
+  if (fixedBrand) return fixedBrand;
+  return resolveLocalizedSetting(settings, "site_name", locale) || resolveThemeDisplayName(theme2) || fallback;
+};
+const resolveSiteBrandDescription = (settings, locale, theme2, fallback = "") => {
+  const key = String(theme2 || "").trim();
+  const meta = key ? themeDisplayMetadata[key] : void 0;
+  if (meta?.fixedBrand === true) {
+    return String(meta.description || "").trim() || fallback;
+  }
+  return resolveLocalizedSetting(settings, "site_description", locale, fallback);
+};
+const resolveSiteBrandLogo = (settings, locale, theme2) => {
+  const key = String(theme2 || "").trim();
+  const meta = key ? themeDisplayMetadata[key] : void 0;
+  if (meta?.fixedBrand === true) {
+    return String(meta.image || "").trim();
+  }
+  return resolveLocalizedSetting(settings, "site_logo", locale);
+};
+const resolveSiteOrganizationName = (settings, locale, theme2, fallback = "") => {
+  const brandName = resolveSiteBrandName(settings, locale, theme2, fallback);
+  if (hasFixedThemeBrand(theme2)) return brandName;
+  return resolveLocalizedSetting(settings, "company_name", locale, brandName);
+};
+const resolveSiteFallbackTitle = (settings, locale, theme2, fallback = "") => {
+  const fixedBrand = resolveFixedThemeBrandName(theme2);
+  if (fixedBrand) return fixedBrand;
+  return resolveStrictLocalizedSetting(settings, "site_title", locale) || resolveLocalizedSetting(settings, "site_name", locale) || resolveLocalizedSetting(settings, "site_title", locale) || resolveThemeDisplayName(theme2) || fallback;
+};
+const useLocalizedSettings = () => {
+  const { settings } = useSettings();
+  const { locale } = useI18n();
+  const getLocalizedSetting = (key, defaultValue = "") => {
+    return resolveLocalizedSetting(settings.value, key, locale.value, defaultValue);
+  };
+  return {
+    getLocalizedSetting
+  };
+};
+const useActiveTheme = (options = {}) => {
+  const { getSetting } = useSettings();
+  const config = /* @__PURE__ */ useRuntimeConfig();
+  return computed(() => {
+    const devTheme = String(config.public.devTheme || "");
+    const configuredTheme = getSetting("active_theme") || "";
+    const requestedTheme = devTheme || configuredTheme;
+    if (options.strict && requestedTheme && requestedTheme !== "core" && !publishedOptionalThemeSet.has(requestedTheme)) {
+      throw createError({
+        statusCode: 503,
+        statusMessage: "The configured theme is unavailable in this release",
+        message: `Requested theme "${requestedTheme}" is not bundled. Available themes: ${publishedOptionalThemes.join(", ") || "core only"}.`,
+        fatal: true
+      });
+    }
+    return resolveActiveTheme(configuredTheme, devTheme, publishedOptionalThemes);
+  });
+};
+const _sfc_main$11 = /* @__PURE__ */ defineComponent({
+  __name: "about",
+  __ssrInlineRender: true,
+  setup(__props) {
+    const { settings } = useSettings();
+    const { getLocalizedSetting } = useLocalizedSettings();
+    const { t, locale } = useI18n();
+    const theme2 = useActiveTheme();
+    const brand = computed(() => resolveSiteBrandName(settings.value, locale.value, theme2.value));
+    const description2 = computed(() => resolveSiteBrandDescription(settings.value, locale.value, theme2.value));
+    const pageTitle = computed(() => [t("site.core.about.title"), brand.value].filter(Boolean).join(" · "));
+    const details = computed(() => {
+      if (hasFixedThemeBrand(theme2.value)) return [];
+      return [
+        { label: t("site.core.about.company"), value: getLocalizedSetting("company_name") },
+        { label: t("site.core.about.location"), value: getLocalizedSetting("company_address") },
+        { label: t("site.core.about.support"), value: getLocalizedSetting("support_email") },
+        { label: t("site.core.about.phone"), value: getLocalizedSetting("company_phone") }
+      ].filter((entry2) => entry2.value);
+    });
+    useSeoMeta({ title: pageTitle, description: description2 });
+    return (_ctx, _push, _parent, _attrs) => {
+      _push(`<main${ssrRenderAttrs(mergeProps({ class: "mx-auto max-w-4xl px-6 py-20" }, _attrs))}><h1 class="text-4xl font-bold tracking-tight">${ssrInterpolate(unref(pageTitle))}</h1>`);
+      if (unref(description2)) {
+        _push(`<p class="mt-6 text-lg leading-relaxed">${ssrInterpolate(unref(description2))}</p>`);
+      } else {
+        _push(`<!---->`);
+      }
+      if (unref(details).length) {
+        _push(`<dl class="mt-12 grid gap-6 border-t border-gray-200 pt-8 sm:grid-cols-2 dark:border-gray-800"><!--[-->`);
+        ssrRenderList(unref(details), (detail) => {
+          _push(`<div><dt class="text-sm text-gray-500">${ssrInterpolate(detail.label)}</dt><dd class="mt-1 font-medium">${ssrInterpolate(detail.value)}</dd></div>`);
+        });
+        _push(`<!--]--></dl>`);
+      } else {
+        _push(`<!---->`);
+      }
+      _push(`</main>`);
+    };
+  }
+});
+const _sfc_setup$11 = _sfc_main$11.setup;
+_sfc_main$11.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/about.vue");
+  return _sfc_setup$11 ? _sfc_setup$11(props, ctx) : void 0;
+};
+const __vite_glob_0_0$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+  __proto__: null,
+  default: _sfc_main$11
+}, Symbol.toStringTag, { value: "Module" }));
 function set(obj, key, val) {
   if (typeof val.value === "object") val.value = klona(val.value);
   if (!val.enumerable || val.get || val.set || !val.configurable || !val.writable || key === "__proto__") {
@@ -5660,7 +5776,7 @@ const cfg0 = defineAppConfig({
   }
 });
 const inlineConfig = {
-  "appVersion": "1.1.27",
+  "appVersion": "1.1.28",
   "nuxt": {},
   "ui": {
     "colors": {
@@ -6317,67 +6433,6 @@ const __nuxt_component_0$1 = defineComponent({
 const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   default: __nuxt_component_0$1
-}, Symbol.toStringTag, { value: "Module" }));
-const _sfc_main$11 = /* @__PURE__ */ defineComponent({
-  __name: "about",
-  __ssrInlineRender: true,
-  setup(__props) {
-    const { getSetting } = useSettings();
-    return (_ctx, _push, _parent, _attrs) => {
-      const _component_Icon = __nuxt_component_0$1;
-      _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-[#09090b]" }, _attrs))}><div class="max-w-[1440px] mx-auto w-full"><div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-16 overflow-hidden"><div class="absolute inset-0 pointer-events-none"><div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-purple-600/10 rounded-full blur-[120px] opacity-50"></div></div><div class="relative z-10 text-center mb-16"><h1 class="text-4xl md:text-5xl font-sans font-bold mb-4"><span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">${ssrInterpolate(_ctx.$t("site.core.about.title"))}</span></h1><p class="text-gray-400 text-lg max-w-2xl mx-auto mt-6">${ssrInterpolate(_ctx.$t("site.core.about.subtitle", { companyName: unref(getSetting)("company_name") || _ctx.$t("site.core.about.companyName") }))}</p></div></div><div class="grid gap-20 px-4 sm:px-6"><div class="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center"><div><h2 class="text-3xl font-sans font-bold text-white mb-6">${ssrInterpolate(unref(getSetting)("company_name") || _ctx.$t("site.core.about.companyName"))}</h2><p class="text-gray-300 leading-relaxed mb-8"> Leveraging cutting-edge artificial intelligence technology to create creative and emotionally resonant short drama works, bringing audiences a brand new audiovisual experience. </p><div class="space-y-8"><div class="flex items-start space-x-4"><div class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg mr-3">`);
-      _push(ssrRenderComponent(_component_Icon, {
-        name: "ph:target",
-        class: "w-5 h-5 text-white"
-      }, null, _parent));
-      _push(`</div><div><h3 class="text-white font-medium mb-1">${ssrInterpolate(_ctx.$t("site.core.about.mission"))}</h3><p class="text-gray-400 text-sm leading-relaxed">${ssrInterpolate(_ctx.$t("site.core.about.missionDesc"))}</p></div></div><div class="flex items-start space-x-4"><div class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg">`);
-      _push(ssrRenderComponent(_component_Icon, {
-        name: "ph:eye",
-        class: "w-5 h-5 text-white"
-      }, null, _parent));
-      _push(`</div><div><h3 class="text-white font-medium mb-1">${ssrInterpolate(_ctx.$t("site.core.about.vision"))}</h3><p class="text-gray-400 text-sm leading-relaxed">${ssrInterpolate(_ctx.$t("site.core.about.visionDesc"))}</p></div></div><div class="flex items-start space-x-4"><div class="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center flex-shrink-0 shadow-lg">`);
-      _push(ssrRenderComponent(_component_Icon, {
-        name: "ph:diamond",
-        class: "w-5 h-5 text-white"
-      }, null, _parent));
-      _push(`</div><div><h3 class="text-white font-medium mb-1">${ssrInterpolate(_ctx.$t("site.core.about.values"))}</h3><p class="text-gray-400 text-sm leading-relaxed">${ssrInterpolate(_ctx.$t("site.core.about.valuesDesc"))}</p></div></div></div></div><div class="relative z-10"><div class="aspect-square rounded-2xl overflow-hidden bg-white/5 backdrop-blur-md border border-white/10 p-2 shadow-2xl"><img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&amp;h=800&amp;fit=crop" alt="Team collaboration" class="w-full h-full object-cover rounded-xl"></div><div class="absolute -bottom-6 -left-6 md:-left-10 bg-[#121214]/90 backdrop-blur-xl border border-gray-800 shadow-[0_0_30px_rgba(168,85,247,0.2)] p-4 rounded-xl max-w-xs z-10"><div class="flex items-center space-x-3"><div class="w-12 h-12 rounded-full bg-gradient-to-tr from-orange-400 to-rose-500 flex items-center justify-center shrink-0">`);
-      _push(ssrRenderComponent(_component_Icon, {
-        name: "ph:medal-fill",
-        class: "w-6 h-6 text-white"
-      }, null, _parent));
-      _push(`</div><div><p class="text-white font-semibold">${ssrInterpolate(_ctx.$t("site.core.about.industryLeader"))}</p><p class="text-gray-400 text-sm">${ssrInterpolate(_ctx.$t("site.core.about.industryLeaderDesc"))}</p></div></div></div></div></div><div class="bg-[#121214] border border-gray-800/50 rounded-3xl p-8 md:p-12 relative z-10"><div class="text-center mb-10"><h2 class="text-3xl font-bold text-white mb-4">${ssrInterpolate(_ctx.$t("site.core.about.companyDetails"))}</h2><p class="text-gray-400">${ssrInterpolate(_ctx.$t("site.core.about.companyDetailsDesc"))}</p></div><div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8"><div class="text-center"><div class="w-12 h-12 mx-auto rounded-full bg-gray-800 flex items-center justify-center mb-4">`);
-      _push(ssrRenderComponent(_component_Icon, {
-        name: "ph:buildings",
-        class: "w-6 h-6 text-gray-300"
-      }, null, _parent));
-      _push(`</div><h4 class="text-sm font-medium text-gray-500 mb-1 uppercase tracking-wider">${ssrInterpolate(_ctx.$t("site.core.about.company"))}</h4><p class="text-white font-medium">${ssrInterpolate(unref(getSetting)("company_name"))}</p></div><div class="text-center"><div class="w-12 h-12 mx-auto rounded-full bg-gray-800 flex items-center justify-center mb-4">`);
-      _push(ssrRenderComponent(_component_Icon, {
-        name: "ph:map-pin",
-        class: "w-6 h-6 text-gray-300"
-      }, null, _parent));
-      _push(`</div><h4 class="text-sm font-medium text-gray-500 mb-1 uppercase tracking-wider">${ssrInterpolate(_ctx.$t("site.core.about.location"))}</h4><p class="text-white font-medium">${ssrInterpolate(unref(getSetting)("company_address") || _ctx.$t("site.core.about.globalRemote"))}</p></div><div class="text-center"><div class="w-12 h-12 mx-auto rounded-full bg-gray-800 flex items-center justify-center mb-4">`);
-      _push(ssrRenderComponent(_component_Icon, {
-        name: "ph:envelope-simple",
-        class: "w-6 h-6 text-gray-300"
-      }, null, _parent));
-      _push(`</div><h4 class="text-sm font-medium text-gray-500 mb-1 uppercase tracking-wider">${ssrInterpolate(_ctx.$t("site.core.about.support"))}</h4><p class="text-white font-medium">${ssrInterpolate(unref(getSetting)("support_email"))}</p></div><div class="text-center"><div class="w-12 h-12 mx-auto rounded-full bg-gray-800 flex items-center justify-center mb-4">`);
-      _push(ssrRenderComponent(_component_Icon, {
-        name: "ph:phone",
-        class: "w-6 h-6 text-gray-300"
-      }, null, _parent));
-      _push(`</div><h4 class="text-sm font-medium text-gray-500 mb-1 uppercase tracking-wider">${ssrInterpolate(_ctx.$t("site.core.about.phone"))}</h4><p class="text-white font-medium">${ssrInterpolate(unref(getSetting)("company_phone") || _ctx.$t("site.core.about.availableViaEmail"))}</p></div></div></div></div></div></div>`);
-    };
-  }
-});
-const _sfc_setup$11 = _sfc_main$11.setup;
-_sfc_main$11.setup = (props, ctx) => {
-  const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/about.vue");
-  return _sfc_setup$11 ? _sfc_setup$11(props, ctx) : void 0;
-};
-const __vite_glob_0_0$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
-  __proto__: null,
-  default: _sfc_main$11
 }, Symbol.toStringTag, { value: "Module" }));
 function clamp(value, min = Number.NEGATIVE_INFINITY, max = Number.POSITIVE_INFINITY) {
   return Math.min(max, Math.max(min, value));
@@ -12810,7 +12865,7 @@ const _sfc_main$10 = {
 const _sfc_setup$10 = _sfc_main$10.setup;
 _sfc_main$10.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Icon.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Icon.vue");
   return _sfc_setup$10 ? _sfc_setup$10(props, ctx) : void 0;
 };
 function omit(data, keys) {
@@ -13264,7 +13319,7 @@ const _sfc_main$$ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
 const _sfc_setup$$ = _sfc_main$$.setup;
 _sfc_main$$.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Chip.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Chip.vue");
   return _sfc_setup$$ ? _sfc_setup$$(props, ctx) : void 0;
 };
 const theme$k = {
@@ -13453,7 +13508,7 @@ const _sfc_main$_ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
 const _sfc_setup$_ = _sfc_main$_.setup;
 _sfc_main$_.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Avatar.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Avatar.vue");
   return _sfc_setup$_ ? _sfc_setup$_(props, ctx) : void 0;
 };
 const firstNonUndefined = (...args) => args.find((arg) => arg !== void 0);
@@ -13806,7 +13861,7 @@ const _sfc_main$Z = {
 const _sfc_setup$Z = _sfc_main$Z.setup;
 _sfc_main$Z.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/LinkBase.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/LinkBase.vue");
   return _sfc_setup$Z ? _sfc_setup$Z(props, ctx) : void 0;
 };
 const theme$j = {
@@ -14006,7 +14061,7 @@ const _sfc_main$Y = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
 const _sfc_setup$Y = _sfc_main$Y.setup;
 _sfc_main$Y.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Link.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Link.vue");
   return _sfc_setup$Y ? _sfc_setup$Y(props, ctx) : void 0;
 };
 const theme$i = {
@@ -14605,7 +14660,7 @@ const _sfc_main$X = {
 const _sfc_setup$X = _sfc_main$X.setup;
 _sfc_main$X.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Button.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Button.vue");
   return _sfc_setup$X ? _sfc_setup$X(props, ctx) : void 0;
 };
 const localeCodes = [
@@ -14617,72 +14672,72 @@ const localeCodes = [
 const localeLoaders = {
   en: [
     {
-      key: "locale_common_46json_6ee6d655",
+      key: "locale_common_46json_d9ff944b",
       load: () => import(
         './common-CwWEomJY.mjs'
-        /* webpackChunkName: "locale_common_46json_6ee6d655" */
+        /* webpackChunkName: "locale_common_46json_d9ff944b" */
       ),
       cache: true
     },
     {
-      key: "locale_site_46json_cb5086d8",
+      key: "locale_site_46json_28d78c77",
       load: () => import(
         './site-CotAxWow.mjs'
-        /* webpackChunkName: "locale_site_46json_cb5086d8" */
+        /* webpackChunkName: "locale_site_46json_28d78c77" */
       ),
       cache: true
     }
   ],
   zh: [
     {
-      key: "locale_common_46json_2f6f1799",
+      key: "locale_common_46json_a17ebeb8",
       load: () => import(
         './common-BJmwMvwu.mjs'
-        /* webpackChunkName: "locale_common_46json_2f6f1799" */
+        /* webpackChunkName: "locale_common_46json_a17ebeb8" */
       ),
       cache: true
     },
     {
-      key: "locale_site_46json_8035ad55",
+      key: "locale_site_46json_3077d684",
       load: () => import(
         './site-sEvoiAml.mjs'
-        /* webpackChunkName: "locale_site_46json_8035ad55" */
+        /* webpackChunkName: "locale_site_46json_3077d684" */
       ),
       cache: true
     }
   ],
   "zh-HK": [
     {
-      key: "locale_common_46json_ebe6ee7a",
+      key: "locale_common_46json_f71e1f73",
       load: () => import(
         './common-C_WujmcQ.mjs'
-        /* webpackChunkName: "locale_common_46json_ebe6ee7a" */
+        /* webpackChunkName: "locale_common_46json_f71e1f73" */
       ),
       cache: true
     },
     {
-      key: "locale_site_46json_703cdb0c",
+      key: "locale_site_46json_3e67f01a",
       load: () => import(
         './site-DmHw1A-e.mjs'
-        /* webpackChunkName: "locale_site_46json_703cdb0c" */
+        /* webpackChunkName: "locale_site_46json_3e67f01a" */
       ),
       cache: true
     }
   ],
   ja: [
     {
-      key: "locale_common_46json_2d3538bf",
+      key: "locale_common_46json_f27ff91c",
       load: () => import(
         './common-BQOHkU-t.mjs'
-        /* webpackChunkName: "locale_common_46json_2d3538bf" */
+        /* webpackChunkName: "locale_common_46json_f27ff91c" */
       ),
       cache: true
     },
     {
-      key: "locale_site_46json_d1ed590f",
+      key: "locale_site_46json_88fb82cf",
       load: () => import(
         './site-CTFgQ-4W.mjs'
-        /* webpackChunkName: "locale_site_46json_d1ed590f" */
+        /* webpackChunkName: "locale_site_46json_88fb82cf" */
       ),
       cache: true
     }
@@ -14695,11 +14750,11 @@ const normalizedLocales = [
     iso: "en-US",
     files: [
       {
-        path: "/private/tmp/shopark-brand.swloMx/workspace/apay/locales/en/common.json",
+        path: "/Users/hugh/code/hoxi/apay/locales/en/common.json",
         cache: void 0
       },
       {
-        path: "/private/tmp/shopark-brand.swloMx/workspace/apay/locales/en/site.json",
+        path: "/Users/hugh/code/hoxi/apay/locales/en/site.json",
         cache: void 0
       }
     ],
@@ -14718,11 +14773,11 @@ const normalizedLocales = [
     iso: "zh-CN",
     files: [
       {
-        path: "/private/tmp/shopark-brand.swloMx/workspace/apay/locales/zh/common.json",
+        path: "/Users/hugh/code/hoxi/apay/locales/zh/common.json",
         cache: void 0
       },
       {
-        path: "/private/tmp/shopark-brand.swloMx/workspace/apay/locales/zh/site.json",
+        path: "/Users/hugh/code/hoxi/apay/locales/zh/site.json",
         cache: void 0
       }
     ],
@@ -14741,11 +14796,11 @@ const normalizedLocales = [
     iso: "zh-HK",
     files: [
       {
-        path: "/private/tmp/shopark-brand.swloMx/workspace/apay/locales/zh-HK/common.json",
+        path: "/Users/hugh/code/hoxi/apay/locales/zh-HK/common.json",
         cache: void 0
       },
       {
-        path: "/private/tmp/shopark-brand.swloMx/workspace/apay/locales/zh-HK/site.json",
+        path: "/Users/hugh/code/hoxi/apay/locales/zh-HK/site.json",
         cache: void 0
       }
     ],
@@ -14762,11 +14817,11 @@ const normalizedLocales = [
     iso: "ja-JP",
     files: [
       {
-        path: "/private/tmp/shopark-brand.swloMx/workspace/apay/locales/ja/common.json",
+        path: "/Users/hugh/code/hoxi/apay/locales/ja/common.json",
         cache: void 0
       },
       {
-        path: "/private/tmp/shopark-brand.swloMx/workspace/apay/locales/ja/site.json",
+        path: "/Users/hugh/code/hoxi/apay/locales/ja/site.json",
         cache: void 0
       }
     ],
@@ -14888,7 +14943,7 @@ const createUseFetch = defineKeyedFunctionFactory({
   }
 });
 const useFetch = createUseFetch.__nuxt_factory();
-createUseFetch.__nuxt_factory({
+const useLazyFetch = createUseFetch.__nuxt_factory({
   lazy: true,
   // @ts-expect-error private property
   _functionName: "useLazyFetch"
@@ -15093,7 +15148,7 @@ function isVueI18n(target) {
 function getI18nTarget(i18n) {
   return isI18nInstance(i18n) ? i18n.global : i18n;
 }
-function getComposer$1(i18n) {
+function getComposer(i18n) {
   const target = getI18nTarget(i18n);
   if (isComposer(target)) return target;
   if (isVueI18n(target)) return target.__composer;
@@ -15627,7 +15682,7 @@ function createHeadContext(options) {
   const locale = unref(nuxtApp.$i18n.locale);
   const locales = unref(nuxtApp.$i18n.locales).map((x) => isString(x) ? { code: x } : x);
   const currentLocale = locales.find((l) => l.code === locale) || { code: locale };
-  const baseUrl = joinURL(unref(getComposer$1(nuxtApp.$i18n).baseUrl), nuxtApp.$config.app.baseURL);
+  const baseUrl = joinURL(unref(getComposer(nuxtApp.$i18n).baseUrl), nuxtApp.$config.app.baseURL);
   const runtimeI18n = nuxtApp.$config.public.i18n;
   if (!baseUrl) {
     console.warn("I18n `baseUrl` is required to generate valid SEO tag links.");
@@ -15875,6 +15930,13 @@ const isSupportChatOpen = ref(false);
 const supportChatOptions = ref(void 0);
 const supportChatHasUnread = ref(false);
 const supportChatActiveTicketNo = ref("");
+function readStoredSupportThreads() {
+  return [];
+}
+function rememberSupportThread(record) {
+  const next = [record, ...readStoredSupportThreads().filter((item) => item.ticketNo !== record.ticketNo)].slice(0, 20);
+  return next;
+}
 function normalizeSupportAttachments(raw) {
   if (!raw) return [];
   let list = [];
@@ -15983,7 +16045,7 @@ const _sfc_main$W = /* @__PURE__ */ defineComponent({
   __name: "[order_id]",
   __ssrInlineRender: true,
   setup(__props) {
-    const { t } = useI18n$1();
+    const { t } = useI18n();
     const { localePath: localePath2 } = useLocaleRouter();
     const { formatDateTime } = useFormatTime();
     const { open: openSupport } = useSupportChat();
@@ -16359,6 +16421,7 @@ function useUserSession() {
 let checking = false;
 let sessionEstablishing = false;
 let sessionGeneration = 0;
+let forbiddenGeneration = null;
 const beginWebSessionEstablishment = () => {
   sessionEstablishing = true;
   sessionGeneration += 1;
@@ -16390,7 +16453,12 @@ const useWebSessionMonitor = () => {
       acceptNotice(embedded);
       return;
     }
-    if (!session.value?.user) return;
+    if (!session.value?.user) {
+      forbiddenGeneration = null;
+      return;
+    }
+    if (session.value?.employee) return;
+    if (forbiddenGeneration === sessionGeneration) return;
     const generation = sessionGeneration;
     checking = true;
     try {
@@ -16399,7 +16467,13 @@ const useWebSessionMonitor = () => {
         acceptNotice(result.reason);
       }
     } catch (error) {
-      const data = error?.data?.data;
+      const errObj = error;
+      const status = errObj?.statusCode ?? errObj?.status ?? errObj?.response?.status;
+      if (status === 403 && generation === sessionGeneration) {
+        forbiddenGeneration = generation;
+        return;
+      }
+      const data = errObj?.data?.data;
       if (!sessionEstablishing && generation === sessionGeneration && isSessionTerminationNotice(data)) {
         acceptNotice(data);
       }
@@ -16504,7 +16578,7 @@ const _sfc_main$V = /* @__PURE__ */ defineComponent({
   __name: "cancel",
   __ssrInlineRender: true,
   setup(__props) {
-    const { t } = useI18n$1();
+    const { t } = useI18n();
     useHead(() => ({
       title: t("site.payment.cancelledPageTitle"),
       meta: [
@@ -16593,7 +16667,7 @@ const normalizeCurrencyCode$1 = (value) => {
   return /^[A-Z]{3}$/.test(currency) ? currency : "USD";
 };
 const useCurrencyFormat = () => {
-  const { locale } = useI18n$1();
+  const { locale } = useI18n();
   const formatCurrencyAmount = (amountValue, currencyValue) => {
     const amount = Number(amountValue || 0);
     const currency = normalizeCurrencyCode$1(currencyValue);
@@ -16615,7 +16689,7 @@ const useCurrencyFormat = () => {
   return { formatCurrencyAmount, formatCurrencyTotals };
 };
 const useProductPricing = () => {
-  const { locale } = useI18n$1();
+  const { locale } = useI18n();
   const { getSetting } = useSettings();
   const { formatCurrencyAmount } = useCurrencyFormat();
   const context2 = computed(() => createPricingContext(getSetting("currency", "USD"), getSetting("locale_currency_bindings", "{}")));
@@ -16659,778 +16733,6 @@ _sfc_main$U.setup = (props, ctx) => {
   return _sfc_setup$U ? _sfc_setup$U(props, ctx) : void 0;
 };
 const __nuxt_component_4$3 = Object.assign(_sfc_main$U, { __name: "ProductPrice" });
-const VERSION = "10.0.8";
-const I18nErrorCodes = {
-  // composer module errors
-  UNEXPECTED_RETURN_TYPE: CORE_ERROR_CODES_EXTEND_POINT,
-  // 24
-  // legacy module errors
-  INVALID_ARGUMENT: 25,
-  // i18n module errors
-  MUST_BE_CALL_SETUP_TOP: 26,
-  NOT_INSTALLED: 27,
-  NOT_INSTALLED_WITH_PROVIDE: 31,
-  // unexpected error
-  UNEXPECTED_ERROR: 32};
-function createI18nError(code, ...args) {
-  return createCompileError(code, null, void 0);
-}
-const TranslateVNodeSymbol = /* @__PURE__ */ makeSymbol("__translateVNode");
-const DatetimePartsSymbol = /* @__PURE__ */ makeSymbol("__datetimeParts");
-const NumberPartsSymbol = /* @__PURE__ */ makeSymbol("__numberParts");
-const SetPluralRulesSymbol = makeSymbol("__setPluralRules");
-const InejctWithOptionSymbol = /* @__PURE__ */ makeSymbol("__injectWithOption");
-const DisposeSymbol = /* @__PURE__ */ makeSymbol("__dispose");
-function handleFlatJson(obj) {
-  if (!isObject$3(obj)) {
-    return obj;
-  }
-  if (isMessageAST(obj)) {
-    return obj;
-  }
-  for (const key in obj) {
-    if (!hasOwn(obj, key)) {
-      continue;
-    }
-    if (!key.includes(".")) {
-      if (isObject$3(obj[key])) {
-        handleFlatJson(obj[key]);
-      }
-    } else {
-      const subKeys = key.split(".");
-      const lastIndex = subKeys.length - 1;
-      let currentObj = obj;
-      let hasStringValue = false;
-      for (let i = 0; i < lastIndex; i++) {
-        if (subKeys[i] === "__proto__") {
-          throw new Error(`unsafe key: ${subKeys[i]}`);
-        }
-        if (!(subKeys[i] in currentObj)) {
-          currentObj[subKeys[i]] = create();
-        }
-        if (!isObject$3(currentObj[subKeys[i]])) {
-          hasStringValue = true;
-          break;
-        }
-        currentObj = currentObj[subKeys[i]];
-      }
-      if (!hasStringValue) {
-        if (!isMessageAST(currentObj)) {
-          currentObj[subKeys[lastIndex]] = obj[key];
-          delete obj[key];
-        } else {
-          if (!AST_NODE_PROPS_KEYS.includes(subKeys[lastIndex])) {
-            delete obj[key];
-          }
-        }
-      }
-      if (!isMessageAST(currentObj)) {
-        const target = currentObj[subKeys[lastIndex]];
-        if (isObject$3(target)) {
-          handleFlatJson(target);
-        }
-      }
-    }
-  }
-  return obj;
-}
-function getLocaleMessages(locale, options) {
-  const { messages: messages2, __i18n, messageResolver, flatJson } = options;
-  const ret = isPlainObject(messages2) ? messages2 : isArray$1(__i18n) ? create() : { [locale]: create() };
-  if (isArray$1(__i18n)) {
-    __i18n.forEach((custom) => {
-      if ("locale" in custom && "resource" in custom) {
-        const { locale: locale2, resource } = custom;
-        if (locale2) {
-          ret[locale2] = ret[locale2] || create();
-          deepCopy(resource, ret[locale2]);
-        } else {
-          deepCopy(resource, ret);
-        }
-      } else {
-        isString(custom) && deepCopy(JSON.parse(custom), ret);
-      }
-    });
-  }
-  if (messageResolver == null && flatJson) {
-    for (const key in ret) {
-      if (hasOwn(ret, key)) {
-        handleFlatJson(ret[key]);
-      }
-    }
-  }
-  return ret;
-}
-function getComponentOptions(instance) {
-  return instance.type;
-}
-function adjustI18nResources(gl, options, componentOptions) {
-  let messages2 = isObject$3(options.messages) ? options.messages : create();
-  if ("__i18nGlobal" in componentOptions) {
-    messages2 = getLocaleMessages(gl.locale.value, {
-      messages: messages2,
-      __i18n: componentOptions.__i18nGlobal
-    });
-  }
-  const locales = Object.keys(messages2);
-  if (locales.length) {
-    locales.forEach((locale) => {
-      gl.mergeLocaleMessage(locale, messages2[locale]);
-    });
-  }
-  {
-    if (isObject$3(options.datetimeFormats)) {
-      const locales2 = Object.keys(options.datetimeFormats);
-      if (locales2.length) {
-        locales2.forEach((locale) => {
-          gl.mergeDateTimeFormat(locale, options.datetimeFormats[locale]);
-        });
-      }
-    }
-    if (isObject$3(options.numberFormats)) {
-      const locales2 = Object.keys(options.numberFormats);
-      if (locales2.length) {
-        locales2.forEach((locale) => {
-          gl.mergeNumberFormat(locale, options.numberFormats[locale]);
-        });
-      }
-    }
-  }
-}
-function createTextNode(key) {
-  return createVNode(Text, null, key, 0);
-}
-const DEVTOOLS_META = "__INTLIFY_META__";
-const NOOP_RETURN_ARRAY = () => [];
-const NOOP_RETURN_FALSE = () => false;
-let composerID = 0;
-function defineCoreMissingHandler(missing) {
-  return ((ctx, locale, key, type) => {
-    return missing(locale, key, getCurrentInstance() || void 0, type);
-  });
-}
-const getMetaInfo = /* @__NO_SIDE_EFFECTS__ */ () => {
-  const instance = getCurrentInstance();
-  let meta = null;
-  return instance && (meta = getComponentOptions(instance)[DEVTOOLS_META]) ? { [DEVTOOLS_META]: meta } : null;
-};
-function createComposer(options = {}) {
-  const { __root, __injectWithOption } = options;
-  const _isGlobal = __root === void 0;
-  const flatJson = options.flatJson;
-  const _ref = shallowRef;
-  let _inheritLocale = isBoolean(options.inheritLocale) ? options.inheritLocale : true;
-  const _locale = _ref(
-    // prettier-ignore
-    __root && _inheritLocale ? __root.locale.value : isString(options.locale) ? options.locale : DEFAULT_LOCALE
-  );
-  const _fallbackLocale = _ref(
-    // prettier-ignore
-    __root && _inheritLocale ? __root.fallbackLocale.value : isString(options.fallbackLocale) || isArray$1(options.fallbackLocale) || isPlainObject(options.fallbackLocale) || options.fallbackLocale === false ? options.fallbackLocale : _locale.value
-  );
-  const _messages = _ref(getLocaleMessages(_locale.value, options));
-  const _datetimeFormats = _ref(isPlainObject(options.datetimeFormats) ? options.datetimeFormats : { [_locale.value]: {} });
-  const _numberFormats = _ref(isPlainObject(options.numberFormats) ? options.numberFormats : { [_locale.value]: {} });
-  let _missingWarn = __root ? __root.missingWarn : isBoolean(options.missingWarn) || isRegExp(options.missingWarn) ? options.missingWarn : true;
-  let _fallbackWarn = __root ? __root.fallbackWarn : isBoolean(options.fallbackWarn) || isRegExp(options.fallbackWarn) ? options.fallbackWarn : true;
-  let _fallbackRoot = __root ? __root.fallbackRoot : isBoolean(options.fallbackRoot) ? options.fallbackRoot : true;
-  let _fallbackFormat = !!options.fallbackFormat;
-  let _missing = isFunction(options.missing) ? options.missing : null;
-  let _runtimeMissing = isFunction(options.missing) ? defineCoreMissingHandler(options.missing) : null;
-  let _postTranslation = isFunction(options.postTranslation) ? options.postTranslation : null;
-  let _warnHtmlMessage = __root ? __root.warnHtmlMessage : isBoolean(options.warnHtmlMessage) ? options.warnHtmlMessage : true;
-  let _escapeParameter = !!options.escapeParameter;
-  const _modifiers = __root ? __root.modifiers : isPlainObject(options.modifiers) ? options.modifiers : {};
-  let _pluralRules = options.pluralRules || __root && __root.pluralRules;
-  let _context;
-  const getCoreContext = () => {
-    _isGlobal && setFallbackContext(null);
-    const ctxOptions = {
-      version: VERSION,
-      locale: _locale.value,
-      fallbackLocale: _fallbackLocale.value,
-      messages: _messages.value,
-      modifiers: _modifiers,
-      pluralRules: _pluralRules,
-      missing: _runtimeMissing === null ? void 0 : _runtimeMissing,
-      missingWarn: _missingWarn,
-      fallbackWarn: _fallbackWarn,
-      fallbackFormat: _fallbackFormat,
-      unresolving: true,
-      postTranslation: _postTranslation === null ? void 0 : _postTranslation,
-      warnHtmlMessage: _warnHtmlMessage,
-      escapeParameter: _escapeParameter,
-      messageResolver: options.messageResolver,
-      messageCompiler: options.messageCompiler,
-      __meta: { framework: "vue" }
-    };
-    {
-      ctxOptions.datetimeFormats = _datetimeFormats.value;
-      ctxOptions.numberFormats = _numberFormats.value;
-      ctxOptions.__datetimeFormatters = isPlainObject(_context) ? _context.__datetimeFormatters : void 0;
-      ctxOptions.__numberFormatters = isPlainObject(_context) ? _context.__numberFormatters : void 0;
-    }
-    const ctx = createCoreContext(ctxOptions);
-    _isGlobal && setFallbackContext(ctx);
-    return ctx;
-  };
-  _context = getCoreContext();
-  updateFallbackLocale(_context, _locale.value, _fallbackLocale.value);
-  function trackReactivityValues() {
-    return [
-      _locale.value,
-      _fallbackLocale.value,
-      _messages.value,
-      _datetimeFormats.value,
-      _numberFormats.value
-    ];
-  }
-  const locale = computed({
-    get: () => _locale.value,
-    set: (val) => {
-      _locale.value = val;
-      _context.locale = _locale.value;
-    }
-  });
-  const fallbackLocale = computed({
-    get: () => _fallbackLocale.value,
-    set: (val) => {
-      _fallbackLocale.value = val;
-      _context.fallbackLocale = _fallbackLocale.value;
-      updateFallbackLocale(_context, _locale.value, val);
-    }
-  });
-  const messages2 = computed(() => _messages.value);
-  const datetimeFormats = /* @__PURE__ */ computed(() => _datetimeFormats.value);
-  const numberFormats = /* @__PURE__ */ computed(() => _numberFormats.value);
-  function getPostTranslationHandler() {
-    return isFunction(_postTranslation) ? _postTranslation : null;
-  }
-  function setPostTranslationHandler(handler) {
-    _postTranslation = handler;
-    _context.postTranslation = handler;
-  }
-  function getMissingHandler() {
-    return _missing;
-  }
-  function setMissingHandler(handler) {
-    if (handler !== null) {
-      _runtimeMissing = defineCoreMissingHandler(handler);
-    }
-    _missing = handler;
-    _context.missing = _runtimeMissing;
-  }
-  const wrapWithDeps = (fn, argumentParser, warnType, fallbackSuccess, fallbackFail, successCondition) => {
-    trackReactivityValues();
-    let ret;
-    try {
-      if ("production" !== "production" || false) ;
-      if (!_isGlobal) {
-        _context.fallbackContext = __root ? getFallbackContext() : void 0;
-      }
-      ret = fn(_context);
-    } finally {
-      if (!_isGlobal) {
-        _context.fallbackContext = void 0;
-      }
-    }
-    if (warnType !== "translate exists" && // for not `te` (e.g `t`)
-    isNumber$1(ret) && ret === NOT_REOSLVED || warnType === "translate exists" && !ret) {
-      const [key, arg2] = argumentParser();
-      return __root && _fallbackRoot ? fallbackSuccess(__root) : fallbackFail(key);
-    } else if (successCondition(ret)) {
-      return ret;
-    } else {
-      throw createI18nError(I18nErrorCodes.UNEXPECTED_RETURN_TYPE);
-    }
-  };
-  function t(...args) {
-    return wrapWithDeps((context2) => Reflect.apply(translate$1, null, [context2, ...args]), () => parseTranslateArgs(...args), "translate", (root) => Reflect.apply(root.t, root, [...args]), (key) => key, (val) => isString(val));
-  }
-  function rt(...args) {
-    const [arg1, arg2, arg3] = args;
-    if (arg3 && !isObject$3(arg3)) {
-      throw createI18nError(I18nErrorCodes.INVALID_ARGUMENT);
-    }
-    return t(...[arg1, arg2, assign({ resolvedMessage: true }, arg3 || {})]);
-  }
-  function d(...args) {
-    return wrapWithDeps((context2) => Reflect.apply(datetime, null, [context2, ...args]), () => parseDateTimeArgs(...args), "datetime format", (root) => Reflect.apply(root.d, root, [...args]), () => MISSING_RESOLVE_VALUE, (val) => isString(val));
-  }
-  function n(...args) {
-    return wrapWithDeps((context2) => Reflect.apply(number, null, [context2, ...args]), () => parseNumberArgs(...args), "number format", (root) => Reflect.apply(root.n, root, [...args]), () => MISSING_RESOLVE_VALUE, (val) => isString(val));
-  }
-  function normalize(values) {
-    return values.map((val) => isString(val) || isNumber$1(val) || isBoolean(val) ? createTextNode(String(val)) : val);
-  }
-  const interpolate = (val) => val;
-  const processor = {
-    normalize,
-    interpolate,
-    type: "vnode"
-  };
-  function translateVNode(...args) {
-    return wrapWithDeps((context2) => {
-      let ret;
-      const _context2 = context2;
-      try {
-        _context2.processor = processor;
-        ret = Reflect.apply(translate$1, null, [_context2, ...args]);
-      } finally {
-        _context2.processor = null;
-      }
-      return ret;
-    }, () => parseTranslateArgs(...args), "translate", (root) => root[TranslateVNodeSymbol](...args), (key) => [createTextNode(key)], (val) => isArray$1(val));
-  }
-  function numberParts(...args) {
-    return wrapWithDeps((context2) => Reflect.apply(number, null, [context2, ...args]), () => parseNumberArgs(...args), "number format", (root) => root[NumberPartsSymbol](...args), NOOP_RETURN_ARRAY, (val) => isString(val) || isArray$1(val));
-  }
-  function datetimeParts(...args) {
-    return wrapWithDeps((context2) => Reflect.apply(datetime, null, [context2, ...args]), () => parseDateTimeArgs(...args), "datetime format", (root) => root[DatetimePartsSymbol](...args), NOOP_RETURN_ARRAY, (val) => isString(val) || isArray$1(val));
-  }
-  function setPluralRules(rules) {
-    _pluralRules = rules;
-    _context.pluralRules = _pluralRules;
-  }
-  function te(key, locale2) {
-    return wrapWithDeps(() => {
-      if (!key) {
-        return false;
-      }
-      const targetLocale = isString(locale2) ? locale2 : _locale.value;
-      const message = getLocaleMessage(targetLocale);
-      const resolved = _context.messageResolver(message, key);
-      return isMessageAST(resolved) || isMessageFunction(resolved) || isString(resolved);
-    }, () => [key], "translate exists", (root) => {
-      return Reflect.apply(root.te, root, [key, locale2]);
-    }, NOOP_RETURN_FALSE, (val) => isBoolean(val));
-  }
-  function resolveMessages(key) {
-    let messages22 = null;
-    const locales = fallbackWithLocaleChain(_context, _fallbackLocale.value, _locale.value);
-    for (let i = 0; i < locales.length; i++) {
-      const targetLocaleMessages = _messages.value[locales[i]] || {};
-      const messageValue = _context.messageResolver(targetLocaleMessages, key);
-      if (messageValue != null) {
-        messages22 = messageValue;
-        break;
-      }
-    }
-    return messages22;
-  }
-  function tm(key) {
-    const messages22 = resolveMessages(key);
-    return messages22 != null ? messages22 : __root ? __root.tm(key) || {} : {};
-  }
-  function getLocaleMessage(locale2) {
-    return _messages.value[locale2] || {};
-  }
-  function setLocaleMessage(locale2, message) {
-    if (flatJson) {
-      const _message = { [locale2]: message };
-      for (const key in _message) {
-        if (hasOwn(_message, key)) {
-          handleFlatJson(_message[key]);
-        }
-      }
-      message = _message[locale2];
-    }
-    _messages.value[locale2] = message;
-    _context.messages = _messages.value;
-  }
-  function mergeLocaleMessage(locale2, message) {
-    _messages.value[locale2] = _messages.value[locale2] || {};
-    const _message = { [locale2]: message };
-    if (flatJson) {
-      for (const key in _message) {
-        if (hasOwn(_message, key)) {
-          handleFlatJson(_message[key]);
-        }
-      }
-    }
-    message = _message[locale2];
-    deepCopy(message, _messages.value[locale2]);
-    _context.messages = _messages.value;
-  }
-  function getDateTimeFormat(locale2) {
-    return _datetimeFormats.value[locale2] || {};
-  }
-  function setDateTimeFormat(locale2, format2) {
-    _datetimeFormats.value[locale2] = format2;
-    _context.datetimeFormats = _datetimeFormats.value;
-    clearDateTimeFormat(_context, locale2, format2);
-  }
-  function mergeDateTimeFormat(locale2, format2) {
-    _datetimeFormats.value[locale2] = assign(_datetimeFormats.value[locale2] || {}, format2);
-    _context.datetimeFormats = _datetimeFormats.value;
-    clearDateTimeFormat(_context, locale2, format2);
-  }
-  function getNumberFormat(locale2) {
-    return _numberFormats.value[locale2] || {};
-  }
-  function setNumberFormat(locale2, format2) {
-    _numberFormats.value[locale2] = format2;
-    _context.numberFormats = _numberFormats.value;
-    clearNumberFormat(_context, locale2, format2);
-  }
-  function mergeNumberFormat(locale2, format2) {
-    _numberFormats.value[locale2] = assign(_numberFormats.value[locale2] || {}, format2);
-    _context.numberFormats = _numberFormats.value;
-    clearNumberFormat(_context, locale2, format2);
-  }
-  composerID++;
-  const composer = {
-    id: composerID,
-    locale,
-    fallbackLocale,
-    get inheritLocale() {
-      return _inheritLocale;
-    },
-    set inheritLocale(val) {
-      _inheritLocale = val;
-      if (val && __root) {
-        _locale.value = __root.locale.value;
-        _fallbackLocale.value = __root.fallbackLocale.value;
-        updateFallbackLocale(_context, _locale.value, _fallbackLocale.value);
-      }
-    },
-    get availableLocales() {
-      return Object.keys(_messages.value).sort();
-    },
-    messages: messages2,
-    get modifiers() {
-      return _modifiers;
-    },
-    get pluralRules() {
-      return _pluralRules || {};
-    },
-    get isGlobal() {
-      return _isGlobal;
-    },
-    get missingWarn() {
-      return _missingWarn;
-    },
-    set missingWarn(val) {
-      _missingWarn = val;
-      _context.missingWarn = _missingWarn;
-    },
-    get fallbackWarn() {
-      return _fallbackWarn;
-    },
-    set fallbackWarn(val) {
-      _fallbackWarn = val;
-      _context.fallbackWarn = _fallbackWarn;
-    },
-    get fallbackRoot() {
-      return _fallbackRoot;
-    },
-    set fallbackRoot(val) {
-      _fallbackRoot = val;
-    },
-    get fallbackFormat() {
-      return _fallbackFormat;
-    },
-    set fallbackFormat(val) {
-      _fallbackFormat = val;
-      _context.fallbackFormat = _fallbackFormat;
-    },
-    get warnHtmlMessage() {
-      return _warnHtmlMessage;
-    },
-    set warnHtmlMessage(val) {
-      _warnHtmlMessage = val;
-      _context.warnHtmlMessage = val;
-    },
-    get escapeParameter() {
-      return _escapeParameter;
-    },
-    set escapeParameter(val) {
-      _escapeParameter = val;
-      _context.escapeParameter = val;
-    },
-    t,
-    getLocaleMessage,
-    setLocaleMessage,
-    mergeLocaleMessage,
-    getPostTranslationHandler,
-    setPostTranslationHandler,
-    getMissingHandler,
-    setMissingHandler,
-    [SetPluralRulesSymbol]: setPluralRules
-  };
-  {
-    composer.datetimeFormats = datetimeFormats;
-    composer.numberFormats = numberFormats;
-    composer.rt = rt;
-    composer.te = te;
-    composer.tm = tm;
-    composer.d = d;
-    composer.n = n;
-    composer.getDateTimeFormat = getDateTimeFormat;
-    composer.setDateTimeFormat = setDateTimeFormat;
-    composer.mergeDateTimeFormat = mergeDateTimeFormat;
-    composer.getNumberFormat = getNumberFormat;
-    composer.setNumberFormat = setNumberFormat;
-    composer.mergeNumberFormat = mergeNumberFormat;
-    composer[InejctWithOptionSymbol] = __injectWithOption;
-    composer[TranslateVNodeSymbol] = translateVNode;
-    composer[DatetimePartsSymbol] = datetimeParts;
-    composer[NumberPartsSymbol] = numberParts;
-  }
-  return composer;
-}
-const baseFormatProps = {
-  tag: {
-    type: [String, Object]
-  },
-  locale: {
-    type: String
-  },
-  scope: {
-    type: String,
-    // NOTE: avoid https://github.com/microsoft/rushstack/issues/1050
-    validator: (val) => val === "parent" || val === "global",
-    default: "parent"
-    /* ComponentI18nScope */
-  },
-  i18n: {
-    type: Object
-  }
-};
-function getInterpolateArg({ slots }, keys) {
-  if (keys.length === 1 && keys[0] === "default") {
-    const ret = slots.default ? slots.default() : [];
-    return ret.reduce((slot, current) => {
-      return [
-        ...slot,
-        // prettier-ignore
-        ...current.type === Fragment ? current.children : [current]
-      ];
-    }, []);
-  } else {
-    return keys.reduce((arg, key) => {
-      const slot = slots[key];
-      if (slot) {
-        arg[key] = slot();
-      }
-      return arg;
-    }, create());
-  }
-}
-function getFragmentableTag() {
-  return Fragment;
-}
-/* @__PURE__ */ defineComponent({
-  /* eslint-disable */
-  name: "i18n-t",
-  props: assign({
-    keypath: {
-      type: String,
-      required: true
-    },
-    plural: {
-      type: [Number, String],
-      validator: (val) => isNumber$1(val) || !isNaN(val)
-    }
-  }, baseFormatProps),
-  /* eslint-enable */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  setup(props, context2) {
-    const { slots, attrs } = context2;
-    const i18n = props.i18n || useI18n({
-      useScope: props.scope,
-      __useComponent: true
-    });
-    return () => {
-      const keys = Object.keys(slots).filter((key) => key !== "_");
-      const options = create();
-      if (props.locale) {
-        options.locale = props.locale;
-      }
-      if (props.plural !== void 0) {
-        options.plural = isString(props.plural) ? +props.plural : props.plural;
-      }
-      const arg = getInterpolateArg(context2, keys);
-      const children = i18n[TranslateVNodeSymbol](props.keypath, arg, options);
-      const assignedAttrs = assign(create(), attrs);
-      const tag = isString(props.tag) || isObject$3(props.tag) ? props.tag : getFragmentableTag();
-      return h(tag, assignedAttrs, children);
-    };
-  }
-});
-function isVNode(target) {
-  return isArray$1(target) && !isString(target[0]);
-}
-function renderFormatter(props, context2, slotKeys, partFormatter) {
-  const { slots, attrs } = context2;
-  return () => {
-    const options = { part: true };
-    let overrides = create();
-    if (props.locale) {
-      options.locale = props.locale;
-    }
-    if (isString(props.format)) {
-      options.key = props.format;
-    } else if (isObject$3(props.format)) {
-      if (isString(props.format.key)) {
-        options.key = props.format.key;
-      }
-      overrides = Object.keys(props.format).reduce((options2, prop) => {
-        return slotKeys.includes(prop) ? assign(create(), options2, { [prop]: props.format[prop] }) : options2;
-      }, create());
-    }
-    const parts = partFormatter(...[props.value, options, overrides]);
-    let children = [options.key];
-    if (isArray$1(parts)) {
-      children = parts.map((part, index2) => {
-        const slot = slots[part.type];
-        const node = slot ? slot({ [part.type]: part.value, index: index2, parts }) : [part.value];
-        if (isVNode(node)) {
-          node[0].key = `${part.type}-${index2}`;
-        }
-        return node;
-      });
-    } else if (isString(parts)) {
-      children = [parts];
-    }
-    const assignedAttrs = assign(create(), attrs);
-    const tag = isString(props.tag) || isObject$3(props.tag) ? props.tag : getFragmentableTag();
-    return h(tag, assignedAttrs, children);
-  };
-}
-/* @__PURE__ */ defineComponent({
-  /* eslint-disable */
-  name: "i18n-n",
-  props: assign({
-    value: {
-      type: Number,
-      required: true
-    },
-    format: {
-      type: [String, Object]
-    }
-  }, baseFormatProps),
-  /* eslint-enable */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  setup(props, context2) {
-    const i18n = props.i18n || useI18n({
-      useScope: props.scope,
-      __useComponent: true
-    });
-    return renderFormatter(props, context2, NUMBER_FORMAT_OPTIONS_KEYS, (...args) => (
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      i18n[NumberPartsSymbol](...args)
-    ));
-  }
-});
-/* @__PURE__ */ defineComponent({
-  /* eslint-disable */
-  name: "i18n-d",
-  props: assign({
-    value: {
-      type: [Number, Date],
-      required: true
-    },
-    format: {
-      type: [String, Object]
-    }
-  }, baseFormatProps),
-  /* eslint-enable */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  setup(props, context2) {
-    const i18n = props.i18n || useI18n({
-      useScope: props.scope,
-      __useComponent: true
-    });
-    return renderFormatter(props, context2, DATETIME_FORMAT_OPTIONS_KEYS, (...args) => (
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      i18n[DatetimePartsSymbol](...args)
-    ));
-  }
-});
-const I18nInjectionKey = /* @__PURE__ */ makeSymbol("global-vue-i18n");
-function useI18n(options = {}) {
-  const instance = getCurrentInstance();
-  if (instance == null) {
-    throw createI18nError(I18nErrorCodes.MUST_BE_CALL_SETUP_TOP);
-  }
-  if (!instance.isCE && instance.appContext.app != null && !instance.appContext.app.__VUE_I18N_SYMBOL__) {
-    throw createI18nError(I18nErrorCodes.NOT_INSTALLED);
-  }
-  const i18n = getI18nInstance(instance);
-  const gl = getGlobalComposer(i18n);
-  const componentOptions = getComponentOptions(instance);
-  const scope = getScope(options, componentOptions);
-  if (scope === "global") {
-    adjustI18nResources(gl, options, componentOptions);
-    return gl;
-  }
-  if (scope === "parent") {
-    let composer2 = getComposer(i18n, instance, options.__useComponent);
-    if (composer2 == null) {
-      composer2 = gl;
-    }
-    return composer2;
-  }
-  const i18nInternal = i18n;
-  let composer = i18nInternal.__getInstance(instance);
-  if (composer == null) {
-    const composerOptions = assign({}, options);
-    if ("__i18n" in componentOptions) {
-      composerOptions.__i18n = componentOptions.__i18n;
-    }
-    if (gl) {
-      composerOptions.__root = gl;
-    }
-    composer = createComposer(composerOptions);
-    if (i18nInternal.__composerExtend) {
-      composer[DisposeSymbol] = i18nInternal.__composerExtend(composer);
-    }
-    i18nInternal.__setInstance(instance, composer);
-  }
-  return composer;
-}
-function getI18nInstance(instance) {
-  const i18n = inject(!instance.isCE ? instance.appContext.app.__VUE_I18N_SYMBOL__ : I18nInjectionKey);
-  if (!i18n) {
-    throw createI18nError(!instance.isCE ? I18nErrorCodes.UNEXPECTED_ERROR : I18nErrorCodes.NOT_INSTALLED_WITH_PROVIDE);
-  }
-  return i18n;
-}
-function getScope(options, componentOptions) {
-  return isEmptyObject(options) ? "__i18n" in componentOptions ? "local" : "global" : !options.useScope ? "local" : options.useScope;
-}
-function getGlobalComposer(i18n) {
-  return i18n.mode === "composition" ? i18n.global : i18n.global.__composer;
-}
-function getComposer(i18n, target, useComponent = false) {
-  let composer = null;
-  const root = target.root;
-  let current = getParentComponentInstance(target, useComponent);
-  while (current != null) {
-    const i18nInternal = i18n;
-    if (i18n.mode === "composition") {
-      composer = i18nInternal.__getInstance(current);
-    }
-    if (composer != null) {
-      break;
-    }
-    if (root === current) {
-      break;
-    }
-    current = current.parent;
-  }
-  return composer;
-}
-function getParentComponentInstance(target, useComponent = false) {
-  if (target == null) {
-    return null;
-  }
-  return !useComponent ? target.parent : target.vnode.ctx || target.parent;
-}
-registerMessageCompiler(compile);
-registerMessageResolver(resolveValue);
-registerLocaleFallbacker(fallbackWithLocaleChain);
 const useLocalizedProduct = () => {
   const { locale } = useI18n();
   const getLocalizedProduct = (product) => {
@@ -17493,38 +16795,32 @@ const useLocalizedProduct = () => {
     getLocalizedProduct
   };
 };
-const useLocalizedSettings = () => {
-  const { settings } = useSettings();
-  const { locale } = useI18n$1();
-  const getLocalizedSetting = (key, defaultValue = "") => {
-    return resolveLocalizedSetting(settings.value, key, locale.value, defaultValue);
-  };
-  return {
-    getLocalizedSetting
-  };
-};
 const _sfc_main$T = /* @__PURE__ */ defineComponent({
   __name: "index",
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
+    const { settings } = useSettings();
+    const activeTheme = useActiveTheme();
+    const { locale, t } = useI18n();
+    const localePath2 = useLocalePath();
     const { getLocalizedSetting } = useLocalizedSettings();
     const { getLocalizedProduct } = useLocalizedProduct();
-    useHead({
-      title: computed(() => `${getLocalizedSetting("site_name", "APay")} - AI-Powered Short Drama Content Platform`),
+    useHead(() => ({
+      title: resolveSiteFallbackTitle(settings.value, locale.value, activeTheme.value, "APay"),
       meta: [
         {
           name: "description",
-          content: "Leveraging cutting-edge artificial intelligence technology to create creative and emotionally resonant short drama works, bringing audiences a brand new audiovisual experience."
+          content: resolveStrictLocalizedSetting(settings.value, "site_description", locale.value) || t("site.core.home.subtitle")
         }
       ]
-    });
+    }));
     const { data: productsData, status } = ([__temp, __restore] = withAsyncContext(() => useFetch(
       "/api/products",
       {
         key: "homepage-products"
       },
-      "$EMLLbmoJwQ"
+      "$4dgFQntf6Z"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const products = computed(() => {
@@ -17545,7 +16841,9 @@ const _sfc_main$T = /* @__PURE__ */ defineComponent({
         class: "w-4 h-4"
       }, null, _parent));
       _push(` ${ssrInterpolate(_ctx.$t("site.core.home.badge"))}</div><h1 class="text-5xl md:text-7xl font-bold tracking-tight text-white relative"><div class="absolute -inset-4 bg-purple-500/20 blur-3xl -z-10 rounded-full"></div> ${ssrInterpolate(_ctx.$t("site.core.home.title1"))} <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-gray-100 to-gray-400">${ssrInterpolate(_ctx.$t("site.core.home.title2"))}</span></h1><p class="text-gray-400 max-w-2xl text-lg leading-relaxed">${ssrInterpolate(_ctx.$t("site.core.home.subtitle"))}</p><div class="flex flex-col sm:flex-row gap-4 pt-4">`);
-      _push(ssrRenderComponent(_component_NuxtLink, { to: "/products" }, {
+      _push(ssrRenderComponent(_component_NuxtLink, {
+        to: unref(localePath2)("/products")
+      }, {
         default: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
             _push2(ssrRenderComponent(_component_UButton, {
@@ -17670,7 +16968,7 @@ const _sfc_main$T = /* @__PURE__ */ defineComponent({
         ssrRenderList(products.value, (product) => {
           _push(ssrRenderComponent(_component_NuxtLink, {
             key: product.id,
-            to: `/products/${product.slug || product.id}`,
+            to: unref(localePath2)(`/products/${product.slug || product.id}`),
             class: "group block h-full"
           }, {
             default: withCtx((_, _push2, _parent2, _scopeId) => {
@@ -17730,7 +17028,9 @@ const _sfc_main$T = /* @__PURE__ */ defineComponent({
       }
       if (products.value.length > 0) {
         _push(`<div class="text-center mt-12">`);
-        _push(ssrRenderComponent(_component_NuxtLink, { to: "/products" }, {
+        _push(ssrRenderComponent(_component_NuxtLink, {
+          to: unref(localePath2)("/products")
+        }, {
           default: withCtx((_, _push2, _parent2, _scopeId) => {
             if (_push2) {
               _push2(ssrRenderComponent(_component_UButton, {
@@ -17815,7 +17115,9 @@ const _sfc_main$T = /* @__PURE__ */ defineComponent({
         class: "w-7 h-7 text-pink-400"
       }, null, _parent));
       _push(`</div><h3 class="text-xl font-bold text-white mb-3">${ssrInterpolate(_ctx.$t("site.core.home.feature3Title"))}</h3><p class="text-gray-400 leading-relaxed">${ssrInterpolate(_ctx.$t("site.core.home.feature3Desc"))}</p></div></div></div><div${ssrRenderAttrs(mergeProps({ class: "mt-16 mb-20 relative overflow-hidden rounded-3xl bg-gradient-to-r from-purple-900/40 to-blue-900/40 border border-purple-500/20 p-12 text-center" }, ssrGetDirectiveProps(_ctx, _directive_motion_fade_visible_once)))}><div class="absolute inset-0 bg-[url(&#39;https://res.cloudinary.com/djp1xxy6f/image/upload/v1711626002/grid_y6fxgw.svg&#39;)] bg-center opacity-20"></div><div class="relative z-10"><h2 class="text-3xl md:text-4xl font-bold text-white mb-6">${ssrInterpolate(_ctx.$t("site.core.home.ctaTitle"))}</h2><p class="text-gray-300 mb-8 max-w-2xl mx-auto">${ssrInterpolate(_ctx.$t("site.core.home.ctaDesc"))}</p>`);
-      _push(ssrRenderComponent(_component_NuxtLink, { to: "/products" }, {
+      _push(ssrRenderComponent(_component_NuxtLink, {
+        to: unref(localePath2)("/products")
+      }, {
         default: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
             _push2(ssrRenderComponent(_component_UButton, {
@@ -18277,7 +17579,7 @@ const _sfc_main$R = {
 const _sfc_setup$R = _sfc_main$R.setup;
 _sfc_main$R.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Badge.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Badge.vue");
   return _sfc_setup$R ? _sfc_setup$R(props, ctx) : void 0;
 };
 const toastMaxInjectionKey = /* @__PURE__ */ Symbol("nuxt-ui.toast-max");
@@ -18382,7 +17684,7 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
   setup(__props, { emit: __emit }) {
     const props = __props;
     const emit = __emit;
-    const { t, locale } = useI18n$1();
+    const { t, locale } = useI18n();
     const toast = useToast();
     useRouter();
     useLocaleRouter();
@@ -18880,7 +18182,7 @@ const parseBindings = (value) => {
   }
 };
 const useLocaleCurrency = () => {
-  const { locale } = useI18n$1();
+  const { locale } = useI18n();
   const { getSetting } = useSettings();
   const baseCurrency = computed(() => normalizeCurrencyCode(getSetting("currency", "USD"), "USD"));
   const bindings = computed(() => parseBindings(getSetting("locale_currency_bindings", "{}")));
@@ -18932,16 +18234,23 @@ const _sfc_main$P = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { t, locale } = useI18n$1();
+    const { t, locale } = useI18n();
     useToast();
     const { localePath: localePath2 } = useLocaleRouter();
     const { formatDateTime } = useFormatTime();
-    const { getSetting } = useSettings();
-    const { getLocalizedSetting } = useLocalizedSettings();
+    const config = /* @__PURE__ */ useRuntimeConfig();
+    const activeTheme = useActiveTheme();
+    const { settings } = useSettings();
     const { baseCurrency, currency: localeCurrency, convertAmount } = useLocaleCurrency();
     const route = useRoute();
+    const effectiveTheme = computed(() => {
+      if (activeTheme.value) return activeTheme.value;
+      const built = Array.isArray(config.public.apayBuildThemes) ? config.public.apayBuildThemes.map((item) => String(item || "").trim()).filter(Boolean) : [];
+      return built.length === 1 ? built[0] : "";
+    });
     const orderId = Array.isArray(route.params.slug) ? route.params.slug[1] : route.params.order_id;
-    const siteName = computed(() => getLocalizedSetting("site_name") || "Checkout");
+    const siteName = computed(() => resolveSiteBrandName(settings.value, locale.value, effectiveTheme.value, "Checkout"));
+    const siteLogo = computed(() => resolveSiteBrandLogo(settings.value, locale.value, effectiveTheme.value));
     useHead(() => ({
       title: `${t("site.payment.checkoutPageTitle")} - ${siteName.value}`,
       meta: [
@@ -18962,7 +18271,7 @@ const _sfc_main$P = /* @__PURE__ */ defineComponent({
         lazy: true,
         query: { orderId }
       },
-      "$nLpzaBm2O_"
+      "$Ew-Rd7HrTp"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const pending = computed(() => status.value === "pending");
@@ -19346,10 +18655,10 @@ const _sfc_main$P = /* @__PURE__ */ defineComponent({
       }, {
         default: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            if (unref(getSetting)("site_logo")) {
+            if (siteLogo.value) {
               _push2(`<div class="w-6 h-6 flex items-center justify-center shrink-0"${_scopeId}>`);
               _push2(ssrRenderComponent(_component_SiteLogo, {
-                "logo-data": unref(getSetting)("site_logo"),
+                "logo-data": siteLogo.value,
                 alt: siteName.value
               }, null, _parent2, _scopeId));
               _push2(`</div>`);
@@ -19359,12 +18668,12 @@ const _sfc_main$P = /* @__PURE__ */ defineComponent({
             _push2(`<span class="font-bold text-sm sm:text-base tracking-tight text-gray-900 dark:text-white truncate group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors"${_scopeId}>${ssrInterpolate(siteName.value)}</span>`);
           } else {
             return [
-              unref(getSetting)("site_logo") ? (openBlock(), createBlock("div", {
+              siteLogo.value ? (openBlock(), createBlock("div", {
                 key: 0,
                 class: "w-6 h-6 flex items-center justify-center shrink-0"
               }, [
                 createVNode(_component_SiteLogo, {
-                  "logo-data": unref(getSetting)("site_logo"),
+                  "logo-data": siteLogo.value,
                   alt: siteName.value
                 }, null, 8, ["logo-data", "alt"])
               ])) : createCommentVNode("", true),
@@ -19574,7 +18883,93 @@ const __vite_glob_0_4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.def
   __proto__: null,
   default: _sfc_main$P
 }, Symbol.toStringTag, { value: "Module" }));
+const registries = /* @__PURE__ */ new WeakMap();
+const getRegistryRef = (nuxtApp) => {
+  let registryRef = registries.get(nuxtApp);
+  if (!registryRef) {
+    registryRef = shallowRef(/* @__PURE__ */ new Map());
+    registries.set(nuxtApp, registryRef);
+  }
+  return registryRef;
+};
+const registerJsonLdSource = (nuxtApp, key, read, localeAvailability) => {
+  const token = Symbol(key);
+  const registryRef = getRegistryRef(nuxtApp);
+  registryRef.value.set(key, { token, read, localeAvailability });
+  triggerRef(registryRef);
+  return token;
+};
+const hasJsonLdSources = (nuxtApp) => {
+  const registryRef = getRegistryRef(nuxtApp);
+  return registryRef.value.size > 0;
+};
+const readJsonLdRegistryNodes = (nuxtApp) => {
+  const registryRef = getRegistryRef(nuxtApp);
+  const nodes = [];
+  for (const entry2 of registryRef.value.values()) {
+    nodes.push(...entry2.read());
+  }
+  return nodes;
+};
+const readJsonLdRegistryLocales = (nuxtApp, path) => {
+  for (const { localeAvailability } of getRegistryRef(nuxtApp).value.values()) {
+    if (localeAvailability?.path === path) return localeAvailability.read();
+  }
+  return void 0;
+};
 const cleanPlainText = (value) => htmlToCleanMarkdown(value).replace(/\s+/g, " ").trim();
+const extractRouteSlug = (raw) => {
+  if (Array.isArray(raw)) {
+    const parts = raw.map((item) => String(item || "").trim()).filter(Boolean);
+    return parts.at(-1) || "";
+  }
+  return String(raw || "").trim();
+};
+const parseRawMetaObject = (metaData) => {
+  if (!metaData) return null;
+  if (typeof metaData === "string") {
+    try {
+      const parsed = JSON.parse(metaData);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return typeof metaData === "object" && !Array.isArray(metaData) ? metaData : null;
+};
+const derivePostAvailableLocales = (item) => {
+  if (!item) return void 0;
+  const bound = String(item.locale || "").trim();
+  if (!bound) return void 0;
+  const collected = /* @__PURE__ */ new Set();
+  const addLocale = (raw) => {
+    const trimmed = raw.trim().replace(/_/g, "-");
+    if (!trimmed) return;
+    const chinese = normalizeChinesePostLocale(trimmed);
+    if (chinese) {
+      collected.add(chinese);
+      return;
+    }
+    const lower = trimmed.toLowerCase();
+    const base = lower.split("-")[0] || lower;
+    collected.add(base);
+    if (lower !== base) collected.add(trimmed);
+  };
+  addLocale(bound);
+  const metaObj = parseRawMetaObject(item.metaData);
+  const translations = metaObj?.translations;
+  if (translations && typeof translations === "object" && !Array.isArray(translations)) {
+    for (const [key, entry2] of Object.entries(translations)) {
+      if (entry2 && typeof entry2 === "object" && !Array.isArray(entry2)) {
+        const record = entry2;
+        if (String(record.title || record.content || record.description || "").trim()) {
+          addLocale(key);
+        }
+      }
+    }
+  }
+  return collected.size ? [...collected] : void 0;
+};
 const resolveEntityMeta = (metaData, currentLocale) => {
   if (!metaData) return {};
   let metaObj = {};
@@ -19601,28 +18996,29 @@ const resolveEntityMeta = (metaData, currentLocale) => {
   }
   return metaObj;
 };
-const useJsonLd = (key, nodes) => {
-  const registry = useState("apay-json-ld-nodes", () => ({}));
+const useJsonLd = (key, nodes, localeAvailability) => {
+  const nuxtApp = useNuxtApp();
   const normalized = computed(() => {
     const value = toValue(nodes);
     return (Array.isArray(value) ? value : value ? [value] : []).filter((node) => node && typeof node === "object" && node["@type"]);
   });
-  watch(normalized, (val) => {
-    registry.value = { ...registry.value, [key]: val };
-  }, { immediate: true });
+  registerJsonLdSource(nuxtApp, key, () => normalized.value, localeAvailability);
 };
 const useProductJsonLd = (key, product) => {
   const route = useRoute();
-  const { locale } = useI18n$1();
+  const { locale } = useI18n();
   const { productQuote } = useProductPricing();
+  const { settings } = useSettings();
+  const activeTheme = useActiveTheme();
   const { getLocalizedSetting } = useLocalizedSettings();
   const localePath2 = useLocalePath();
   useJsonLd(key, computed(() => {
     const item = toValue(product);
     if (!item?.name) return null;
-    const slug = String(item.slug || route.params.slug || "");
+    const slug = String(item.slug || extractRouteSlug(route.params.slug) || "");
     const path = localePath2(`/products/${slug}`);
-    const fallbackImage = String(getLocalizedSetting("site_logo") || "").trim();
+    const rawFallbackImage = String(getLocalizedSetting("site_logo") || "").trim();
+    const fallbackImage = !/[<>\s]/.test(rawFallbackImage) && (/^https?:\/\//i.test(rawFallbackImage) || rawFallbackImage.startsWith("/")) ? rawFallbackImage : "";
     const images = [
       item.imageUrl,
       ...Array.isArray(item.images) ? item.images : [],
@@ -19639,7 +19035,7 @@ const useProductJsonLd = (key, product) => {
     const faqs = normalizeGeoFaqs(meta.faqs);
     const description2 = String(meta.tldr || item.description || item.content || "").replace(/<[^>]+>/g, " ").trim() || void 0;
     const isSoftware = meta.schemaType === "SoftwareApplication" || ["subscription", "saas", "software"].includes(String(item.type || "").toLowerCase());
-    const siteName = getLocalizedSetting("site_name", "APay");
+    const siteName = resolveSiteBrandName(settings.value, locale.value, activeTheme.value, "APay");
     const primaryNode = isSoftware ? {
       "@type": "SoftwareApplication",
       "@id": `${path}#software`,
@@ -19708,15 +19104,17 @@ const useProductJsonLd = (key, product) => {
     return nodes;
   }));
 };
-const useBlogPostingJsonLd = (key, post) => {
+const useBlogPostingJsonLd = (key, post, availableLocales) => {
   const route = useRoute();
-  const { locale } = useI18n$1();
-  const { getLocalizedSetting } = useLocalizedSettings();
+  const { locale } = useI18n();
+  const { settings } = useSettings();
+  const activeTheme = useActiveTheme();
   const localePath2 = useLocalePath();
+  const localeReader = (() => derivePostAvailableLocales(toValue(post)));
   useJsonLd(key, computed(() => {
     const item = toValue(post);
     if (!item?.title) return null;
-    const slug = String(item.slug || route.params.slug || "");
+    const slug = String(item.slug || extractRouteSlug(route.params.slug) || "");
     const path = localePath2(`/blog/${slug}`);
     const title2 = String(item.title);
     const inLanguage = SEO_LOCALE_LANGUAGE[locale.value] || locale.value;
@@ -19724,6 +19122,9 @@ const useBlogPostingJsonLd = (key, post) => {
     const description2 = cleanPlainText(meta.tldr || item.description);
     const articleBody = cleanPlainText(item.content).slice(0, 600);
     const faqs = normalizeGeoFaqs(meta.faqs);
+    const authorName = cleanPlainText(meta.author);
+    const datePublished = normalizeIsoDate(item.createdAt);
+    const dateModified = normalizeIsoDate(item.updatedAt) || datePublished;
     const nodes = [
       {
         "@type": "BlogPosting",
@@ -19732,15 +19133,16 @@ const useBlogPostingJsonLd = (key, post) => {
         description: description2 || void 0,
         articleBody: articleBody || void 0,
         image: item.imageUrl || void 0,
-        datePublished: item.createdAt || void 0,
-        dateModified: item.updatedAt || item.createdAt || void 0,
+        datePublished: datePublished || void 0,
+        dateModified: dateModified || void 0,
+        ...authorName ? { author: { "@type": "Person", name: authorName } } : {},
         inLanguage,
         mainEntityOfPage: path
       },
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: getLocalizedSetting("site_name", "APay"), item: localePath2("/") },
+          { "@type": "ListItem", position: 1, name: resolveSiteBrandName(settings.value, locale.value, activeTheme.value, "APay"), item: localePath2("/") },
           { "@type": "ListItem", position: 2, name: title2, item: path }
         ]
       }
@@ -19761,11 +19163,11 @@ const useBlogPostingJsonLd = (key, post) => {
       });
     }
     return nodes;
-  }));
+  }), { path: route.path, read: localeReader });
 };
 const useFaqPageJsonLd = (key, items) => {
   const route = useRoute();
-  const { locale } = useI18n$1();
+  const { locale } = useI18n();
   useJsonLd(key, computed(() => {
     const rawItems = toValue(items);
     if (!Array.isArray(rawItems) || !rawItems.length) return null;
@@ -19797,18 +19199,18 @@ const _sfc_main$O = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const router = useRouter();
-    const { t } = useI18n$1();
+    const { t } = useI18n();
+    const localePath2 = useLocalePath();
     const { open: openSupport } = useSupportChat();
-    useHead({
-      title: "Simple, Transparent Pricing",
+    useHead(() => ({
+      title: t("site.core.pricing.title"),
       meta: [
         {
           name: "description",
-          content: "Choose the perfect plan for your needs. No hidden fees, cancel anytime."
+          content: t("site.core.pricing.subtitle")
         }
       ]
-    });
+    }));
     useFaqPageJsonLd("core-pricing-faq", computed(() => [
       { question: t("site.core.pricing.q1"), answer: t("site.core.pricing.a1") },
       { question: t("site.core.pricing.q2"), answer: t("site.core.pricing.a2") }
@@ -19818,7 +19220,7 @@ const _sfc_main$O = /* @__PURE__ */ defineComponent({
       {
         query: { limit: 100 }
       },
-      "$R-7lax9CoT"
+      "$aX-Js4G2c7"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const plans = computed(() => {
@@ -19889,7 +19291,7 @@ const _sfc_main$O = /* @__PURE__ */ defineComponent({
             size: "xl",
             block: "",
             class: ["font-bold tracking-wider uppercase text-sm mt-auto transition-all duration-300", index2 === 1 ? "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 border-none shadow-[0_0_20px_rgba(168,85,247,0.3)]" : "border-gray-700 hover:border-purple-500 hover:bg-purple-500/10 text-gray-300 hover:text-white"],
-            onClick: ($event) => unref(router).push(`/products/${plan.slug || plan.id}`)
+            to: unref(localePath2)(`/products/${plan.slug || plan.id}`)
           }, {
             default: withCtx((_, _push2, _parent2, _scopeId) => {
               if (_push2) {
@@ -20253,7 +19655,7 @@ const _sfc_main$N = {
         emblaPlugins.push(FadePlugin(typeof props.fade === "boolean" ? {} : props.fade));
       }
       if (props.wheelGestures) {
-        const { WheelGesturesPlugin } = await import('../_/embla-carousel-wheel-gestures.esm.mjs');
+        const { WheelGesturesPlugin } = await Promise.resolve(import('../_/embla-carousel-wheel-gestures.esm.mjs'));
         emblaPlugins.push(WheelGesturesPlugin(typeof props.wheelGestures === "boolean" ? {} : props.wheelGestures));
       }
       plugins2.value = emblaPlugins;
@@ -20476,7 +19878,7 @@ const _sfc_main$N = {
 const _sfc_setup$N = _sfc_main$N.setup;
 _sfc_main$N.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Carousel.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Carousel.vue");
   return _sfc_setup$N ? _sfc_setup$N(props, ctx) : void 0;
 };
 function useLike(options) {
@@ -20576,7 +19978,7 @@ const _sfc_main$M = /* @__PURE__ */ defineComponent({
     const props = __props;
     const emit = __emit;
     const toast = useToast();
-    const { t } = useI18n$1();
+    const { t } = useI18n();
     const isAnimating = ref(false);
     const { count: count2, hasLiked, loading } = useLike({
       targetType: () => props.targetType,
@@ -21471,7 +20873,7 @@ const _sfc_main$L = {
 const _sfc_setup$L = _sfc_main$L.setup;
 _sfc_main$L.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Modal.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Modal.vue");
   return _sfc_setup$L ? _sfc_setup$L(props, ctx) : void 0;
 };
 const useAuthRedirect = () => {
@@ -21498,7 +20900,7 @@ const useCheckout = () => {
   const { getSetting } = useSettings();
   const { loggedIn } = useCustomerAuth();
   const { localePath: localePath2 } = useLocaleRouter();
-  const { locale, t } = useI18n$1();
+  const { locale, t } = useI18n();
   const isCreatingOrder = ref(false);
   const isOrderModalOpen = ref(false);
   const orderId = ref(null);
@@ -21792,7 +21194,7 @@ const _sfc_main$J = /* @__PURE__ */ defineComponent({
   },
   setup(__props) {
     const props = __props;
-    const { t } = useI18n$1();
+    const { t } = useI18n();
     const route = useRoute();
     useNuxtApp();
     const event = useRequestEvent();
@@ -21902,7 +21304,7 @@ const _sfc_main$I = /* @__PURE__ */ defineComponent({
   },
   setup(__props) {
     const props = __props;
-    const { t } = useI18n$1();
+    const { t } = useI18n();
     const retry = async () => {
       if (props.retry) await props.retry();
     };
@@ -21985,15 +21387,37 @@ const usePageResourceState = (data, status, error) => {
   const event = useRequestEvent();
   const logFailure = usePageFailureLog();
   const state = computed(() => getPageResourceState(status.value, data.value, error.value));
-  watch(state, (value) => {
+  useHead(() => state.value === "ready" ? {} : {
+    meta: [{ name: "robots", content: "noindex,follow" }]
+  });
+  let lastAppliedStatus = 0;
+  const applyResourceState = (value) => {
     if (value === "not-found") {
-      if (event) setResponseStatus(event, 404);
+      if (event && lastAppliedStatus !== 404) {
+        lastAppliedStatus = 404;
+        setResponseStatus(event, 404);
+      }
     } else if (value === "failed") {
       const statusCode = getPageErrorStatus(error.value);
-      if (event) setResponseStatus(event, statusCode >= 500 ? 503 : statusCode);
-      logFailure("resource", statusCode, error.value);
+      const httpStatus = statusCode >= 500 ? 503 : statusCode;
+      if (lastAppliedStatus !== httpStatus) {
+        lastAppliedStatus = httpStatus;
+        if (event) setResponseStatus(event, httpStatus);
+        logFailure("resource", statusCode, error.value);
+      }
+    } else {
+      lastAppliedStatus = 0;
     }
+  };
+  watch(state, (value) => {
+    applyResourceState(value);
   }, { immediate: true, flush: "sync" });
+  if (event) {
+    const nuxtApp = useNuxtApp();
+    nuxtApp.hooks.hookOnce("app:rendered", () => {
+      applyResourceState(state.value);
+    });
+  }
   return {
     pending: computed(() => state.value === "loading"),
     requestFailed: computed(() => state.value === "failed")
@@ -22004,7 +21428,8 @@ const _sfc_main$H = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { locale } = useI18n$1();
+    const { locale, t } = useI18n();
+    const localePath2 = useLocalePath();
     const route = useRoute$1();
     const slugParam = route.params.slug;
     const routeSlug = String(Array.isArray(slugParam) ? slugParam.at(-1) || "" : slugParam || "");
@@ -22026,7 +21451,7 @@ const _sfc_main$H = /* @__PURE__ */ defineComponent({
           return data;
         }
       },
-      "$yDx795BPQZ"
+      "$9o_oWQ69Tr"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const { pending, requestFailed } = usePageResourceState(productData, status, error);
@@ -22036,9 +21461,9 @@ const _sfc_main$H = /* @__PURE__ */ defineComponent({
     const productRelatedLinks = computed(() => normalizeGeoRelatedLinks(product.value?.metaData?.relatedLinks));
     useProductJsonLd("core-product", product);
     useHead({
-      title: computed(() => product.value?.name ? `${product.value.name} - Buy Now` : "Product Details"),
+      title: computed(() => product.value?.name || (typeof t === "function" ? t("site.core.product.notFound") : "Products")),
       meta: [
-        { name: "description", content: computed(() => product.value?.description || "View product details and purchase.") }
+        { name: "description", content: computed(() => product.value?.description || product.value?.metaData?.tldr || "") }
       ]
     });
     const priceQuote = computed(() => product.value ? productQuote(product.value) : null);
@@ -22275,7 +21700,7 @@ const _sfc_main$H = /* @__PURE__ */ defineComponent({
           ssrRenderList(productRelatedLinks.value, (link, idx) => {
             _push(ssrRenderComponent(_component_NuxtLink, {
               key: idx,
-              to: link.url,
+              to: link.url.startsWith("/") ? unref(localePath2)(link.url) : link.url,
               class: "group bg-gray-50 dark:bg-[#121214] border border-gray-200 dark:border-gray-800 hover:border-purple-500/50 rounded-2xl p-5 flex items-center justify-between gap-3 transition-all"
             }, {
               default: withCtx((_, _push2, _parent2, _scopeId) => {
@@ -22368,13 +21793,14 @@ const __vite_glob_0_6 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.def
 }, Symbol.toStringTag, { value: "Module" }));
 const text = (value) => String(value ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const useCollectionPageJsonLd = (key, options) => {
-  const { locale } = useI18n$1();
+  const { locale } = useI18n();
   const localePath2 = useLocalePath();
   useJsonLd(key, computed(() => {
-    const collectionPath = localePath2(options.path);
+    const rawPath = text(toValue(options.path));
+    const collectionPath = rawPath ? localePath2(rawPath) : "";
     const collectionName = text(toValue(options.name));
     if (!collectionName || !collectionPath) return [];
-    const itemPath = options.itemPath || options.path;
+    const itemPath = text(toValue(options.itemPath)) || rawPath;
     const items = (toValue(options.items) || []).flatMap((item, index2) => {
       const name2 = text(item.name ?? item.title);
       const rawUrl = text(item.url);
@@ -22415,19 +21841,23 @@ const _sfc_main$G = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    useHead({
-      title: "Products",
+    const { t } = useI18n();
+    const localePath2 = useLocalePath();
+    const seoTitle = computed(() => `${t("site.products.title")} ${t("site.products.titleHighlight")}`.trim());
+    const seoDescription = computed(() => t("site.products.titleTips"));
+    useHead(() => ({
+      title: seoTitle.value,
       meta: [
         {
           name: "description",
-          content: "Explore our premium selection of products."
+          content: seoDescription.value
         }
       ]
-    });
+    }));
     const { getLocalizedProduct } = useLocalizedProduct();
     const { data: productsData, status } = ([__temp, __restore] = withAsyncContext(() => useFetch(
       "/api/products",
-      "$GZ7FYeLZ8H"
+      "$YBDH_o94tM"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const pending = computed(() => status.value === "pending");
@@ -22437,8 +21867,8 @@ const _sfc_main$G = /* @__PURE__ */ defineComponent({
     });
     useCollectionPageJsonLd("core-products-list", {
       path: "/products",
-      name: () => "Products",
-      description: () => "Explore our premium selection of products.",
+      name: () => seoTitle.value,
+      description: () => seoDescription.value,
       items: products
     });
     return (_ctx, _push, _parent, _attrs) => {
@@ -22460,7 +21890,7 @@ const _sfc_main$G = /* @__PURE__ */ defineComponent({
         ssrRenderList(products.value, (product, index2) => {
           _push(ssrRenderComponent(_component_NuxtLink, mergeProps({
             key: product.id,
-            to: `/products/${product.slug || product.id}`,
+            to: unref(localePath2)(`/products/${product.slug || product.id}`),
             class: "group bg-white dark:bg-[#121214] border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden hover:border-purple-500/50 hover:shadow-[0_0_30px_rgba(168,85,247,0.15)] transition-all duration-300 flex flex-col h-full shadow-sm dark:shadow-none"
           }, ssrGetDirectiveProps(_ctx, _directive_motion_slide_visible_once_bottom, { delay: Number(index2) * 100 })), {
             default: withCtx((_, _push2, _parent2, _scopeId) => {
@@ -22805,7 +22235,7 @@ const _sfc_main$F = {
 const _sfc_setup$F = _sfc_main$F.setup;
 _sfc_main$F.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/FormField.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/FormField.vue");
   return _sfc_setup$F ? _sfc_setup$F(props, ctx) : void 0;
 };
 const theme$d = {
@@ -23347,7 +22777,7 @@ const _sfc_main$E = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
 const _sfc_setup$E = _sfc_main$E.setup;
 _sfc_main$E.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Textarea.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Textarea.vue");
   return _sfc_setup$E ? _sfc_setup$E(props, ctx) : void 0;
 };
 const theme$c = {
@@ -23864,7 +23294,7 @@ const _sfc_main$D = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
 const _sfc_setup$D = _sfc_main$D.setup;
 _sfc_main$D.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Input.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Input.vue");
   return _sfc_setup$D ? _sfc_setup$D(props, ctx) : void 0;
 };
 const isOpen = ref(false);
@@ -23973,7 +23403,7 @@ const _sfc_main$C = /* @__PURE__ */ defineComponent({
   __name: "AccountDeletionPanel",
   __ssrInlineRender: true,
   setup(__props) {
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const toast = useToast();
     const { confirm } = useConfirm();
     const { formatDateTime } = useFormatTime();
@@ -24551,7 +23981,7 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
   __name: "index",
   __ssrInlineRender: true,
   async setup(__props) {
-    const { t, locale } = useI18n$1();
+    const { t, locale } = useI18n();
     const localePath2 = useLocalePath();
     useRouter();
     const toast = useToast();
@@ -24816,7 +24246,7 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
   async setup(__props) {
     let __temp, __restore;
     const route = useRoute();
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const toast = useToast();
     const { getLocalizedSetting } = useLocalizedSettings();
     const isZh = computed(() => locale.value.startsWith("zh"));
@@ -24840,7 +24270,7 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
       {
         query: inspectQuery
       },
-      "$q4rImaFnBQ"
+      "$pPXMBKFvwq"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const errorMessage = computed(() => {
@@ -25538,7 +24968,7 @@ const _sfc_main$z = {
 const _sfc_setup$z = _sfc_main$z.setup;
 _sfc_main$z.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Alert.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Alert.vue");
   return _sfc_setup$z ? _sfc_setup$z(props, ctx) : void 0;
 };
 const en = {
@@ -25551,11 +24981,21 @@ const en = {
   request: "Request refund",
   approve: "Approve and refund",
   reject: "Reject request",
+  amountLabel: "Refund amount (optional)",
+  amountPlaceholder: "Leave blank for full refund",
+  retryAmountPlaceholder: "Leave blank to keep current amount",
+  amountInvalid: "Enter a valid amount greater than 0 and not exceeding the order total",
+  orderTotal: "Order total",
+  refundingAmount: "Refund amount",
+  retry: "Retry original-route refund",
   reconcile: "Query / retry follow-up",
   refresh: "Refresh",
-  confirm: "Confirm full refund?",
-  confirmHint: "This returns the entire payment and revokes the associated subscription, wallet credit and commission. Issued keys and downloaded files cannot be recalled.",
+  confirm: "Confirm original-route refund?",
+  confirmHint: "This returns the selected refund amount and revokes the associated subscription, wallet credit and commission. Issued keys and downloaded files cannot be recalled.",
+  retryConfirm: "Retry failed refund?",
+  retryConfirmHint: "Only retry after confirming the previous gateway rejection (such as insufficient merchant balance) has been resolved and no refund exists on the payment gateway.",
   impact: "This refund also affects other paid subscription periods. Confirm the impact before continuing:",
+  attention: "Needs attention",
   requested: "Awaiting review",
   rejected: "Rejected",
   processing: "Gateway processing",
@@ -25568,7 +25008,14 @@ const en = {
   error: "Unable to process refund",
   saved: "Refund record updated",
   note: "Review note",
-  all: "All"
+  all: "All",
+  requestedToast: "Refund request submitted for review",
+  rejectedToast: "Refund request rejected",
+  succeededToast: "Refund succeeded and associated entitlements have been revoked",
+  followupToast: "Money refunded, but follow-up recovery is incomplete",
+  processingToast: "Refund is processing at the gateway — not yet confirmed",
+  failedToast: "Gateway refund failed — money was not returned",
+  unknownToast: "Gateway result is unknown — refund is NOT confirmed; do not issue another refund"
 };
 const zh = {
   orders: "订单 / 退款",
@@ -25580,11 +25027,21 @@ const zh = {
   request: "申请退款",
   approve: "审核通过并原路退款",
   reject: "拒绝申请",
+  amountLabel: "退款金额（可选）",
+  amountPlaceholder: "留空默认全额退回",
+  retryAmountPlaceholder: "留空沿用当前退款金额",
+  amountInvalid: "请输入大于 0 且不超过订单实付的合法金额（最多两位小数）",
+  orderTotal: "原单实付",
+  refundingAmount: "本次实退",
+  retry: "重新发起原路退款",
   reconcile: "查单 / 重试后续处理",
   refresh: "刷新",
-  confirm: "确认整单原路退款？",
-  confirmHint: "将退回全部实付款，并回收关联订阅、充值余额和推广佣金。已发放的卡密、已下载的文件无法收回。",
+  confirm: "确认原路退款？",
+  confirmHint: "将按指定金额原路退回，并回收关联订阅、充值余额和推广佣金。已发放的卡密、已下载的文件无法收回。",
+  retryConfirm: "确认重新发起退款？",
+  retryConfirmHint: "仅在已解决上次渠道拒单原因（如商户号余额不足）并确认渠道侧未退款时重试。",
   impact: "本次退款还会影响其他已支付订阅周期，请核对影响后确认：",
+  attention: "待处理 / 异常",
   requested: "待审核",
   rejected: "已拒绝",
   processing: "渠道处理中",
@@ -25597,7 +25054,14 @@ const zh = {
   error: "退款处理失败",
   saved: "退款记录已更新",
   note: "审核说明",
-  all: "全部"
+  all: "全部",
+  requestedToast: "退款申请已提交，等待管理员审核",
+  rejectedToast: "已拒绝退款申请",
+  succeededToast: "退款成功，订单与关联权益已回收",
+  followupToast: "资金已退回，但后续回收未完成",
+  processingToast: "渠道退款处理中，尚未确认到账，请稍后查单",
+  failedToast: "渠道退款失败，资金未退回",
+  unknownToast: "渠道结果未知，未确认退款成功，请核对日志勿重复打款"
 };
 const hk = {
   orders: "訂單 / 退款",
@@ -25609,11 +25073,21 @@ const hk = {
   request: "申請退款",
   approve: "審核通過並原路退款",
   reject: "拒絕申請",
+  amountLabel: "退款金額（可選）",
+  amountPlaceholder: "留空預設全額退回",
+  retryAmountPlaceholder: "留空沿用目前退款金額",
+  amountInvalid: "請輸入大於 0 且不超過訂單實付的合法金額（最多兩位小數）",
+  orderTotal: "原單實付",
+  refundingAmount: "本次實退",
+  retry: "重新發起原路退款",
   reconcile: "查單 / 重試後續處理",
   refresh: "重新整理",
-  confirm: "確認整單原路退款？",
-  confirmHint: "將退回全部實付款，並收回關聯訂閱、儲值餘額和推廣佣金。已發放的序號、已下載的檔案無法收回。",
+  confirm: "確認原路退款？",
+  confirmHint: "將按指定金額原路退回，並收回關聯訂閱、儲值餘額和推廣佣金。已發放的序號、已下載的檔案無法收回。",
+  retryConfirm: "確認重新發起退款？",
+  retryConfirmHint: "僅在已解決上次渠道拒單原因（如商戶餘額不足）並確認渠道側未退款時重試。",
   impact: "本次退款亦會影響其他已付款訂閱週期，請核對影響後確認：",
+  attention: "待處理 / 異常",
   requested: "待審核",
   rejected: "已拒絕",
   processing: "渠道處理中",
@@ -25626,7 +25100,14 @@ const hk = {
   error: "退款處理失敗",
   saved: "退款記錄已更新",
   note: "審核說明",
-  all: "全部"
+  all: "全部",
+  requestedToast: "退款申請已提交，等待管理員審核",
+  rejectedToast: "已拒絕退款申請",
+  succeededToast: "退款成功，訂單與關聯權益已回收",
+  followupToast: "資金已退回，但後續回收未完成",
+  processingToast: "渠道退款處理中，尚未確認到帳，請稍後查單",
+  failedToast: "渠道退款失敗，資金未退回",
+  unknownToast: "渠道結果未知，未確認退款成功，請核對日誌勿重複打款"
 };
 const ru = {
   orders: "Заказы / возвраты",
@@ -25638,11 +25119,21 @@ const ru = {
   request: "Запросить возврат",
   approve: "Одобрить и вернуть средства",
   reject: "Отклонить заявку",
+  amountLabel: "Сумма возврата (необязательно)",
+  amountPlaceholder: "Оставьте пустым для полного возврата",
+  retryAmountPlaceholder: "Оставьте пустым для текущей суммы",
+  amountInvalid: "Введите сумму больше 0 и не превышающую оплату заказа",
+  orderTotal: "Оплата заказа",
+  refundingAmount: "Сумма возврата",
+  retry: "Повторить возврат",
   reconcile: "Проверить / повторить обработку",
   refresh: "Обновить",
-  confirm: "Подтвердить полный возврат?",
-  confirmHint: "Будет возвращена вся оплата и отозваны подписка, пополнение и комиссия. Выданные ключи и скачанные файлы отозвать невозможно.",
+  confirm: "Подтвердить возврат?",
+  confirmHint: "Указанная сумма будет возвращена, а подписка, пополнение и комиссия отозваны. Выданные ключи и скачанные файлы отозвать невозможно.",
+  retryConfirm: "Повторить неудавшийся возврат?",
+  retryConfirmHint: "Повторяйте только после устранения причины отказа платёжного шлюза и проверки отсутствия возврата.",
   impact: "Возврат затронет другие оплаченные периоды подписки. Подтвердите последствия:",
+  attention: "Требуют внимания",
   requested: "Ожидает проверки",
   rejected: "Отклонено",
   processing: "Обрабатывается платёжной системой",
@@ -25655,10 +25146,17 @@ const ru = {
   error: "Ошибка обработки возврата",
   saved: "Запись возврата обновлена",
   note: "Комментарий",
-  all: "Все"
+  all: "Все",
+  requestedToast: "Заявка на возврат отправлена на проверку",
+  rejectedToast: "Заявка на возврат отклонена",
+  succeededToast: "Возврат выполнен, связанные права отозваны",
+  followupToast: "Средства возвращены, но последующая обработка не завершена",
+  processingToast: "Возврат обрабатывается шлюзом и ещё не подтверждён",
+  failedToast: "Ошибка возврата в шлюзе — средства не возвращены",
+  unknownToast: "Результат шлюза неизвестен — возврат НЕ подтверждён"
 };
 function useRefundLabels() {
-  const { locale } = useI18n$1();
+  const { locale } = useI18n();
   return computed(() => locale.value === "zh-HK" ? hk : locale.value.startsWith("zh") ? zh : locale.value.startsWith("ru") ? ru : en);
 }
 const _sfc_main$y = /* @__PURE__ */ defineComponent({
@@ -25667,6 +25165,8 @@ const _sfc_main$y = /* @__PURE__ */ defineComponent({
   props: {
     orderId: {},
     payStatus: {},
+    orderAmount: {},
+    orderCurrency: {},
     admin: { type: Boolean },
     canEdit: { type: Boolean, default: true }
   },
@@ -25680,36 +25180,86 @@ const _sfc_main$y = /* @__PURE__ */ defineComponent({
     const toast = useToast();
     const { confirm } = useConfirm();
     const reason = ref("");
+    const customAmount = ref("");
     const busy = ref(false);
     const url = computed(() => `/api/${props.admin ? "admin" : "users"}/orders/${encodeURIComponent(props.orderId)}/refund`);
     const { data, error, status, refresh } = ([__temp, __restore] = withAsyncContext(() => useFetch(
       url,
-      "$8f0Wwg8Vm9"
+      "$4oRhP53neQ"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
-    const refund = computed(() => data.value?.data);
+    const refund = computed(() => data.value?.data ?? null);
+    const maxRefundAmount = computed(() => {
+      const value = data.value?.order?.amount ?? props.orderAmount ?? refund.value?.amount ?? null;
+      return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+    });
+    const refundCurrency = computed(() => String(data.value?.order?.currency || props.orderCurrency || refund.value?.currency || "").toUpperCase());
+    const isZeroDecimal = computed(() => ["JPY", "KRW"].includes(refundCurrency.value));
+    const amountStep = computed(() => isZeroDecimal.value ? "1" : "0.01");
+    const amountPlaceholderText = computed(() => {
+      if (refund.value?.status === "failed") {
+        return `${labels.value.retryAmountPlaceholder} (${refund.value.amount} ${refundCurrency.value})`;
+      }
+      return maxRefundAmount.value !== null ? `${labels.value.amountPlaceholder} (${maxRefundAmount.value} ${refundCurrency.value})` : labels.value.amountPlaceholder;
+    });
+    const parsedCustomAmount = computed(() => {
+      const raw = String(customAmount.value ?? "").trim();
+      if (!raw) return void 0;
+      const num = Number(raw);
+      return Number.isFinite(num) ? num : Number.NaN;
+    });
+    const customAmountInvalid = computed(() => {
+      if (parsedCustomAmount.value === void 0) return false;
+      const num = parsedCustomAmount.value;
+      if (!Number.isFinite(num) || !(num > 0)) return true;
+      const scale2 = isZeroDecimal.value ? 1 : 100;
+      if (Math.abs(Math.round(num * scale2) / scale2 - num) > 1e-6) return true;
+      if (maxRefundAmount.value !== null && num > maxRefundAmount.value + 4e-3) return true;
+      return false;
+    });
     watch(() => props.orderId, () => {
       reason.value = "";
+      customAmount.value = "";
     });
     async function act(action) {
       if (busy.value) return;
       const target = url.value;
-      if (["refund", "approve"].includes(action) && !await confirm({ title: labels.value.confirm, description: labels.value.confirmHint, confirmColor: "error" })) return;
+      const sendAmount = props.admin && ["refund", "approve", "retry"].includes(action) ? parsedCustomAmount.value : void 0;
+      if (sendAmount !== void 0 && customAmountInvalid.value) return;
+      if (["refund", "approve"].includes(action)) {
+        const amountLine = maxRefundAmount.value !== null ? `${labels.value.refundingAmount}: ${sendAmount ?? maxRefundAmount.value} ${refundCurrency.value} (${labels.value.orderTotal}: ${maxRefundAmount.value} ${refundCurrency.value})
+` : "";
+        if (!await confirm({ title: labels.value.confirm, description: `${amountLine}${labels.value.confirmHint}`, confirmColor: "error" })) return;
+      }
+      if (action === "retry") {
+        const retryAmount = sendAmount ?? refund.value?.amount ?? maxRefundAmount.value;
+        const amountLine = retryAmount !== null && maxRefundAmount.value !== null ? `${labels.value.refundingAmount}: ${retryAmount} ${refundCurrency.value} (${labels.value.orderTotal}: ${maxRefundAmount.value} ${refundCurrency.value})
+` : "";
+        if (!await confirm({ title: labels.value.retryConfirm, description: `${amountLine}${labels.value.retryConfirmHint}`, confirmColor: "error" })) return;
+      }
       busy.value = true;
       try {
-        const body = props.admin ? { action, reason: reason.value.trim() || void 0 } : { reason: reason.value.trim() };
+        const body = props.admin ? { action, reason: reason.value.trim() || void 0, ...sendAmount !== void 0 ? { amount: sendAmount } : {} } : { reason: reason.value.trim() };
+        let response;
         try {
-          await $fetch(target, { method: "POST", body });
+          response = await $fetch(target, { method: "POST", body });
         } catch (error2) {
           const e = error2;
           if (e.data?.data?.code !== "SUBSCRIPTION_REFUND_IMPACT") throw error2;
           if (!await confirm({ title: labels.value.confirm, description: `${labels.value.impact}
 ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
-          await $fetch(target, { method: "POST", body: { ...body, confirmSubscriptionImpact: true } });
+          response = await $fetch(target, { method: "POST", body: { ...body, confirmSubscriptionImpact: true } });
         }
+        customAmount.value = "";
         await refresh();
         emit("updated");
-        toast.add({ title: labels.value.saved, color: "success" });
+        const latest = response?.data ?? refund.value;
+        const feedback = classifyRefundActionFeedback(action, latest);
+        toast.add({
+          title: labels.value[feedback.key],
+          ...feedback.description ? { description: feedback.description } : {},
+          color: feedback.tone
+        });
       } catch (error2) {
         const e = error2;
         toast.add({ title: labels.value.error, description: e.data?.message, color: "error" });
@@ -25722,6 +25272,7 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
       const _component_UButton = _sfc_main$X;
       const _component_UAlert = _sfc_main$z;
       const _component_UBadge = _sfc_main$R;
+      const _component_UInput = _sfc_main$D;
       const _component_UTextarea = _sfc_main$E;
       _push(`<section${ssrRenderAttrs(mergeProps({ class: "rounded-xl border border-gray-200 dark:border-white/10 p-5 space-y-4" }, _attrs))}><div class="flex justify-between gap-3 items-center"><h3 class="font-semibold">${ssrInterpolate(unref(labels).title)}</h3>`);
       _push(ssrRenderComponent(_component_UButton, {
@@ -25751,7 +25302,7 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
       } else if (unref(refund)) {
         _push(`<!--[-->`);
         _push(ssrRenderComponent(_component_UBadge, {
-          color: unref(refund).status === "succeeded" ? "success" : "warning"
+          color: unref(refundStatusColor)(unref(refund))
         }, {
           default: withCtx((_, _push2, _parent2, _scopeId) => {
             if (_push2) {
@@ -25764,7 +25315,13 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
           }),
           _: 1
         }, _parent));
-        _push(`<p class="text-sm font-mono">${ssrInterpolate(unref(refund).id)} · ${ssrInterpolate(unref(refund).amount)} ${ssrInterpolate(unref(refund).currency)}</p><p class="text-sm whitespace-pre-wrap">${ssrInterpolate(unref(refund).reason)}</p><p class="text-xs text-gray-500">${ssrInterpolate(unref(formatDateTime)(unref(refund).updatedAt))}</p>`);
+        _push(`<p class="text-sm font-mono">${ssrInterpolate(unref(refund).id)} · ${ssrInterpolate(unref(refund).amount)} ${ssrInterpolate(unref(refund).currency)} `);
+        if (unref(maxRefundAmount) !== null && unref(refund).amount < unref(maxRefundAmount) - 4e-3) {
+          _push(`<span class="text-xs text-gray-500"> (${ssrInterpolate(unref(labels).orderTotal)}: ${ssrInterpolate(unref(maxRefundAmount))} ${ssrInterpolate(unref(refund).currency)}) </span>`);
+        } else {
+          _push(`<!---->`);
+        }
+        _push(`</p><p class="text-sm whitespace-pre-wrap">${ssrInterpolate(unref(refund).reason)}</p><p class="text-xs text-gray-500">${ssrInterpolate(unref(formatDateTime)(unref(refund).updatedAt))}</p>`);
         if (unref(refund).reviewNote) {
           _push(`<p class="text-sm">${ssrInterpolate(unref(labels).note)}: ${ssrInterpolate(unref(refund).reviewNote)}</p>`);
         } else {
@@ -25779,15 +25336,15 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
           }
           if (unref(refund).lastError || unref(refund).effectsError) {
             _push(ssrRenderComponent(_component_UAlert, {
-              color: "warning",
-              title: unref(labels).followup,
+              color: unref(refund).status === "failed" || unref(refund).status === "unknown" ? "error" : "warning",
+              title: unref(refund).status === "failed" ? unref(labels).failed : unref(refund).status === "unknown" ? unref(labels).unknown : unref(labels).followup,
               description: [unref(refund).lastError, unref(refund).effectsError].filter(Boolean).join(" · ")
             }, null, _parent));
           } else {
             _push(`<!---->`);
           }
           if (unref(refund).status === "succeeded") {
-            _push(`<p class="text-sm">${ssrInterpolate(unref(refund).effectsStep === unref(REFUND_EFFECTS_COMPLETE) ? unref(labels).complete : unref(labels).followup)}</p>`);
+            _push(`<p class="text-sm">${ssrInterpolate(unref(isRefundEffectsComplete)(unref(refund)) ? unref(labels).complete : unref(labels).followup)}</p>`);
           } else {
             _push(`<!---->`);
           }
@@ -25798,6 +25355,34 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
         _push(`<!--]-->`);
       } else {
         _push(`<p class="text-sm text-gray-500">${ssrInterpolate(unref(labels).empty)}</p>`);
+      }
+      if (__props.canEdit && __props.admin && (!unref(refund) && __props.payStatus === "paid" || unref(refund)?.status === "requested" || unref(refund)?.status === "failed")) {
+        _push(`<div class="space-y-1"><label class="block text-xs font-medium text-gray-600 dark:text-gray-300">${ssrInterpolate(unref(labels).amountLabel)} `);
+        if (unref(maxRefundAmount) !== null) {
+          _push(`<span class="font-mono text-gray-500"> (${ssrInterpolate(unref(labels).orderTotal)}: ${ssrInterpolate(unref(maxRefundAmount))} ${ssrInterpolate(unref(refundCurrency))}) </span>`);
+        } else {
+          _push(`<!---->`);
+        }
+        _push(`</label>`);
+        _push(ssrRenderComponent(_component_UInput, {
+          modelValue: unref(customAmount),
+          "onUpdate:modelValue": ($event) => isRef(customAmount) ? customAmount.value = $event : null,
+          type: "number",
+          inputmode: "decimal",
+          step: unref(amountStep),
+          min: unref(amountStep),
+          max: unref(maxRefundAmount) ?? void 0,
+          placeholder: unref(amountPlaceholderText),
+          class: "w-full max-w-xs font-mono"
+        }, null, _parent));
+        if (unref(customAmountInvalid)) {
+          _push(`<p class="text-xs text-red-500">${ssrInterpolate(unref(labels).amountInvalid)}</p>`);
+        } else {
+          _push(`<!---->`);
+        }
+        _push(`</div>`);
+      } else {
+        _push(`<!---->`);
       }
       if (__props.canEdit && (!unref(refund) && __props.payStatus === "paid" || __props.admin && unref(refund)?.status === "requested")) {
         _push(ssrRenderComponent(_component_UTextarea, {
@@ -25836,7 +25421,7 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
           _push(ssrRenderComponent(_component_UButton, {
             color: "error",
             loading: unref(busy),
-            disabled: !unref(refund) && !unref(reason).trim(),
+            disabled: !unref(refund) && !unref(reason).trim() || unref(customAmountInvalid),
             onClick: ($event) => act(unref(refund) ? "approve" : "refund")
           }, {
             default: withCtx((_, _push2, _parent2, _scopeId) => {
@@ -25866,6 +25451,27 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
               } else {
                 return [
                   createTextVNode(toDisplayString$1(unref(labels).reject), 1)
+                ];
+              }
+            }),
+            _: 1
+          }, _parent));
+        } else {
+          _push(`<!---->`);
+        }
+        if (__props.admin && unref(refund)?.status === "failed") {
+          _push(ssrRenderComponent(_component_UButton, {
+            color: "error",
+            loading: unref(busy),
+            disabled: unref(customAmountInvalid),
+            onClick: ($event) => act("retry")
+          }, {
+            default: withCtx((_, _push2, _parent2, _scopeId) => {
+              if (_push2) {
+                _push2(`${ssrInterpolate(unref(labels).retry)}`);
+              } else {
+                return [
+                  createTextVNode(toDisplayString$1(unref(labels).retry), 1)
                 ];
               }
             }),
@@ -25914,7 +25520,7 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { t } = useI18n$1();
+    const { t } = useI18n();
     const { formatDateTime } = useFormatTime();
     const { formatCurrencyAmount } = useCurrencyFormat();
     const { localePath: localePath2 } = useLocaleRouter();
@@ -25922,8 +25528,12 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
     const router = useRouter();
     const orderId = route.params["slug"]?.[2];
     const { getLocalizedSetting } = useLocalizedSettings();
-    useHead({
-      title: `${t("site.payment.orderDetailPageTitle", { orderId })} - ${getLocalizedSetting("site_name")}`
+    useHead(() => {
+      const baseTitle = t("site.payment.orderDetailPageTitle", { orderId });
+      const siteName = getLocalizedSetting("site_name");
+      return {
+        title: siteName ? `${baseTitle} - ${siteName}` : baseTitle
+      };
     });
     const { data: order2, status } = ([__temp, __restore] = withAsyncContext(() => useFetch(
       `/api/orders/detail`,
@@ -25939,7 +25549,7 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
           }
         }
       },
-      "$lTuMv_iqXS"
+      "$adhb_KOdy4"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const pending = computed(() => status.value === "pending");
@@ -26862,7 +26472,7 @@ const _sfc_main$w = {
 const _sfc_setup$w = _sfc_main$w.setup;
 _sfc_main$w.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Pagination.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Pagination.vue");
   return _sfc_setup$w ? _sfc_setup$w(props, ctx) : void 0;
 };
 function usePagination(defaultPageSize = 15) {
@@ -26913,8 +26523,11 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
     const { formatDate } = useFormatTime();
     const { formatCurrencyAmount } = useCurrencyFormat();
     const { localePath: localePath2 } = useLocaleRouter();
-    useHead({
-      title: `My Orders - ${getLocalizedSetting("site_name")}`
+    useHead(() => {
+      const siteName = getLocalizedSetting("site_name");
+      return {
+        title: siteName ? `My Orders - ${siteName}` : "My Orders"
+      };
     });
     const { user } = useCustomerAuth();
     const { page, pageSize: pageSize2, onPageChange, clampPage } = usePagination(15);
@@ -26936,7 +26549,7 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
           }
         }
       },
-      "$o05qaXxV2-"
+      "$x-p2w6sV05"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const orders = computed(() => ordersData.value?.data || []);
@@ -27637,7 +27250,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
         valueKey: props.valueKey
       });
     }
-    const triggerRef = useTemplateRef("triggerRef");
+    const triggerRef2 = useTemplateRef("triggerRef");
     function onUpdate(value) {
       if (props.modelModifiers?.trim && (typeof value === "string" || value === null || value === void 0)) {
         value = value?.trim() ?? null;
@@ -27672,7 +27285,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     }
     const viewportRef = useTemplateRef("viewportRef");
     __expose({
-      triggerRef: toRef$1(() => triggerRef.value?.$el),
+      triggerRef: toRef$1(() => triggerRef2.value?.$el),
       viewportRef: toRef$1(() => viewportRef.value)
     });
     return (_ctx, _push, _parent, _attrs) => {
@@ -27689,7 +27302,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
             _push2(ssrRenderComponent(unref(SelectTrigger_default), mergeProps({
               id: unref(id2),
               ref_key: "triggerRef",
-              ref: triggerRef,
+              ref: triggerRef2,
               "data-slot": "base",
               class: ui.value.base({ class: [unref(uiProp)?.base, props.class] })
             }, { ..._ctx.$attrs, ...unref(ariaAttrs) }), {
@@ -28515,7 +28128,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
               createVNode(unref(SelectTrigger_default), mergeProps({
                 id: unref(id2),
                 ref_key: "triggerRef",
-                ref: triggerRef,
+                ref: triggerRef2,
                 "data-slot": "base",
                 class: ui.value.base({ class: [unref(uiProp)?.base, props.class] })
               }, { ..._ctx.$attrs, ...unref(ariaAttrs) }), {
@@ -28747,7 +28360,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
 const _sfc_setup$u = _sfc_main$u.setup;
 _sfc_main$u.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Select.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Select.vue");
   return _sfc_setup$u ? _sfc_setup$u(props, ctx) : void 0;
 };
 const _sfc_main$t = /* @__PURE__ */ defineComponent({
@@ -28757,16 +28370,19 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
     let __temp, __restore;
     const { getLocalizedSetting } = useLocalizedSettings();
     const { formatDate } = useFormatTime();
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const localePath2 = useLocalePath();
     const toast = useToast();
     const { confirm } = useConfirm();
     const requestUrl = useRequestURL();
-    useHead({
-      title: `API & MCP Tokens - ${getLocalizedSetting("site_name")}`
-    });
     const isZh = computed(() => locale.value.startsWith("zh"));
     const titleLabel = computed(() => isZh.value ? "API & MCP 令牌" : "API & MCP Tokens");
+    useHead(() => {
+      const siteName = getLocalizedSetting("site_name");
+      return {
+        title: siteName ? `${titleLabel.value} - ${siteName}` : titleLabel.value
+      };
+    });
     const subtitleLabel = computed(() => isZh.value ? "管理已授权的 MCP 客户端连接，或手动签发限域令牌与 API Token。" : "Manage authorized MCP client connections or issue scoped MCP and API tokens.");
     const createLabel = computed(() => isZh.value ? "新建 Token" : "Create Token");
     const untitledLabel = computed(() => isZh.value ? "未命名" : "Untitled");
@@ -28826,7 +28442,7 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
           }
         }
       },
-      "$bqamDzV0T9"
+      "$AuQQrL_UyF"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const tokens = computed(() => tokensData.value?.data || []);
@@ -29612,7 +29228,7 @@ const corePageModules = Object.fromEntries(Object.entries(/* @__PURE__ */ Object
   "/core/pages/user/tokens/index.vue": __vite_glob_0_12
 })).map(([file, module]) => [file.replace("/", "../"), module]));
 const themePageModules = {
-  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/pages/auth/login.vue": () => import('./login-Ch4MI8ZX.mjs'), "/themes/panel/pages/auth/register.vue": () => import('./register-yY11MUtF.mjs'), "/themes/panel/pages/blog/[slug].vue": () => import('./_slug_-BNqE87PF.mjs'), "/themes/panel/pages/blog/category/[slug].vue": () => import('./_slug_-hkVj6lOA.mjs'), "/themes/panel/pages/blog/index.vue": () => import('./index-D_cWciuP.mjs'), "/themes/panel/pages/changelog.vue": () => import('./changelog-BNihc7id.mjs'), "/themes/panel/pages/docs/[slug].vue": () => import('./_slug_-BoLO9zu5.mjs'), "/themes/panel/pages/docs/index.vue": () => import('./index-Bh768VZc.mjs'), "/themes/panel/pages/features.vue": () => import('./features-BLcbmnl5.mjs'), "/themes/panel/pages/index.vue": () => import('./index-C33fQw_T.mjs'), "/themes/panel/pages/licenses.vue": () => import('./licenses-Bep-BDF6.mjs'), "/themes/panel/pages/privacy.vue": () => import('./privacy-CbEsFTJc.mjs'), "/themes/panel/pages/products/[slug].vue": () => import('./_slug_-652Wg5vn.mjs'), "/themes/panel/pages/products/index.vue": () => import('./index-DKsUxxA_.mjs'), "/themes/panel/pages/refund.vue": () => import('./refund-tIR_qu7w.mjs'), "/themes/panel/pages/terms.vue": () => import('./terms-BtU3Rj9F.mjs'), "/themes/panel/pages/user/dashboard.vue": () => import('./dashboard-CLgGNMzD.mjs'), "/themes/panel/pages/user/index.vue": () => import('./index-DPRWDvf7.mjs'), "/themes/panel/pages/user/layout.vue": () => import('./layout-lPml7Yx-.mjs'), "/themes/panel/pages/user/monitors.vue": () => import('./monitors-BhdX1r7X.mjs'), "/themes/panel/pages/user/notify.vue": () => import('./notify-7fYEPkw-.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
+  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/pages/about.vue": () => import('./about-BWch3c6S.mjs'), "/themes/panel/pages/auth/login.vue": () => import('./login-BWA3fGUo.mjs'), "/themes/panel/pages/auth/register.vue": () => import('./register-DRYWwjkz.mjs'), "/themes/panel/pages/blog/[slug].vue": () => import('./_slug_-ClFdVf6v.mjs'), "/themes/panel/pages/blog/category/[slug].vue": () => import('./_slug_-CWZDI_si.mjs'), "/themes/panel/pages/blog/index.vue": () => import('./index-D2LC3OoJ.mjs'), "/themes/panel/pages/changelog.vue": () => import('./changelog-BHV3kpRi.mjs'), "/themes/panel/pages/docs/[slug].vue": () => import('./_slug_-DzJJAqJl.mjs'), "/themes/panel/pages/docs/index.vue": () => import('./index-DpZXZSXF.mjs'), "/themes/panel/pages/features.vue": () => import('./features-CXVpJ2FZ.mjs'), "/themes/panel/pages/index.vue": () => import('./index-C8yQXRMx.mjs'), "/themes/panel/pages/licenses.vue": () => import('./licenses-By_O5MKw.mjs'), "/themes/panel/pages/pricing.vue": () => import('./pricing-CGM_Gkp9.mjs'), "/themes/panel/pages/privacy.vue": () => import('./privacy-rwP_KZ-6.mjs'), "/themes/panel/pages/products/[slug].vue": () => import('./_slug_-CB6RH4Zm.mjs'), "/themes/panel/pages/products/index.vue": () => import('./index-DzATwQ0u.mjs'), "/themes/panel/pages/refund.vue": () => import('./refund-ZMCQYYAi.mjs'), "/themes/panel/pages/terms.vue": () => import('./terms-4U8M31Nz.mjs'), "/themes/panel/pages/user/dashboard.vue": () => import('./dashboard-7bQhhj77.mjs'), "/themes/panel/pages/user/index.vue": () => import('./index-DpllsLyi.mjs'), "/themes/panel/pages/user/layout.vue": () => import('./layout-DYrJ3Jkf.mjs'), "/themes/panel/pages/user/monitors.vue": () => import('./monitors-BEGc7T8u.mjs'), "/themes/panel/pages/user/notify.vue": () => import('./notify-DqH_N6uP.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeAdminManifestModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
@@ -29620,7 +29236,7 @@ const themeAdminManifestModules = {
   })).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeAdminPageModules = {
-  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/admin/pages/appstore.vue": () => import('./appstore-BM_u9cY0.mjs'), "/themes/panel/admin/pages/install-stats.vue": () => import('./install-stats-DZkLhQUc.mjs'), "/themes/panel/admin/pages/monitors.vue": () => import('./monitors-Db88QG3O.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
+  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/admin/pages/appstore.vue": () => import('./appstore-338SlHrz.mjs'), "/themes/panel/admin/pages/install-stats.vue": () => import('./install-stats-C_lc2kTp.mjs'), "/themes/panel/admin/pages/monitors.vue": () => import('./monitors-Dt4Aw5Dp.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeAdminLocaleEnModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({})).map(([file, module]) => [file.replace("/", "../"), module]))
@@ -29629,27 +29245,9 @@ const themeAdminLocaleZhModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({})).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeLayoutLoaders = {
-  "panel": () => import('./default-BFj__ZhU.mjs')
+  "panel": () => import('./default-egL5QOo6.mjs')
 };
 const pageLayoutMeta = { "../core/pages/payment/[order_id].vue": { "layout": false }, "../core/pages/user/mcp-authorize/index.vue": { "directoryLayout": false } };
-const useActiveTheme = (options = {}) => {
-  const { getSetting } = useSettings();
-  const config = /* @__PURE__ */ useRuntimeConfig();
-  return computed(() => {
-    const devTheme = String(config.public.devTheme || "");
-    const configuredTheme = getSetting("active_theme") || "";
-    const requestedTheme = devTheme || configuredTheme;
-    if (options.strict && requestedTheme && requestedTheme !== "core" && !publishedOptionalThemeSet.has(requestedTheme)) {
-      throw createError({
-        statusCode: 503,
-        statusMessage: "The configured theme is unavailable in this release",
-        message: `Requested theme "${requestedTheme}" is not bundled. Available themes: ${publishedOptionalThemes.join(", ") || "core only"}.`,
-        fatal: true
-      });
-    }
-    return resolveActiveTheme(configuredTheme, devTheme, publishedOptionalThemes);
-  });
-};
 const schemaVersion$2 = 1;
 const id$2 = "apps";
 const name$2 = "App Catalog";
@@ -30643,7 +30241,7 @@ const _sfc_main$s = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
 const _sfc_setup$s = _sfc_main$s.setup;
 _sfc_main$s.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Table.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Table.vue");
   return _sfc_setup$s ? _sfc_setup$s(props, ctx) : void 0;
 };
 const _sfc_main$r = /* @__PURE__ */ defineComponent({
@@ -30651,7 +30249,7 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const RichEditor = defineAsyncComponent(() => import('./RichEditor-BDvOHPmM.mjs'));
+    const RichEditor = defineAsyncComponent(() => import('./RichEditor-DSv0ddhJ.mjs'));
     const copyItem = (item) => ({
       id: item?.id || "",
       name: item?.name || "",
@@ -30667,7 +30265,7 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
       settings: { siteURL: item?.settings.siteURL || "", adminURL: item?.settings.adminURL || "", gateway: item?.settings.gateway || "" },
       seo: { title: item?.seo.title || "", keywords: item?.seo.keywords || "", description: item?.seo.description || "" }
     });
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const toast = useToast();
     const isZh = computed(() => locale.value.startsWith("zh"));
     const dictionary = {
@@ -30884,7 +30482,7 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
         query: { page, pageSize: pageSize2, keyword, status },
         watch: [page]
       },
-      "$JOjdkmE2_L"
+      "$ojh5-4eTVU"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const rows = computed(() => data.value?.data || []);
@@ -33125,7 +32723,7 @@ const _sfc_main$q = {
 const _sfc_setup$q = _sfc_main$q.setup;
 _sfc_main$q.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Card.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Card.vue");
   return _sfc_setup$q ? _sfc_setup$q(props, ctx) : void 0;
 };
 const _sfc_main$p = /* @__PURE__ */ defineComponent({
@@ -33133,7 +32731,7 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { t, locale } = useI18n$1();
+    const { t, locale } = useI18n();
     const isZh = computed(() => locale.value.startsWith("zh"));
     const windowDays = ref(30);
     const errorMsg = ref("");
@@ -33149,7 +32747,7 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
           errorMsg.value = "";
         }
       },
-      "$eW4DC0bTCV"
+      "$YybSFpNyT3"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const apps = computed(() => telemetry.value?.apps || []);
@@ -33446,7 +33044,7 @@ const _sfc_main$o = {
 const _sfc_setup$o = _sfc_main$o.setup;
 _sfc_main$o.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Skeleton.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Skeleton.vue");
   return _sfc_setup$o ? _sfc_setup$o(props, ctx) : void 0;
 };
 const theme$5 = {
@@ -33692,7 +33290,7 @@ const _sfc_main$n = {
 const _sfc_setup$n = _sfc_main$n.setup;
 _sfc_main$n.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Empty.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Empty.vue");
   return _sfc_setup$n ? _sfc_setup$n(props, ctx) : void 0;
 };
 const theme$4 = {
@@ -34154,7 +33752,7 @@ const _sfc_main$m = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
 const _sfc_setup$m = _sfc_main$m.setup;
 _sfc_main$m.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue");
   return _sfc_setup$m ? _sfc_setup$m(props, ctx) : void 0;
 };
 const messages = {
@@ -34280,7 +33878,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
   },
   async setup(__props) {
     let __temp, __restore;
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const text2 = computed(() => locale.value.startsWith("zh") ? messages.zh : messages.en);
     const { hasPerm, loadAdmin } = useAdminPermissions();
     [__temp, __restore] = withAsyncContext(() => loadAdmin()), await __temp, __restore();
@@ -34320,7 +33918,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
   async setup(__props) {
     let __temp, __restore;
     const props = __props;
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const text2 = computed(() => locale.value.startsWith("zh") ? messages.zh : messages.en);
     const title2 = computed(() => text2.value[props.kind]);
     const { hasPerm, loadAdmin } = useAdminPermissions();
@@ -34328,7 +33926,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
     const canEdit = computed(() => hasPerm(`plugin:shopark:${props.kind}:edit`));
     const { data: response, pending, error, refresh } = ([__temp, __restore] = withAsyncContext(() => useFetch(
       `/api/admin/plugins/shopark/${props.kind}/list`,
-      "$363dSiqsZc"
+      "$WDxUA-yKV2"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const keyword = ref("");
@@ -35329,7 +34927,7 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const toast = useToast();
     const isZh = computed(() => String(locale.value || "").startsWith("zh"));
     const text2 = computed(() => isZh.value ? {
@@ -35386,13 +34984,13 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
     const settingUpScheduler = ref(false);
     const { data: connectionRes, pending, error, refresh } = ([__temp, __restore] = withAsyncContext(() => useFetch(
       "/api/admin/plugins/shopark/connection/status",
-      "$Uc2AaQVwLh"
+      "$qVtDTTj1j6"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const connection = computed(() => connectionRes.value?.data);
     const { data: readinessRes, pending: readinessPending, error: readinessError, refresh: refreshReadiness } = ([__temp, __restore] = withAsyncContext(() => useFetch(
       "/api/admin/plugins/shopark/readiness/status",
-      "$EDlyFKU9OE"
+      "$kVfV9mTrQH"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const readiness = computed(() => readinessRes.value?.data);
@@ -35643,7 +35241,7 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
   __name: "leads",
   __ssrInlineRender: true,
   setup(__props) {
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const toast = useToast();
     const isZh = computed(() => locale.value.startsWith("zh"));
     const copy = computed(() => isZh.value ? {
@@ -38010,7 +37608,7 @@ const _sfc_main$g = {
 const _sfc_setup$g = _sfc_main$g.setup;
 _sfc_main$g.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Slideover.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Slideover.vue");
   return _sfc_setup$g ? _sfc_setup$g(props, ctx) : void 0;
 };
 const pageLimit = 20;
@@ -38019,7 +37617,7 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const route = useRoute();
     const toast = useToast();
     const isZh = computed(() => String(locale.value || "").startsWith("zh"));
@@ -38313,7 +37911,7 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
           filter: customerFilter.value
         }))
       },
-      "$aLFrchnTO8"
+      "$a0WqTvQhTE"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const customerRows = computed(() => customersRes.value?.data?.list || []);
@@ -38347,7 +37945,7 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
           status: selectedStatus.value === "all" ? "" : selectedStatus.value
         }))
       },
-      "$bjAqNIyLZM"
+      "$-Iyd7uGV1q"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const rows = computed(() => res.value?.data?.list || []);
@@ -41475,14 +41073,14 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const text2 = computed(() => locale.value.startsWith("zh") ? messages.zh : messages.en);
     const { hasPerm, loadAdmin } = useAdminPermissions();
     [__temp, __restore] = withAsyncContext(() => loadAdmin()), await __temp, __restore();
     const canEdit = computed(() => hasPerm("plugin:shopark:settings:edit"));
     const { data: response, pending, error, refresh } = ([__temp, __restore] = withAsyncContext(() => useFetch(
       "/api/admin/plugins/shopark/settings/status",
-      "$UM7QIF2a80"
+      "$RVzSWEa1eJ"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const defaultTheme = ref("");
@@ -41858,7 +41456,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const isZh = computed(() => String(locale.value || "").startsWith("zh"));
     const text2 = computed(() => isZh.value ? {
       title: "店铺与经营管理",
@@ -42041,7 +41639,7 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
           currency: selectedCurrency.value === "all" ? void 0 : selectedCurrency.value
         }))
       },
-      "$JhUAVNe0re"
+      "$sqeENRsMix"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const summary = computed(() => res.value?.data?.summary || {
@@ -43299,7 +42897,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const RichEditor = defineAsyncComponent(() => import('./RichEditor-BDvOHPmM.mjs'));
+    const RichEditor = defineAsyncComponent(() => import('./RichEditor-DSv0ddhJ.mjs'));
     const copyItem = (item) => ({
       id: item?.id || "",
       name: item?.name || "",
@@ -43318,7 +42916,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
       settings: { siteURL: item?.settings.siteURL || "", adminURL: item?.settings.adminURL || "", gateway: item?.settings.gateway || "" },
       seo: { title: item?.seo.title || "", keywords: item?.seo.keywords || "", description: item?.seo.description || "" }
     });
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const toast = useToast();
     const isZh = computed(() => locale.value.startsWith("zh"));
     const dictionary = {
@@ -43525,7 +43123,7 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
         query: { page, pageSize: pageSize2, keyword, status },
         watch: [page]
       },
-      "$IKQtU88R-d"
+      "$dVbPXednsQ"
       /* nuxt-injected */
     )), __temp = await __temp, __restore(), __temp);
     const rows = computed(() => data.value?.data || []);
@@ -46053,9 +45651,11 @@ const locale_45guard_45global = /* @__PURE__ */ defineNuxtRouteMiddleware(async 
   if (isAdminPath(to.path)) return;
   if (to.path.startsWith("/api") || to.path.startsWith("/_")) return;
   const nuxtApp = useNuxtApp();
-  const i18n = nuxtApp.$i18n;
-  const registeredLocales = (unref(i18n?.locales) || []).map((l) => (typeof l === "string" ? l : l?.code)?.toLowerCase()).filter(Boolean);
+  const localeCodes2 = (unref(nuxtApp.$i18n?.locales) || []).map((item) => typeof item === "string" ? item : item.code);
+  const registeredLocales = localeCodes2.map((code) => code.toLowerCase()).filter(Boolean);
   const { requireSettings, getSetting } = useSettings();
+  const activeTheme = useActiveTheme();
+  const requestEvent = useRequestEvent();
   [__temp, __restore] = executeAsync(() => requireSettings()), await __temp, __restore();
   const allowed = isPathLocaleAllowed({
     path: to.path,
@@ -46069,6 +45669,10 @@ const locale_45guard_45global = /* @__PURE__ */ defineNuxtRouteMiddleware(async 
       statusMessage: "Page Not Found",
       fatal: true
     });
+  }
+  if (!requestEvent || requestEvent.method === "GET" || requestEvent.method === "HEAD") {
+    const path = resolveSeoTrailingSlashPath(seoRouteRegistry, activeTheme.value, to.path, localeCodes2);
+    if (path) return navigateTo({ path, query: to.query, hash: to.hash }, { redirectCode: 301, replace: true });
   }
 });
 const user_45auth_45global = /* @__PURE__ */ defineNuxtRouteMiddleware(async (to) => {
@@ -46302,7 +45906,7 @@ const plugin = /* @__PURE__ */ defineNuxtPlugin({
     return { provide: { router } };
   }
 });
-const session_server_2qpK_Qr7ug_D4H_zijHY8UyHEfFfDcpSS0_A5Yzt370 = /* @__PURE__ */ defineNuxtPlugin({
+const session_server_fi7D7q_WjeXZl2Hh05GOWPuIxZQWSnpY3ifY_sSGHJo = /* @__PURE__ */ defineNuxtPlugin({
   name: "session-fetch-plugin",
   enforce: "pre",
   async setup(nuxtApp) {
@@ -46322,7 +45926,7 @@ const reducers = [
   ["Ref", (data) => isRef(data) && data.value],
   ["Reactive", (data) => isReactive(data) && toRaw(data)]
 ];
-const revive_payload_server_6eLhzVuPyAEMqOlTcjYOkiFClpzoQqRiYP5HhqituK0 = /* @__PURE__ */ defineNuxtPlugin({
+const revive_payload_server_MVtmlZaQpj6ApFmshWfUWl5PehCebzaBf2NuRMiIbms = /* @__PURE__ */ defineNuxtPlugin({
   name: "nuxt:revive-payload:server",
   setup() {
     for (const [reducer, fn] of reducers) {
@@ -46330,7 +45934,7 @@ const revive_payload_server_6eLhzVuPyAEMqOlTcjYOkiFClpzoQqRiYP5HhqituK0 = /* @__
     }
   }
 });
-const switch_locale_path_ssr_g_STw7O0eITSzSij4CqCwFgwio6evMLCuuOip1wy_S8 = /* @__PURE__ */ defineNuxtPlugin({
+const switch_locale_path_ssr_NflG9_QeVcJ1jVig0vCfxB_cZhpEMQ9U2ujRUiYbbVw = /* @__PURE__ */ defineNuxtPlugin({
   name: "i18n:plugin:switch-locale-path-ssr",
   dependsOn: ["i18n:plugin"],
   setup(_nuxt) {
@@ -46354,7 +45958,7 @@ const switch_locale_path_ssr_g_STw7O0eITSzSij4CqCwFgwio6evMLCuuOip1wy_S8 = /* @_
     });
   }
 });
-const route_locale_detect_8jiuUkWQqFYnf9sOOrJOXPyDRd9W5nmVdTg8zgbCXwU = /* @__PURE__ */ defineNuxtPlugin({
+const route_locale_detect__HPHJq3Jg7gwhwgKEI8tQavopSAjmrCSPXl9HgL2h9U = /* @__PURE__ */ defineNuxtPlugin({
   name: "i18n:plugin:route-locale-detect",
   dependsOn: ["i18n:plugin"],
   async setup(_nuxt) {
@@ -46400,23 +46004,23 @@ function extendI18n(i18n, { extendComposer, extendComposerInstance }) {
   i18n.install = (app, ...options) => {
     const pluginOptions = assign({}, options[0]);
     pluginOptions.__composerExtend = (c) => {
-      extendComposerInstance(c, getComposer$1(i18n));
+      extendComposerInstance(c, getComposer(i18n));
       return () => {
       };
     };
     if (i18n.mode === "legacy") {
       pluginOptions.__vueI18nExtend = (vueI18n) => {
-        extendComposerInstance(vueI18n, getComposer$1(vueI18n));
+        extendComposerInstance(vueI18n, getComposer(vueI18n));
         return () => {
         };
       };
     }
     Reflect.apply(installI18n, i18n, [app, pluginOptions]);
-    const globalComposer = getComposer$1(i18n);
+    const globalComposer = getComposer(i18n);
     scope.run(() => {
       extendComposer(globalComposer);
       if (i18n.mode === "legacy" && isVueI18n(i18n.global)) {
-        extendComposerInstance(i18n.global, getComposer$1(i18n.global));
+        extendComposerInstance(i18n.global, getComposer(i18n.global));
       }
     });
     if (i18n.mode === "composition" && app.config.globalProperties.$i18n != null) {
@@ -46431,7 +46035,7 @@ function extendI18n(i18n, { extendComposer, extendComposerInstance }) {
     }
   };
 }
-const i18n_5jLExhbruD4L9L8YZi6wA4ltk7q7W_VIg_1GdfCsoVo = /* @__PURE__ */ defineNuxtPlugin({
+const i18n_EI7LsD1KYQADczz5hrChviGQCdVM8yUkvFEZLJpmnvM = /* @__PURE__ */ defineNuxtPlugin({
   name: "i18n:plugin",
   parallel: parallelPlugin,
   async setup(_nuxt) {
@@ -46574,7 +46178,7 @@ const i18n_5jLExhbruD4L9L8YZi6wA4ltk7q7W_VIg_1GdfCsoVo = /* @__PURE__ */ defineN
   }
 });
 const preference = "dark";
-const plugin_server_lCLOCdtMSdH_UmrRwLK7R1qhRjJqaLNqejlmnTdewd8 = /* @__PURE__ */ defineNuxtPlugin((nuxtApp) => {
+const plugin_server_9Ca9_HhnjAGwBWpwAydRauMHxWoxTDY60BrArRnXN_A = /* @__PURE__ */ defineNuxtPlugin((nuxtApp) => {
   const colorMode = nuxtApp.ssrContext?.islandContext ? ref({}) : useState("color-mode", () => reactive({
     preference,
     value: preference,
@@ -46596,7 +46200,7 @@ const plugin_server_lCLOCdtMSdH_UmrRwLK7R1qhRjJqaLNqejlmnTdewd8 = /* @__PURE__ *
   });
   nuxtApp.provide("colorMode", colorMode);
 });
-const plugin_5lLtwWqKvM3ggR2hAnmxQRA_C3_rRD3IuAI4mHxtlhc = /* @__PURE__ */ defineNuxtPlugin({
+const plugin_MeUvTuoKUi51yb_kBguab6hdcExVXeTtZtTg9TZZBB8 = /* @__PURE__ */ defineNuxtPlugin({
   name: "@nuxt/icon",
   setup() {
     const configs = /* @__PURE__ */ useRuntimeConfig();
@@ -46638,54 +46242,54 @@ const plugin_5lLtwWqKvM3ggR2hAnmxQRA_C3_rRD3IuAI4mHxtlhc = /* @__PURE__ */ defin
   // For type portability
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 });
-const LazyProseA = defineAsyncComponent(() => import('./A-CUVTxpVC.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseAccordion = defineAsyncComponent(() => import('./Accordion-kp-L1oCx.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseAccordionItem = defineAsyncComponent(() => import('./AccordionItem-CIb-ERtr.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseBadge = defineAsyncComponent(() => import('./Badge-Dx6IIpGT.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseBlockquote = defineAsyncComponent(() => import('./Blockquote-CLYSVyKZ.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCallout = defineAsyncComponent(() => import('./Callout-DWTSlGPl.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCard = defineAsyncComponent(() => import('./Card-DqAyjwvo.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCardGroup = defineAsyncComponent(() => import('./CardGroup-BXFd0npe.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCode = defineAsyncComponent(() => import('./Code-CO1VOvnU.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodeCollapse = defineAsyncComponent(() => import('./CodeCollapse-Dg_Kel62.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodeGroup = defineAsyncComponent(() => import('./CodeGroup-DcoQrmtj.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodeIcon = defineAsyncComponent(() => import('./CodeIcon-BcRb4n7d.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodePreview = defineAsyncComponent(() => import('./CodePreview-CV-ccJsd.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodeTree = defineAsyncComponent(() => import('./CodeTree-Cn88Umv7.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCollapsible = defineAsyncComponent(() => import('./Collapsible-De39M4WX.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseEm = defineAsyncComponent(() => import('./Em-CcB8CCeu.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseField = defineAsyncComponent(() => import('./Field-BNTj8pLR.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseFieldGroup = defineAsyncComponent(() => import('./FieldGroup-BeYGMM5I.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH1 = defineAsyncComponent(() => import('./H1-DmTzOn7U.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH2 = defineAsyncComponent(() => import('./H2-B91uyLHa.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH3 = defineAsyncComponent(() => import('./H3-DjfEP5h_.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH4 = defineAsyncComponent(() => import('./H4-BekAD2kx.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseHr = defineAsyncComponent(() => import('./Hr-Dyjcrh37.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseIcon = defineAsyncComponent(() => import('./Icon-HpAq85ZP.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseImg = defineAsyncComponent(() => import('./Img-DjjTGS6d.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseKbd = defineAsyncComponent(() => import('./Kbd-DvPqv9_w.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseLi = defineAsyncComponent(() => import('./Li-DnOUxDDD.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseOl = defineAsyncComponent(() => import('./Ol-IGQenVuQ.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseP = defineAsyncComponent(() => import('./P-DptP8BB7.mjs').then((r) => r["default"] || r.default || r));
-const LazyProsePre = defineAsyncComponent(() => import('./Pre-CI24U8CK.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseScript = defineAsyncComponent(() => import('./Script-BmLLwSpT.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseSteps = defineAsyncComponent(() => import('./Steps-DMpalBSW.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseStrong = defineAsyncComponent(() => import('./Strong-BC7gdgx6.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTable = defineAsyncComponent(() => import('./Table-vVXDgbAa.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTabs = defineAsyncComponent(() => import('./Tabs-CpBe308x.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTabsItem = defineAsyncComponent(() => import('./TabsItem-Bsr7s6xD.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTbody = defineAsyncComponent(() => import('./Tbody-OPuAe0KN.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTd = defineAsyncComponent(() => import('./Td-DLVPrIS-.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTh = defineAsyncComponent(() => import('./Th-bGjeGZU8.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseThead = defineAsyncComponent(() => import('./Thead-DNl0yhoi.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTr = defineAsyncComponent(() => import('./Tr-DPl2PRv_.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseUl = defineAsyncComponent(() => import('./Ul-p3cceRj0.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCaution = defineAsyncComponent(() => import('./Caution-CQ0LPtEL.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseNote = defineAsyncComponent(() => import('./Note-CuoYeoPI.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTip = defineAsyncComponent(() => import('./Tip-Cd1qW1jB.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseWarning = defineAsyncComponent(() => import('./Warning-BHK0UC7W.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH5 = defineAsyncComponent(() => import('./ProseH5-DWiGQ66Q.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH6 = defineAsyncComponent(() => import('./ProseH6-FSIcN1pd.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseA = defineAsyncComponent(() => import('./A-F9UsuM0w.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseAccordion = defineAsyncComponent(() => import('./Accordion-BfK2WYQq.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseAccordionItem = defineAsyncComponent(() => import('./AccordionItem-DHsuVhXC.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseBadge = defineAsyncComponent(() => import('./Badge-Cf1aozqD.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseBlockquote = defineAsyncComponent(() => import('./Blockquote-Qql_BIq0.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCallout = defineAsyncComponent(() => import('./Callout-D3Gwi73a.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCard = defineAsyncComponent(() => import('./Card-DiaVqHiz.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCardGroup = defineAsyncComponent(() => import('./CardGroup-Dc726Vp1.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCode = defineAsyncComponent(() => import('./Code-CGrduSku.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodeCollapse = defineAsyncComponent(() => import('./CodeCollapse-CEs4pm6Q.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodeGroup = defineAsyncComponent(() => import('./CodeGroup-Do7AtFew.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodeIcon = defineAsyncComponent(() => import('./CodeIcon-DBUEdzA0.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodePreview = defineAsyncComponent(() => import('./CodePreview-VcDy5GWB.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodeTree = defineAsyncComponent(() => import('./CodeTree-V3G_DSjE.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCollapsible = defineAsyncComponent(() => import('./Collapsible-CjslkiCe.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseEm = defineAsyncComponent(() => import('./Em-M4sCGq5Z.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseField = defineAsyncComponent(() => import('./Field-f1Fssse_.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseFieldGroup = defineAsyncComponent(() => import('./FieldGroup-CN5nTJeG.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH1 = defineAsyncComponent(() => import('./H1-Cqsbe07b.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH2 = defineAsyncComponent(() => import('./H2-8FI4CCi0.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH3 = defineAsyncComponent(() => import('./H3-Cprrpqm5.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH4 = defineAsyncComponent(() => import('./H4-BgvzKEY8.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseHr = defineAsyncComponent(() => import('./Hr-BoUCHfDf.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseIcon = defineAsyncComponent(() => import('./Icon-YZ-N6jHM.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseImg = defineAsyncComponent(() => import('./Img-DAGlfqg3.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseKbd = defineAsyncComponent(() => import('./Kbd-C1emNfiu.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseLi = defineAsyncComponent(() => import('./Li-CWmiA4ST.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseOl = defineAsyncComponent(() => import('./Ol-BTB6xf9U.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseP = defineAsyncComponent(() => import('./P-DMJH1Ng8.mjs').then((r) => r["default"] || r.default || r));
+const LazyProsePre = defineAsyncComponent(() => import('./Pre-BF2hvYok.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseScript = defineAsyncComponent(() => import('./Script-BOX32BRp.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseSteps = defineAsyncComponent(() => import('./Steps-Crj6Hfcj.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseStrong = defineAsyncComponent(() => import('./Strong-BFnkAzQF.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTable = defineAsyncComponent(() => import('./Table-DrzoFq1w.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTabs = defineAsyncComponent(() => import('./Tabs-D3NhGVyO.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTabsItem = defineAsyncComponent(() => import('./TabsItem-WwW06Oqj.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTbody = defineAsyncComponent(() => import('./Tbody-BAQTHbk_.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTd = defineAsyncComponent(() => import('./Td-BDqJkIAi.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTh = defineAsyncComponent(() => import('./Th-Cb2jSoVM.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseThead = defineAsyncComponent(() => import('./Thead-CllMen17.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTr = defineAsyncComponent(() => import('./Tr-l0omIeHU.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseUl = defineAsyncComponent(() => import('./Ul-B-FjVCiF.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCaution = defineAsyncComponent(() => import('./Caution-Dvy3Qg4Y.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseNote = defineAsyncComponent(() => import('./Note-DWVCMzwF.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTip = defineAsyncComponent(() => import('./Tip-Dr4jDhsb.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseWarning = defineAsyncComponent(() => import('./Warning-Dt-QoN_1.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH5 = defineAsyncComponent(() => import('./ProseH5-xPAExMgr.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH6 = defineAsyncComponent(() => import('./ProseH6-DqEYflvC.mjs').then((r) => r["default"] || r.default || r));
 const LazyIcon = defineAsyncComponent(() => Promise.resolve().then(() => index).then((r) => r["default"] || r.default || r));
 const lazyGlobalComponents = [
   ["ProseA", LazyProseA],
@@ -48550,7 +48154,7 @@ const MotionPlugin = {
     app.component("MotionGroup", MotionGroupComponent);
   }
 };
-const motion_JFcXzrUKZ0aRACs0_HN8ZxKzHhrlybg0TPNqhU_24qU = /* @__PURE__ */ defineNuxtPlugin(
+const motion_F8atB0kBNE8FIgT_ajBXU_q0VzJ7X_J9WFqahA8C37U = /* @__PURE__ */ defineNuxtPlugin(
   (nuxtApp) => {
     const config = /* @__PURE__ */ useRuntimeConfig();
     nuxtApp.vueApp.use(MotionPlugin, config.public.motion);
@@ -48570,7 +48174,7 @@ function generateShades(key, value, prefix) {
 function generateColor(key, shade) {
   return `--ui-${key}: var(--ui-color-${key}-${shade});`;
 }
-const colors_hACEJatpFuXCOvmgwzekxBiJBNemoVvBIKIJo_Zsuac = /* @__PURE__ */ defineNuxtPlugin(() => {
+const colors_E7kSti5pGZ28QhUUurq6gGRU3l65WuXO_KJC3GQgzFo = /* @__PURE__ */ defineNuxtPlugin(() => {
   const appConfig2 = useAppConfig();
   useNuxtApp();
   const root = computed(() => {
@@ -48608,9 +48212,21 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
     const { locale, locales } = nuxtApp.$i18n;
     const requestUrl = useRequestURL({ xForwardedHost: true });
     const { settings, getSetting } = useSettings();
-    const getLocalizedSetting = (key, defaultValue = "") => resolveLocalizedSetting(settings.value, key, locale.value, defaultValue);
     const activeTheme = useActiveTheme();
-    const entityRegistry = useState("apay-json-ld-nodes", () => ({}));
+    const effectiveTheme = computed(() => {
+      if (activeTheme.value) return activeTheme.value;
+      const built = Array.isArray(config.public.apayBuildThemes) ? config.public.apayBuildThemes.map((item) => String(item || "").trim()).filter(Boolean) : [];
+      return built.length === 1 ? built[0] : "";
+    });
+    const hydratedEntityNodes = useState("apay-json-ld-ssr-nodes", () => []);
+    const hydratedEntityLocales = useState("apay-seo-ssr-entity-locales", () => null);
+    {
+      nuxtApp.hooks.hookOnce("app:rendered", () => {
+        hydratedEntityNodes.value = readJsonLdRegistryNodes(nuxtApp);
+        const locales2 = readJsonLdRegistryLocales(nuxtApp, route.path);
+        if (locales2) hydratedEntityLocales.value = { path: route.path, locales: locales2 };
+      });
+    }
     const mappings = config.public.apayDomainLocales || {};
     const owners = config.public.apayLocaleDomains;
     const routing = { domainLocales: mappings, localeDomains: owners, protocol: config.public.apayPublicProtocol };
@@ -48632,7 +48248,11 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
     }));
     const allLocaleCodes = computed(() => localeEntries.value.map((item) => item.code));
     const enabledLocaleCodes = computed(() => new Set(enabledLocaleEntries.value.map((item) => item.code)));
-    const isAssetLikePath = (path) => ["/uploads", "/assets", "/images", "/fonts", "/downloads", "/themes", "/res"].some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) || /^\/(?:favicon(?:\.[^/]+)?|icon\.png|logo\.(?:svg|png|webp))(?:$|[?#])/i.test(path);
+    const isAssetLikePath = (path) => {
+      const cleanPath = String(path || "/").split(/[?#]/, 1)[0] || "/";
+      const normalized = cleanPath.replace(/\/+$/, "") || "/";
+      return ["/uploads", "/assets", "/images", "/fonts", "/themes", "/res"].some((prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)) || normalized.startsWith("/downloads/") || /^\/(?:favicon(?:\.[^/]+)?|icon\.png|logo\.(?:svg|png|webp))$/i.test(normalized);
+    };
     const localizedSingleDomainPath = (rawPath, code = locale.value) => {
       const barePath = stripLocalePrefix$1(rawPath || "/", allLocaleCodes.value);
       if (enabledLocaleEntries.value.length > 1 && enabledLocaleCodes.value.has(code) && resolvedDefaultLocale.value && code !== resolvedDefaultLocale.value) {
@@ -48670,16 +48290,44 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
     const localePath2 = (code) => switchLocalePath2(code) || (route.path === "/" ? "/" : "");
     const routePath = computed(() => stripLocalePrefix$1(route.path, allLocaleCodes.value));
     const routePolicy = computed(() => classifySeoRoute(seoRouteRegistry, activeTheme.value, routePath.value));
-    const entityNodes = computed(() => Object.values(entityRegistry.value).flat());
-    const isIndexable = computed(() => routePolicy.value.kind === "public" && Boolean(origin.value) && (!routePolicy.value.source || entityNodes.value.length > 0));
+    const entityNodes = computed(() => {
+      if (hasJsonLdSources(nuxtApp)) {
+        return readJsonLdRegistryNodes(nuxtApp);
+      }
+      return [];
+    });
+    const pageLocales = computed(() => {
+      const available = readJsonLdRegistryLocales(nuxtApp, route.path) ?? void 0;
+      if (!available) return enabledLocaleEntries.value;
+      const allowed = new Set(available.map((code) => code.toLowerCase()));
+      return enabledLocaleEntries.value.filter((item) => allowed.has(item.code.toLowerCase()));
+    });
+    const error = /* @__PURE__ */ useError();
+    const requestEvent = useRequestEvent();
+    const isIndexable = () => routePolicy.value.kind === "public" && Boolean(origin.value) && !error.value && (!requestEvent || requestEvent.node.res.statusCode < 400);
+    const seoRuntimeHost = nuxtApp;
+    seoRuntimeHost[/* @__PURE__ */ Symbol.for("apay.seo.isIndexable")] = isIndexable;
+    seoRuntimeHost[/* @__PURE__ */ Symbol.for("apay.seo.context")] = {
+      isIndexable,
+      getOrigin: () => {
+        if (!origin.value) return "";
+        try {
+          return new URL(pageUrl(routePath.value)).origin;
+        } catch {
+          return origin.value;
+        }
+      },
+      getCanonicalUrl: () => origin.value ? pageUrl(routePath.value) : ""
+    };
     useSeoMeta({
-      robots: () => isIndexable.value ? "index,follow" : "noindex,follow",
-      ogUrl: () => isIndexable.value ? pageUrl(routePath.value) : void 0
+      robots: () => isIndexable() ? "index,follow" : "noindex,follow",
+      ogUrl: () => isIndexable() ? pageUrl(routePath.value) : void 0
     });
     useHead(() => {
-      if (!isIndexable.value) return {};
       const current = localeEntries.value.find((item) => item.code === locale.value);
-      const links = enabledLocaleEntries.value.flatMap((item) => {
+      const htmlAttrs = { lang: current?.language || locale.value };
+      if (!isIndexable()) return { htmlAttrs };
+      const links = pageLocales.value.flatMap((item) => {
         const path = Object.keys(owners).length ? routePath.value : localePath2(item.code);
         return path ? [{
           key: `apay-domain-locale-${item.code}`,
@@ -48689,7 +48337,7 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
         }] : [];
       });
       const defaultLocale = resolvedDefaultLocale.value;
-      const xDefaultLocale = enabledLocaleEntries.value.find((item) => item.code === defaultLocale)?.code || enabledLocaleEntries.value.find((item) => item.code === "en")?.code || enabledLocaleEntries.value[0]?.code || "";
+      const xDefaultLocale = pageLocales.value.find((item) => item.code === defaultLocale)?.code || pageLocales.value.find((item) => item.code === "en")?.code || pageLocales.value[0]?.code || "";
       const defaultPath = Object.keys(owners).length ? routePath.value : xDefaultLocale ? localePath2(xDefaultLocale) : "";
       if (defaultPath && xDefaultLocale) {
         links.unshift({
@@ -48699,14 +48347,18 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
           href: pageUrl(Object.keys(owners).length ? routePath.value : defaultPath, xDefaultLocale)
         });
       }
-      const siteName = getLocalizedSetting("site_name", "APay");
-      const siteDescription = getLocalizedSetting("site_description");
+      const siteName = resolveSiteBrandName(settings.value, locale.value, effectiveTheme.value, "APay");
+      const siteDescription = resolveSiteBrandDescription(settings.value, locale.value, effectiveTheme.value);
+      const organizationName = resolveSiteOrganizationName(settings.value, locale.value, effectiveTheme.value, siteName);
       const homeUrl = absoluteUrl("/");
       const websiteUrl = Object.keys(owners).length ? pageUrl("/") : absoluteUrl(localePathForSeo("/", locale.value, defaultLocale));
-      const rawLogo = getLocalizedSetting("site_logo");
+      const rawLogo = resolveSiteBrandLogo(settings.value, locale.value, effectiveTheme.value).trim();
+      const isHttpOrPathLogo = Boolean(
+        rawLogo && !/[<>\s]/.test(rawLogo) && (/^https?:\/\//i.test(rawLogo) || rawLogo.startsWith("/"))
+      );
       let logo;
       try {
-        const logoUrl = rawLogo ? new URL(rawLogo, origin.value) : null;
+        const logoUrl = isHttpOrPathLogo ? new URL(rawLogo, origin.value) : null;
         logo = logoUrl && ["http:", "https:"].includes(logoUrl.protocol) ? logoUrl.toString() : void 0;
       } catch {
         logo = void 0;
@@ -48715,7 +48367,7 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
         {
           "@type": "Organization",
           "@id": `${homeUrl}#organization`,
-          name: getLocalizedSetting("company_name", siteName),
+          name: organizationName,
           url: homeUrl,
           logo
         },
@@ -48749,12 +48401,23 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
               return result;
             });
           }
+          if (["BlogPosting", "Article", "TechArticle", "NewsArticle"].includes(String(normalized["@type"] || ""))) {
+            if (!normalized.publisher) normalized.publisher = { "@id": `${homeUrl}#organization` };
+            if (!normalized.author) normalized.author = { "@id": `${homeUrl}#organization` };
+          }
           return normalized;
         })
       ];
-      const isNonDefaultSingleDomainLocale = !Object.keys(owners).length && defaultLocale && locale.value !== defaultLocale;
-      const llmsTxtHref = isNonDefaultSingleDomainLocale ? `${absoluteUrl("/llms.txt")}?locale=${encodeURIComponent(locale.value)}` : absoluteUrl("/llms.txt");
-      const rssHref = isNonDefaultSingleDomainLocale ? `${absoluteUrl("/rss.xml")}?locale=${encodeURIComponent(locale.value)}` : absoluteUrl("/rss.xml");
+      const ownerHost = owners[locale.value];
+      const hostDefaultLocale = ownerHost ? mappings[ownerHost] || defaultLocale : defaultLocale;
+      const isNonDefaultHostLocale = Boolean(hostDefaultLocale && locale.value !== hostDefaultLocale);
+      const feedOrigin = ownerHost ? `${routing.protocol || requestUrl.protocol.replace(/:$/, "")}://${ownerHost}` : origin.value;
+      const feedHref = (path) => {
+        const base = new URL(path, feedOrigin).toString();
+        return isNonDefaultHostLocale ? `${base}?locale=${encodeURIComponent(locale.value)}` : base;
+      };
+      const llmsTxtHref = feedHref("/llms.txt");
+      const rssHref = feedHref("/rss.xml");
       const hasPublicBlog = classifySeoRoute(seoRouteRegistry, activeTheme.value, "/blog/demo").kind === "public";
       const mirrorTarget = isMarkdownMirrorPath(routePath.value);
       const supportsMarkdownMirror = Boolean(
@@ -48777,7 +48440,7 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
         }] : []
       ];
       return {
-        htmlAttrs: { lang: current?.language || locale.value },
+        htmlAttrs,
         link: [
           { key: "apay-domain-locale-canonical", rel: "canonical", href: pageUrl(routePath.value) },
           ...links,
@@ -48792,7 +48455,13 @@ const i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY = /* @__PURE__ */ def
     });
   }
 });
-const LIST_PATHS = /* @__PURE__ */ new Set(["/products", "/blog", "/apps", "/themes", "/cases"]);
+const LIST_PATHS = /* @__PURE__ */ new Set(["/products", "/blog", "/apps", "/themes", "/cases", "/resources", "/guides", "/releases", "/models"]);
+const SEARCH_QUERY_KEYS = ["q", "search", "keyword", "keywords", "s"];
+const SEO_INDEXABLE_KEY = /* @__PURE__ */ Symbol.for("apay.seo.isIndexable");
+const SEO_CONTEXT_KEY = /* @__PURE__ */ Symbol.for("apay.seo.context");
+const isPaginatedListPath = (path) => LIST_PATHS.has(path) || path.startsWith("/blog/category/");
+const hasNonEmptyQueryParam = (value) => Array.isArray(value) ? value.some((item) => String(item ?? "").trim().length > 0) : String(value ?? "").trim().length > 0;
+const sanitizeMetaText = (value) => value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const resolveAbsoluteUrl = (value, base) => {
   try {
     const url = new URL(value, base);
@@ -48800,6 +48469,59 @@ const resolveAbsoluteUrl = (value, base) => {
   } catch {
     return "";
   }
+};
+const sanitizeCanonicalHref = (rawHref, authoritativeOrigin, authoritativeCanonical) => {
+  const trimmed = rawHref.trim();
+  if (!trimmed) return authoritativeCanonical;
+  try {
+    const base = authoritativeOrigin || authoritativeCanonical;
+    const parsed = base ? new URL(trimmed, base) : new URL(trimmed);
+    if (!["http:", "https:"].includes(parsed.protocol)) return authoritativeCanonical;
+    if (authoritativeOrigin && parsed.origin !== authoritativeOrigin) {
+      return authoritativeCanonical || "";
+    }
+    parsed.search = "";
+    parsed.hash = "";
+    if (parsed.pathname.length > 1 && parsed.pathname.endsWith("/")) {
+      parsed.pathname = parsed.pathname.replace(/\/+$/, "") || "/";
+    }
+    return parsed.toString();
+  } catch {
+    return authoritativeCanonical;
+  }
+};
+const VERIFICATION_HOST_KEY_PATTERN = /^(?:\*|[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?)$/i;
+const resolveVerificationToken = (rawValue, currentHost) => {
+  const trimmed = String(rawValue || "").trim();
+  if (!trimmed) return "";
+  const entries = trimmed.split(/[\n,;]+/).map((part) => part.trim()).filter(Boolean);
+  const scoped = /* @__PURE__ */ Object.create(null);
+  let allHostScoped = entries.length > 0;
+  for (const entry2 of entries) {
+    const eqIndex = entry2.indexOf("=");
+    if (eqIndex <= 0) {
+      allHostScoped = false;
+      break;
+    }
+    const hostKey = entry2.slice(0, eqIndex).trim().toLowerCase();
+    const token = entry2.slice(eqIndex + 1).trim();
+    if (!token || !VERIFICATION_HOST_KEY_PATTERN.test(hostKey)) {
+      allHostScoped = false;
+      break;
+    }
+    scoped[hostKey] = token;
+  }
+  if (!allHostScoped) return trimmed;
+  const normalizedHost = String(currentHost || "").trim().toLowerCase();
+  if (normalizedHost) {
+    if (scoped[normalizedHost]) return scoped[normalizedHost];
+    const withoutPort = normalizedHost.replace(/:\d+$/, "");
+    if (scoped[withoutPort]) return scoped[withoutPort];
+    if (withoutPort.startsWith("www.") && scoped[withoutPort.slice(4)]) {
+      return scoped[withoutPort.slice(4)];
+    }
+  }
+  return scoped["*"] || "";
 };
 const parseJsonLdGraph = (value) => {
   try {
@@ -48821,42 +48543,169 @@ const seo_social_hRyxoTMwB8QTlgYiH4Kxv60zWaLBAsZzX8gvfFCrOEM = /* @__PURE__ */ d
     const routePath = computed(() => stripLocalePrefix$1(route.path, locales.value));
     const routePolicy = computed(() => classifySeoRoute(seoRouteRegistry, activeTheme.value, routePath.value));
     const pageQuery = computed(() => Number(route.query.page || 1));
-    const paginatedList = computed(() => LIST_PATHS.has(routePath.value) && routePolicy.value.kind === "public");
-    const paginationNoIndex = computed(() => paginatedList.value && (!Number.isInteger(pageQuery.value) || pageQuery.value > 1 || pageQuery.value < 1));
-    useSeoMeta({
-      robots: () => paginationNoIndex.value ? "noindex,follow" : void 0
-    });
+    const isNonFirstPage = computed(() => !Number.isInteger(pageQuery.value) || pageQuery.value > 1 || pageQuery.value < 1);
+    const paginatedList = computed(() => isPaginatedListPath(routePath.value) && routePolicy.value.kind === "public");
+    const paginationNoIndex = computed(() => paginatedList.value && isNonFirstPage.value);
+    const searchNoIndex = computed(() => routePolicy.value.kind === "public" && SEARCH_QUERY_KEYS.some((key) => hasNonEmptyQueryParam(route.query[key])));
     const head = nuxtApp.ssrContext?.head || injectHead(nuxtApp);
     head.hooks.hook("tags:afterResolve", ({ tagMap, tags }) => {
+      const runtimeHost = nuxtApp;
+      const seoContext = runtimeHost[SEO_CONTEXT_KEY];
+      const checkIndexable = seoContext?.isIndexable || runtimeHost[SEO_INDEXABLE_KEY];
+      const routeIndexable = checkIndexable ? checkIndexable() : routePolicy.value.kind === "public";
+      const jsonLd = tags.find((item) => item.tag === "script" && item.props.type === "application/ld+json");
+      const parsedJsonLd = jsonLd?.textContent ? parseJsonLdGraph(jsonLd.textContent) : null;
+      const hasCollectionPage = Boolean(parsedJsonLd?.graph.some((node) => node["@type"] === "CollectionPage"));
+      const effectivePaginationNoIndex = paginationNoIndex.value || routeIndexable && hasCollectionPage && isNonFirstPage.value;
+      const collapseRobotsTags = () => {
+        const robotsTags = tags.filter((item) => item.tag === "meta" && item.props.name === "robots");
+        if (robotsTags.length <= 1) return robotsTags[0];
+        const allDirectives = robotsTags.flatMap(
+          (tag) => String(tag.props.content || "").split(",").map((part) => part.trim().toLowerCase()).filter(Boolean)
+        );
+        const primary = robotsTags[0];
+        for (let index2 = tags.length - 1; index2 >= 0; index2 -= 1) {
+          const item = tags[index2];
+          if (item && item !== primary && item.tag === "meta" && item.props.name === "robots") {
+            tags.splice(index2, 1);
+          }
+        }
+        if (allDirectives.some((d) => d === "noindex" || d === "none")) {
+          const kept = allDirectives.filter((d) => !["all", "none", "index", "noindex", "follow", "nofollow"].includes(d));
+          const follow = allDirectives.some((d) => d === "none" || d === "nofollow") ? "nofollow" : "follow";
+          primary.props.content = [`noindex,${follow}`, ...Array.from(new Set(kept))].join(", ");
+        } else {
+          const lastNonEmpty = [...robotsTags].reverse().find((tag) => String(tag.props.content || "").trim());
+          if (lastNonEmpty) primary.props.content = String(lastNonEmpty.props.content).trim();
+        }
+        return primary;
+      };
+      const enforceNoIndex = () => {
+        const robots = collapseRobotsTags();
+        const directives = String(robots?.props.content || "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+        const kept = directives.filter((item) => !["all", "none", "index", "noindex", "follow", "nofollow"].includes(item));
+        const follow = directives.some((item) => item === "none" || item === "nofollow") ? "nofollow" : "follow";
+        const content = [`noindex,${follow}`, ...kept].join(", ");
+        if (robots) robots.props.content = content;
+        else tags.push({ tag: "meta", props: { name: "robots", content }, _d: "meta:robots" });
+      };
+      const stripCanonicalAndAlternates = () => {
+        for (let index2 = tags.length - 1; index2 >= 0; index2 -= 1) {
+          const item = tags[index2];
+          if (!item) continue;
+          if (item.tag === "link" && (item.props.rel === "canonical" || item.props.rel === "alternate" && item.props.hreflang)) {
+            tags.splice(index2, 1);
+          } else if (item.tag === "meta" && (item.props.property === "og:url" || item.props.name === "og:url")) {
+            tags.splice(index2, 1);
+          }
+        }
+      };
+      if (!routeIndexable) {
+        enforceNoIndex();
+        stripCanonicalAndAlternates();
+        return;
+      }
+      if (effectivePaginationNoIndex || searchNoIndex.value) {
+        enforceNoIndex();
+        stripCanonicalAndAlternates();
+        return;
+      }
+      const robotsTag = collapseRobotsTags();
+      const robotsValue = typeof robotsTag?.props.content === "string" ? robotsTag.props.content.trim() : "";
+      if (!robotsValue) {
+        if (robotsTag) robotsTag.props.content = "index,follow";
+        else tags.push({ tag: "meta", props: { name: "robots", content: "index,follow" }, _d: "meta:robots" });
+      }
+      const findMetaTag = (property) => tags.find((item) => item.tag === "meta" && (item.props.property === property || item.props.name === property));
       const findMeta = (property) => {
-        const tag = tags.find((item) => item.tag === "meta" && (item.props.property === property || item.props.name === property));
+        const tag = findMetaTag(property);
         return typeof tag?.props.content === "string" ? tag.props.content.trim() : "";
       };
-      const title2 = tagMap.get("title")?.textContent || "";
+      const resolvedRobots = findMeta("robots").toLowerCase();
+      if (routePolicy.value.kind !== "public" || resolvedRobots.includes("noindex") || resolvedRobots.includes("none")) {
+        stripCanonicalAndAlternates();
+        return;
+      }
+      const authoritativeOrigin = seoContext?.getOrigin?.() || "";
+      const authoritativeCanonical = seoContext?.getCanonicalUrl?.() || "";
+      const canonicalTags = tags.filter((item) => item.tag === "link" && item.props.rel === "canonical");
+      const canonicalTag = canonicalTags[0];
+      if (canonicalTags.length > 1) {
+        for (let index2 = tags.length - 1; index2 >= 0; index2 -= 1) {
+          const item = tags[index2];
+          if (item && item !== canonicalTag && item.tag === "link" && item.props.rel === "canonical") {
+            tags.splice(index2, 1);
+          }
+        }
+      }
+      let canonical = "";
+      if (canonicalTag) {
+        const cleaned = sanitizeCanonicalHref(String(canonicalTag.props.href || ""), authoritativeOrigin, authoritativeCanonical);
+        if (cleaned) {
+          canonicalTag.props.href = cleaned;
+          canonical = cleaned;
+        }
+      } else if (authoritativeCanonical) {
+        tags.push({ tag: "link", props: { rel: "canonical", href: authoritativeCanonical }, _d: "canonical" });
+        canonical = authoritativeCanonical;
+      }
+      if (canonical) {
+        const ogUrlTag = findMetaTag("og:url");
+        if (ogUrlTag) ogUrlTag.props.content = canonical;
+        else tags.push({ tag: "meta", props: { property: "og:url", content: canonical }, _d: "meta:og:url" });
+      }
+      for (const key of ["description", "og:description", "twitter:description"]) {
+        const tag = findMetaTag(key);
+        if (tag && typeof tag.props.content === "string") {
+          tag.props.content = sanitizeMetaText(tag.props.content);
+        }
+      }
+      const titleTag = tags.find((item) => item.tag === "title") || tagMap.get("title");
+      const title2 = typeof titleTag?.textContent === "string" ? titleTag.textContent.trim() : "";
       const description2 = findMeta("og:description") || findMeta("description");
-      const canonical = tags.find((item) => item.tag === "link" && item.props.rel === "canonical")?.props.href || "";
-      const rawImage = findMeta("og:image");
+      const ogImageTag = findMetaTag("og:image");
+      const rawImage = typeof ogImageTag?.props.content === "string" ? ogImageTag.props.content.trim() : "";
       const image = rawImage && canonical ? resolveAbsoluteUrl(rawImage, canonical) : "";
-      if (routePolicy.value.kind !== "public" || findMeta("robots").includes("noindex")) return;
+      if (ogImageTag && image && ogImageTag.props.content !== image) {
+        ogImageTag.props.content = image;
+      }
+      const twitterImageTag = tags.find((item) => item.tag === "meta" && item.props.name === "twitter:image");
+      if (twitterImageTag && typeof twitterImageTag.props.content === "string" && twitterImageTag.props.content.trim() && canonical) {
+        const absTwitterImage = resolveAbsoluteUrl(twitterImageTag.props.content.trim(), canonical);
+        if (absTwitterImage) twitterImageTag.props.content = absTwitterImage;
+      }
+      const ogValues = [
+        ["og:type", "website"],
+        ["og:title", title2],
+        ["og:description", description2]
+      ];
+      for (const [property, content] of ogValues) {
+        if (!content || findMetaTag(property)) continue;
+        tags.push({ tag: "meta", props: { property, content }, _d: `meta:${property}` });
+      }
+      let currentHost = "";
+      try {
+        const hostSource = authoritativeOrigin || canonical;
+        currentHost = hostSource ? new URL(hostSource).host.toLowerCase() : "";
+      } catch {
+        currentHost = "";
+      }
       const values = [
         ["twitter:card", image ? "summary_large_image" : "summary"],
         ["twitter:title", findMeta("og:title") || title2],
         ["twitter:description", description2],
         ["twitter:image", image],
-        ["google-site-verification", getSetting("google_site_verification").trim()],
-        ["msvalidate.01", getSetting("bing_site_verification").trim()],
-        ["baidu-site-verification", getSetting("baidu_site_verification").trim()],
-        ["yandex-verification", getSetting("yandex_site_verification").trim()]
+        ["google-site-verification", resolveVerificationToken(getSetting("google_site_verification"), currentHost)],
+        ["msvalidate.01", resolveVerificationToken(getSetting("bing_site_verification"), currentHost)],
+        ["baidu-site-verification", resolveVerificationToken(getSetting("baidu_site_verification"), currentHost)],
+        ["yandex-verification", resolveVerificationToken(getSetting("yandex_site_verification"), currentHost)]
       ];
       for (const [name2, content] of values) {
         if (!content || tags.some((item) => item.tag === "meta" && item.props.name === name2)) continue;
-        tags.push({ tag: "meta", props: { name: name2, content } });
+        tags.push({ tag: "meta", props: { name: name2, content }, _d: `meta:${name2}` });
       }
-      const jsonLd = tags.find((item) => item.tag === "script" && item.props.type === "application/ld+json");
-      if (!jsonLd?.textContent || !canonical) return;
-      const parsed = parseJsonLdGraph(jsonLd.textContent);
-      if (!parsed) return;
-      const { payload, graph } = parsed;
+      if (!jsonLd?.textContent || !canonical || !parsedJsonLd) return;
+      const { payload, graph } = parsedJsonLd;
       const website = graph.find((node) => node["@type"] === "WebSite");
       const collectionPage = graph.find((node) => node["@type"] === "CollectionPage");
       if (collectionPage) {
@@ -48885,23 +48734,36 @@ const seo_social_hRyxoTMwB8QTlgYiH4Kxv60zWaLBAsZzX8gvfFCrOEM = /* @__PURE__ */ d
 });
 const site_favicon_p91YUrwwpKbpdoP959K8cxK8lht5CSKY8bby3FeBwmg = /* @__PURE__ */ defineNuxtPlugin(() => {
   const { getSetting } = useSettings();
-  useHead(() => ({
-    link: [{
-      key: "apay-site-favicon",
-      rel: "icon",
-      href: getSetting("site_favicon").trim() || "/favicon.svg"
-    }]
-  }));
+  const activeTheme = useActiveTheme();
+  const config = /* @__PURE__ */ useRuntimeConfig();
+  const route = useRoute();
+  const effectiveTheme = computed(() => {
+    if (activeTheme.value) return activeTheme.value;
+    const built = Array.isArray(config.public.apayBuildThemes) ? config.public.apayBuildThemes.map((item) => String(item || "").trim()).filter(Boolean) : [];
+    return built.length === 1 ? built[0] : "";
+  });
+  useHead(() => {
+    if (!isAdminPath(route.path) && hasFixedThemeBrand(effectiveTheme.value)) {
+      return {};
+    }
+    return {
+      link: [{
+        key: "apay-site-favicon",
+        rel: "icon",
+        href: getSetting("site_favicon").trim() || "/favicon.svg"
+      }]
+    };
+  });
 });
 const visitor_bzYqoTgfgdiFBpsUB9FnVMsOmhbiNiZgAlaB_Te76l4 = /* @__PURE__ */ defineNuxtPlugin((nuxtApp) => {
   return;
 });
-const prerender_server_3d2OLYgAS7V6e7QuPbg7SVnucKScyTLfwtLA32yBDN4 = /* @__PURE__ */ defineNuxtPlugin(async () => {
+const prerender_server_sqIxOBipVr4FbVMA9kqWL0wT8FPop6sKAXLVfifsJzk = /* @__PURE__ */ defineNuxtPlugin(async () => {
   {
     return;
   }
 });
-const ssg_detect_9eKuQLiK8IUFBgP2A4dkBIcQjSnHFtYSawjoYm4uT_8 = /* @__PURE__ */ defineNuxtPlugin({
+const ssg_detect_IpHCGcQQ_IR5Rl99qyukWoMA9fJGfuTYyoksTzy81cs = /* @__PURE__ */ defineNuxtPlugin({
   name: "i18n:plugin:ssg-detect",
   dependsOn: ["i18n:plugin", "i18n:plugin:route-locale-detect"],
   enforce: "post",
@@ -48911,24 +48773,24 @@ const ssg_detect_9eKuQLiK8IUFBgP2A4dkBIcQjSnHFtYSawjoYm4uT_8 = /* @__PURE__ */ d
   }
 });
 const plugins = [
-  unhead_IdbBkSV9g3n46iAGqp0ysDB1_rxwTiDpHnNDi5eOCYk,
+  unhead_k2P3m_ZDyjlr2mMYnoDPwavjsDN8hBlk9cFai0bbopU,
   plugin,
-  session_server_2qpK_Qr7ug_D4H_zijHY8UyHEfFfDcpSS0_A5Yzt370,
-  revive_payload_server_6eLhzVuPyAEMqOlTcjYOkiFClpzoQqRiYP5HhqituK0,
-  switch_locale_path_ssr_g_STw7O0eITSzSij4CqCwFgwio6evMLCuuOip1wy_S8,
-  route_locale_detect_8jiuUkWQqFYnf9sOOrJOXPyDRd9W5nmVdTg8zgbCXwU,
-  i18n_5jLExhbruD4L9L8YZi6wA4ltk7q7W_VIg_1GdfCsoVo,
-  plugin_server_lCLOCdtMSdH_UmrRwLK7R1qhRjJqaLNqejlmnTdewd8,
-  plugin_5lLtwWqKvM3ggR2hAnmxQRA_C3_rRD3IuAI4mHxtlhc,
+  session_server_fi7D7q_WjeXZl2Hh05GOWPuIxZQWSnpY3ifY_sSGHJo,
+  revive_payload_server_MVtmlZaQpj6ApFmshWfUWl5PehCebzaBf2NuRMiIbms,
+  switch_locale_path_ssr_NflG9_QeVcJ1jVig0vCfxB_cZhpEMQ9U2ujRUiYbbVw,
+  route_locale_detect__HPHJq3Jg7gwhwgKEI8tQavopSAjmrCSPXl9HgL2h9U,
+  i18n_EI7LsD1KYQADczz5hrChviGQCdVM8yUkvFEZLJpmnvM,
+  plugin_server_9Ca9_HhnjAGwBWpwAydRauMHxWoxTDY60BrArRnXN_A,
+  plugin_MeUvTuoKUi51yb_kBguab6hdcExVXeTtZtTg9TZZBB8,
   components_plugin_6Zv1Fd4QhntRBtqXqU59FYFLmGi9tFwWqnQrlnPULoI,
-  motion_JFcXzrUKZ0aRACs0_HN8ZxKzHhrlybg0TPNqhU_24qU,
-  colors_hACEJatpFuXCOvmgwzekxBiJBNemoVvBIKIJo_Zsuac,
+  motion_F8atB0kBNE8FIgT_ajBXU_q0VzJ7X_J9WFqahA8C37U,
+  colors_E7kSti5pGZ28QhUUurq6gGRU3l65WuXO_KJC3GQgzFo,
   i18n_seo_im8SQ1ePLoUivIUo65pX2ilaAPZtc0aGSNATIOvFBFY,
   seo_social_hRyxoTMwB8QTlgYiH4Kxv60zWaLBAsZzX8gvfFCrOEM,
   site_favicon_p91YUrwwpKbpdoP959K8cxK8lht5CSKY8bby3FeBwmg,
   visitor_bzYqoTgfgdiFBpsUB9FnVMsOmhbiNiZgAlaB_Te76l4,
-  prerender_server_3d2OLYgAS7V6e7QuPbg7SVnucKScyTLfwtLA32yBDN4,
-  ssg_detect_9eKuQLiK8IUFBgP2A4dkBIcQjSnHFtYSawjoYm4uT_8
+  prerender_server_sqIxOBipVr4FbVMA9kqWL0wT8FPop6sKAXLVfifsJzk,
+  ssg_detect_IpHCGcQQ_IR5Rl99qyukWoMA9fJGfuTYyoksTzy81cs
 ];
 const theme$2 = {
   "slots": {
@@ -49403,7 +49265,7 @@ const _sfc_main$a = {
 const _sfc_setup$a = _sfc_main$a.setup;
 _sfc_main$a.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Progress.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Progress.vue");
   return _sfc_setup$a ? _sfc_setup$a(props, ctx) : void 0;
 };
 const theme$1 = {
@@ -49879,7 +49741,7 @@ const _sfc_main$9 = {
 const _sfc_setup$9 = _sfc_main$9.setup;
 _sfc_main$9.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Toast.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Toast.vue");
   return _sfc_setup$9 ? _sfc_setup$9(props, ctx) : void 0;
 };
 const theme = {
@@ -50146,7 +50008,7 @@ const _sfc_main$8 = /* @__PURE__ */ Object.assign(__default__$1, {
 const _sfc_setup$8 = _sfc_main$8.setup;
 _sfc_main$8.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/Toaster.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Toaster.vue");
   return _sfc_setup$8 ? _sfc_setup$8(props, ctx) : void 0;
 };
 const UToaster = Object.assign(_sfc_main$8, { __name: "UToaster" });
@@ -50266,7 +50128,7 @@ const _sfc_main$7 = {
 const _sfc_setup$7 = _sfc_main$7.setup;
 _sfc_main$7.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/OverlayProvider.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/OverlayProvider.vue");
   return _sfc_setup$7 ? _sfc_setup$7(props, ctx) : void 0;
 };
 const __default__ = {
@@ -50359,7 +50221,7 @@ const _sfc_main$6 = /* @__PURE__ */ Object.assign(__default__, {
 const _sfc_setup$6 = _sfc_main$6.setup;
 _sfc_main$6.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/@nuxt/ui/dist/runtime/components/App.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/App.vue");
   return _sfc_setup$6 ? _sfc_setup$6(props, ctx) : void 0;
 };
 const __nuxt_component_0 = Object.assign(_sfc_main$6, { __name: "UApp" });
@@ -50495,9 +50357,9 @@ const __nuxt_component_1 = defineComponent({
   }
 });
 const layouts = {
-  admin: defineAsyncComponent(() => import('./admin-DJ7no6rC.mjs').then((m) => m.default || m)),
-  default: defineAsyncComponent(() => import('./default-DGeRu6Tf.mjs').then((m) => m.default || m)),
-  empty: defineAsyncComponent(() => import('./empty-Dfw8SAxp.mjs').then((m) => m.default || m))
+  admin: defineAsyncComponent(() => import('./admin-CxhKBH_A.mjs').then((m) => m.default || m)),
+  default: defineAsyncComponent(() => import('./default-CgJfFT2w.mjs').then((m) => m.default || m)),
+  empty: defineAsyncComponent(() => import('./empty-B0w0r6_T.mjs').then((m) => m.default || m))
 };
 const routeRulesMatcher = _routeRulesMatcher;
 const LayoutLoader = defineComponent({
@@ -50847,11 +50709,12 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
   __name: "SessionReplacedModal",
   __ssrInlineRender: true,
   setup(__props) {
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     const { notice, resetNotice } = useWebSessionMonitor();
     const { logout } = useCustomerAuth();
     const localePath2 = useLocalePath();
     const handlingSecurityIncident = ref(false);
+    const navigatingToLogin = ref(false);
     const isZh = computed(() => locale.value.toLowerCase().startsWith("zh"));
     const isArchived = computed(() => notice.value?.code === "ACCOUNT_ARCHIVED");
     const isAccountTermination = computed(
@@ -50956,7 +50819,15 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
       }).format(new Date(notice.value.loggedInAt));
     });
     const goToLogin = async () => {
-      resetNotice();
+      if (navigatingToLogin.value) return;
+      navigatingToLogin.value = true;
+      try {
+        await logout();
+      } catch {
+      } finally {
+        resetNotice();
+        navigatingToLogin.value = false;
+      }
       await navigateTo(localePath2("/auth/login"));
     };
     const goToHome = async () => {
@@ -51007,7 +50878,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                 variant: "soft",
                 icon: "ph:shield-warning-duotone",
                 loading: unref(handlingSecurityIncident),
-                disabled: unref(handlingSecurityIncident),
+                disabled: unref(handlingSecurityIncident) || unref(navigatingToLogin),
                 onClick: goToSecurity
               }, {
                 default: withCtx((_2, _push3, _parent3, _scopeId2) => {
@@ -51027,6 +50898,8 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
             _push2(ssrRenderComponent(_component_UButton, {
               color: "primary",
               icon: unref(isAccountTermination) ? "ph:house-duotone" : "ph:sign-in-duotone",
+              loading: unref(navigatingToLogin),
+              disabled: unref(handlingSecurityIncident) || unref(navigatingToLogin),
               onClick: ($event) => unref(isAccountTermination) ? goToHome() : goToLogin()
             }, {
               default: withCtx((_2, _push3, _parent3, _scopeId2) => {
@@ -51087,7 +50960,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                     variant: "soft",
                     icon: "ph:shield-warning-duotone",
                     loading: unref(handlingSecurityIncident),
-                    disabled: unref(handlingSecurityIncident),
+                    disabled: unref(handlingSecurityIncident) || unref(navigatingToLogin),
                     onClick: goToSecurity
                   }, {
                     default: withCtx(() => [
@@ -51098,13 +50971,15 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
                   createVNode(_component_UButton, {
                     color: "primary",
                     icon: unref(isAccountTermination) ? "ph:house-duotone" : "ph:sign-in-duotone",
+                    loading: unref(navigatingToLogin),
+                    disabled: unref(handlingSecurityIncident) || unref(navigatingToLogin),
                     onClick: ($event) => unref(isAccountTermination) ? goToHome() : goToLogin()
                   }, {
                     default: withCtx(() => [
                       createTextVNode(toDisplayString$1(unref(isAccountTermination) ? unref(copy).backHome : unref(copy).loginAgain), 1)
                     ]),
                     _: 1
-                  }, 8, ["icon", "onClick"])
+                  }, 8, ["icon", "loading", "disabled", "onClick"])
                 ])
               ])
             ];
@@ -51140,21 +51015,34 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
       toggle
     } = useSupportChat();
     const { getSetting } = useSettings();
-    const { loggedIn } = useUserSession();
+    const { loggedIn, session } = useUserSession();
+    const isEmployeeSession = computed(() => Boolean(
+      session.value?.employee
+    ));
+    let memberThreadsForbidden = false;
     const route = useRoute();
-    const { locale } = useI18n$1();
+    const { locale } = useI18n();
     ref(false);
     const scrollContainerRef = ref(null);
     ref(null);
     const threads = ref([]);
     const activeToken = ref("");
     const activeTicketId = ref(void 0);
+    const activeTicketStatus = ref("");
     const activeReadTicket = ref(null);
     const activeCategory = ref("presales");
     const activeSceneTitle = ref("");
     const activeSceneContext = ref({});
     const customQuickPrompts = ref([]);
     const messages2 = ref([]);
+    const messagesMeta = ref(createEmptyTicketMessageMeta());
+    const loadingOlderMessages = ref(false);
+    const hasLoadedOlderMessages = ref(false);
+    const hasUnseenNewMessages = ref(false);
+    let threadLoadVersion = 0;
+    let syncingThread = false;
+    let pendingThreadSync = null;
+    let pendingChatScrollBottom = false;
     const inputContent = ref("");
     const pendingAttachments = ref([]);
     ref(false);
@@ -51166,6 +51054,7 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
     const errorText = ref("");
     computed(() => String(route.path || "").startsWith("/admin"));
     const isEn = computed(() => String(locale.value || "").toLowerCase().startsWith("en"));
+    computed(() => getTicketHistoryCopy(String(locale.value || "zh")));
     computed(() => String(getSetting("site_name", "APay") || "APay"));
     computed(() => {
       if (props.showLauncher) return true;
@@ -51194,11 +51083,14 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
     computed(
       () => customQuickPrompts.value.length > 0 ? customQuickPrompts.value : defaultPresets.value
     );
+    const loadStoredThreads = () => {
+      threads.value = readStoredSupportThreads();
+    };
     const saveStoredThread = (record) => {
-      return;
+      threads.value = rememberSupportThread(record);
     };
     const syncMemberThreads = async () => {
-      if (!loggedIn.value) return;
+      if (!loggedIn.value || isEmployeeSession.value || memberThreadsForbidden) return;
       try {
         const res = await $fetch("/api/users/tickets", { params: { page: 1, pageSize: 15 } });
         if (res?.code === 200 && Array.isArray(res.data)) {
@@ -51221,45 +51113,109 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
           });
           hasUnread.value = threads.value.some((thread) => (thread.unreadCount || 0) > 0);
         }
-      } catch {
+      } catch (err) {
+        const status = err?.statusCode ?? err?.status ?? err?.response?.status;
+        if (status === 403) memberThreadsForbidden = true;
       }
     };
-    const scrollToBottom = () => {
-      void nextTick(() => {
-        const el = scrollContainerRef.value;
-        if (el) {
-          el.scrollTop = el.scrollHeight;
-        }
+    const flushChatScrollToBottom = (clearUnseen = false) => {
+      const el = scrollContainerRef.value;
+      if (!el) {
+        pendingChatScrollBottom = true;
+        return;
+      }
+      pendingChatScrollBottom = false;
+      el.scrollTop = el.scrollHeight;
+      if (clearUnseen) hasUnseenNewMessages.value = false;
+    };
+    const scrollToBottom = (clearUnseen = false) => {
+      if (clearUnseen) hasUnseenNewMessages.value = false;
+      pendingChatScrollBottom = true;
+      void nextTick(() => flushChatScrollToBottom(clearUnseen));
+    };
+    watch(scrollContainerRef, (el) => {
+      if (el && pendingChatScrollBottom) {
+        void nextTick(() => flushChatScrollToBottom(true));
+      }
+    });
+    const fetchThreadPayload = async (ticketNo, effectiveToken, id2, extraParams = {}) => {
+      if (effectiveToken || !loggedIn.value || !id2) {
+        return await $fetch(`/api/inquiries/${encodeURIComponent(ticketNo)}`, {
+          params: {
+            ...effectiveToken ? { token: effectiveToken } : {},
+            ...extraParams
+          }
+        });
+      }
+      return await $fetch(`/api/users/tickets/${id2}`, {
+        params: extraParams
       });
     };
-    const selectThread = async (ticketNo, token, id2, silent = false) => {
+    const selectThread = async (ticketNo, token, id2, silent = false, options2 = {}) => {
       if (!ticketNo) return;
-      if (!silent) loadingThread.value = true;
+      const isSameThread = activeTicketNo.value === ticketNo && messages2.value.length > 0;
+      const useIncremental = Boolean(options2.incremental && isSameThread);
+      if (useIncremental && syncingThread) {
+        if (options2.forceScrollBottom) {
+          pendingThreadSync = { ticketNo, token, id: id2, forceScrollBottom: true };
+        }
+        return;
+      }
+      const version2 = useIncremental ? threadLoadVersion : ++threadLoadVersion;
+      if (!silent && !useIncremental) {
+        loadingThread.value = true;
+        messages2.value = [];
+        messagesMeta.value = createEmptyTicketMessageMeta();
+        hasLoadedOlderMessages.value = false;
+        hasUnseenNewMessages.value = false;
+      }
+      if (useIncremental) syncingThread = true;
       errorText.value = "";
       try {
         const stored = threads.value.find((item) => item.ticketNo === ticketNo);
         const effectiveToken = token || stored?.accessToken || "";
-        let res;
-        if (effectiveToken || !loggedIn.value || !id2) {
-          res = await $fetch(`/api/inquiries/${encodeURIComponent(ticketNo)}`, {
-            params: effectiveToken ? { token: effectiveToken } : void 0
-          });
-        } else {
-          res = await $fetch(`/api/users/tickets/${id2}`);
-        }
+        const el = scrollContainerRef.value;
+        const wasNearBottom = !el || isScrollNearBottom(el);
+        const newestId = useIncremental ? getNewestMessageId(messages2.value) : null;
+        const extraParams = newestId ? { afterId: newestId, limit: 100 } : { limit: DEFAULT_TICKET_MESSAGE_PAGE_SIZE };
+        const res = await fetchThreadPayload(ticketNo, effectiveToken, id2 ?? stored?.id, extraParams);
+        if (version2 !== threadLoadVersion) return;
         if (res?.code === 200 && res.data?.ticket) {
           const tk = res.data.ticket;
           const prevCount = messages2.value.length;
-          const nextMsgs = Array.isArray(res.data.messages) ? res.data.messages : [];
+          const incoming = Array.isArray(res.data.messages) ? res.data.messages : [];
           activeTicketNo.value = tk.ticketNo;
           activeToken.value = effectiveToken;
           activeTicketId.value = tk.id;
+          activeTicketStatus.value = String(tk.status || "");
           activeReadTicket.value = tk;
           if (tk.contactEmail) {
             guestEmail.value = tk.contactEmail;
             contactSaved.value = true;
           }
-          messages2.value = nextMsgs;
+          if (newestId) {
+            if (incoming.length > 0) {
+              messages2.value = mergeTicketMessages(messages2.value, incoming);
+            }
+            if (res.data?.messagesMeta) {
+              messagesMeta.value = {
+                ...messagesMeta.value,
+                total: Math.max(Number(res.data.messagesMeta.total || 0), messages2.value.length),
+                newestMessageId: getNewestMessageId(messages2.value)
+              };
+            }
+          } else {
+            messages2.value = incoming;
+            messagesMeta.value = res.data?.messagesMeta ? { ...createEmptyTicketMessageMeta(), ...res.data.messagesMeta } : {
+              ...createEmptyTicketMessageMeta(),
+              total: incoming.length,
+              returned: incoming.length,
+              oldestMessageId: getOldestMessageId(incoming),
+              newestMessageId: getNewestMessageId(incoming)
+            };
+            hasLoadedOlderMessages.value = false;
+            hasUnseenNewMessages.value = false;
+          }
           saveStoredThread({
             id: tk.id,
             ticketNo: tk.ticketNo,
@@ -51273,26 +51229,51 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
             unreadCount: tk.unreadCount,
             readState: tk.readState
           });
-          if (nextMsgs.length > prevCount) {
-            scrollToBottom();
+          const addedNew = messages2.value.length > prevCount;
+          if (!newestId || options2.forceScrollBottom) {
+            scrollToBottom(true);
+          } else if (addedNew) {
+            if (wasNearBottom) {
+              scrollToBottom(true);
+            } else {
+              hasUnseenNewMessages.value = true;
+            }
           }
           hasUnread.value = threads.value.some((thread) => (thread.unreadCount || 0) > 0);
         }
       } catch {
       } finally {
-        if (!silent) loadingThread.value = false;
+        if (useIncremental) syncingThread = false;
+        if (!silent && !useIncremental && version2 === threadLoadVersion) loadingThread.value = false;
+        if (useIncremental && pendingThreadSync) {
+          const queued = pendingThreadSync;
+          pendingThreadSync = null;
+          if (queued.ticketNo === activeTicketNo.value) {
+            await selectThread(queued.ticketNo, queued.token, queued.id, true, {
+              incremental: true,
+              forceScrollBottom: queued.forceScrollBottom
+            });
+          }
+        }
       }
     };
     const startNewThread = () => {
+      threadLoadVersion++;
       activeTicketNo.value = "";
       activeToken.value = "";
       activeTicketId.value = void 0;
+      activeTicketStatus.value = "";
       activeReadTicket.value = null;
       messages2.value = [];
+      messagesMeta.value = createEmptyTicketMessageMeta();
+      loadingOlderMessages.value = false;
+      hasLoadedOlderMessages.value = false;
+      hasUnseenNewMessages.value = false;
       pendingAttachments.value = [];
       errorText.value = "";
     };
     const applyOpenOptions = async () => {
+      loadStoredThreads();
       await syncMemberThreads();
       const opts = options.value;
       if (opts?.category) activeCategory.value = opts.category;
@@ -51311,8 +51292,14 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
         if (first.status !== "closed") {
           await selectThread(first.ticketNo, first.accessToken, first.id);
         }
+      } else if (activeTicketNo.value) {
+        await selectThread(activeTicketNo.value, activeToken.value, activeTicketId.value, true, {
+          incremental: true
+        });
       }
-      scrollToBottom();
+      if (!hasUnseenNewMessages.value) {
+        scrollToBottom();
+      }
     };
     watch(isOpen2, async (openVal) => {
       if (!openVal) return;
@@ -51322,6 +51309,9 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
       if (isOpen2.value) {
         await applyOpenOptions();
       }
+    });
+    watch([loggedIn, isEmployeeSession], () => {
+      memberThreadsForbidden = false;
     });
     return (_ctx, _push, _parent, _attrs) => {
       const _component_ClientOnly = __nuxt_component_2$2;
@@ -51351,17 +51341,40 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const { requireSettings } = useSettings();
+    const { settings, requireSettings } = useSettings();
+    const activeTheme = useActiveTheme();
+    const config = /* @__PURE__ */ useRuntimeConfig();
     const route = useRoute();
+    const { locale } = useI18n();
     useWebSessionMonitor();
-    [__temp, __restore] = withAsyncContext(() => requireSettings()), await __temp, __restore();
+    const effectiveTheme = computed(() => {
+      if (activeTheme.value) return activeTheme.value;
+      const built = Array.isArray(config.public.apayBuildThemes) ? config.public.apayBuildThemes.map((item) => String(item || "").trim()).filter(Boolean) : [];
+      return built.length === 1 ? built[0] : "";
+    });
+    const isAdminRoute = computed(() => isAdminPath(route.path));
+    const routeMetaTitle = computed(() => typeof route.meta.title === "string" ? route.meta.title.trim() : "");
+    const brandName = computed(() => resolveSiteBrandName(settings.value, locale.value, effectiveTheme.value, "APay"));
+    const siteFallbackTitle = computed(() => resolveSiteFallbackTitle(settings.value, locale.value, effectiveTheme.value, "APay"));
     useHead(() => {
-      const title2 = route.meta.title || "APay";
+      if (isAdminRoute.value) {
+        const adminBrand = brandName.value;
+        const pageTitle = routeMetaTitle.value;
+        return {
+          ...pageTitle ? { title: pageTitle } : {},
+          titleTemplate: (titleChunk) => {
+            const chunk = titleChunk?.trim();
+            if (!chunk) return adminBrand;
+            if (chunk === adminBrand || chunk.endsWith(` - ${adminBrand}`)) return chunk;
+            return `${chunk} - ${adminBrand}`;
+          }
+        };
+      }
       return {
-        title: title2,
-        titleTemplate: title2 === "APay" ? "%s" : "%s - APay"
+        titleTemplate: (titleChunk) => titleChunk?.trim() || siteFallbackTitle.value
       };
     });
+    [__temp, __restore] = withAsyncContext(() => requireSettings()), await __temp, __restore();
     return (_ctx, _push, _parent, _attrs) => {
       const _component_UApp = __nuxt_component_0;
       const _component_NuxtLoadingIndicator = __nuxt_component_1;
@@ -51430,9 +51443,32 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
     error: {}
   },
   setup(__props) {
-    const { t } = useI18n$1();
+    const props = __props;
+    const { t, locale, locales } = useI18n();
+    const localePath2 = useLocalePath();
     const route = useRoute();
+    const config = /* @__PURE__ */ useRuntimeConfig();
+    const { settings } = useSettings();
+    const activeTheme = useActiveTheme();
     const retry = () => clearError({ redirect: route.fullPath || "/" });
+    const htmlLang = computed(() => {
+      const entries = (locales.value || []).map((item) => typeof item === "string" ? { code: item, language: item } : item);
+      const current = entries.find((item) => item.code === locale.value);
+      return current?.language || locale.value || "en";
+    });
+    const errorBrand = computed(() => {
+      const built = Array.isArray(config.public.apayBuildThemes) ? config.public.apayBuildThemes.map((item) => String(item || "").trim()).filter(Boolean) : [];
+      const fallbackTheme = activeTheme.value || (built.length === 1 ? built[0] : "");
+      return resolveSiteBrandName(settings.value, locale.value, fallbackTheme);
+    });
+    useHead(() => {
+      const heading = props.error?.statusCode === 404 ? t("routeFallback.notFoundTitle") : props.error?.statusCode === 503 ? t("routeFallback.errorTitle") : `${props.error?.statusCode || 500} — ${t("routeFallback.errorTitle")}`;
+      return {
+        htmlAttrs: { lang: htmlLang.value },
+        title: errorBrand.value ? `${heading} - ${errorBrand.value}` : heading,
+        meta: [{ name: "robots", content: "noindex,nofollow" }]
+      };
+    });
     return (_ctx, _push, _parent, _attrs) => {
       const _component_UApp = __nuxt_component_0;
       const _component_UButton = _sfc_main$X;
@@ -51445,7 +51481,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
               _push2(`<div class="flex min-h-screen flex-col items-center justify-center px-6 text-center text-gray-900 dark:text-gray-100"${_scopeId}><h1 class="text-3xl font-semibold"${_scopeId}>${ssrInterpolate(unref(t)("routeFallback.notFoundTitle"))}</h1><p class="mt-4 text-gray-500 dark:text-gray-400"${_scopeId}>${ssrInterpolate(unref(t)("routeFallback.notFoundDescription"))}</p>`);
               _push2(ssrRenderComponent(_component_UButton, {
                 class: "mt-6",
-                to: "/",
+                to: unref(localePath2)("/"),
                 color: "neutral",
                 variant: "outline"
               }, {
@@ -51500,7 +51536,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
                 createVNode("p", { class: "mt-4 text-gray-500 dark:text-gray-400" }, toDisplayString$1(unref(t)("routeFallback.notFoundDescription")), 1),
                 createVNode(_component_UButton, {
                   class: "mt-6",
-                  to: "/",
+                  to: unref(localePath2)("/"),
                   color: "neutral",
                   variant: "outline"
                 }, {
@@ -51508,7 +51544,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
                     createTextVNode(toDisplayString$1(unref(t)("routeFallback.returnHome")), 1)
                   ]),
                   _: 1
-                })
+                }, 8, ["to"])
               ])) : __props.error?.statusCode === 503 ? (openBlock(), createBlock("div", {
                 key: 1,
                 class: "flex min-h-screen items-center justify-center"
@@ -51595,7 +51631,7 @@ const _sfc_main = {
 const _sfc_setup = _sfc_main.setup;
 _sfc_main.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../../../../../../Users/hugh/code/hoxi/apay/node_modules/nuxt/dist/app/components/nuxt-root.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/nuxt/dist/app/components/nuxt-root.vue");
   return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
 };
 let entry;
@@ -51618,5 +51654,188 @@ let entry;
 }
 const entry_default = ((ssrContext) => entry(ssrContext));
 
-export { useAppConfig as $, ADMIN_PERMISSIONS as A, _sfc_main$m as B, publishedOptionalThemes as C, useLocaleRouter as D, useProductPricing as E, useCurrencyFormat as F, _sfc_main$q as G, useRoute as H, stripLocalePrefix as I, themeAdminLocaleEnModules as J, themeAdminLocaleZhModules as K, useHead as L, useExtensions as M, setResponseStatus as N, __nuxt_component_3$1 as O, _export_sfc as P, useAdminSession as Q, firstAllowedAdminRoute as R, PageRequestError as S, _sfc_main$L as T, useVModel as U, useForwardExpose as V, useFormControl as W, Primitive as X, VisuallyHiddenInput_default as Y, createContext as Z, _sfc_main$R as _, useToast as a, getCheckedState as a$, useComponentUI as a0, useForwardPropsEmits as a1, reactivePick as a2, useFormField as a3, tv as a4, Label_default as a5, usePrimitiveElement as a6, useDirection as a7, PopperRoot_default as a8, createEventHook as a9, getFocusIntent as aA, refAutoReset as aB, handleAndDispatchCustomEvent$1 as aC, useParentElement as aD, MAP_KEY_TO_FOCUS_INTENT as aE, getActiveElement as aF, getNextMatch as aG, useResizeObserver as aH, RovingFocusGroup_default as aI, RovingFocusItem_default as aJ, useNuxtApp as aK, useRefundLabels as aL, __nuxt_component_10 as aM, useRequestURL as aN, useLocaleCurrency as aO, useUserSession as aP, createSharedComposable as aQ, getOpenState as aR, PopperContentPropsDefaultValue as aS, isPointerInGraceArea as aT, isMouseEvent as aU, FIRST_LAST_KEYS as aV, LAST_KEYS as aW, focusFirst$1 as aX, SELECTION_KEYS$1 as aY, ITEM_SELECT as aZ, isIndeterminate$1 as a_, PopperAnchor_default as aa, useBodyScrollLock as ab, useFocusGuards as ac, useHideOthers as ad, useForwardProps as ae, FocusScope_default as af, DismissableLayer_default as ag, PopperContent_default as ah, PopperArrow_default as ai, useId as aj, Presence_default as ak, Teleport_default as al, useLocale as am, usePortal as an, useFieldGroup as ao, useComponentIcons as ap, createReusableTemplate as aq, isArrayOfArray as ar, compare as as, get as at, _sfc_main$_ as au, _sfc_main$$ as av, looseToNumber as aw, getDisplayValue as ax, useCollection as ay, useTypeahead as az, useAdminPermissions as b, reactiveOmit as b0, SUB_CLOSE_KEYS as b1, SUB_OPEN_KEYS as b2, useEmitAsProps as b3, _sfc_main$Y as b4, pickLinkProps as b5, _sfc_main$Z as b6, omit as b7, useI18n as b8, tryOnScopeDispose$1 as b9, useSeoMeta as bA, usePageResourceState as bB, useBlogPostingJsonLd as bC, useCollectionPageJsonLd as bD, useJsonLd as bE, useLocalizedProduct as bF, useProductJsonLd as bG, __nuxt_component_4$3 as bH, __nuxt_component_5$1 as bI, __nuxt_component_2$2 as bJ, setInterval as bK, refThrottled as bL, useDebounceFn as bM, useActiveElement as bN, _sfc_main$o as bO, useLocalizedSettings as bP, __nuxt_component_1$2 as bQ, useCookie as bR, _sfc_main$g as bS, themeLayoutLoaders as bT, createError as bU, useSupportChat as bV, injectTooltipProviderContext as ba, useTimeoutFn as bb, VisuallyHidden_default as bc, runtimeExtensionSettingPrefixes as bd, runtimeExtensionSettingKeys as be, __nuxt_component_0$1 as bf, useState as bg, usePageFailureLog as bh, useRequestEvent as bi, useActiveTheme as bj, __nuxt_component_4$2 as bk, isPathLocaleAllowed as bl, themePageModules as bm, corePageModules as bn, pageLayoutMeta as bo, isValueEqualOrExist as bp, transformUI as bq, useEventListener$1 as br, useRuntimeConfig as bs, resolveBaseURL as bt, ImageComponent as bu, DialogRoot_default as bv, DialogTrigger_default as bw, DialogPortal_default as bx, useClipboard as by, useCustomerAuth as bz, useSettings as c, _sfc_main$X as d, entry_default as default, _sfc_main$s as e, _sfc_main$D as f, _sfc_main$E as g, useConfirm as h, _sfc_main$10 as i, _sfc_main$F as j, useFormatTime as k, useAdminExtensions as l, moduleViewCode as m, moduleEditCode as n, _sfc_main$u as o, navigateTo as p, useRouter as q, useRequestFetch as r, useAsyncData as s, _sfc_main$z as t, useI18n$1 as u, themeExtensionPermissionCode as v, usePagination as w, useFetch as x, _sfc_main$w as y, hasAllPermissions as z };
+const server = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
+  __proto__: null,
+  $: createContext,
+  A: ADMIN_PERMISSIONS,
+  B: _sfc_main$m,
+  C: publishedOptionalThemes,
+  D: useLocaleRouter,
+  E: useProductPricing,
+  F: useCurrencyFormat,
+  G: _sfc_main$q,
+  H: useRoute,
+  I: stripLocalePrefix,
+  J: themeAdminLocaleEnModules,
+  K: themeAdminLocaleZhModules,
+  L: useHead,
+  M: useExtensions,
+  N: setResponseStatus,
+  O: __nuxt_component_3$1,
+  P: _export_sfc,
+  Q: useAdminSession,
+  R: useUserSession,
+  S: firstAllowedAdminRoute,
+  T: PageRequestError,
+  U: _sfc_main$L,
+  V: useVModel,
+  W: useForwardExpose,
+  X: useFormControl,
+  Y: Primitive,
+  Z: VisuallyHiddenInput_default,
+  _: _sfc_main$R,
+  a: useToast,
+  a$: isIndeterminate$1,
+  a0: useAppConfig,
+  a1: useComponentUI,
+  a2: useForwardPropsEmits,
+  a3: reactivePick,
+  a4: useFormField,
+  a5: tv,
+  a6: Label_default,
+  a7: usePrimitiveElement,
+  a8: useDirection,
+  a9: PopperRoot_default,
+  aA: useTypeahead,
+  aB: getFocusIntent,
+  aC: refAutoReset,
+  aD: handleAndDispatchCustomEvent$1,
+  aE: useParentElement,
+  aF: MAP_KEY_TO_FOCUS_INTENT,
+  aG: getActiveElement,
+  aH: getNextMatch,
+  aI: useResizeObserver,
+  aJ: RovingFocusGroup_default,
+  aK: RovingFocusItem_default,
+  aL: useNuxtApp,
+  aM: useRequestURL,
+  aN: useLocaleCurrency,
+  aO: useLazyFetch,
+  aP: useRefundLabels,
+  aQ: __nuxt_component_10,
+  aR: createSharedComposable,
+  aS: getOpenState,
+  aT: PopperContentPropsDefaultValue,
+  aU: isPointerInGraceArea,
+  aV: isMouseEvent,
+  aW: FIRST_LAST_KEYS,
+  aX: LAST_KEYS,
+  aY: focusFirst$1,
+  aZ: SELECTION_KEYS$1,
+  a_: ITEM_SELECT,
+  aa: createEventHook,
+  ab: PopperAnchor_default,
+  ac: useBodyScrollLock,
+  ad: useFocusGuards,
+  ae: useHideOthers,
+  af: useForwardProps,
+  ag: FocusScope_default,
+  ah: DismissableLayer_default,
+  ai: PopperContent_default,
+  aj: PopperArrow_default,
+  ak: useId,
+  al: Presence_default,
+  am: Teleport_default,
+  an: useLocale,
+  ao: usePortal,
+  ap: useFieldGroup,
+  aq: useComponentIcons,
+  ar: createReusableTemplate,
+  as: isArrayOfArray,
+  at: compare,
+  au: get,
+  av: _sfc_main$_,
+  aw: _sfc_main$$,
+  ax: looseToNumber,
+  ay: getDisplayValue,
+  az: useCollection,
+  b: useAdminPermissions,
+  b0: getCheckedState,
+  b1: reactiveOmit,
+  b2: SUB_CLOSE_KEYS,
+  b3: SUB_OPEN_KEYS,
+  b4: useEmitAsProps,
+  b5: _sfc_main$Y,
+  b6: pickLinkProps,
+  b7: _sfc_main$Z,
+  b8: omit,
+  b9: tryOnScopeDispose$1,
+  bA: useSeoMeta,
+  bB: usePageResourceState,
+  bC: useBlogPostingJsonLd,
+  bD: useCollectionPageJsonLd,
+  bE: useJsonLd,
+  bF: resolveStrictLocalizedSetting,
+  bG: useLocalizedProduct,
+  bH: useProductJsonLd,
+  bI: __nuxt_component_4$3,
+  bJ: __nuxt_component_5$1,
+  bK: useSwitchLocalePath,
+  bL: __nuxt_component_2$2,
+  bM: setInterval,
+  bN: refThrottled,
+  bO: useDebounceFn,
+  bP: useActiveElement,
+  bQ: _sfc_main$o,
+  bR: useLocalizedSettings,
+  bS: __nuxt_component_1$2,
+  bT: useCookie,
+  bU: _sfc_main$g,
+  bV: createError,
+  bW: themeLayoutLoaders,
+  bX: useSupportChat,
+  ba: injectTooltipProviderContext,
+  bb: useTimeoutFn,
+  bc: VisuallyHidden_default,
+  bd: runtimeExtensionSettingPrefixes,
+  be: runtimeExtensionSettingKeys,
+  bf: __nuxt_component_0$1,
+  bg: useState,
+  bh: usePageFailureLog,
+  bi: useRequestEvent,
+  bj: useActiveTheme,
+  bk: __nuxt_component_4$2,
+  bl: isPathLocaleAllowed,
+  bm: themePageModules,
+  bn: corePageModules,
+  bo: pageLayoutMeta,
+  bp: isValueEqualOrExist,
+  bq: transformUI,
+  br: useEventListener$1,
+  bs: useRuntimeConfig,
+  bt: resolveBaseURL,
+  bu: ImageComponent,
+  bv: DialogRoot_default,
+  bw: DialogTrigger_default,
+  bx: DialogPortal_default,
+  by: useClipboard,
+  bz: useCustomerAuth,
+  c: useSettings,
+  d: _sfc_main$X,
+  default: entry_default,
+  e: _sfc_main$s,
+  f: _sfc_main$D,
+  g: _sfc_main$E,
+  h: useConfirm,
+  i: _sfc_main$10,
+  j: _sfc_main$F,
+  k: useFormatTime,
+  l: useAdminExtensions,
+  m: moduleViewCode,
+  n: moduleEditCode,
+  o: _sfc_main$u,
+  p: navigateTo,
+  q: useRouter,
+  r: useRequestFetch,
+  s: useAsyncData,
+  t: _sfc_main$z,
+  u: useI18n,
+  v: themeExtensionPermissionCode,
+  w: usePagination,
+  x: useFetch,
+  y: _sfc_main$w,
+  z: hasAllPermissions
+}, Symbol.toStringTag, { value: 'Module' }));
+
+export { PopperContent_default as $, createReusableTemplate as A, isArrayOfArray as B, compare as C, get as D, _sfc_main$_ as E, _sfc_main$$ as F, FocusScope_default as G, useId as H, usePrimitiveElement as I, useDirection as J, PopperRoot_default as K, Label_default as L, looseToNumber as M, PopperAnchor_default as N, getDisplayValue as O, Primitive as P, Presence_default as Q, PopperArrow_default as R, createEventHook as S, Teleport_default as T, useBodyScrollLock as U, VisuallyHiddenInput_default as V, useFocusGuards as W, useHideOthers as X, useForwardProps as Y, DismissableLayer_default as Z, _sfc_main$R as _, useToast as a, getCheckedState as a$, _sfc_main$q as a0, _sfc_main$F as a1, _sfc_main$u as a2, useCollection as a3, useTypeahead as a4, refAutoReset as a5, useParentElement as a6, MAP_KEY_TO_FOCUS_INTENT as a7, getActiveElement as a8, getNextMatch as a9, themeAdminLocaleEnModules as aA, themeAdminLocaleZhModules as aB, useHead as aC, useExtensions as aD, setResponseStatus as aE, RovingFocusGroup_default as aF, useResizeObserver as aG, RovingFocusItem_default as aH, useAdminSession as aI, useUserSession as aJ, firstAllowedAdminRoute as aK, useNuxtApp as aL, PageRequestError as aM, useRequestURL as aN, useRefundLabels as aO, useLazyFetch as aP, __nuxt_component_10 as aQ, useLocaleCurrency as aR, reactiveOmit as aS, _sfc_main$Y as aT, pickLinkProps as aU, _sfc_main$Z as aV, omit as aW, useEmitAsProps as aX, createSharedComposable as aY, getOpenState as aZ, SUB_CLOSE_KEYS as a_, handleAndDispatchCustomEvent$1 as aa, getFocusIntent as ab, _sfc_main$m as ac, useProductPricing as ad, useCurrencyFormat as ae, useFormatTime as af, useAdminExtensions as ag, ADMIN_PERMISSIONS as ah, moduleViewCode as ai, moduleEditCode as aj, navigateTo as ak, useRouter as al, _export_sfc as am, __nuxt_component_3$1 as an, useRequestFetch as ao, useAsyncData as ap, _sfc_main$z as aq, themeExtensionPermissionCode as ar, usePagination as as, useFetch as at, _sfc_main$w as au, hasAllPermissions as av, publishedOptionalThemes as aw, themeDisplayMetadata as ax, useRoute as ay, stripLocalePrefix as az, useConfirm as b, isIndeterminate$1 as b0, SELECTION_KEYS$1 as b1, SUB_OPEN_KEYS as b2, isMouseEvent as b3, PopperContentPropsDefaultValue as b4, isPointerInGraceArea as b5, FIRST_LAST_KEYS as b6, LAST_KEYS as b7, focusFirst$1 as b8, ITEM_SELECT as b9, __nuxt_component_5$1 as bA, useSwitchLocalePath as bB, __nuxt_component_2$2 as bC, useRuntimeConfig as bD, setInterval as bE, transformUI as bF, isValueEqualOrExist as bG, useEventListener$1 as bH, resolveBaseURL as bI, ImageComponent as bJ, DialogRoot_default as bK, DialogTrigger_default as bL, DialogPortal_default as bM, useClipboard as bN, useCookie as bO, useLocalizedSettings as bP, __nuxt_component_1$2 as bQ, _sfc_main$g as bR, _sfc_main$o as bS, useDebounceFn as bT, refThrottled as bU, useActiveElement as bV, themeLayoutLoaders as bW, createError as bX, useSupportChat as bY, server as bZ, injectTooltipProviderContext as ba, useTimeoutFn as bb, VisuallyHidden_default as bc, tryOnScopeDispose$1 as bd, runtimeExtensionSettingPrefixes as be, runtimeExtensionSettingKeys as bf, __nuxt_component_0$1 as bg, useState as bh, usePageFailureLog as bi, useRequestEvent as bj, useActiveTheme as bk, __nuxt_component_4$2 as bl, isPathLocaleAllowed as bm, themePageModules as bn, corePageModules as bo, pageLayoutMeta as bp, useCustomerAuth as bq, useSeoMeta as br, usePageResourceState as bs, useBlogPostingJsonLd as bt, useCollectionPageJsonLd as bu, useJsonLd as bv, resolveStrictLocalizedSetting as bw, useLocalizedProduct as bx, useProductJsonLd as by, __nuxt_component_4$3 as bz, useAdminPermissions as c, useSettings as d, _sfc_main$X as e, _sfc_main$s as f, _sfc_main$D as g, _sfc_main$E as h, _sfc_main$L as i, useAppConfig as j, useComponentUI as k, useForwardPropsEmits as l, useFormField as m, _sfc_main$10 as n, useVModel as o, useForwardExpose as p, useFormControl as q, reactivePick as r, createContext as s, tv as t, useI18n as u, useLocaleRouter as v, useLocale as w, usePortal as x, useFieldGroup as y, useComponentIcons as z };
 //# sourceMappingURL=server.mjs.map

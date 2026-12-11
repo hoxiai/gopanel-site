@@ -1,4 +1,4 @@
-import { d as defineEventHandler, f as getRouterParam, e as createError, b as db, G as comments, H as syncPostCommentCount } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, f as getRouterParam, e as createError, b as db, K as comments, L as syncPostCommentCount } from '../../../../nitro/nitro.mjs';
 import { eq, or } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

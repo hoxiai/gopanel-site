@@ -1,5 +1,5 @@
-import { d as defineEventHandler, aU as getUserSession, e as createError, g as getQuery, v as tickets, b as db, A as ticketUnreadCounts, B as serializeTicketReadState } from '../../../nitro/nitro.mjs';
-import { or, eq, and, count, desc } from 'drizzle-orm';
+import { d as defineEventHandler, aZ as getUserSession, e as createError, g as getQuery, v as tickets, u as parseTicketStatusFilter, b as db, B as ticketUnreadCounts, C as serializeTicketReadState } from '../../../nitro/nitro.mjs';
+import { or, eq, inArray, and, count, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -56,7 +56,14 @@ const index_get = defineEventHandler(async (event) => {
   const ownerCondition = userEmail ? or(eq(tickets.userId, userId), eq(tickets.contactEmail, userEmail)) : eq(tickets.userId, userId);
   const conditions = [ownerCondition];
   if (status) {
-    conditions.push(eq(tickets.status, status));
+    const parsedStatuses = parseTicketStatusFilter(status);
+    if (parsedStatuses.length === 1) {
+      conditions.push(eq(tickets.status, parsedStatuses[0]));
+    } else if (parsedStatuses.length > 1) {
+      conditions.push(inArray(tickets.status, parsedStatuses));
+    } else {
+      conditions.push(eq(tickets.status, status));
+    }
   }
   if (category) {
     conditions.push(eq(tickets.category, category));

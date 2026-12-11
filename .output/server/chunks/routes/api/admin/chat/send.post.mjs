@@ -1,4 +1,4 @@
-import { d as defineEventHandler, r as readBody, z as normalizeTicketAttachments, e as createError, b as db, v as tickets, y as ticketMessages, D as notifications, w as users, x as settings, E as getRequestURL, F as sendEmail } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, r as readBody, A as normalizeTicketAttachments, e as createError, b as db, v as tickets, F as resolveTicketStatusOnAdminReply, z as ticketMessages, G as notifications, x as users, y as settings, H as getRequestURL, I as sendEmail } from '../../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -63,6 +63,11 @@ const send_post = defineEventHandler(async (event) => {
   if (!ticket) {
     throw createError({ statusCode: 404, statusMessage: "\u4F1A\u8BDD\u4E0D\u5B58\u5728" });
   }
+  const statusDecision = resolveTicketStatusOnAdminReply(ticket.status, statusAfterReply);
+  if (!statusDecision.ok) {
+    throw createError({ statusCode: 400, statusMessage: statusDecision.error });
+  }
+  const targetStatus = statusDecision.status;
   const now = /* @__PURE__ */ new Date();
   const [createdMessage] = await db.insert(ticketMessages).values({
     ticketId,
@@ -73,12 +78,6 @@ const send_post = defineEventHandler(async (event) => {
     attachments,
     createdAt: now
   }).returning();
-  let targetStatus = ticket.status;
-  if (statusAfterReply && ["in_progress", "resolved", "closed"].includes(statusAfterReply)) {
-    targetStatus = statusAfterReply;
-  } else if (ticket.status === "open") {
-    targetStatus = "in_progress";
-  }
   await db.update(tickets).set({
     status: targetStatus,
     lastRepliedAt: now,
@@ -141,7 +140,8 @@ const send_post = defineEventHandler(async (event) => {
   return {
     code: 200,
     message: "\u56DE\u590D\u6210\u529F",
-    data: createdMessage
+    data: createdMessage,
+    ticketStatus: targetStatus
   };
 });
 

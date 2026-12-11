@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, e as createError, f as getRouterParam, b as db, h as admins, i as isSuperAdmin, j as canGrantPermissions, r as readBody, l as hashPassword, n as normalizePermissions, m as setUserSession, s as setAuditMeta } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, e as createError, f as getRouterParam, b as db, h as admins, i as isSuperAdmin, j as canGrantPermissions, r as readBody, l as hashPassword, n as normalizePermissions, m as replaceCleanUserSession, s as setAuditMeta } from '../../../../nitro/nitro.mjs';
 import { eq, and, ne } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -134,14 +134,13 @@ const _id__put = defineEventHandler(async (event) => {
     await db.update(admins).set(updateData).where(eq(admins.id, Number(id)));
     if (actingAdmin && Number(actingAdmin.id) === Number(id)) {
       const nextPerms = "permissions" in updateData ? updateData.permissions : current.permissions;
-      await setUserSession(event, {
+      await replaceCleanUserSession(event, {
         admin: {
           id: Number(id),
           username: rawUsername,
           role: "admin",
           permissions: Array.isArray(nextPerms) ? nextPerms : void 0
         },
-        user: void 0,
         loggedInAt: /* @__PURE__ */ new Date()
       }).catch(() => {
       });

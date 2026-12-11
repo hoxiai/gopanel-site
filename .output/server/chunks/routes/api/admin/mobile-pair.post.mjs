@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, e as createError, b as db, h as admins, i as isSuperAdmin, n as normalizePermissions, k as adminTokens, s as setAuditMeta, E as getRequestURL } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, e as createError, b as db, h as admins, i as isSuperAdmin, n as normalizePermissions, k as adminTokens, s as setAuditMeta, H as getRequestURL } from '../../../nitro/nitro.mjs';
 import crypto from 'crypto';
 import os from 'node:os';
 import { eq, and, count, or, isNull, gt } from 'drizzle-orm';

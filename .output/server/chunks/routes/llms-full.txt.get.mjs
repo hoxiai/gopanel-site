@@ -1,4 +1,4 @@
-import { d as defineEventHandler, gK as collectGeoCorpus, gL as renderLlmsFullTxt, aT as setHeader, e as createError } from '../nitro/nitro.mjs';
+import { d as defineEventHandler, h0 as collectGeoCorpus, h1 as renderLlmsFullTxt, aY as setHeader, e as createError } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

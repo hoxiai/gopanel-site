@@ -1,5 +1,5 @@
-import { d as defineEventHandler, dB as setResponseHeader, c as getRequestLocale, g as getQuery, gn as normalizeImageProxyUrl, dp as getHeader, fo as setResponseStatus, go as fetchPublicProxyImage, e as createError } from '../../../nitro/nitro.mjs';
 import { createHash } from 'node:crypto';
+import { d as defineEventHandler, dC as setResponseHeader, c as getRequestLocale, g as getQuery, gp as normalizeImageProxyUrl, dq as getHeader, fp as setResponseStatus, gq as fetchPublicProxyImage, e as createError } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -84,11 +84,26 @@ const image_get = defineEventHandler(async (event) => {
     if (cached.lastModified) setResponseHeader(event, "last-modified", cached.lastModified);
     return cached.buffer;
   }
-  const upstream = await fetchPublicProxyImage(targetUrl);
+  let upstream;
+  try {
+    upstream = await fetchPublicProxyImage(targetUrl);
+  } catch (error) {
+    if (error && typeof error === "object" && "statusCode" in error) {
+      throw error;
+    }
+    const errName = error instanceof Error ? error.name : "";
+    const isTimeout = errName === "TimeoutError" || errName === "AbortError";
+    throw createError({
+      statusCode: isTimeout ? 504 : 502,
+      statusMessage: isTimeout ? "Gateway Timeout" : "Bad Gateway",
+      message: locale === "zh" ? isTimeout ? "\u4E0A\u6E38\u56FE\u7247\u8BF7\u6C42\u8D85\u65F6" : "\u4E0A\u6E38\u56FE\u7247\u7F51\u7EDC\u8BF7\u6C42\u5931\u8D25" : isTimeout ? "Upstream image request timed out" : "Upstream image network request failed"
+    });
+  }
   if (!upstream.ok) {
     throw createError({
       statusCode: upstream.status === 404 ? 404 : 502,
-      statusMessage: locale === "zh" ? `\u4E0A\u6E38\u56FE\u7247\u8BF7\u6C42\u5931\u8D25\uFF08${upstream.status}\uFF09` : `Upstream image request failed (${upstream.status})`
+      statusMessage: upstream.status === 404 ? "Not Found" : "Bad Gateway",
+      message: locale === "zh" ? `\u4E0A\u6E38\u56FE\u7247\u8BF7\u6C42\u5931\u8D25\uFF08${upstream.status}\uFF09` : `Upstream image request failed (${upstream.status})`
     });
   }
   const rawContentType = (upstream.headers.get("content-type") || "image/jpeg").trim();
@@ -96,7 +111,8 @@ const image_get = defineEventHandler(async (event) => {
   if (!normalizedContentType.startsWith("image/") && !normalizedContentType.startsWith("application/octet-stream") && !normalizedContentType.startsWith("binary/octet-stream")) {
     throw createError({
       statusCode: 415,
-      statusMessage: locale === "zh" ? "\u4E0A\u6E38\u8FD4\u56DE\u975E\u56FE\u7247\u5185\u5BB9" : "Upstream response is not an image"
+      statusMessage: "Unsupported Media Type",
+      message: locale === "zh" ? "\u4E0A\u6E38\u8FD4\u56DE\u975E\u56FE\u7247\u5185\u5BB9" : "Upstream response is not an image"
     });
   }
   const contentType = normalizedContentType.startsWith("image/") ? rawContentType : "image/jpeg";
@@ -104,14 +120,27 @@ const image_get = defineEventHandler(async (event) => {
   if (Number.isFinite(contentLength) && contentLength > MAX_IMAGE_BYTES) {
     throw createError({
       statusCode: 413,
-      statusMessage: locale === "zh" ? "\u4E0A\u6E38\u56FE\u7247\u4F53\u79EF\u8D85\u51FA\u9650\u5236" : "Upstream image exceeds maximum size"
+      statusMessage: "Payload Too Large",
+      message: locale === "zh" ? "\u4E0A\u6E38\u56FE\u7247\u4F53\u79EF\u8D85\u51FA\u9650\u5236" : "Upstream image exceeds maximum size"
     });
   }
-  const arrayBuffer = await upstream.arrayBuffer();
+  let arrayBuffer;
+  try {
+    arrayBuffer = await upstream.arrayBuffer();
+  } catch (error) {
+    const errName = error instanceof Error ? error.name : "";
+    const isTimeout = errName === "TimeoutError" || errName === "AbortError";
+    throw createError({
+      statusCode: isTimeout ? 504 : 502,
+      statusMessage: isTimeout ? "Gateway Timeout" : "Bad Gateway",
+      message: locale === "zh" ? isTimeout ? "\u8BFB\u53D6\u4E0A\u6E38\u56FE\u7247\u8D85\u65F6" : "\u8BFB\u53D6\u4E0A\u6E38\u56FE\u7247\u54CD\u5E94\u5931\u8D25" : isTimeout ? "Timed out reading upstream image" : "Failed to read upstream image response"
+    });
+  }
   if (arrayBuffer.byteLength > MAX_IMAGE_BYTES) {
     throw createError({
       statusCode: 413,
-      statusMessage: locale === "zh" ? "\u4E0A\u6E38\u56FE\u7247\u4F53\u79EF\u8D85\u51FA\u9650\u5236" : "Upstream image exceeds maximum size"
+      statusMessage: "Payload Too Large",
+      message: locale === "zh" ? "\u4E0A\u6E38\u56FE\u7247\u4F53\u79EF\u8D85\u51FA\u9650\u5236" : "Upstream image exceeds maximum size"
     });
   }
   const buffer = Buffer.from(arrayBuffer);

@@ -2,7 +2,7 @@ import { a as useToast, a0 as _sfc_main$q, a1 as _sfc_main$F, h as _sfc_main$E, 
 import { defineComponent, ref, computed, mergeProps, withCtx, createVNode, createTextVNode, openBlock, createBlock, Fragment, renderList, toDisplayString, createCommentVNode, useSSRContext } from 'vue';
 import { ssrRenderComponent, ssrRenderList, ssrInterpolate, ssrRenderClass } from 'vue/server-renderer';
 import { _ as __nuxt_component_6 } from './FullScreenModal-ufVHIr5B.mjs';
-import { cu as normalizeGeoKeySpecs, cv as normalizeGeoFaqs, cw as normalizeGeoRelatedLinks, cx as evaluateGeoSeoReadiness, i2 as renderMarkdownDocument } from '../nitro/nitro.mjs';
+import { cu as normalizeGeoKeySpecs, cv as normalizeGeoFaqs, cw as normalizeGeoRelatedLinks, cx as evaluateGeoSeoReadiness, i5 as renderMarkdownDocument } from '../nitro/nitro.mjs';
 
 const _sfc_main$1 = /* @__PURE__ */ defineComponent({
   __name: "GeoCitationFieldsCard",

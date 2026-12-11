@@ -69,9 +69,13 @@ const run_post = defineEventHandler(async (event) => {
       lastError: (err == null ? void 0 : err.message) || String(err),
       updatedAt: /* @__PURE__ */ new Date()
     }).where(eq(commentSyncSources.id, id));
+    const rawCode = Number(err == null ? void 0 : err.statusCode);
+    const statusCode = Number.isInteger(rawCode) && rawCode >= 400 && rawCode < 600 ? rawCode : 500;
+    const detail = (err == null ? void 0 : err.message) || (err == null ? void 0 : err.statusMessage) || "\u540C\u6B65\u6267\u884C\u5931\u8D25";
     throw createError({
-      statusCode: 500,
-      statusMessage: (err == null ? void 0 : err.message) || "\u540C\u6B65\u6267\u884C\u5931\u8D25"
+      statusCode,
+      statusMessage: typeof (err == null ? void 0 : err.statusMessage) === "string" && /^[\x20-\x7E]{1,80}$/.test(err.statusMessage) ? err.statusMessage : "External Comment Sync Failed",
+      message: detail
     });
   }
 });

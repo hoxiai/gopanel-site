@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, T as getConfiguredTimezone, cU as parseStatsRange, d2 as clampStatsPage, d3 as clampStatsPageSize, d0 as visitorEvents, b as db } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, T as getConfiguredTimezone, cV as parseStatsRange, d3 as clampStatsPage, d4 as clampStatsPageSize, d1 as visitorEvents, b as db } from '../../../../nitro/nitro.mjs';
 import { or, sql, and, eq, gte, lt, desc, count } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

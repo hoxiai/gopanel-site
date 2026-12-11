@@ -2,7 +2,7 @@ import { H as useId, a3 as useCollection, p as useForwardExpose, P as Primitive,
 import { defineComponent, computed, openBlock, createBlock, unref, withCtx, withMemo, createVNode, mergeProps, withKeys, withModifiers, renderSlot, createCommentVNode, toRefs, ref, watch, nextTick, watchSyncEffect, useSlots, Fragment, cloneVNode, createElementBlock, normalizeStyle, renderList, resolveDynamicComponent } from 'vue';
 import { f as findValuesBetween } from './arrays-DNHUHQBd.mjs';
 import { useVirtualizer } from '@tanstack/vue-virtual';
-import { hp as isEqual } from '../nitro/nitro.mjs';
+import { hr as isEqual } from '../nitro/nitro.mjs';
 
 function useKbd() {
   return {

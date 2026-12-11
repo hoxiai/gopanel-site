@@ -1,4 +1,4 @@
-import { hk as ensurePanelCollectorScheduler, hl as evaluateMonitors } from '../nitro/nitro.mjs';
+import { hm as ensurePanelCollectorScheduler, hn as evaluateMonitors } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

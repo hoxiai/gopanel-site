@@ -1,4 +1,4 @@
-import { gg as defineCachedEventHandler, f as getRouterParam, c as getRequestLocale, e as createError, b as db, q as products } from '../../../nitro/nitro.mjs';
+import { gh as defineCachedEventHandler, f as getRouterParam, c as getRequestLocale, e as createError, b as db, q as products, dq as getHeader, gl as isBotUserAgent } from '../../../nitro/nitro.mjs';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -39,6 +39,7 @@ import 'node:dns/promises';
 import 'node:net';
 
 const _slug__get = defineCachedEventHandler(async (event) => {
+  var _a, _b;
   const locale = getRequestLocale(event);
   const slug = getRouterParam(event, "slug");
   if (!slug) {
@@ -53,9 +54,13 @@ const _slug__get = defineCachedEventHandler(async (event) => {
   if (!product) {
     throw createError({ statusCode: 404, message: locale === "zh" ? "\u5546\u54C1\u4E0D\u5B58\u5728" : "Product not found" });
   }
-  event.waitUntil(
-    db.update(products).set({ views: sql`${products.views} + 1` }).where(eq(products.id, product.id)).execute().catch((error) => console.error("Failed to increment product views:", error))
-  );
+  const userAgent = ((_a = getHeader(event, "user-agent")) == null ? void 0 : _a.trim()) || "";
+  const isExternalWithoutUa = Boolean(((_b = event.node) == null ? void 0 : _b.req) && !("__unenv__" in event.node.req) && !userAgent);
+  if (!isExternalWithoutUa && !isBotUserAgent(userAgent)) {
+    event.waitUntil(
+      db.update(products).set({ views: sql`${products.views} + 1` }).where(eq(products.id, product.id)).execute().catch((error) => console.error("Failed to increment product views:", error))
+    );
+  }
   let parsedImageUrls = [];
   if (product.imageUrls) {
     try {

@@ -1,4 +1,4 @@
-import { gg as defineCachedEventHandler, f as getRouterParam, gh as resolvePostRequestLocaleHint, c as getRequestLocale, e as createError, b as db, bp as posts, bv as postCategories, gi as resolvePostLocaleContext, gj as localizePostCategory } from '../../../nitro/nitro.mjs';
+import { gh as defineCachedEventHandler, f as getRouterParam, gi as resolvePostRequestLocaleHint, c as getRequestLocale, e as createError, b as db, bp as posts, dq as getHeader, gl as isBotUserAgent, bv as postCategories, gj as resolvePostLocaleContext, gk as localizePostCategory } from '../../../nitro/nitro.mjs';
 import { and, or, eq, sql } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -39,6 +39,7 @@ import 'node:dns/promises';
 import 'node:net';
 
 const _slug__get = defineCachedEventHandler(async (event) => {
+  var _a, _b;
   const locale = getRequestLocale(event);
   const slug = getRouterParam(event, "slug");
   if (!slug) {
@@ -53,9 +54,13 @@ const _slug__get = defineCachedEventHandler(async (event) => {
   if (!post) {
     throw createError({ statusCode: 404, message: locale === "zh" ? "\u6587\u7AE0\u4E0D\u5B58\u5728" : "Post not found" });
   }
-  event.waitUntil(
-    db.update(posts).set({ views: sql`${posts.views} + 1` }).where(eq(posts.id, post.id)).execute().catch((error) => console.error("Failed to increment post views:", error))
-  );
+  const userAgent = ((_a = getHeader(event, "user-agent")) == null ? void 0 : _a.trim()) || "";
+  const isExternalWithoutUa = Boolean(((_b = event.node) == null ? void 0 : _b.req) && !("__unenv__" in event.node.req) && !userAgent);
+  if (!isExternalWithoutUa && !isBotUserAgent(userAgent)) {
+    event.waitUntil(
+      db.update(posts).set({ views: sql`${posts.views} + 1` }).where(eq(posts.id, post.id)).execute().catch((error) => console.error("Failed to increment post views:", error))
+    );
+  }
   let parsedMetaData = null;
   if (post.metaData) {
     try {

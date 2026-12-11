@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aZ as getUserSession, e as createError, r as readBody, ea as getCookie, fj as diagnoseTicketIssue, b as db, v as tickets, z as ticketMessages, fh as notifyCustomerMessage } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aZ as getUserSession, e as createError, r as readBody, eb as getCookie, fk as diagnoseTicketIssue, b as db, v as tickets, z as ticketMessages, fi as notifyCustomerMessage } from '../../../nitro/nitro.mjs';
 import crypto from 'node:crypto';
 import 'drizzle-orm';
 import '@adonisjs/hash';

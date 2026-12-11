@@ -1,4 +1,4 @@
-import { d as defineEventHandler, b4 as requireTrustedRequestOrigin, c as getRequestLocale, dY as getExactRequestLocale, eM as requireUserSession, e as createError, r as readBody, dV as validateEmail, b as db, x as users, aw as verifyPassword, dW as normalizeEmail, eX as getEmailVerifySendCooldown, dX as revokeEmailVerifyTokens, eY as issueEmailVerification, eN as overwriteSessionUser } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, b4 as requireTrustedRequestOrigin, c as getRequestLocale, dZ as getExactRequestLocale, eN as requireUserSession, e as createError, r as readBody, dW as validateEmail, b as db, x as users, aw as verifyPassword, dX as normalizeEmail, eY as getEmailVerifySendCooldown, dY as revokeEmailVerifyTokens, eZ as issueEmailVerification, eO as overwriteSessionUser } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

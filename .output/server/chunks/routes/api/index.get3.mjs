@@ -1,4 +1,4 @@
-import { gg as defineCachedEventHandler, gh as resolvePostRequestLocaleHint, b as db, bv as postCategories, gi as resolvePostLocaleContext, gj as localizePostCategory } from '../../nitro/nitro.mjs';
+import { gh as defineCachedEventHandler, gi as resolvePostRequestLocaleHint, b as db, bv as postCategories, gj as resolvePostLocaleContext, gk as localizePostCategory } from '../../nitro/nitro.mjs';
 import { eq, asc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

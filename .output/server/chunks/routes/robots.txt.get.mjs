@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aY as setHeader, cs as resolveServerSeoContext, h3 as readGeoAiBotsPolicy, h4 as renderRobotsTxt, eD as useRuntimeConfig } from '../nitro/nitro.mjs';
+import { d as defineEventHandler, aY as setHeader, cs as resolveServerSeoContext, h5 as readGeoAiBotsPolicy, h6 as renderRobotsTxt, eE as useRuntimeConfig } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -42,12 +42,13 @@ const robots_txt_get = defineEventHandler(async (event) => {
   var _a;
   setHeader(event, "content-type", "text/plain; charset=utf-8");
   try {
-    const [{ origin, locales }, aiBotsPolicy] = await Promise.all([
+    const [{ origin, theme, locales }, aiBotsPolicy] = await Promise.all([
       resolveServerSeoContext(event),
       readGeoAiBotsPolicy()
     ]);
     setHeader(event, "cache-control", "public, max-age=300, stale-while-revalidate=3600");
-    return renderRobotsTxt(origin, locales, { aiBotsPolicy });
+    const allowPaths = theme ? [`/api/${theme}/og/`] : [];
+    return renderRobotsTxt(origin, locales, { aiBotsPolicy, allowPaths });
   } catch (error) {
     console.error("[robots.txt] Falling back to static directives after error:", error);
     const config = useRuntimeConfig(event);

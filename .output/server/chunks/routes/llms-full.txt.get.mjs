@@ -1,4 +1,4 @@
-import { d as defineEventHandler, h0 as collectGeoCorpus, h1 as renderLlmsFullTxt, aY as setHeader, e as createError } from '../nitro/nitro.mjs';
+import { d as defineEventHandler, h2 as collectGeoCorpus, h3 as renderLlmsFullTxt, aY as setHeader, e as createError } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -44,7 +44,7 @@ const llmsFull_txt_get = defineEventHandler(async (event) => {
     const body = renderLlmsFullTxt(corpus);
     setHeader(event, "content-type", "text/plain; charset=utf-8");
     setHeader(event, "cache-control", "public, max-age=300, stale-while-revalidate=3600");
-    setHeader(event, "x-robots-tag", "index, follow");
+    setHeader(event, "x-robots-tag", "noindex, follow");
     return body;
   } catch (error) {
     console.error("Failed to generate llms-full.txt:", error);

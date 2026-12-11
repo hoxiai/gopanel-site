@@ -1,4 +1,4 @@
-import { d as defineEventHandler, gC as readPublicSettingRows } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, gE as readPublicSettingRows } from '../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

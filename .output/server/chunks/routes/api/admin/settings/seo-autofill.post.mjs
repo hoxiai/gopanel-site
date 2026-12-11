@@ -1,4 +1,4 @@
-import { d as defineEventHandler, r as readBody, b as db, q as products, bp as posts, y as settings, cs as resolveServerSeoContext, cB as generateEntityGeoCitations, bs as notifyIndexNowEntityChange, bq as assertPostMutable, cu as normalizeGeoKeySpecs, cv as normalizeGeoFaqs, cw as normalizeGeoRelatedLinks, cy as isPostFrozen, cC as submitIndexNowUrls, cz as classifySeoRoute, cD as localeSeoUrl, cA as seoRouteRegistry } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, r as readBody, b as db, q as products, bp as posts, y as settings, cs as resolveServerSeoContext, cB as generateEntityGeoCitations, bs as notifyIndexNowEntityChange, bq as assertPostMutable, cu as normalizeGeoKeySpecs, cv as normalizeGeoFaqs, cw as normalizeGeoRelatedLinks, cy as isPostFrozen, cC as submitIndexNowUrls, cz as classifySeoRoute, cD as filterPostTargetLocales, cE as localeSeoUrl, cA as seoRouteRegistry } from '../../../../nitro/nitro.mjs';
 import { and, eq, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -299,29 +299,16 @@ const seoAutofill_post = defineEventHandler(async (event) => {
       ...seoCtx.origin ? [seoCtx.origin] : [],
       ...Object.values(((_c = seoCtx.seoOptions) == null ? void 0 : _c.localeOrigins) || {}).map((entry) => entry.origin).filter(Boolean)
     ]);
-    const touchedOrigins = /* @__PURE__ */ new Set();
     const pushLocalizedEntityUrls = (basePath, boundLocale, metaData) => {
       if (!seoCtx.origin || !isPublicRoute(basePath)) return;
       const cleanBound = boundLocale ? String(boundLocale).trim() : "";
-      const allowedPostLocales = cleanBound ? /* @__PURE__ */ new Set([cleanBound.toLowerCase()]) : null;
-      if (allowedPostLocales) {
-        const metaObj = parseMetaObject(metaData);
-        const translations = metaObj == null ? void 0 : metaObj.translations;
-        if (translations && typeof translations === "object" && !Array.isArray(translations)) {
-          for (const [code, entry] of Object.entries(translations)) {
-            if (code.trim() && entry && typeof entry === "object" && String(entry.title || entry.content || entry.description || "").trim()) {
-              allowedPostLocales.add(code.trim().toLowerCase());
-            }
-          }
-        }
-      }
-      const targetLocales = allowedPostLocales ? localeList.filter((l) => allowedPostLocales.has(l.code.toLowerCase())) : localeList;
-      for (const loc of targetLocales.length ? targetLocales : [{ code: effectiveDefaultLocale }]) {
+      const targetLocales = cleanBound ? filterPostTargetLocales(localeList, cleanBound, metaData) : localeList;
+      const effectiveLocales = targetLocales.length ? targetLocales : !cleanBound ? [{ code: effectiveDefaultLocale }] : [];
+      for (const loc of effectiveLocales) {
         const canonical = localeSeoUrl(basePath, loc.code, seoCtx.origin, effectiveDefaultLocale, seoCtx.seoOptions);
         const canonicalOrigin = new URL(canonical).origin;
         if (allowedOrigins.has(canonicalOrigin)) {
-          touchedUrls.push(canonical, `${canonical}.md`);
-          touchedOrigins.add(canonicalOrigin);
+          touchedUrls.push(canonical);
         }
       }
     };
@@ -364,9 +351,6 @@ const seoAutofill_post = defineEventHandler(async (event) => {
       pushLocalizedEntityUrls(`/blog/${post.slug}`, post.locale, post.metaData);
     }
     if (touchedUrls.length > 0 && seoCtx.origin) {
-      for (const touchedOrigin of touchedOrigins.size > 0 ? touchedOrigins : [seoCtx.origin]) {
-        touchedUrls.push(`${touchedOrigin}/llms.txt`, `${touchedOrigin}/llms-full.txt`);
-      }
       void submitIndexNowUrls(event, touchedUrls, { reason: "batch_geo_autofill" }).catch(() => {
       });
     }

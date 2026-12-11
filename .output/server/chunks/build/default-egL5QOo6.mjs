@@ -5,7 +5,7 @@ import { defineComponent, computed, ref, mergeProps, unref, withCtx, createVNode
 import { ssrRenderAttrs, ssrRenderComponent, ssrRenderClass, ssrRenderAttr, ssrInterpolate, ssrRenderStyle, ssrRenderList, ssrRenderSlot } from 'vue/server-renderer';
 import { _ as _imports_0 } from './logo-qis7SKx2.mjs';
 import { a as sanitizeHtml, s as safeExternalUrl } from './safe-html-BHp_Q7Wg.mjs';
-import { h$ as localeDomainUrl } from '../nitro/nitro.mjs';
+import { i2 as localeDomainUrl } from '../nitro/nitro.mjs';
 import 'vue-router';
 import '@iconify/vue';
 import '@iconify/utils/lib/css/icon';

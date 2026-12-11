@@ -1,4 +1,4 @@
-import { d as defineEventHandler, eD as useRuntimeConfig, dp as getHeader, e as createError, P as runAutoCommentSync } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, eE as useRuntimeConfig, dq as getHeader, e as createError, P as runAutoCommentSync } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

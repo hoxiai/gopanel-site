@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, bR as normalizeAppKey, bS as normalizeReleaseChannel, gr as normalizeReleaseLang, gu as checkReleaseUpgrade, c0 as getBundledReleasesForApp, fp as setResponseStatus, gv as buildTauriUpdateManifest } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, bS as normalizeAppKey, bT as normalizeReleaseChannel, gD as normalizeReleaseLang, gG as checkReleaseUpgrade, c1 as getBundledReleasesForApp, fy as setResponseStatus, gH as buildTauriUpdateManifest } from '../../../nitro/nitro.mjs';
 import appcastHandler from './appcast.xml.get.mjs';
 import 'drizzle-orm';
 import 'node:crypto';

@@ -1,4 +1,4 @@
-import { d as defineEventHandler, f as getRouterParam, ha as parseSitemapShardParam, e as createError, cs as resolveServerSeoContext, hb as generateSitemapShardXml, cA as seoRouteRegistry, cz as classifySeoRoute, aY as setHeader } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, f as getRouterParam, ho as parseSitemapShardParam, e as createError, ct as resolveServerSeoContext, hp as generateSitemapShardXml, cD as seoRouteRegistry, hm as getSeoManifest, hn as collectSeoContentEntries, cC as classifySeoRoute, aY as setHeader } from '../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -51,14 +51,15 @@ const _shard__get = defineEventHandler(async (event) => {
     xml = await generateSitemapShardXml(
       parsed,
       seoRouteRegistry.core,
-      seoRouteRegistry.themes[theme],
+      getSeoManifest(seoRouteRegistry, theme),
       theme,
       origin,
       locales,
       defaultLocale,
       seoOptions,
       {
-        isPublicPath: (path) => classifySeoRoute(seoRouteRegistry, theme, path).kind === "public"
+        isPublicPath: (path) => classifySeoRoute(seoRouteRegistry, theme, path).kind === "public",
+        docEntries: parsed.kind === "static" ? await collectSeoContentEntries(event, theme, locales) : []
       }
     );
   } catch (error) {

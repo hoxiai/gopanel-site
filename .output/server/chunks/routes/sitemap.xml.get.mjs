@@ -1,4 +1,4 @@
-import { d as defineEventHandler, cs as resolveServerSeoContext, g as getQuery, h9 as generateAdaptiveSitemapXml, cA as seoRouteRegistry, cz as classifySeoRoute, aY as setHeader, e as createError } from '../nitro/nitro.mjs';
+import { d as defineEventHandler, ct as resolveServerSeoContext, g as getQuery, hl as generateAdaptiveSitemapXml, cD as seoRouteRegistry, hm as getSeoManifest, hn as collectSeoContentEntries, cC as classifySeoRoute, aY as setHeader, e as createError } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -46,7 +46,7 @@ const sitemap_xml_get = defineEventHandler(async (event) => {
     const forceIndex = query.index === "1" || query.index === "true";
     const xml = await generateAdaptiveSitemapXml(
       seoRouteRegistry.core,
-      seoRouteRegistry.themes[theme],
+      getSeoManifest(seoRouteRegistry, theme),
       theme,
       origin,
       locales,
@@ -54,6 +54,7 @@ const sitemap_xml_get = defineEventHandler(async (event) => {
       seoOptions,
       {
         isPublicPath: (path) => classifySeoRoute(seoRouteRegistry, theme, path).kind === "public",
+        docEntries: await collectSeoContentEntries(event, theme, locales),
         forceIndex
       }
     );

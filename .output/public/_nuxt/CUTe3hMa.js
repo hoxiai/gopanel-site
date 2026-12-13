@@ -1,0 +1,1 @@
+import{G as o,p as r}from"./D_5ooJjF.js";import{m as s,aJ as c,c as n,o as p}from"./8VqJLFS9.js";import"./B-ddHV7s.js";import"./_r_3nQzq.js";import"./CfYFMnge.js";const x=s({__name:"about",async setup(m){let e,t;const{localePath:a}=o();return[e,t]=c(()=>r(a("/features"),{replace:!0})),await e,t(),(_,i)=>(p(),n("div"))}});export{x as default};

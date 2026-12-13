@@ -1,4 +1,4 @@
-import { gh as defineCachedEventHandler, g as getQuery, q as products, b as db } from '../../nitro/nitro.mjs';
+import { gq as defineCachedEventHandler, g as getQuery, q as products, b as db, gy as sanitizePublicProduct } from '../../nitro/nitro.mjs';
 import { and, eq, count, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -49,7 +49,7 @@ const index_get = defineCachedEventHandler(async (event) => {
   const total = ((_a = totalResult[0]) == null ? void 0 : _a.value) || 0;
   const result = await db.select().from(products).where(isPublicCondition).orderBy(desc(products.sortOrder), desc(products.id)).limit(pageSize).offset(offset);
   return {
-    data: result,
+    data: result.map(sanitizePublicProduct),
     total,
     page,
     pageSize

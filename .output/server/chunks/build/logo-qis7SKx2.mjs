@@ -1,4 +1,4 @@
-import { hr as buildAssetsURL } from '../nitro/nitro.mjs';
+import { hC as buildAssetsURL } from '../nitro/nitro.mjs';
 
 const _imports_0 = "" + buildAssetsURL("logo.amu2WdSZ.svg");
 

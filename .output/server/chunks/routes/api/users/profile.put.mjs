@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, eW as requireUserSession, e as createError, r as readBody, b as db, x as users, ey as isUserStatusActive, ez as createAccountUnavailableError, ew as validateUsername, ex as getUsernameErrorMessage, d0 as isUniqueViolation, eX as overwriteSessionUser } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, f4 as requireUserSession, e as createError, r as readBody, b as db, x as users, eI as isUserStatusActive, eJ as createAccountUnavailableError, eG as validateUsername, eH as getUsernameErrorMessage, d6 as isUniqueViolation, f5 as overwriteSessionUser } from '../../../nitro/nitro.mjs';
 import { eq, and, ne } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

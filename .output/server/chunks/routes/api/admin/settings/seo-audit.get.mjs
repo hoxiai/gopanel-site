@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, e as createError, b as db, q as products, bp as posts, y as settings, a as accessLogs, cs as AI_CRAWLER_SIGNATURES, a3 as paymentFailures, ct as resolveServerSeoContext, cu as resolveThemeBlogSource, cv as loadThemeAllowedPostPaths, cw as detectAiCrawler, cx as normalizeGeoKeySpecs, cy as normalizeGeoFaqs, cz as normalizeGeoRelatedLinks, cA as evaluateGeoSeoReadiness, cB as isPostFrozen, cC as classifySeoRoute, cD as seoRouteRegistry } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, e as createError, b as db, q as products, bv as posts, y as settings, a as accessLogs, cy as AI_CRAWLER_SIGNATURES, a3 as paymentFailures, cz as resolveServerSeoContext, cA as resolveThemeBlogSource, cB as loadThemeAllowedPostPaths, cC as detectAiCrawler, cD as normalizeGeoKeySpecs, cE as normalizeGeoFaqs, cF as normalizeGeoRelatedLinks, cG as evaluateGeoSeoReadiness, cH as isPostFrozen, cI as classifySeoRoute, cJ as seoRouteRegistry } from '../../../../nitro/nitro.mjs';
 import { and, eq, desc, gte, or, sql } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

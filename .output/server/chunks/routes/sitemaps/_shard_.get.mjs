@@ -1,4 +1,4 @@
-import { d as defineEventHandler, f as getRouterParam, ho as parseSitemapShardParam, e as createError, ct as resolveServerSeoContext, hp as generateSitemapShardXml, cD as seoRouteRegistry, hm as getSeoManifest, hn as collectSeoContentEntries, cC as classifySeoRoute, aY as setHeader } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, f as getRouterParam, hy as parseSitemapShardParam, e as createError, cz as resolveServerSeoContext, hz as generateSitemapShardXml, cJ as seoRouteRegistry, hw as getSeoManifest, hx as collectSeoContentEntries, cI as classifySeoRoute, b1 as setHeader } from '../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

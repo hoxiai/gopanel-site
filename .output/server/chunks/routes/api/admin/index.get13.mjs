@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, g as getQuery, x as users, Q as orders, dv as userWallets, b as db, d_ as accountDeletionRequests, ed as getTopupRules, R as aggregateOrderAccountingTotals, ee as compareCurrencySpendTotals, e as createError, ef as normalizeAccountingCurrency, y as settings, a9 as getCurrencyTotal } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, g as getQuery, x as users, Q as orders, dD as getWalletBackend, dx as usesExternalWallet, dB as userWallets, b as db, e8 as accountDeletionRequests, en as getTopupRules, R as aggregateOrderAccountingTotals, eo as compareCurrencySpendTotals, e as createError, ep as normalizeAccountingCurrency, y as settings, a9 as getCurrencyTotal } from '../../../nitro/nitro.mjs';
 import { sql, or, like, eq, isNotNull, isNull, and, count, desc, asc, inArray } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -172,6 +172,8 @@ const index_get = defineEventHandler(async (event) => {
   const whereClause = conditions.length === 1 ? conditions[0] : conditions.length > 1 ? and(...conditions) : void 0;
   const isSpendSort = sortBy === "spend" || sortBy === "totalSpend";
   try {
+    const walletBackend = getWalletBackend();
+    const externalWallet = usesExternalWallet();
     const cashSumExpr = sql`coalesce(sum(${userWallets.cashBalance}), 0)`;
     const grantSumExpr = sql`coalesce(sum(${userWallets.grantBalance}), 0)`;
     const totalBalanceExpr = sql`(${cashSumExpr} + ${grantSumExpr})`;
@@ -182,7 +184,7 @@ const index_get = defineEventHandler(async (event) => {
         archivedUsers: sql`coalesce(sum(case when ${users.status} = -1 then 1 else 0 end), 0)`,
         disabledUsers: sql`coalesce(sum(case when ${users.status} = 0 then 1 else 0 end), 0)`
       }).from(users),
-      db.select({
+      externalWallet ? Promise.resolve([{ totalCashBalance: 0, totalGrantBalance: 0 }]) : db.select({
         totalCashBalance: cashSumExpr,
         totalGrantBalance: grantSumExpr
       }).from(userWallets),
@@ -199,8 +201,8 @@ const index_get = defineEventHandler(async (event) => {
     const globalArchivedUsers = Number(((_c = globalUserStatsRows[0]) == null ? void 0 : _c.archivedUsers) || 0);
     const globalDisabledUsers = Number(((_d = globalUserStatsRows[0]) == null ? void 0 : _d.disabledUsers) || 0);
     const pendingDeletionCount = Number(((_e = pendingDeletionRows[0]) == null ? void 0 : _e.pendingCount) || 0);
-    const globalCashBalance = Number(((_f = globalWalletStatsRows[0]) == null ? void 0 : _f.totalCashBalance) || 0) / 1e8;
-    const globalGrantBalance = Number(((_g = globalWalletStatsRows[0]) == null ? void 0 : _g.totalGrantBalance) || 0) / 1e8;
+    const globalCashBalance = externalWallet ? 0 : Number(((_f = globalWalletStatsRows[0]) == null ? void 0 : _f.totalCashBalance) || 0) / 1e8;
+    const globalGrantBalance = externalWallet ? 0 : Number(((_g = globalWalletStatsRows[0]) == null ? void 0 : _g.totalGrantBalance) || 0) / 1e8;
     const globalTotalBalance = globalCashBalance + globalGrantBalance;
     const summary = {
       totalUsers: globalTotalUsers,
@@ -213,7 +215,8 @@ const index_get = defineEventHandler(async (event) => {
       totalGrantBalance: globalGrantBalance,
       totalBalance: globalTotalBalance,
       spendCurrency,
-      walletEnabled: Boolean(topupRules == null ? void 0 : topupRules.enabled) || globalTotalBalance > 0
+      walletBackend,
+      walletEnabled: !externalWallet && (Boolean(topupRules == null ? void 0 : topupRules.enabled) || globalTotalBalance > 0)
     };
     if (!isSpendSort) {
       const totalResult = await db.select({ total: count() }).from(users).where(whereClause);
@@ -230,7 +233,7 @@ const index_get = defineEventHandler(async (event) => {
           and ${orders.payStatus} = 'paid'
           and ${orders.status} != 'deleted'
       )`;
-      const orderByClauses = sortBy === "balance" || sortBy === "availableBalance" ? [
+      const orderByClauses = !externalWallet && (sortBy === "balance" || sortBy === "availableBalance") ? [
         sortOrder === "asc" ? sql`${totalBalanceExpr} ASC` : sql`${totalBalanceExpr} DESC`,
         desc(users.id)
       ] : sortBy === "orders" || sortBy === "totalOrders" ? [
@@ -243,7 +246,20 @@ const index_get = defineEventHandler(async (event) => {
         sortOrder === "asc" ? asc(users.createdAt) : desc(users.createdAt),
         sortOrder === "asc" ? asc(users.id) : desc(users.id)
       ];
-      const paginatedUsers = total2 > 0 && offset < total2 ? await db.select({
+      const paginatedUsers = total2 > 0 && offset < total2 ? externalWallet ? await db.select({
+        id: users.id,
+        username: users.email,
+        email: users.email,
+        phone: users.phone,
+        nickname: users.nickname,
+        createdAt: users.createdAt,
+        status: users.status,
+        lastLoginAt: users.lastLoginAt,
+        emailVerifiedAt: users.emailVerifiedAt,
+        phoneVerifiedAt: users.phoneVerifiedAt,
+        cashBalance: sql`0`,
+        grantBalance: sql`0`
+      }).from(users).where(whereClause).orderBy(...orderByClauses).limit(pageSize).offset(offset) : await db.select({
         id: users.id,
         username: users.email,
         email: users.email,
@@ -359,7 +375,20 @@ const index_get = defineEventHandler(async (event) => {
       return diff !== 0 ? diff : a.index - b.index;
     }).slice(offset, offset + pageSize).map((entry) => entry.id);
     const [pageUserRows, pageOrderRows] = await Promise.all([
-      db.select({
+      externalWallet ? db.select({
+        id: users.id,
+        username: users.email,
+        email: users.email,
+        phone: users.phone,
+        nickname: users.nickname,
+        createdAt: users.createdAt,
+        status: users.status,
+        lastLoginAt: users.lastLoginAt,
+        emailVerifiedAt: users.emailVerifiedAt,
+        phoneVerifiedAt: users.phoneVerifiedAt,
+        cashBalance: sql`0`,
+        grantBalance: sql`0`
+      }).from(users).where(inArray(users.id, sortedIds)) : db.select({
         id: users.id,
         username: users.email,
         email: users.email,

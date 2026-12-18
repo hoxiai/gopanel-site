@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, eW as requireUserSession, e as createError, gS as getAccountDeletionSummaryForUser } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, f4 as requireUserSession, e as createError, h0 as getAccountDeletionSummaryForUser } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

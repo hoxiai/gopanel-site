@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aZ as getUserSession, e as createError, g as getQuery, v as tickets, u as parseTicketStatusFilter, b as db, B as ticketUnreadCounts, C as serializeTicketReadState } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, b2 as getUserSession, e as createError, g as getQuery, v as tickets, u as parseTicketStatusFilter, b as db, B as ticketUnreadCounts, C as serializeTicketReadState } from '../../../nitro/nitro.mjs';
 import { or, eq, inArray, and, count, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

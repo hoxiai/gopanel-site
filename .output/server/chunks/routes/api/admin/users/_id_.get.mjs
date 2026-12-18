@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, b as db, dv as userWallets, x as users, q as products, Q as orders, X as subscriptions, dX as oauthAccounts, dY as userTokens, dZ as apiTokenScope, S as visitorProfiles, bB as promoMembers, a1 as emailLogs, d_ as accountDeletionRequests, R as aggregateOrderAccountingTotals, d$ as formatDeletionRequestRow } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, dD as getWalletBackend, dx as usesExternalWallet, b as db, x as users, dB as userWallets, q as products, Q as orders, X as subscriptions, e5 as oauthAccounts, e6 as userTokens, e7 as apiTokenScope, S as visitorProfiles, bH as promoMembers, a1 as emailLogs, e8 as accountDeletionRequests, R as aggregateOrderAccountingTotals, e9 as formatDeletionRequestRow } from '../../../../nitro/nitro.mjs';
 import { sql, eq, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -47,7 +47,25 @@ const _id__get = defineEventHandler(async (event) => {
   }
   const userId = Number(id);
   try {
-    const userRows = await db.select({
+    const walletBackend = getWalletBackend();
+    const externalWallet = usesExternalWallet();
+    const userRows = externalWallet ? await db.select({
+      id: users.id,
+      email: users.email,
+      phone: users.phone,
+      nickname: users.nickname,
+      avatarUrl: users.avatarUrl,
+      status: users.status,
+      createdAt: users.createdAt,
+      lastLoginAt: users.lastLoginAt,
+      emailVerifiedAt: users.emailVerifiedAt,
+      phoneVerifiedAt: users.phoneVerifiedAt,
+      cashBalance: sql`0`,
+      grantBalance: sql`0`,
+      subBalance: sql`0`,
+      tierLevel: sql`0`,
+      subExpiresAt: sql`NULL`
+    }).from(users).where(eq(users.id, userId)).limit(1) : await db.select({
       id: users.id,
       email: users.email,
       phone: users.phone,
@@ -145,6 +163,7 @@ const _id__get = defineEventHandler(async (event) => {
     );
     const responseOrders = typedOrderRows.map(({ metaData: _metaData, ...order }) => order);
     return {
+      walletBackend,
       user: {
         ...user,
         cashBalance: toDisplayBalance(user.cashBalance),

@@ -1,4 +1,4 @@
-import { d as defineEventHandler, gW as handleInvoiceRequest } from '../../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, h4 as handleInvoiceRequest } from '../../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

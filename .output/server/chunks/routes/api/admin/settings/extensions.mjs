@@ -1,4 +1,4 @@
-import { d as defineEventHandler, cd as extensionManifests, ce as readExtensionMigrationStatus, cf as readEnabledExtensionIds, e as createError, r as readBody, cg as migrateExtensionDatabase, s as setAuditMeta, ch as normalizeEnabledExtensionIds, b as db, y as settings, ci as ENABLED_EXTENSIONS_SETTING_KEY, bN as invalidatePublicSettingsCache } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, cj as extensionManifests, ck as readExtensionMigrationStatus, cl as readEnabledExtensionIds, e as createError, r as readBody, cm as migrateExtensionDatabase, s as setAuditMeta, cn as normalizeEnabledExtensionIds, b as db, y as settings, co as ENABLED_EXTENSIONS_SETTING_KEY, bT as invalidatePublicSettingsCache } from '../../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

@@ -1,4 +1,4 @@
-import { ga as createFreeOrderCompletionHandler } from '../../../nitro/nitro.mjs';
+import { gk as createFreeOrderCompletionHandler } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

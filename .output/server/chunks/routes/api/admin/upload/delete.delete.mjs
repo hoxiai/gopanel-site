@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, g as getQuery, e as createError, d$ as resolveUploadObjectStorageConfig, e0 as extractUploadKeyFromUrl, e1 as deleteObject } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, g as getQuery, e as createError, ec as resolveUploadObjectStorageConfig, ed as extractUploadKeyFromUrl, ee as deleteObject } from '../../../../nitro/nitro.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import 'drizzle-orm';

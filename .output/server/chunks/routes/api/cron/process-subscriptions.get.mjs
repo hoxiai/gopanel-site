@@ -1,5 +1,5 @@
-import { d as defineEventHandler, c as getRequestLocale, eX as useRuntimeConfig, dE as getHeader, eM as logger, e as createError, b as db, x as users, X as subscriptions, Q as orders, aY as ORDER_STATUS, a7 as ORDER_PAY_STATUS, dz as syncWalletTierFromRemaining, aW as emitEvent } from '../../../nitro/nitro.mjs';
-import { eq, and, lt } from 'drizzle-orm';
+import { d as defineEventHandler, c as getRequestLocale, f8 as useRuntimeConfig, dR as getHeader, eZ as logger, e as createError, fJ as metadataRoot, X as subscriptions, fK as orderMetaPathText, b as db, fL as commitSubscriptionWrites, aZ as orderMetaPathUpdate, Q as orders, a8 as ORDER_STATUS, a7 as ORDER_PAY_STATUS, dM as syncWalletTierFromRemaining, b9 as emitEvent, bm as orderMetaPathRemove, aY as getAffectedRows } from '../../../nitro/nitro.mjs';
+import { or, eq, and, lte, exists } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -38,6 +38,7 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
+const EXPIRY_LEASE_MS = 5 * 6e4;
 const processSubscriptions_get = defineEventHandler(async (event) => {
   const locale = getRequestLocale(event);
   const config = useRuntimeConfig();
@@ -52,40 +53,73 @@ const processSubscriptions_get = defineEventHandler(async (event) => {
   let expiredCount = 0;
   let errorCount = 0;
   try {
+    const root = metadataRoot(subscriptions.metaData);
+    const available = or(eq(subscriptions.status, "active"), and(
+      eq(subscriptions.status, "expired"),
+      lte(orderMetaPathText(["apayExpiry", "until"], root), now.toISOString())
+    ));
     const dueSubscriptions = await db.select({
       id: subscriptions.id,
       userId: subscriptions.userId,
       productId: subscriptions.productId,
-      status: subscriptions.status,
       cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
-      currentPeriodEnd: subscriptions.currentPeriodEnd,
-      userEmail: users.email
-    }).from(subscriptions).leftJoin(users, eq(subscriptions.userId, users.id)).where(and(eq(subscriptions.status, "active"), lt(subscriptions.currentPeriodEnd, now)));
+      currentPeriodEnd: subscriptions.currentPeriodEnd
+    }).from(subscriptions).where(and(available, lte(subscriptions.currentPeriodEnd, now)));
     for (const sub of dueSubscriptions) {
+      const token = crypto.randomUUID();
+      const samePeriod = and(eq(subscriptions.id, sub.id), eq(subscriptions.currentPeriodEnd, sub.currentPeriodEnd));
+      const owned = and(
+        samePeriod,
+        eq(subscriptions.status, "expired"),
+        eq(orderMetaPathText(["apayExpiry", "token"], root), token)
+      );
+      const ownerQuery = db.select({ id: subscriptions.id }).from(subscriptions).where(owned);
+      const ownsClaim = exists(ownerQuery);
+      let claimed = false;
       try {
-        await db.update(subscriptions).set({ status: "expired", updatedAt: now }).where(eq(subscriptions.id, sub.id));
-        await db.update(orders).set({ status: ORDER_STATUS.EXPIRED }).where(and(
-          eq(orders.subscriptionId, sub.id),
-          eq(orders.status, ORDER_STATUS.ACTIVE),
-          eq(orders.payStatus, ORDER_PAY_STATUS.PAID)
-        ));
+        const until = new Date(Date.now() + EXPIRY_LEASE_MS).toISOString();
+        claimed = await commitSubscriptionWrites(
+          (writer) => writer.update(subscriptions).set({
+            status: "expired",
+            updatedAt: now,
+            metaData: orderMetaPathUpdate(["apayExpiry"], { token, until }, root)
+          }).where(and(samePeriod, available, lte(subscriptions.currentPeriodEnd, now))),
+          (writer, guard) => [writer.update(orders).set({ status: ORDER_STATUS.EXPIRED }).where(and(
+            eq(orders.subscriptionId, sub.id),
+            eq(orders.status, ORDER_STATUS.ACTIVE),
+            eq(orders.payStatus, ORDER_PAY_STATUS.PAID),
+            guard
+          ))],
+          ownsClaim
+        );
+        if (!claimed) continue;
         if (sub.userId) {
-          await syncWalletTierFromRemaining(Number(sub.userId), now);
-        }
-        if (sub.userId) {
+          await syncWalletTierFromRemaining(Number(sub.userId), /* @__PURE__ */ new Date(), ownsClaim);
+          if (!(await ownerQuery).length) continue;
           await emitEvent("subscription.revoked", {
             id: sub.id,
+            eventId: `subscription-expired:${sub.id}:${sub.currentPeriodEnd.getTime()}`,
+            expiredPeriodEnd: sub.currentPeriodEnd.toISOString(),
             userId: Number(sub.userId),
             productId: Number(sub.productId || 0) || 0,
             subscriptionId: sub.id,
             reason: sub.cancelAtPeriodEnd ? "subscription_expired_period_ended" : "subscription_expired_unpaid"
-          });
+          }, { waitForAsync: true });
         }
+        const completed = await db.update(subscriptions).set({
+          metaData: orderMetaPathRemove(["apayExpiry"], root)
+        }).where(owned);
+        if (!getAffectedRows(completed)) continue;
         await logger.info(`[Cron] Subscription ${sub.id} expired.`);
         expiredCount++;
       } catch (err) {
         errorCount++;
-        await logger.error(`[Cron] Error processing subscription ${sub.id}`, { source: "cron", details: { error: err.message } });
+        if (claimed) {
+          await db.update(subscriptions).set({
+            metaData: orderMetaPathUpdate(["apayExpiry", "until"], now.toISOString(), root)
+          }).where(owned).catch((error) => console.error("[Cron] Expiry lease release failed", error));
+        }
+        await logger.error(`[Cron] Error processing subscription ${sub.id}`, { source: "cron", details: { error: err instanceof Error ? err.message : String(err) } });
       }
     }
     await logger.info("[Cron] Subscriptions processing completed", {

@@ -1,4 +1,4 @@
-import { d as defineEventHandler, b1 as setHeader, cz as resolveServerSeoContext, hr as readGeoAiBotsPolicy, hs as renderRobotsTxt, eX as useRuntimeConfig } from '../nitro/nitro.mjs';
+import { d as defineEventHandler, bf as setHeader, cN as resolveServerSeoContext, hM as readGeoAiBotsPolicy, hN as renderRobotsTxt, f8 as useRuntimeConfig } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

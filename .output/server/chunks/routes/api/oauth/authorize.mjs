@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, H as getRequestURL, eS as sendRedirect, fR as normalizeMcpScopes, e as createError, fS as resolveAndValidateMcpClient, fT as isValidPkceCodeChallenge, b2 as getUserSession, fU as MCP_DEFAULT_SCOPES, fV as MCP_SCOPE_DEFINITIONS, f4 as requireUserSession, b as db, x as users, r as readBody, e6 as userTokens, eh as MCP_OAUTH_CODE_TOKEN_NAME, fW as createMcpAuthorizationCodeEnvelope, fX as hashMcpOAuthSecret } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, H as getRequestURL, f3 as sendRedirect, g5 as normalizeMcpScopes, e as createError, g6 as resolveAndValidateMcpClient, g7 as isValidPkceCodeChallenge, bg as getUserSession, g8 as MCP_DEFAULT_SCOPES, g9 as MCP_SCOPE_DEFINITIONS, fh as requireUserSession, b as db, x as users, r as readBody, ej as userTokens, eu as MCP_OAUTH_CODE_TOKEN_NAME, ga as createMcpAuthorizationCodeEnvelope, gb as hashMcpOAuthSecret } from '../../../nitro/nitro.mjs';
 import { eq, and } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

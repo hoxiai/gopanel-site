@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, g as getQuery, b as db, Q as orders, aH as orderMetaPathMissing, aI as getOrderRefund, a7 as ORDER_PAY_STATUS, aJ as getAffectedRows, s as setAuditMeta, aK as INVOICE_META_KEY } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, g as getQuery, b as db, Q as orders, aW as orderMetaPathMissing, aX as getOrderRefund, a7 as ORDER_PAY_STATUS, aY as getAffectedRows, s as setAuditMeta, aZ as orderMetaPathUpdate, a_ as INVOICE_META_KEY } from '../../../../nitro/nitro.mjs';
 import { eq, and } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -68,7 +68,7 @@ const _id__delete = defineEventHandler(async (event) => {
         message: locale === "zh" ? "\u5DF2\u652F\u4ED8\u8BA2\u5355\u6D89\u53CA\u8D22\u52A1\u8BB0\u8D26\u4E0E\u5BA1\u8BA1\u6D41\u6C34\uFF0C\u4E25\u7981\u5F7B\u5E95\u5220\u9664\u3002\u5982\u4E0D\u9700\u8981\u53EF\u5C06\u5176\u79FB\u5165\u56DE\u6536\u7AD9\u3002" : "Paid orders are linked to financial ledgers and audits, and cannot be permanently deleted. You may move them to trash instead."
       });
     }
-    const deleted = await db.delete(orders).where(and(eq(orders.id, id), invoiceMissing));
+    const deleted = await db.delete(orders).where(and(eq(orders.id, id), eq(orders.payStatus, order.payStatus), invoiceMissing));
     if (!getAffectedRows(deleted)) throw createError({ statusCode: 409, message: "Order changed; refresh before retrying" });
     setAuditMeta(event, {
       summary: `Permanently deleted order ${id}`,
@@ -94,15 +94,7 @@ const _id__delete = defineEventHandler(async (event) => {
       data: { id }
     };
   }
-  let meta = order.metaData || {};
-  if (typeof meta === "string") {
-    try {
-      meta = JSON.parse(meta);
-    } catch {
-      meta = {};
-    }
-  }
-  meta.deleted_meta = {
+  const deletedMeta = {
     deleted_at: (/* @__PURE__ */ new Date()).toISOString(),
     previous_status: order.status,
     previous_pay_status: order.payStatus,
@@ -110,8 +102,8 @@ const _id__delete = defineEventHandler(async (event) => {
   };
   const trashed = await db.update(orders).set({
     status: "deleted",
-    metaData: meta
-  }).where(and(eq(orders.id, id), invoiceMissing));
+    metaData: orderMetaPathUpdate(["deleted_meta"], deletedMeta)
+  }).where(and(eq(orders.id, id), eq(orders.status, order.status), eq(orders.payStatus, order.payStatus), invoiceMissing));
   if (!getAffectedRows(trashed)) throw createError({ statusCode: 409, message: "Order changed; refresh before retrying" });
   setAuditMeta(event, {
     summary: `Moved order ${id} to trash`,

@@ -1,4 +1,4 @@
-import { d as defineEventHandler, r as readBody, ao as subscribeNewsletter, e as createError, b as db, _ as newsletterSubscribers } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, r as readBody, ap as subscribeNewsletter, e as createError, b as db, _ as newsletterSubscribers } from '../../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

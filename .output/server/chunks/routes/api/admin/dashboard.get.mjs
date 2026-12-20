@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, T as getConfiguredTimezone, U as getStartOfDayUtc, V as shiftZonedDay, W as getRequestHost, b as db, Q as orders, q as products, X as subscriptions, x as users, Y as topups, v as tickets, Z as TICKET_STAFF_ATTENTION_STATUSES, _ as newsletterSubscribers, $ as promoInviteRelations, K as comments, a0 as promoApplications, a1 as emailLogs, a2 as logs, a3 as paymentFailures, a4 as paymentMethods, a5 as emailProviders, a6 as buildLocaleCurrencyQuote, a7 as ORDER_PAY_STATUS, R as aggregateOrderAccountingTotals, a8 as resolveOrderCurrencyAmounts, a9 as getCurrencyTotal, p as cards, aa as toZonedDateKey, ab as getCurrentHour, ac as buildApayDashboardTelemetry, ad as isVisitorRollupEnabled, ae as resolveRollupSiteHost, af as ensureRollupRange, ag as loadRollupDashboardTraffic, ah as buildRawDashboardTraffic, ai as loadVisitorReport, aj as createRollupBackgroundScheduler } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, T as getConfiguredTimezone, U as getStartOfDayUtc, V as shiftZonedDay, W as getRequestHost, b as db, Q as orders, q as products, X as subscriptions, x as users, Y as topups, v as tickets, Z as TICKET_STAFF_ATTENTION_STATUSES, _ as newsletterSubscribers, $ as promoInviteRelations, K as comments, a0 as promoApplications, a1 as emailLogs, a2 as logs, a3 as paymentFailures, a4 as paymentMethods, a5 as emailProviders, a6 as buildLocaleCurrencyQuote, a7 as ORDER_PAY_STATUS, a8 as ORDER_STATUS, R as aggregateOrderAccountingTotals, a9 as resolveOrderCurrencyAmounts, aa as getCurrencyTotal, p as cards, ab as toZonedDateKey, ac as getCurrentHour, ad as buildApayDashboardTelemetry, ae as isVisitorRollupEnabled, af as resolveRollupSiteHost, ag as ensureRollupRange, ah as loadRollupDashboardTraffic, ai as buildRawDashboardTraffic, aj as loadVisitorReport, ak as createRollupBackgroundScheduler } from '../../../nitro/nitro.mjs';
 import { sql, eq, and, or, isNull, gt, inArray, gte, lt, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -82,8 +82,22 @@ const getDateKeyInTimezone = (value, timezone) => {
     day: "2-digit"
   }).format(date);
 };
+function revenueCategory(order) {
+  var _a, _b;
+  if (order.subscriptionId) return "subscription";
+  const legacy = order.id.startsWith("topup_") ? "topup" : "standard";
+  try {
+    const meta = typeof order.metaData === "string" ? JSON.parse(order.metaData) : order.metaData;
+    const type = ((_b = (_a = meta == null ? void 0 : meta.checkoutBridge) == null ? void 0 : _a.attach) == null ? void 0 : _b.businessType) || (meta == null ? void 0 : meta.product_type);
+    if (type) return type === "key" || type === "subscription" || type === "topup" ? type : "standard";
+    if ((meta == null ? void 0 : meta.is_subscription) || (meta == null ? void 0 : meta.subscription_id) || (meta == null ? void 0 : meta.renewal_subscription_id)) return "subscription";
+    if ((meta == null ? void 0 : meta.is_topup) || (meta == null ? void 0 : meta.topup)) return "topup";
+  } catch {
+    return legacy;
+  }
+  return legacy;
+}
 const computeCategoryMix = (paidOrders, baseCurrency) => {
-  var _a;
   const mixMap = {
     standard: { count: 0, amount: 0 },
     key: { count: 0, amount: 0 },
@@ -91,15 +105,7 @@ const computeCategoryMix = (paidOrders, baseCurrency) => {
     topup: { count: 0, amount: 0 }
   };
   for (const order of paidOrders) {
-    let type = "standard";
-    try {
-      const meta = typeof order.metaData === "string" ? JSON.parse(order.metaData) : order.metaData;
-      if (meta == null ? void 0 : meta.product_type) type = meta.product_type;
-      else if ((meta == null ? void 0 : meta.is_subscription) || (meta == null ? void 0 : meta.subscription_id)) type = "subscription";
-      else if ((meta == null ? void 0 : meta.is_topup) || ((_a = order.id) == null ? void 0 : _a.startsWith("topup_"))) type = "topup";
-    } catch {
-    }
-    const mix = mixMap[type] || (mixMap[type] = { count: 0, amount: 0 });
+    const mix = mixMap[revenueCategory(order)];
     mix.count++;
     const amounts = resolveOrderCurrencyAmounts(order);
     if (amounts.accountingCurrency === baseCurrency) {
@@ -207,7 +213,10 @@ const dashboard_get = defineEventHandler(async (event) => {
     totalOrdersCount > 0 ? safeRows(db.select({ paidAt: orders.paidAt }).from(orders).where(eq(orders.payStatus, ORDER_PAY_STATUS.PAID)).orderBy(desc(orders.paidAt)).limit(1)) : Promise.resolve([]),
     totalOrdersCount > 0 ? safeRows(db.select({ id: orders.id, amount: orders.amount, currency: orders.currency, metaData: orders.metaData, paidAt: orders.paidAt }).from(orders).where(paidPeriodCondition)) : Promise.resolve([]),
     totalOrdersCount > 0 ? safeRows(db.select(selectFields).from(orders).where(periodCondition)) : Promise.resolve([]),
-    totalOrdersCount > 0 ? safeCount(db.select({ count: sql`count(*)` }).from(orders).where(and(eq(orders.payStatus, ORDER_PAY_STATUS.PAID), eq(orders.status, "pending")))) : Promise.resolve(0),
+    totalOrdersCount > 0 ? safeCount(db.select({ count: sql`count(*)` }).from(orders).where(and(
+      eq(orders.payStatus, ORDER_PAY_STATUS.PAID),
+      inArray(orders.status, [ORDER_STATUS.NONE, ORDER_STATUS.PROCESSING, ORDER_STATUS.FAILED, "pending"])
+    ))) : Promise.resolve(0),
     totalOrdersCount > 0 ? safeRows(db.select(selectFields).from(orders).orderBy(desc(orders.createdAt)).limit(6)) : Promise.resolve([]),
     activeProductsCount > 0 ? safeRows(db.select({ id: products.id, name: products.name }).from(products).where(and(eq(products.type, "key"), eq(products.isActive, true)))) : Promise.resolve([]),
     errorLogs24hCount > 0 ? safeRows(db.select({ id: logs.id, message: logs.message, source: logs.source, createdAt: logs.createdAt }).from(logs).where(and(eq(logs.level, "error"), gte(logs.createdAt, since24h))).orderBy(desc(logs.createdAt)).limit(20)) : Promise.resolve([]),
@@ -225,7 +234,7 @@ const dashboard_get = defineEventHandler(async (event) => {
       totalRevenueByCurrency = lifetimePaidDigestCache.totalRevenueByCurrency;
       categoryMix = lifetimePaidDigestCache.categoryMix;
     } else {
-      const rawPaidOrderRows = await db.select({ id: orders.id, amount: orders.amount, currency: orders.currency, metaData: orders.metaData, paidAt: orders.paidAt }).from(orders).where(eq(orders.payStatus, ORDER_PAY_STATUS.PAID));
+      const rawPaidOrderRows = await db.select({ id: orders.id, amount: orders.amount, currency: orders.currency, metaData: orders.metaData, paidAt: orders.paidAt, subscriptionId: orders.subscriptionId }).from(orders).where(eq(orders.payStatus, ORDER_PAY_STATUS.PAID));
       const paidOrders = rawPaidOrderRows;
       totalRevenueByCurrency = aggregateOrderAccountingTotals(paidOrders);
       categoryMix = computeCategoryMix(paidOrders, baseCurrency);

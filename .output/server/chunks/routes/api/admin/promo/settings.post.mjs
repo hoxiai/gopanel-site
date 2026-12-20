@@ -1,4 +1,4 @@
-import { d as defineEventHandler, r as readBody, b as db, y as settings, s as setAuditMeta, bT as invalidatePublicSettingsCache } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, r as readBody, b as db, y as settings, s as setAuditMeta, c5 as invalidatePublicSettingsCache } from '../../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

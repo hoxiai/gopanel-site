@@ -1,4 +1,4 @@
-import { d as defineEventHandler, bu as dispatchExtensionApi } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, bI as dispatchExtensionApi } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

@@ -1,5 +1,5 @@
-import { d as defineEventHandler, g as getQuery, dK as ticketHasUnreadMessages, u as parseTicketStatusFilter, v as tickets, x as users, b as db, w as ticketReadColumns, z as ticketMessages, A as normalizeTicketAttachments, B as ticketUnreadCounts, C as serializeTicketReadState, dL as createEmptyTicketStatusSummary } from '../../../nitro/nitro.mjs';
-import { eq, inArray, or, like, and, desc, count } from 'drizzle-orm';
+import { d as defineEventHandler, g as getQuery, b as db, x as users, q as products, X as subscriptions, Q as orders } from '../../../nitro/nitro.mjs';
+import { eq, desc, inArray } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -39,134 +39,70 @@ import 'node:dns/promises';
 import 'node:net';
 
 const index_get = defineEventHandler(async (event) => {
-  var _a, _b;
   const query = getQuery(event);
-  const page = Math.max(parseInt(query.page) || 1, 1);
-  const pageSize = Math.min(Math.max(parseInt(query.pageSize) || 15, 1), 100);
-  const offset = (page - 1) * pageSize;
-  const status = typeof query.status === "string" && query.status.trim() ? query.status.trim() : "";
-  const category = typeof query.category === "string" && query.category.trim() ? query.category.trim() : "";
-  const priority = typeof query.priority === "string" && query.priority.trim() ? query.priority.trim() : "";
-  const keyword = typeof query.keyword === "string" && query.keyword.trim() ? query.keyword.trim() : "";
-  const conditions = [];
-  if (query.unread === "1") conditions.push(ticketHasUnreadMessages("admin"));
-  if (status) {
-    const parsedStatuses = parseTicketStatusFilter(status);
-    if (parsedStatuses.length === 1) {
-      conditions.push(eq(tickets.status, parsedStatuses[0]));
-    } else if (parsedStatuses.length > 1) {
-      conditions.push(inArray(tickets.status, parsedStatuses));
-    } else {
-      conditions.push(eq(tickets.status, status));
-    }
-  }
-  if (category) {
-    conditions.push(eq(tickets.category, category));
-  }
-  if (priority) {
-    conditions.push(eq(tickets.priority, priority));
-  }
-  if (keyword) {
-    const pattern = `%${keyword}%`;
-    conditions.push(
-      or(
-        like(tickets.ticketNo, pattern),
-        like(tickets.title, pattern),
-        like(users.email, pattern),
-        like(tickets.contactEmail, pattern),
-        like(tickets.contactName, pattern),
-        like(tickets.contactInfo, pattern)
-      )
-    );
-  }
-  const whereClause = conditions.length > 0 ? and(...conditions) : void 0;
-  const queryBuilder = db.select({
-    id: tickets.id,
-    ticketNo: tickets.ticketNo,
-    userId: tickets.userId,
-    visitorId: tickets.visitorId,
-    contactName: tickets.contactName,
-    contactEmail: tickets.contactEmail,
-    contactInfo: tickets.contactInfo,
+  const hasPagination = query.page !== void 0 || query.pageSize !== void 0 || query.search !== void 0;
+  const page = Math.max(1, parseInt(query.page) || 1);
+  const pageSize = Math.min(200, Math.max(1, parseInt(query.pageSize) || 15));
+  const search = typeof query.search === "string" ? query.search.trim().toLowerCase() : "";
+  const subs = await db.select({
+    id: subscriptions.id,
+    gatewaySubId: subscriptions.gatewaySubId,
+    amount: subscriptions.amount,
+    currency: subscriptions.currency,
+    interval: subscriptions.interval,
+    intervalCount: subscriptions.intervalCount,
+    status: subscriptions.status,
+    payMethod: subscriptions.payMethod,
+    createdAt: subscriptions.createdAt,
+    currentPeriodStart: subscriptions.currentPeriodStart,
+    currentPeriodEnd: subscriptions.currentPeriodEnd,
+    cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+    productId: products.id,
+    productName: products.name,
+    productMetaData: products.metaData,
+    userId: users.id,
     userEmail: users.email,
-    userNickname: users.nickname,
-    category: tickets.category,
-    title: tickets.title,
-    status: tickets.status,
-    priority: tickets.priority,
-    context: tickets.context,
-    lastRepliedAt: tickets.lastRepliedAt,
-    lastRepliedBy: tickets.lastRepliedBy,
-    createdAt: tickets.createdAt,
-    updatedAt: tickets.updatedAt,
-    ...ticketReadColumns
-  }).from(tickets).leftJoin(users, eq(tickets.userId, users.id)).where(whereClause).orderBy(desc(tickets.lastRepliedAt)).limit(pageSize).offset(offset);
-  const [totalResult, list, statusCounts] = await Promise.all([
-    db.select({ total: count() }).from(tickets).leftJoin(users, eq(tickets.userId, users.id)).where(whereClause),
-    queryBuilder,
-    db.select({
-      status: tickets.status,
-      count: count()
-    }).from(tickets).groupBy(tickets.status)
-  ]);
-  const ticketIds = list.map((item) => item.id).filter(Boolean);
-  const latestMsgByTicketId = /* @__PURE__ */ new Map();
-  const customerMessageIds = /* @__PURE__ */ new Map();
-  if (ticketIds.length > 0) {
-    try {
-      const msgRows = await db.select({
-        ticketId: ticketMessages.ticketId,
-        content: ticketMessages.content,
-        attachments: ticketMessages.attachments,
-        senderType: ticketMessages.senderType,
-        id: ticketMessages.id
-      }).from(ticketMessages).where(inArray(ticketMessages.ticketId, ticketIds)).orderBy(desc(ticketMessages.id));
-      for (const row of msgRows) {
-        if (row.senderType === "user" && !customerMessageIds.has(row.ticketId)) customerMessageIds.set(row.ticketId, row.id);
-        if (!latestMsgByTicketId.has(row.ticketId)) {
-          const hasAttachments = Boolean((_a = normalizeTicketAttachments(row.attachments)) == null ? void 0 : _a.length);
-          const preview = String(row.content || "").trim() || (hasAttachments ? "[\u56FE\u7247\u9644\u4EF6]" : "");
-          latestMsgByTicketId.set(row.ticketId, {
-            content: preview,
-            senderType: row.senderType
-          });
-        }
-      }
-    } catch {
+    userNickname: users.nickname
+  }).from(subscriptions).leftJoin(products, eq(subscriptions.productId, products.id)).leftJoin(users, eq(subscriptions.userId, users.id)).orderBy(desc(subscriptions.createdAt));
+  if (!subs.length) {
+    return hasPagination ? { data: [], total: 0, page, pageSize } : [];
+  }
+  const subIds = subs.map((s) => s.id).filter(Boolean);
+  const relatedOrders = subIds.length > 0 ? await db.select({
+    id: orders.id,
+    subscriptionId: orders.subscriptionId,
+    contactEmail: orders.contactEmail
+  }).from(orders).where(inArray(orders.subscriptionId, subIds)).orderBy(desc(orders.createdAt)) : [];
+  const orderMap = /* @__PURE__ */ new Map();
+  for (const ord of relatedOrders) {
+    if (ord.subscriptionId && !orderMap.has(ord.subscriptionId)) {
+      orderMap.set(ord.subscriptionId, {
+        id: ord.id,
+        contactEmail: ord.contactEmail
+      });
     }
   }
-  const unreadCounts = await ticketUnreadCounts(ticketIds, "admin");
-  const enrichedList = list.map((item) => {
-    const latest = latestMsgByTicketId.get(item.id);
-    const unreadCount = unreadCounts.get(item.id) || 0;
+  const merged = subs.map((sub) => {
+    const linked = orderMap.get(sub.id);
     return {
-      ...item,
-      lastMessage: (latest == null ? void 0 : latest.content) || item.title,
-      lastCustomerMessageId: customerMessageIds.get(item.id) || 0,
-      readState: serializeTicketReadState(item),
-      unread: unreadCount > 0 ? 1 : 0,
-      unreadCount
+      ...sub,
+      orderId: (linked == null ? void 0 : linked.id) || sub.gatewaySubId || sub.id,
+      contactEmail: (linked == null ? void 0 : linked.contactEmail) || sub.userEmail
     };
   });
-  const total = Number(((_b = totalResult[0]) == null ? void 0 : _b.total) || 0);
-  const summary = createEmptyTicketStatusSummary();
-  for (const item of statusCounts) {
-    const cnt = Number(item.count || 0);
-    summary.all += cnt;
-    if (item.status in summary) {
-      summary[item.status] = cnt;
-    }
+  if (!hasPagination) {
+    return merged;
   }
+  const filtered = search ? merged.filter(
+    (s) => s.orderId && String(s.orderId).toLowerCase().includes(search) || s.gatewaySubId && String(s.gatewaySubId).toLowerCase().includes(search) || s.productName && String(s.productName).toLowerCase().includes(search) || s.userEmail && String(s.userEmail).toLowerCase().includes(search) || s.contactEmail && String(s.contactEmail).toLowerCase().includes(search)
+  ) : merged;
+  const total = filtered.length;
+  const start = (page - 1) * pageSize;
   return {
-    code: 200,
-    data: enrichedList,
-    summary,
-    pagination: {
-      page,
-      pageSize,
-      total,
-      totalPages: Math.ceil(total / pageSize)
-    }
+    data: filtered.slice(start, start + pageSize),
+    total,
+    page,
+    pageSize
   };
 });
 

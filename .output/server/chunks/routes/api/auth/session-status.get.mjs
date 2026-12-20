@@ -1,4 +1,4 @@
-import { d as defineEventHandler, b2 as getUserSession } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, bg as getUserSession } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

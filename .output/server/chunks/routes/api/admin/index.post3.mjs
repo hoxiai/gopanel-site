@@ -1,5 +1,5 @@
-import { d as defineEventHandler, c as getRequestLocale, r as readBody, e as createError, bx as normalizePostLocale, b as db, bv as posts, by as notifyIndexNowEntityChange, bz as notifyBaiduEntityChange, bA as notifySubscribersOnPostPublished, bB as findUniqueViolation } from '../../../nitro/nitro.mjs';
-import 'drizzle-orm';
+import { d as defineEventHandler, c as getRequestLocale, r as readBody, aH as validateShortLinkTargetUrl, e as createError, aF as normalizeShortLinkSlug, aG as isValidShortLinkSlug, b as db, az as shortLinks, aL as generateRandomShortLinkSlug, T as getConfiguredTimezone, aK as parseDateTimeInTimezone, aI as normalizeShortLinkRedirectCode, aJ as normalizeShortLinkReferrerPolicy, aA as invalidateShortLinkCache, s as setAuditMeta, aE as serializeShortLink } from '../../../nitro/nitro.mjs';
+import { eq } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -38,93 +38,101 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const normalizePostMetaData = (value) => {
-  if (value === null || value === void 0 || value === "") return null;
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return parsed && typeof parsed === "object" ? parsed : null;
-    } catch {
-      return null;
-    }
-  }
-  return typeof value === "object" ? value : null;
-};
-const normalizeCategoryId = (value) => {
-  if (value === null || value === void 0 || value === "") return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : null;
-};
 const index_post = defineEventHandler(async (event) => {
+  var _a, _b, _c, _d, _e;
   const locale = getRequestLocale(event);
-  const body = await readBody(event);
-  if (!body.title || !body.slug) {
-    throw createError({ statusCode: 400, message: locale === "zh" ? "\u6807\u9898\u548C slug \u4E0D\u80FD\u4E3A\u7A7A" : "Title and slug are required" });
+  const body = await readBody(event) || {};
+  const targetCheck = validateShortLinkTargetUrl(body.targetUrl);
+  if (!targetCheck.ok) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: locale === "zh" ? "\u76EE\u6807\u7F51\u5740\u65E0\u6548\uFF0C\u4EC5\u652F\u6301 http:// \u6216 https:// \u5408\u6CD5\u94FE\u63A5" : targetCheck.error
+    });
   }
-  try {
-    const postType = body.type || "blog";
-    const normalizedKey = typeof body.key === "string" ? body.key.trim() : "";
-    const normalizedSort = body.sort === "" || body.sort === null || body.sort === void 0 ? null : Number.isFinite(Number(body.sort)) ? Number(body.sort) : null;
-    const normalizedLocale = postType === "blog" && typeof body.locale === "string" && body.locale.trim() ? normalizePostLocale(body.locale) || null : null;
-    const postData = {
-      title: body.title,
-      slug: body.slug,
-      key: normalizedKey || null,
-      sort: normalizedSort,
-      locale: normalizedLocale,
-      categoryId: normalizeCategoryId(body.categoryId),
-      description: body.description || null,
-      content: body.content || null,
-      type: postType,
-      imageUrl: body.imageUrl || null,
-      isActive: body.isActive !== void 0 ? body.isActive : true,
-      metaData: normalizePostMetaData(body.metaData),
-      createdAt: /* @__PURE__ */ new Date(),
-      updatedAt: /* @__PURE__ */ new Date()
-    };
-    const result = await db.insert(posts).values(postData).returning();
-    const createdPost = result[0];
-    if (createdPost && postData.isActive && postType === "blog" && createdPost.slug) {
-      const notifyPayload = {
-        entityType: "post",
-        slug: createdPost.slug,
-        locale: createdPost.locale,
-        metaData: createdPost.metaData
-      };
-      notifyIndexNowEntityChange(event, notifyPayload);
-      notifyBaiduEntityChange(event, notifyPayload);
-    }
-    let newsletterResult = null;
-    if (createdPost && postData.isActive && postType === "blog" && Boolean(body.notifySubscribers)) {
-      newsletterResult = await notifySubscribersOnPostPublished({
-        id: createdPost.id,
-        title: createdPost.title,
-        slug: createdPost.slug,
-        description: createdPost.description,
-        locale: createdPost.locale,
-        type: createdPost.type
-      }).catch((err) => {
-        console.error("[Newsletter] Failed to notify subscribers on post create:", err);
-        return null;
+  const rawSlug = String((_a = body.slug) != null ? _a : "").trim();
+  let slug = "";
+  if (rawSlug) {
+    slug = normalizeShortLinkSlug(rawSlug);
+    if (!isValidShortLinkSlug(slug)) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: locale === "zh" ? "\u81EA\u5B9A\u4E49\u6807\u8BC6\u4EC5\u652F\u6301 2-64 \u4F4D\u5C0F\u5199\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u8FDE\u5B57\u7B26(-)\u548C\u4E0B\u5212\u7EBF(_)\uFF0C\u4E14\u987B\u4EE5\u5B57\u6BCD\u6216\u6570\u5B57\u5F00\u5934" : "Slug must be 2-64 chars (a-z, 0-9, -, _), starting with a letter or digit"
       });
     }
-    return {
-      code: 0,
-      message: locale === "zh" ? "\u6587\u7AE0\u521B\u5EFA\u6210\u529F" : "Post created successfully",
-      data: createdPost,
-      newsletter: newsletterResult
-    };
-  } catch (error) {
-    console.error("Create post error:", error);
-    const duplicate = findUniqueViolation(error);
-    if (duplicate) {
-      if (/posts[._]slug/.test(duplicate.message)) {
-        return { code: 1, message: locale === "zh" ? "\u8BE5 slug \u7684\u6587\u7AE0\u5DF2\u5B58\u5728" : "A post with this slug already exists" };
-      }
-      return { code: 1, message: locale === "zh" ? "\u5B58\u5728\u91CD\u590D\u7EA6\u675F" : "Duplicate constraint" };
+    const existing = await db.select({ id: shortLinks.id }).from(shortLinks).where(eq(shortLinks.slug, slug)).limit(1);
+    if (existing.length > 0) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: locale === "zh" ? `\u77ED\u94FE\u6807\u8BC6 "/go/${slug}" \u5DF2\u5B58\u5728\uFF0C\u8BF7\u6362\u4E00\u4E2A` : `Short link "/go/${slug}" already exists`
+      });
     }
-    return { code: 1, message: error.message || (locale === "zh" ? "\u670D\u52A1\u5668\u5185\u90E8\u9519\u8BEF" : "Internal server error") };
+  } else {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const candidate = generateRandomShortLinkSlug(6);
+      const existing = await db.select({ id: shortLinks.id }).from(shortLinks).where(eq(shortLinks.slug, candidate)).limit(1);
+      if (existing.length === 0) {
+        slug = candidate;
+        break;
+      }
+    }
+    if (!slug) {
+      throw createError({
+        statusCode: 500,
+        statusMessage: locale === "zh" ? "\u751F\u6210\u968F\u673A\u6807\u8BC6\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u6216\u624B\u52A8\u8F93\u5165" : "Failed to generate unique slug"
+      });
+    }
   }
+  const timezone = await getConfiguredTimezone();
+  let expiresAt = null;
+  if (body.expiresAt !== void 0 && body.expiresAt !== null && String(body.expiresAt).trim() !== "") {
+    expiresAt = parseDateTimeInTimezone(body.expiresAt, timezone);
+    if (!expiresAt) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: locale === "zh" ? "\u8FC7\u671F\u65F6\u95F4\u683C\u5F0F\u65E0\u6548" : "Invalid expiration datetime"
+      });
+    }
+  }
+  const title = String((_b = body.title) != null ? _b : "").trim().slice(0, 191);
+  const groupName = String((_c = body.groupName) != null ? _c : "").trim().slice(0, 64);
+  const description = String((_d = body.description) != null ? _d : "").trim().slice(0, 1e3) || null;
+  const redirectCode = normalizeShortLinkRedirectCode(body.redirectCode);
+  const passQuery = Boolean(body.passQuery);
+  const referrerPolicy = normalizeShortLinkReferrerPolicy(body.referrerPolicy);
+  const isActive = body.isActive === void 0 ? true : Boolean(body.isActive);
+  const admin = (_e = event.context) == null ? void 0 : _e.admin;
+  const now = /* @__PURE__ */ new Date();
+  await db.insert(shortLinks).values({
+    slug,
+    title,
+    targetUrl: targetCheck.url,
+    groupName,
+    description,
+    redirectCode,
+    passQuery,
+    referrerPolicy,
+    isActive,
+    expiresAt,
+    createdByAdminId: typeof (admin == null ? void 0 : admin.id) === "number" ? admin.id : null,
+    createdAt: now,
+    updatedAt: now
+  });
+  const createdRows = await db.select().from(shortLinks).where(eq(shortLinks.slug, slug)).limit(1);
+  const created = createdRows[0];
+  if (!created) {
+    throw createError({ statusCode: 500, statusMessage: "Failed to load created short link" });
+  }
+  invalidateShortLinkCache(slug);
+  setAuditMeta(event, {
+    action: "create",
+    resource: "links",
+    resourceId: created.id,
+    summary: `Created short link /go/${slug} -> ${targetCheck.url}`
+  });
+  return {
+    success: true,
+    link: serializeShortLink(created, now)
+  };
 });
 
 export { index_post as default };

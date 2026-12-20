@@ -1,4 +1,4 @@
-import { d as defineEventHandler, dQ as setResponseHeader, dR as countAdminUnreadTickets } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, e1 as setResponseHeader, e2 as countAdminUnreadTickets } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

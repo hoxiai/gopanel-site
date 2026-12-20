@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, f4 as requireUserSession, e as createError, ax as resolveClientIp, ay as checkIpRateLimit, r as readBody, h1 as submitAccountDeletionRequest, aD as recordOperationFromEvent } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, fh as requireUserSession, e as createError, aM as resolveClientIp, aN as checkIpRateLimit, r as readBody, hh as submitAccountDeletionRequest, aS as recordOperationFromEvent } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

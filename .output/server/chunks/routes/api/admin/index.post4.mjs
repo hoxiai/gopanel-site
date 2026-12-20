@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, r as readBody, b_ as saveCustomReleaseApp, s as setAuditMeta, c5 as deleteCustomReleaseApp, e as createError, c0 as updateReleaseStatusById, c6 as discoverBundledReleaseApps, c7 as getBundledReleasesForApp, c8 as seedBundledReleasesForApp, c9 as isValidAppKey, bY as normalizeAppKey, bZ as normalizeReleaseChannel, ca as normalizeReleaseVersion, cb as isValidSemVer, cc as versionToCode, cd as upsertReleaseRecord } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, r as readBody, e as createError, bL as normalizePostLocale, b as db, bJ as posts, bM as notifyIndexNowEntityChange, bN as notifyBaiduEntityChange, bO as notifySubscribersOnPostPublished, bP as findUniqueViolation } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -38,182 +38,93 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const index_post = defineEventHandler(async (event) => {
-  var _a, _b;
-  const locale = getRequestLocale(event);
-  const body = await readBody(event) || {};
-  if (body.action === "save_app") {
-    const apps = await saveCustomReleaseApp({
-      appKey: body.appKey,
-      name: body.name,
-      nameZh: body.nameZh || body.name,
-      description: body.description,
-      repoUrl: body.repoUrl,
-      defaultChannel: body.defaultChannel,
-      platforms: body.platforms
-    });
-    setAuditMeta(event, {
-      action: "save_app",
-      resource: "releases",
-      resourceId: String(body.appKey || ""),
-      summary: `Saved release software card ${body.appKey}`
-    });
-    return {
-      code: 0,
-      message: locale === "zh" ? "\u8F6F\u4EF6\u4EA7\u54C1\u5DF2\u4FDD\u5B58" : "Software product saved",
-      data: { apps }
-    };
-  }
-  if (body.action === "delete_app") {
-    const apps = await deleteCustomReleaseApp(body.appKey);
-    setAuditMeta(event, {
-      action: "delete_app",
-      resource: "releases",
-      resourceId: String(body.appKey || ""),
-      summary: `Deleted release software card ${body.appKey}`
-    });
-    return {
-      code: 0,
-      message: locale === "zh" ? "\u8F6F\u4EF6\u4EA7\u54C1\u5DF2\u79FB\u9664" : "Software product removed",
-      data: { apps }
-    };
-  }
-  if (body.action === "withdraw" || body.action === "restore") {
-    const id = Number.parseInt(String(body.id || ""), 10);
-    if (!Number.isFinite(id) || id <= 0) {
-      throw createError({
-        statusCode: 400,
-        message: locale === "zh" ? "\u8BF7\u63D0\u4F9B\u6709\u6548\u7684\u7248\u672C\u8BB0\u5F55 id" : "Valid release id is required"
-      });
-    }
-    const updated = await updateReleaseStatusById(id, {
-      withdrawn: body.action === "withdraw",
-      ...body.action === "restore" ? { isActive: true } : {}
-    });
-    setAuditMeta(event, {
-      action: body.action,
-      resource: "releases",
-      resourceId: id,
-      summary: `${body.action === "withdraw" ? "Withdrew" : "Restored"} ${updated.appKey} v${updated.version}`
-    });
-    return {
-      code: 0,
-      message: body.action === "withdraw" ? locale === "zh" ? "\u7248\u672C\u5DF2\u64A4\u56DE" : "Release withdrawn" : locale === "zh" ? "\u7248\u672C\u5DF2\u6062\u590D\u4E0A\u67B6" : "Release restored",
-      data: updated
-    };
-  }
-  if (body.action === "seed_bundled") {
-    const targetApp = String(body.appKey || "all").trim().toLowerCase();
-    const results = [];
-    if (targetApp === "all") {
-      for (const appKey2 of discoverBundledReleaseApps()) {
-        const entries = getBundledReleasesForApp(appKey2);
-        if (entries.length > 0) {
-          results.push(await seedBundledReleasesForApp(appKey2, entries));
-        }
-      }
-    } else if (Array.isArray(body.entries)) {
-      results.push(await seedBundledReleasesForApp(targetApp, body.entries));
-    } else {
-      const entries = getBundledReleasesForApp(targetApp);
-      if (entries.length > 0) {
-        results.push(await seedBundledReleasesForApp(targetApp, entries));
-      }
-    }
-    setAuditMeta(event, {
-      action: "seed_bundled",
-      resource: "releases",
-      resourceId: targetApp,
-      summary: `Seeded bundled releases for ${targetApp}`
-    });
-    return {
-      code: 0,
-      message: locale === "zh" ? "\u5185\u7F6E\u7248\u672C\u8BB0\u5F55\u5DF2\u540C\u6B65\u5165\u5E93" : "Bundled releases synced to database",
-      data: { results }
-    };
-  }
-  const rawAppKey = String(body.appKey || body.app || "default").trim().toLowerCase();
-  if (!isValidAppKey(rawAppKey)) {
-    throw createError({
-      statusCode: 400,
-      message: "Invalid appKey: must start with alphanumeric and contain only lowercase letters, digits, dots, underscores, or hyphens"
-    });
-  }
-  const appKey = normalizeAppKey(rawAppKey);
-  const channel = normalizeReleaseChannel(body.channel || "stable");
-  const version = normalizeReleaseVersion(body.version);
-  if (!isValidSemVer(version)) {
-    throw createError({
-      statusCode: 400,
-      message: `Invalid SemVer version "${body.version}": expected X.Y.Z`
-    });
-  }
-  if (body.dryRun) {
-    setAuditMeta(event, { skip: true });
-    return {
-      code: 0,
-      dryRun: true,
-      message: locale === "zh" ? "\u6F14\u7EC3\u6A21\u5F0F\u6821\u9A8C\u901A\u8FC7\uFF0C\u672A\u5199\u5165\u6570\u636E\u5E93" : "Dry-run validation passed without writing to database",
-      data: {
-        appKey,
-        channel,
-        version,
-        versionCode: versionToCode(version)
-      }
-    };
-  }
-  const appName = typeof body.appName === "string" ? body.appName.trim() : "";
-  const metaData = {
-    ...body.metaData && typeof body.metaData === "object" ? body.metaData : {},
-    ...appName ? { appName } : {}
-  };
-  if (appName) {
+const normalizePostMetaData = (value) => {
+  if (value === null || value === void 0 || value === "") return null;
+  if (typeof value === "string") {
     try {
-      await saveCustomReleaseApp({
-        appKey,
-        name: appName,
-        nameZh: appName,
-        defaultChannel: channel
-      });
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === "object" ? parsed : null;
     } catch {
+      return null;
     }
   }
-  const res = await upsertReleaseRecord({
-    appKey,
-    channel,
-    version,
-    versionCode: body.versionCode,
-    tagName: body.tagName || body.tag_name,
-    name: body.name,
-    title: body.title,
-    summary: body.summary,
-    body: body.body,
-    items: body.items,
-    commit: body.commit,
-    htmlUrl: body.htmlUrl || body.html_url,
-    highlights: body.highlights,
-    locales: body.locales,
-    assets: body.assets,
-    mandatory: body.mandatory,
-    minUpgradeVersion: body.minUpgradeVersion,
-    isActive: body.isActive,
-    releasedAt: body.releasedAt,
-    withdrawnAt: (_a = body.withdrawnAt) != null ? _a : body.withdrawn_at,
-    metaData: Object.keys(metaData).length > 0 ? metaData : null,
-    strictImmutableAssets: Boolean(body.strictImmutableAssets)
-  });
-  setAuditMeta(event, {
-    action: res.isNew ? "publish" : "update",
-    resource: "releases",
-    resourceId: (_b = res.release.id) != null ? _b : `${appKey}:${channel}:${version}`,
-    summary: `${res.isNew ? "Published" : "Updated"} ${appKey} v${version} (${channel})`
-  });
-  return {
-    code: 0,
-    message: res.isNew ? locale === "zh" ? "\u65B0\u7248\u672C\u53D1\u5E03\u6210\u529F" : "Release published successfully" : locale === "zh" ? "\u7248\u672C\u8BB0\u5F55\u5DF2\u66F4\u65B0" : "Release updated successfully",
-    data: res.release,
-    isNew: res.isNew
-  };
+  return typeof value === "object" ? value : null;
+};
+const normalizeCategoryId = (value) => {
+  if (value === null || value === void 0 || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : null;
+};
+const index_post = defineEventHandler(async (event) => {
+  const locale = getRequestLocale(event);
+  const body = await readBody(event);
+  if (!body.title || !body.slug) {
+    throw createError({ statusCode: 400, message: locale === "zh" ? "\u6807\u9898\u548C slug \u4E0D\u80FD\u4E3A\u7A7A" : "Title and slug are required" });
+  }
+  try {
+    const postType = body.type || "blog";
+    const normalizedKey = typeof body.key === "string" ? body.key.trim() : "";
+    const normalizedSort = body.sort === "" || body.sort === null || body.sort === void 0 ? null : Number.isFinite(Number(body.sort)) ? Number(body.sort) : null;
+    const normalizedLocale = postType === "blog" && typeof body.locale === "string" && body.locale.trim() ? normalizePostLocale(body.locale) || null : null;
+    const postData = {
+      title: body.title,
+      slug: body.slug,
+      key: normalizedKey || null,
+      sort: normalizedSort,
+      locale: normalizedLocale,
+      categoryId: normalizeCategoryId(body.categoryId),
+      description: body.description || null,
+      content: body.content || null,
+      type: postType,
+      imageUrl: body.imageUrl || null,
+      isActive: body.isActive !== void 0 ? body.isActive : true,
+      metaData: normalizePostMetaData(body.metaData),
+      createdAt: /* @__PURE__ */ new Date(),
+      updatedAt: /* @__PURE__ */ new Date()
+    };
+    const result = await db.insert(posts).values(postData).returning();
+    const createdPost = result[0];
+    if (createdPost && postData.isActive && postType === "blog" && createdPost.slug) {
+      const notifyPayload = {
+        entityType: "post",
+        slug: createdPost.slug,
+        locale: createdPost.locale,
+        metaData: createdPost.metaData
+      };
+      notifyIndexNowEntityChange(event, notifyPayload);
+      notifyBaiduEntityChange(event, notifyPayload);
+    }
+    let newsletterResult = null;
+    if (createdPost && postData.isActive && postType === "blog" && Boolean(body.notifySubscribers)) {
+      newsletterResult = await notifySubscribersOnPostPublished({
+        id: createdPost.id,
+        title: createdPost.title,
+        slug: createdPost.slug,
+        description: createdPost.description,
+        locale: createdPost.locale,
+        type: createdPost.type
+      }).catch((err) => {
+        console.error("[Newsletter] Failed to notify subscribers on post create:", err);
+        return null;
+      });
+    }
+    return {
+      code: 0,
+      message: locale === "zh" ? "\u6587\u7AE0\u521B\u5EFA\u6210\u529F" : "Post created successfully",
+      data: createdPost,
+      newsletter: newsletterResult
+    };
+  } catch (error) {
+    console.error("Create post error:", error);
+    const duplicate = findUniqueViolation(error);
+    if (duplicate) {
+      if (/posts[._]slug/.test(duplicate.message)) {
+        return { code: 1, message: locale === "zh" ? "\u8BE5 slug \u7684\u6587\u7AE0\u5DF2\u5B58\u5728" : "A post with this slug already exists" };
+      }
+      return { code: 1, message: locale === "zh" ? "\u5B58\u5728\u91CD\u590D\u7EA6\u675F" : "Duplicate constraint" };
+    }
+    return { code: 1, message: error.message || (locale === "zh" ? "\u670D\u52A1\u5668\u5185\u90E8\u9519\u8BEF" : "Internal server error") };
+  }
 });
 
 export { index_post as default };

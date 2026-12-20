@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, f4 as requireUserSession, e as createError, e2 as readFormData, d$ as resolveUploadObjectStorageConfig, e3 as putUploadObject } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, fh as requireUserSession, e as createError, ef as readFormData, ec as resolveUploadObjectStorageConfig, eg as putUploadObject } from '../../../nitro/nitro.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

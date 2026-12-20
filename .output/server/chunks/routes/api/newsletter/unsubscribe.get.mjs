@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, fu as getRequestHeader, e as createError, dQ as setResponseHeader, fP as resubscribeByToken, fQ as unsubscribeByToken } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, fH as getRequestHeader, e as createError, e1 as setResponseHeader, g3 as resubscribeByToken, g4 as unsubscribeByToken } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

@@ -1,8 +1,8 @@
 import process from 'node:process';globalThis._importMeta_=globalThis._importMeta_||{url:"file:///_entry.js",env:process.env};import * as vue from 'vue';
-import { defineComponent, h, useSlots, useId as useId$1, useAttrs, computed, unref, mergeProps, withCtx, openBlock, createBlock, createVNode, resolveDynamicComponent, renderSlot, createTextVNode, toDisplayString as toDisplayString$1, createCommentVNode, hasInjectionContext, inject, toRef as toRef$1, toHandlers, Fragment, getCurrentInstance, ref, watch, nextTick, toValue, createElementBlock, renderList, provide, watchEffect, markRaw, customRef, shallowRef, toRefs, getCurrentScope, onScopeDispose, shallowReadonly, watchPostEffect, camelize as camelize$1, reactive, normalizeStyle, mergeDefaults, Teleport, useModel, mergeModels, toHandlerKey, readonly, cloneVNode, isRef, normalizeProps, guardReactiveProps, useTemplateRef, Comment, withKeys, withModifiers, resolveComponent, withAsyncContext, triggerRef, onServerPrefetch, defineAsyncComponent, createSlots, resolveDirective, createElementVNode, effectScope, withDirectives, vModelCheckbox, useSSRContext, toRaw, shallowReactive, Suspense, createApp, Text, onErrorCaptured, isReadonly, isShallow, isReactive } from 'vue';
-import { i6 as serialize, i7 as createPricingContext, fY as setResponseStatus$1, H as getRequestURL, i8 as defu, i9 as isEqual$1, ia as SEO_LOCALE_LANGUAGE, cS as normalizeGeoFaqs, ib as normalizeIsoDate, cR as normalizeGeoKeySpecs, e as createError$1, ic as getErrorRequestId, id as resolveActiveTheme, ie as upperFirst, gq as quoteProductPrice, ig as appendResponseHeader, ih as defuFn, ii as refundStatusColor, ij as isRefundEffectsComplete, ik as parsePostMetaObject, il as findPostTranslation, im as htmlToCleanMarkdown, io as resolveLocalizedSetting, ip as parse$1, fH as getRequestHeader, iq as errorRecord, ir as errorData, is as sanitizeStatusCode, it as getContext, iu as classifyRefundActionFeedback, f2 as setCookie, eG as getCookie, f0 as deleteCookie, cT as normalizeGeoRelatedLinks, gP as getRequestHeaders, iv as $fetch$1, iw as baseURL, ix as hash, iy as createEmptyTicketMessageMeta, iz as getTicketHistoryCopy, iA as createHooks, iB as getRequestProtocol, iC as resolvePostAvailableLocales, iD as isScrollNearBottom, iE as getNewestMessageId, iF as DEFAULT_TICKET_MESSAGE_PAGE_SIZE, iG as mergeTicketMessages, iH as getOldestMessageId, iI as executeAsync, iJ as normalizeSiteOrigin, iK as filterSeoLocales, iL as stripLocalePrefix$1, cW as classifySeoRoute, cX as seoRouteRegistry, iM as localePathForSeo, iN as isMarkdownMirrorPath, iO as safeJsonLd, iP as localeDomainUrl, iQ as normalizeSsrTitleHeadHtml, iR as resolveSeoTrailingSlashPath, iS as themeHostConfigs } from '../nitro/nitro.mjs';
+import { getCurrentInstance, ref, watch, nextTick, computed, useSlots, unref, mergeProps, withCtx, renderSlot, createVNode, openBlock, createBlock, createCommentVNode, Fragment, renderList, useId as useId$1, useAttrs, resolveDynamicComponent, createTextVNode, toDisplayString as toDisplayString$1, hasInjectionContext, inject, toRef as toRef$1, toHandlers, toValue, defineComponent, h, createElementBlock, provide, useModel, mergeModels, watchEffect, markRaw, customRef, shallowRef, getCurrentScope, onScopeDispose, shallowReadonly, toRefs, watchPostEffect, camelize as camelize$1, reactive, normalizeStyle, mergeDefaults, Teleport, normalizeProps, guardReactiveProps, readonly, cloneVNode, toHandlerKey, isRef, useTemplateRef, withKeys, withModifiers, resolveComponent, Comment, withAsyncContext, triggerRef, onServerPrefetch, defineAsyncComponent, createSlots, resolveDirective, createElementVNode, effectScope, withDirectives, vModelCheckbox, useSSRContext, toRaw, shallowReactive, Suspense, createApp, Text, onErrorCaptured, isReadonly, isShallow, isReactive } from 'vue';
+import { iz as serialize, iA as createPricingContext, gg as setResponseStatus$1, H as getRequestURL, iB as defu, iC as isEqual$1, iD as SEO_LOCALE_LANGUAGE, cX as normalizeGeoFaqs, iE as normalizeIsoDate, cW as normalizeGeoKeySpecs, e as createError$1, iF as getErrorRequestId, iG as resolveActiveTheme, iH as upperFirst, gK as quoteProductPrice, iI as appendResponseHeader, iJ as errorRecord, iK as refundStatusColor, iL as isRefundEffectsComplete, iM as defuFn, iN as parsePostMetaObject, iO as findPostTranslation, iP as htmlToCleanMarkdown, iQ as resolveLocalizedSetting, iR as parse$1, f$ as getRequestHeader, iS as sanitizeStatusCode, iT as getContext, iU as classifyRefundActionFeedback, fm as setCookie, eX as getCookie, fk as deleteCookie, cY as normalizeGeoRelatedLinks, iV as errorData, h9 as getRequestHeaders, iW as $fetch$1, iX as baseURL, iY as hash, iZ as createEmptyTicketMessageMeta, i_ as getTicketHistoryCopy, i$ as DROPOFF_FEEDBACK_REASONS, j0 as shouldOfferSupportHandoffForReason, j1 as createHooks, j2 as getRequestProtocol, j3 as resolvePostAvailableLocales, j4 as isDropoffPromptEnabledSetting, j5 as DROPOFF_PROMPT_SETTING_KEY, j6 as isScrollNearBottom, j7 as getNewestMessageId, j8 as DEFAULT_TICKET_MESSAGE_PAGE_SIZE, j9 as mergeTicketMessages, ja as getOldestMessageId, jb as executeAsync, jc as normalizeSiteOrigin, jd as filterSeoLocales, je as stripLocalePrefix$1, c$ as classifySeoRoute, d0 as seoRouteRegistry, jf as localePathForSeo, jg as isMarkdownMirrorPath, jh as safeJsonLd, ji as localeDomainUrl, jj as normalizeSsrTitleHeadHtml, jk as resolveSeoTrailingSlashPath, jl as themeHostConfigs } from '../nitro/nitro.mjs';
 import { useRoute as useRoute$1, useRouter as useRouter$1, RouterView, isNavigationFailure, createMemoryHistory, createRouter, START_LOCATION } from 'vue-router';
-import { ssrRenderComponent, ssrRenderClass, ssrRenderVNode, ssrRenderSlot, ssrInterpolate, ssrRenderAttr, ssrRenderStyle, ssrRenderList, ssrRenderAttrs, ssrIncludeBooleanAttr, ssrGetDirectiveProps, ssrLooseContain, ssrRenderSuspense } from 'vue/server-renderer';
+import { ssrRenderComponent, ssrRenderSlot, ssrRenderList, ssrRenderClass, ssrRenderVNode, ssrInterpolate, ssrRenderAttr, ssrRenderStyle, ssrRenderAttrs, ssrIncludeBooleanAttr, ssrGetDirectiveProps, ssrLooseContain, ssrRenderSuspense } from 'vue/server-renderer';
 import { Icon, getIcon, loadIcon as loadIcon$1, _api, addAPIProvider, setCustomIconsLoader } from '@iconify/vue';
 import { getIconCSS } from '@iconify/utils/lib/css/icon';
 import { debounce } from 'perfect-debounce';
@@ -867,285 +867,285 @@ const _routes = [
     name: "admin-posts-categories",
     path: "/admin/posts/categories",
     meta: __nuxt_page_meta$w || {},
-    component: () => import('./categories-B5pI02l0.mjs')
+    component: () => import('./categories-CBxpFhUp.mjs')
   },
   {
     name: "admin-posts-create",
     path: "/admin/posts/create",
     meta: __nuxt_page_meta$v || {},
-    component: () => import('./create-CY7SyX6H.mjs')
+    component: () => import('./create-BJGOMPxS.mjs')
   },
   {
     name: "admin-products-create",
     path: "/admin/products/create",
     meta: __nuxt_page_meta$u || {},
-    component: () => import('./create-DX2aj3v3.mjs')
+    component: () => import('./create-B5B7Qjec.mjs')
   },
   {
     name: "admin-settings-authorization",
     path: "/admin/settings/authorization",
     meta: __nuxt_page_meta$t || {},
-    component: () => import('./authorization-k4hgGeOL.mjs')
+    component: () => import('./authorization-BYZJkKk1.mjs')
   },
   {
     name: "admin-settings-extensions",
     path: "/admin/settings/extensions",
     meta: __nuxt_page_meta$s || {},
-    component: () => import('./extensions-Db5yP_MV.mjs')
+    component: () => import('./extensions-HAJZuMQk.mjs')
   },
   {
     name: "admin-settings-manages",
     path: "/admin/settings/manages",
     meta: __nuxt_page_meta$r || {},
-    component: () => import('./manages-DzCF8NHW.mjs')
+    component: () => import('./manages-Yi0KMPU9.mjs')
   },
   {
     name: "admin-settings-product-presets",
     path: "/admin/settings/product-presets",
     meta: __nuxt_page_meta$q || {},
-    component: () => import('./product-presets-B_Np0jAK.mjs')
+    component: () => import('./product-presets-BUhmv3iG.mjs')
   },
   {
     name: "admin-settings-releases",
     path: "/admin/settings/releases",
     meta: __nuxt_page_meta$p || {},
-    component: () => import('./releases-71v8Zr-o.mjs')
+    component: () => import('./releases-CCLc81Zl.mjs')
   },
   {
     name: "admin-settings-themes",
     path: "/admin/settings/themes",
     meta: __nuxt_page_meta$o || {},
-    component: () => import('./themes-BGELBDDx.mjs')
+    component: () => import('./themes-BaNsku6J.mjs')
   },
   {
     name: "admin-posts-id",
     path: "/admin/posts/:id()",
     meta: __nuxt_page_meta$n || {},
-    component: () => import('./_id_-DkjEzc4K.mjs')
+    component: () => import('./_id_-Cxl7UDVg.mjs')
   },
   {
     name: "admin-products-id",
     path: "/admin/products/:id()",
     meta: __nuxt_page_meta$m || {},
-    component: () => import('./_id_-CWSB5bHE.mjs')
+    component: () => import('./_id_-DmxUUGFP.mjs')
   },
   {
     name: "admin-extensions-slug",
     path: "/admin/extensions/:slug(.*)*",
     meta: __nuxt_page_meta$l || {},
-    component: () => import('./_...slug_-2SsMR7Gb.mjs')
+    component: () => import('./_...slug_-JKPNj-XT.mjs')
   },
   {
     name: "admin-plugins-slug",
     path: "/admin/plugins/:slug(.*)*",
     meta: __nuxt_page_meta$k || {},
-    component: () => import('./_...slug_-Bib1AOfn.mjs')
+    component: () => import('./_...slug_-DP9jN3Xz.mjs')
   },
   {
     name: "user-plugins-slug___en",
     path: "/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-DlrHZ4bu.mjs')
+    component: () => import('./_...slug_-BWBHjWmp.mjs')
   },
   {
     name: "user-plugins-slug___zh___default",
     path: "/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-DlrHZ4bu.mjs')
+    component: () => import('./_...slug_-BWBHjWmp.mjs')
   },
   {
     name: "user-plugins-slug___zh",
     path: "/zh/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-DlrHZ4bu.mjs')
+    component: () => import('./_...slug_-BWBHjWmp.mjs')
   },
   {
     name: "user-plugins-slug___zh-HK___default",
     path: "/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-DlrHZ4bu.mjs')
+    component: () => import('./_...slug_-BWBHjWmp.mjs')
   },
   {
     name: "user-plugins-slug___zh-HK",
     path: "/zh-HK/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-DlrHZ4bu.mjs')
+    component: () => import('./_...slug_-BWBHjWmp.mjs')
   },
   {
     name: "user-plugins-slug___ja___default",
     path: "/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-DlrHZ4bu.mjs')
+    component: () => import('./_...slug_-BWBHjWmp.mjs')
   },
   {
     name: "user-plugins-slug___ja",
     path: "/ja/user/plugins/:slug(.*)*",
-    component: () => import('./_...slug_-DlrHZ4bu.mjs')
+    component: () => import('./_...slug_-BWBHjWmp.mjs')
   },
   {
     name: "admin-cards",
     path: "/admin/cards",
-    component: () => import('./cards-CHc5lyYe.mjs')
+    component: () => import('./cards-DLt56eo4.mjs')
   },
   {
     name: "admin-comments",
     path: "/admin/comments",
     meta: __nuxt_page_meta$j || {},
-    component: () => import('./comments-CgKujrX5.mjs')
+    component: () => import('./comments-DIe_KmVV.mjs')
   },
   {
     name: "admin-customers",
     path: "/admin/customers",
     meta: __nuxt_page_meta$i || {},
-    component: () => import('./customers-C5R6lBoY.mjs')
+    component: () => import('./customers-UAi9MZV_.mjs')
   },
   {
     name: "admin-dashboard",
     path: "/admin/dashboard",
     meta: __nuxt_page_meta$h || {},
-    component: () => import('./dashboard-BdbKMVjr.mjs')
+    component: () => import('./dashboard-DG3kN2F9.mjs')
   },
   {
     name: "admin-links",
     path: "/admin/links",
     meta: __nuxt_page_meta$g || {},
-    component: () => import('./links-CkJ1Qen2.mjs')
+    component: () => import('./links-CR0SHBKw.mjs')
   },
   {
     name: "admin-login",
     path: "/admin/login",
     meta: __nuxt_page_meta$f || {},
-    component: () => import('./login-C2unI7h4.mjs')
+    component: () => import('./login-CfG33QHo.mjs')
   },
   {
     name: "admin-logs",
     path: "/admin/logs",
     meta: __nuxt_page_meta$e || {},
-    component: () => import('./logs-BpYmSxLx.mjs')
+    component: () => import('./logs-RIO_PXUO.mjs')
   },
   {
     name: "admin-newsletter",
     path: "/admin/newsletter",
     meta: __nuxt_page_meta$d || {},
-    component: () => import('./newsletter-gPd7wCm_.mjs')
+    component: () => import('./newsletter-DkmAWTa9.mjs')
   },
   {
     name: "admin-orders",
     path: "/admin/orders",
     meta: __nuxt_page_meta$c || {},
-    component: () => import('./orders-BUlurByt.mjs')
+    component: () => import('./orders-QEX0CEtC.mjs')
   },
   {
     name: "admin-payments",
     path: "/admin/payments",
     meta: __nuxt_page_meta$b || {},
-    component: () => import('./payments-Cp4kouVF.mjs')
+    component: () => import('./payments-vdk5xYgs.mjs')
   },
   {
     name: "admin-posts",
     path: "/admin/posts",
     meta: __nuxt_page_meta$a || {},
-    component: () => import('./index-C8egFdS_.mjs')
+    component: () => import('./index-D9JRSpPU.mjs')
   },
   {
     name: "admin-products",
     path: "/admin/products",
     meta: __nuxt_page_meta$9 || {},
-    component: () => import('./index-B6ItgU-w.mjs')
+    component: () => import('./index-CJjm5rIE.mjs')
   },
   {
     name: "admin-profile",
     path: "/admin/profile",
     meta: __nuxt_page_meta$8 || {},
-    component: () => import('./profile-DaXVsZu6.mjs')
+    component: () => import('./profile-CQ91aUFW.mjs')
   },
   {
     name: "admin-promo",
     path: "/admin/promo",
     meta: __nuxt_page_meta$7 || {},
-    component: () => import('./promo-AXu5G24C.mjs')
+    component: () => import('./promo-ViBZ1Px_.mjs')
   },
   {
     name: "admin-releases",
     path: "/admin/releases",
     meta: __nuxt_page_meta$6 || {},
-    component: () => import('./releases-Da3c0LY1.mjs')
+    component: () => import('./releases-BoaPWcx8.mjs')
   },
   {
     name: "admin-settings",
     path: "/admin/settings",
     meta: __nuxt_page_meta$5 || {},
-    component: () => import('./index-Dtbimq08.mjs')
+    component: () => import('./index-bkwPCQP-.mjs')
   },
   {
     name: "admin-setup",
     path: "/admin/setup",
     meta: __nuxt_page_meta$4 || {},
-    component: () => import('./setup-B0r9yQl6.mjs')
+    component: () => import('./setup-Cc_-FA2X.mjs')
   },
   {
     name: "admin-stats",
     path: "/admin/stats",
     meta: __nuxt_page_meta$3 || {},
-    component: () => import('./stats-Dkjwpnbw.mjs')
+    component: () => import('./stats-vYn2FhLv.mjs')
   },
   {
     name: "admin-subscriptions",
     path: "/admin/subscriptions",
-    component: () => import('./subscriptions-raIKaLno.mjs')
+    component: () => import('./subscriptions-DIZ55Uvf.mjs')
   },
   {
     name: "admin-tickets",
     path: "/admin/tickets",
     meta: __nuxt_page_meta$2 || {},
-    component: () => import('./tickets-DqdKWXie.mjs')
+    component: () => import('./tickets-CswqIR1x.mjs')
   },
   {
     name: "admin-topups",
     path: "/admin/topups",
-    component: () => import('./topups-XhoP12Z3.mjs')
+    component: () => import('./topups-CkIfevCP.mjs')
   },
   {
     name: "admin-visitors",
     path: "/admin/stats/visitors",
     meta: __nuxt_page_meta$1 || {},
     alias: ["/admin/visitors"],
-    component: () => import('./visitors-D5jVYNut.mjs')
+    component: () => import('./visitors-De55Veq-.mjs')
   },
   {
     name: "admin",
     path: "/admin",
     meta: __nuxt_page_meta || {},
-    component: () => import('./index-0qQJLx3n.mjs')
+    component: () => import('./index-C8ec_9Lu.mjs')
   },
   {
     name: "slug___en",
     path: "/:slug(.*)*",
-    component: () => import('./_...slug_-BatZ1-rK.mjs')
+    component: () => import('./_...slug_-DlJbtS_U.mjs')
   },
   {
     name: "slug___zh___default",
     path: "/:slug(.*)*",
-    component: () => import('./_...slug_-BatZ1-rK.mjs')
+    component: () => import('./_...slug_-DlJbtS_U.mjs')
   },
   {
     name: "slug___zh",
     path: "/zh/:slug(.*)*",
-    component: () => import('./_...slug_-BatZ1-rK.mjs')
+    component: () => import('./_...slug_-DlJbtS_U.mjs')
   },
   {
     name: "slug___zh-HK___default",
     path: "/:slug(.*)*",
-    component: () => import('./_...slug_-BatZ1-rK.mjs')
+    component: () => import('./_...slug_-DlJbtS_U.mjs')
   },
   {
     name: "slug___zh-HK",
     path: "/zh-HK/:slug(.*)*",
-    component: () => import('./_...slug_-BatZ1-rK.mjs')
+    component: () => import('./_...slug_-DlJbtS_U.mjs')
   },
   {
     name: "slug___ja___default",
     path: "/:slug(.*)*",
-    component: () => import('./_...slug_-BatZ1-rK.mjs')
+    component: () => import('./_...slug_-DlJbtS_U.mjs')
   },
   {
     name: "slug___ja",
     path: "/ja/:slug(.*)*",
-    component: () => import('./_...slug_-BatZ1-rK.mjs')
+    component: () => import('./_...slug_-DlJbtS_U.mjs')
   }
 ];
 const _wrapInTransition = (props, children) => {
@@ -5696,7 +5696,7 @@ const useEffectiveTheme = () => {
     return built.length === 1 ? built[0] : "";
   });
 };
-const _sfc_main$11 = /* @__PURE__ */ defineComponent({
+const _sfc_main$12 = /* @__PURE__ */ defineComponent({
   __name: "about",
   __ssrInlineRender: true,
   setup(__props) {
@@ -5737,15 +5737,15 @@ const _sfc_main$11 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$11 = _sfc_main$11.setup;
-_sfc_main$11.setup = (props, ctx) => {
+const _sfc_setup$12 = _sfc_main$12.setup;
+_sfc_main$12.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/about.vue");
-  return _sfc_setup$11 ? _sfc_setup$11(props, ctx) : void 0;
+  return _sfc_setup$12 ? _sfc_setup$12(props, ctx) : void 0;
 };
 const __vite_glob_0_0$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$11
+  default: _sfc_main$12
 }, Symbol.toStringTag, { value: "Module" }));
 function set(obj, key, val) {
   if (typeof val.value === "object") val.value = klona(val.value);
@@ -5806,7 +5806,7 @@ const cfg0 = defineAppConfig({
   }
 });
 const inlineConfig = {
-  "appVersion": "1.1.34",
+  "appVersion": "1.1.35",
   "nuxt": {},
   "ui": {
     "colors": {
@@ -6019,7 +6019,7 @@ defineComponent({
   }
 });
 const clientOnlySymbol = /* @__PURE__ */ Symbol.for("nuxt:client-only");
-const __nuxt_component_2$2 = defineComponent({
+const __nuxt_component_7$1 = defineComponent({
   name: "ClientOnly",
   inheritAttrs: false,
   props: ["fallback", "placeholder", "placeholderTag", "fallbackTag"],
@@ -6413,7 +6413,7 @@ const NuxtIconSvg = /* @__PURE__ */ defineComponent({
     }, slots);
   }
 });
-const __nuxt_component_0$1 = defineComponent({
+const __nuxt_component_0$2 = defineComponent({
   name: "NuxtIcon",
   props: {
     name: {
@@ -6462,7 +6462,7 @@ const __nuxt_component_0$1 = defineComponent({
 });
 const index = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: __nuxt_component_0$1
+  default: __nuxt_component_0$2
 }, Symbol.toStringTag, { value: "Module" }));
 function clamp(value, min = Number.NEGATIVE_INFINITY, max = Number.POSITIVE_INFINITY) {
   return Math.min(max, Math.max(min, value));
@@ -12870,7 +12870,7 @@ var TooltipProvider_vue_vue_type_script_setup_true_lang_default = /* @__PURE__ *
   }
 });
 var TooltipProvider_default = TooltipProvider_vue_vue_type_script_setup_true_lang_default;
-const _sfc_main$10 = {
+const _sfc_main$11 = {
   __name: "UIcon",
   __ssrInlineRender: true,
   props: {
@@ -12883,7 +12883,7 @@ const _sfc_main$10 = {
     const props = __props;
     const iconProps = useForwardProps(reactivePick(props, "mode", "size", "customize"));
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_Icon = __nuxt_component_0$1;
+      const _component_Icon = __nuxt_component_0$2;
       if (typeof __props.name === "string") {
         _push(ssrRenderComponent(_component_Icon, mergeProps({ name: __props.name }, unref(iconProps), _attrs), null, _parent));
       } else {
@@ -12892,11 +12892,11 @@ const _sfc_main$10 = {
     };
   }
 };
-const _sfc_setup$10 = _sfc_main$10.setup;
-_sfc_main$10.setup = (props, ctx) => {
+const _sfc_setup$11 = _sfc_main$11.setup;
+_sfc_main$11.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Icon.vue");
-  return _sfc_setup$10 ? _sfc_setup$10(props, ctx) : void 0;
+  return _sfc_setup$11 ? _sfc_setup$11(props, ctx) : void 0;
 };
 function omit(data, keys) {
   const result = { ...data };
@@ -13261,7 +13261,7 @@ const theme$l = {
     "position": "top-right"
   }
 };
-const _sfc_main$$ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
+const _sfc_main$10 = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
   __name: "UChip",
   __ssrInlineRender: true,
   props: /* @__PURE__ */ mergeModels({
@@ -13346,11 +13346,11 @@ const _sfc_main$$ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     };
   }
 });
-const _sfc_setup$$ = _sfc_main$$.setup;
-_sfc_main$$.setup = (props, ctx) => {
+const _sfc_setup$10 = _sfc_main$10.setup;
+_sfc_main$10.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Chip.vue");
-  return _sfc_setup$$ ? _sfc_setup$$(props, ctx) : void 0;
+  return _sfc_setup$10 ? _sfc_setup$10(props, ctx) : void 0;
 };
 const theme$k = {
   "slots": {
@@ -13394,7 +13394,7 @@ const theme$k = {
     "size": "md"
   }
 };
-const _sfc_main$_ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
+const _sfc_main$$ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
   __name: "UAvatar",
   __ssrInlineRender: true,
   props: {
@@ -13443,7 +13443,7 @@ const _sfc_main$_ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
       error.value = true;
     }
     return (_ctx, _push, _parent, _attrs) => {
-      ssrRenderVNode(_push, createVNode(resolveDynamicComponent(props.chip ? _sfc_main$$ : unref(Primitive)), mergeProps({
+      ssrRenderVNode(_push, createVNode(resolveDynamicComponent(props.chip ? _sfc_main$10 : unref(Primitive)), mergeProps({
         as: as.value.root
       }, props.chip ? typeof props.chip === "object" ? { inset: true, ...props.chip } : { inset: true } : {}, {
         "data-slot": "root",
@@ -13469,7 +13469,7 @@ const _sfc_main$_ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                   if (_push3) {
                     ssrRenderSlot(_ctx.$slots, "default", {}, () => {
                       if (__props.icon) {
-                        _push3(ssrRenderComponent(_sfc_main$10, {
+                        _push3(ssrRenderComponent(_sfc_main$11, {
                           name: __props.icon,
                           "data-slot": "icon",
                           class: ui.value.icon({ class: unref(uiProp)?.icon })
@@ -13481,7 +13481,7 @@ const _sfc_main$_ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                   } else {
                     return [
                       renderSlot(_ctx.$slots, "default", {}, () => [
-                        __props.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                        __props.icon ? (openBlock(), createBlock(_sfc_main$11, {
                           key: 0,
                           name: __props.icon,
                           "data-slot": "icon",
@@ -13513,7 +13513,7 @@ const _sfc_main$_ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
               }), null, 16, ["src", "alt", "width", "height", "class"])) : (openBlock(), createBlock(unref(Slot), mergeProps({ key: 1 }, _ctx.$attrs), {
                 default: withCtx(() => [
                   renderSlot(_ctx.$slots, "default", {}, () => [
-                    __props.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                    __props.icon ? (openBlock(), createBlock(_sfc_main$11, {
                       key: 0,
                       name: __props.icon,
                       "data-slot": "icon",
@@ -13535,11 +13535,11 @@ const _sfc_main$_ = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     };
   }
 });
-const _sfc_setup$_ = _sfc_main$_.setup;
-_sfc_main$_.setup = (props, ctx) => {
+const _sfc_setup$$ = _sfc_main$$.setup;
+_sfc_main$$.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Avatar.vue");
-  return _sfc_setup$_ ? _sfc_setup$_(props, ctx) : void 0;
+  return _sfc_setup$$ ? _sfc_setup$$(props, ctx) : void 0;
 };
 const firstNonUndefined = (...args) => args.find((arg) => arg !== void 0);
 // @__NO_SIDE_EFFECTS__
@@ -13815,7 +13815,7 @@ function defineNuxtLink(options) {
     }
   });
 }
-const __nuxt_component_3$1 = /* @__PURE__ */ defineNuxtLink(nuxtLinkDefaults);
+const __nuxt_component_3$2 = /* @__PURE__ */ defineNuxtLink(nuxtLinkDefaults);
 function applyTrailingSlashBehavior(to, trailingSlash) {
   const normalizeFn = trailingSlash === "append" ? withTrailingSlash : withoutTrailingSlash;
   const hasProtocolDifferentFromHttp = hasProtocol(to) && !to.startsWith("http");
@@ -13824,7 +13824,7 @@ function applyTrailingSlashBehavior(to, trailingSlash) {
   }
   return normalizeFn(to, true);
 }
-const _sfc_main$Z = {
+const _sfc_main$_ = {
   __name: "ULinkBase",
   __ssrInlineRender: true,
   props: {
@@ -13888,11 +13888,11 @@ const _sfc_main$Z = {
     };
   }
 };
-const _sfc_setup$Z = _sfc_main$Z.setup;
-_sfc_main$Z.setup = (props, ctx) => {
+const _sfc_setup$_ = _sfc_main$_.setup;
+_sfc_main$_.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/LinkBase.vue");
-  return _sfc_setup$Z ? _sfc_setup$Z(props, ctx) : void 0;
+  return _sfc_setup$_ ? _sfc_setup$_(props, ctx) : void 0;
 };
 const theme$j = {
   "base": "focus-visible:outline-primary",
@@ -13916,7 +13916,7 @@ const theme$j = {
     }
   ]
 };
-const _sfc_main$Y = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
+const _sfc_main$Z = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
   __name: "ULink",
   __ssrInlineRender: true,
   props: {
@@ -13993,7 +13993,7 @@ const _sfc_main$Y = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
       return ui.value({ class: props.class, active, disabled: props.disabled });
     }
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_NuxtLink = __nuxt_component_3$1;
+      const _component_NuxtLink = __nuxt_component_3$2;
       _push(ssrRenderComponent(_component_NuxtLink, mergeProps(unref(nuxtLinkProps), {
         to: to.value,
         custom: ""
@@ -14015,7 +14015,7 @@ const _sfc_main$Y = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                 active: isLinkActive({ route: linkRoute, isActive, isExactActive })
               }, null, _push2, _parent2, _scopeId);
             } else {
-              _push2(ssrRenderComponent(_sfc_main$Z, mergeProps({
+              _push2(ssrRenderComponent(_sfc_main$_, mergeProps({
                 ..._ctx.$attrs,
                 ...__props.exact && isExactActive ? { "aria-current": props.ariaCurrentValue } : {},
                 as: __props.as,
@@ -14059,7 +14059,7 @@ const _sfc_main$Y = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                 target: rest.target,
                 isExternal: rest.isExternal,
                 active: isLinkActive({ route: linkRoute, isActive, isExactActive })
-              })) : (openBlock(), createBlock(_sfc_main$Z, mergeProps({ key: 1 }, {
+              })) : (openBlock(), createBlock(_sfc_main$_, mergeProps({ key: 1 }, {
                 ..._ctx.$attrs,
                 ...__props.exact && isExactActive ? { "aria-current": props.ariaCurrentValue } : {},
                 as: __props.as,
@@ -14088,11 +14088,11 @@ const _sfc_main$Y = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     };
   }
 });
-const _sfc_setup$Y = _sfc_main$Y.setup;
-_sfc_main$Y.setup = (props, ctx) => {
+const _sfc_setup$Z = _sfc_main$Z.setup;
+_sfc_main$Z.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Link.vue");
-  return _sfc_setup$Y ? _sfc_setup$Y(props, ctx) : void 0;
+  return _sfc_setup$Z ? _sfc_setup$Z(props, ctx) : void 0;
 };
 const theme$i = {
   "slots": {
@@ -14445,7 +14445,7 @@ const theme$i = {
     "size": "md"
   }
 };
-const _sfc_main$X = {
+const _sfc_main$Y = {
   __name: "UButton",
   __ssrInlineRender: true,
   props: {
@@ -14544,13 +14544,13 @@ const _sfc_main$X = {
       fieldGroup: orientation.value
     }));
     return (_ctx, _push, _parent, _attrs) => {
-      _push(ssrRenderComponent(_sfc_main$Y, mergeProps({
+      _push(ssrRenderComponent(_sfc_main$Z, mergeProps({
         type: __props.type,
         disabled: __props.disabled || isLoading.value
       }, unref(omit)(unref(linkProps), ["type", "disabled", "onClick"]), { custom: "" }, _attrs), {
         default: withCtx(({ active, ...slotProps }, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            _push2(ssrRenderComponent(_sfc_main$Z, mergeProps(slotProps, {
+            _push2(ssrRenderComponent(_sfc_main$_, mergeProps(slotProps, {
               "data-slot": "base",
               class: ui.value.base({
                 class: [unref(uiProp)?.base, props.class],
@@ -14564,13 +14564,13 @@ const _sfc_main$X = {
                 if (_push3) {
                   ssrRenderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => {
                     if (unref(isLeading) && unref(leadingIconName)) {
-                      _push3(ssrRenderComponent(_sfc_main$10, {
+                      _push3(ssrRenderComponent(_sfc_main$11, {
                         name: unref(leadingIconName),
                         "data-slot": "leadingIcon",
                         class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon, active })
                       }, null, _parent3, _scopeId2));
                     } else if (!!__props.avatar) {
-                      _push3(ssrRenderComponent(_sfc_main$_, mergeProps({
+                      _push3(ssrRenderComponent(_sfc_main$$, mergeProps({
                         size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                       }, __props.avatar, {
                         "data-slot": "leadingAvatar",
@@ -14589,7 +14589,7 @@ const _sfc_main$X = {
                   }, _push3, _parent3, _scopeId2);
                   ssrRenderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => {
                     if (unref(isTrailing) && unref(trailingIconName)) {
-                      _push3(ssrRenderComponent(_sfc_main$10, {
+                      _push3(ssrRenderComponent(_sfc_main$11, {
                         name: unref(trailingIconName),
                         "data-slot": "trailingIcon",
                         class: ui.value.trailingIcon({ class: unref(uiProp)?.trailingIcon, active })
@@ -14601,12 +14601,12 @@ const _sfc_main$X = {
                 } else {
                   return [
                     renderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => [
-                      unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                      unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                         key: 0,
                         name: unref(leadingIconName),
                         "data-slot": "leadingIcon",
                         class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon, active })
-                      }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                      }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                         key: 1,
                         size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                       }, __props.avatar, {
@@ -14622,7 +14622,7 @@ const _sfc_main$X = {
                       }, toDisplayString$1(__props.label), 3)) : createCommentVNode("", true)
                     ]),
                     renderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => [
-                      unref(isTrailing) && unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                      unref(isTrailing) && unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                         key: 0,
                         name: unref(trailingIconName),
                         "data-slot": "trailingIcon",
@@ -14636,7 +14636,7 @@ const _sfc_main$X = {
             }, _parent2, _scopeId));
           } else {
             return [
-              createVNode(_sfc_main$Z, mergeProps(slotProps, {
+              createVNode(_sfc_main$_, mergeProps(slotProps, {
                 "data-slot": "base",
                 class: ui.value.base({
                   class: [unref(uiProp)?.base, props.class],
@@ -14648,12 +14648,12 @@ const _sfc_main$X = {
               }), {
                 default: withCtx(() => [
                   renderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => [
-                    unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                    unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                       key: 0,
                       name: unref(leadingIconName),
                       "data-slot": "leadingIcon",
                       class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon, active })
-                    }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                    }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                       key: 1,
                       size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                     }, __props.avatar, {
@@ -14669,7 +14669,7 @@ const _sfc_main$X = {
                     }, toDisplayString$1(__props.label), 3)) : createCommentVNode("", true)
                   ]),
                   renderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => [
-                    unref(isTrailing) && unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                    unref(isTrailing) && unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                       key: 0,
                       name: unref(trailingIconName),
                       "data-slot": "trailingIcon",
@@ -14687,11 +14687,11 @@ const _sfc_main$X = {
     };
   }
 };
-const _sfc_setup$X = _sfc_main$X.setup;
-_sfc_main$X.setup = (props, ctx) => {
+const _sfc_setup$Y = _sfc_main$Y.setup;
+_sfc_main$Y.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Button.vue");
-  return _sfc_setup$X ? _sfc_setup$X(props, ctx) : void 0;
+  return _sfc_setup$Y ? _sfc_setup$Y(props, ctx) : void 0;
 };
 const localeCodes = [
   "en",
@@ -14704,7 +14704,7 @@ const localeLoaders = {
     {
       key: "locale_common_46json_d9ff944b",
       load: () => import(
-        './common-CwWEomJY.mjs'
+        './common-Ci17vYOr.mjs'
         /* webpackChunkName: "locale_common_46json_d9ff944b" */
       ),
       cache: true
@@ -14722,7 +14722,7 @@ const localeLoaders = {
     {
       key: "locale_common_46json_a17ebeb8",
       load: () => import(
-        './common-BJmwMvwu.mjs'
+        './common-B0hJL9f_.mjs'
         /* webpackChunkName: "locale_common_46json_a17ebeb8" */
       ),
       cache: true
@@ -14740,7 +14740,7 @@ const localeLoaders = {
     {
       key: "locale_common_46json_f71e1f73",
       load: () => import(
-        './common-C_WujmcQ.mjs'
+        './common-C7lcKcoI.mjs'
         /* webpackChunkName: "locale_common_46json_f71e1f73" */
       ),
       cache: true
@@ -14758,7 +14758,7 @@ const localeLoaders = {
     {
       key: "locale_common_46json_f27ff91c",
       load: () => import(
-        './common-BQOHkU-t.mjs'
+        './common-tyagtLar.mjs'
         /* webpackChunkName: "locale_common_46json_f27ff91c" */
       ),
       cache: true
@@ -15047,6 +15047,11 @@ function cookieServerRef(name2, value) {
 function definePayloadReducer(name2, reduce) {
   {
     useNuxtApp().ssrContext["~payloadReducers"][name2] = reduce;
+  }
+}
+function reloadNuxtApp(options = {}) {
+  {
+    return;
   }
 }
 function useRequestURL(opts) {
@@ -16031,7 +16036,7 @@ const intervalError = "[nuxt] `setInterval` should not be used on the server. Co
 const setInterval = (() => {
   console.error(intervalError);
 });
-const _sfc_main$W = /* @__PURE__ */ defineComponent({
+const _sfc_main$X = /* @__PURE__ */ defineComponent({
   __name: "[order_id]",
   __ssrInlineRender: true,
   setup(__props) {
@@ -16085,8 +16090,8 @@ const _sfc_main$W = /* @__PURE__ */ defineComponent({
       return productType || t("site.payment.paid");
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_UButton = _sfc_main$X;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UButton = _sfc_main$Y;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-gray-50 dark:bg-[#09090b] flex items-center justify-center p-4 transition-colors" }, _attrs))}><div class="max-w-5xl w-full bg-white dark:bg-[#121214] border border-gray-200 dark:border-gray-800/50 rounded-2xl p-8 md:p-10 shadow-sm dark:shadow-2xl relative overflow-hidden"><div class="absolute -top-24 -right-24 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl"></div>`);
       if (payStatus.value === "pending") {
         _push(`<div class="relative z-10 text-center">`);
@@ -16341,15 +16346,15 @@ const _sfc_main$W = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$W = _sfc_main$W.setup;
-_sfc_main$W.setup = (props, ctx) => {
+const _sfc_setup$X = _sfc_main$X.setup;
+_sfc_main$X.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/callback/[order_id].vue");
-  return _sfc_setup$W ? _sfc_setup$W(props, ctx) : void 0;
+  return _sfc_setup$X ? _sfc_setup$X(props, ctx) : void 0;
 };
 const __vite_glob_0_1$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$W
+  default: _sfc_main$X
 }, Symbol.toStringTag, { value: "Module" }));
 function useUserSession() {
   const serverEvent = useRequestEvent();
@@ -16564,7 +16569,7 @@ const useCustomerAuth = () => {
     fetchSession: fetch
   };
 };
-const _sfc_main$V = /* @__PURE__ */ defineComponent({
+const _sfc_main$W = /* @__PURE__ */ defineComponent({
   __name: "cancel",
   __ssrInlineRender: true,
   setup(__props) {
@@ -16585,8 +16590,8 @@ const _sfc_main$V = /* @__PURE__ */ defineComponent({
     ref("");
     const redirecting = ref(false);
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_UButton = _sfc_main$X;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UButton = _sfc_main$Y;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-[80vh] flex flex-col items-center justify-center p-4" }, _attrs))}><div class="max-w-md w-full bg-[#121214] border border-gray-800/50 rounded-2xl p-8 text-center shadow-2xl relative overflow-hidden"><div class="absolute -top-24 -left-24 w-48 h-48 bg-yellow-500/10 rounded-full blur-3xl"></div><div class="relative z-10"><div class="w-20 h-20 bg-yellow-500/10 rounded-full flex items-center justify-center mx-auto mb-6">`);
       _push(ssrRenderComponent(_component_UIcon, {
         name: "ph:x-circle-fill",
@@ -16642,15 +16647,15 @@ const _sfc_main$V = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$V = _sfc_main$V.setup;
-_sfc_main$V.setup = (props, ctx) => {
+const _sfc_setup$W = _sfc_main$W.setup;
+_sfc_main$W.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/callback/cancel.vue");
-  return _sfc_setup$V ? _sfc_setup$V(props, ctx) : void 0;
+  return _sfc_setup$W ? _sfc_setup$W(props, ctx) : void 0;
 };
 const __vite_glob_0_2$1 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$V
+  default: _sfc_main$W
 }, Symbol.toStringTag, { value: "Module" }));
 const normalizeCurrencyCode$1 = (value) => {
   const currency = String(value || "").trim().toUpperCase();
@@ -16692,7 +16697,7 @@ const useProductPricing = () => {
   };
   return { context: context2, productQuote, productAmount, productCurrency, formatProductPrice };
 };
-const _sfc_main$U = /* @__PURE__ */ defineComponent({
+const _sfc_main$V = /* @__PURE__ */ defineComponent({
   __name: "ProductPrice",
   __ssrInlineRender: true,
   props: {
@@ -16716,13 +16721,13 @@ const _sfc_main$U = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$U = _sfc_main$U.setup;
-_sfc_main$U.setup = (props, ctx) => {
+const _sfc_setup$V = _sfc_main$V.setup;
+_sfc_main$V.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/ProductPrice.vue");
-  return _sfc_setup$U ? _sfc_setup$U(props, ctx) : void 0;
+  return _sfc_setup$V ? _sfc_setup$V(props, ctx) : void 0;
 };
-const __nuxt_component_4$3 = Object.assign(_sfc_main$U, { __name: "ProductPrice" });
+const __nuxt_component_4$2 = Object.assign(_sfc_main$V, { __name: "ProductPrice" });
 const useLocalizedProduct = () => {
   const { locale } = useI18n();
   const getLocalizedProduct = (product) => {
@@ -16785,7 +16790,7 @@ const useLocalizedProduct = () => {
     getLocalizedProduct
   };
 };
-const _sfc_main$T = /* @__PURE__ */ defineComponent({
+const _sfc_main$U = /* @__PURE__ */ defineComponent({
   __name: "index",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -16818,11 +16823,11 @@ const _sfc_main$T = /* @__PURE__ */ defineComponent({
       return productsData.value.data.filter((p) => !p.metaData?.is_pricing_plan).slice(0, 6).map(getLocalizedProduct);
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_Icon = __nuxt_component_0$1;
-      const _component_NuxtLink = __nuxt_component_3$1;
-      const _component_UButton = _sfc_main$X;
-      const _component_UIcon = _sfc_main$10;
-      const _component_ProductPrice = __nuxt_component_4$3;
+      const _component_Icon = __nuxt_component_0$2;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UIcon = _sfc_main$11;
+      const _component_ProductPrice = __nuxt_component_4$2;
       const _directive_motion_fade_visible_once = resolveDirective("motion-fade-visible-once");
       const _directive_motion_slide_visible_once_bottom = resolveDirective("motion-slide-visible-once-bottom");
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "bg-[#09090b]" }, _attrs))}><div class="relative overflow-hidden pt-32 pb-20 lg:pt-48 lg:pb-32"><div class="absolute inset-0 bg-[url(&#39;https://res.cloudinary.com/djp1xxy6f/image/upload/v1711626002/grid_y6fxgw.svg&#39;)] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))]"></div><div class="relative max-w-[1400px] w-full px-6 lg:px-12 mx-auto text-center"><div${ssrRenderAttrs(mergeProps({ class: "flex flex-col items-center text-center space-y-8 mb-24" }, ssrGetDirectiveProps(_ctx, _directive_motion_fade_visible_once)))}><div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/10 text-xs font-medium text-purple-300">`);
@@ -17147,17 +17152,17 @@ const _sfc_main$T = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$T = _sfc_main$T.setup;
-_sfc_main$T.setup = (props, ctx) => {
+const _sfc_setup$U = _sfc_main$U.setup;
+_sfc_main$U.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/index.vue");
-  return _sfc_setup$T ? _sfc_setup$T(props, ctx) : void 0;
+  return _sfc_setup$U ? _sfc_setup$U(props, ctx) : void 0;
 };
 const __vite_glob_0_3 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$T
+  default: _sfc_main$U
 }, Symbol.toStringTag, { value: "Module" }));
-const _sfc_main$S = /* @__PURE__ */ defineComponent({
+const _sfc_main$T = /* @__PURE__ */ defineComponent({
   __name: "SiteLogo",
   __ssrInlineRender: true,
   props: {
@@ -17180,7 +17185,7 @@ const _sfc_main$S = /* @__PURE__ */ defineComponent({
       return trimmed.startsWith("<svg") && trimmed.endsWith("</svg>");
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
+      const _component_UIcon = _sfc_main$11;
       _push(`<div${ssrRenderAttrs(mergeProps({
         class: ["inline-flex items-center justify-center overflow-hidden", __props.containerClass],
         style: __props.containerStyle
@@ -17205,13 +17210,13 @@ const _sfc_main$S = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$S = _sfc_main$S.setup;
-_sfc_main$S.setup = (props, ctx) => {
+const _sfc_setup$T = _sfc_main$T.setup;
+_sfc_main$T.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/SiteLogo.vue");
-  return _sfc_setup$S ? _sfc_setup$S(props, ctx) : void 0;
+  return _sfc_setup$T ? _sfc_setup$T(props, ctx) : void 0;
 };
-const __nuxt_component_1$2 = Object.assign(_sfc_main$S, { __name: "SiteLogo" });
+const __nuxt_component_1$2 = Object.assign(_sfc_main$T, { __name: "SiteLogo" });
 const theme$h = {
   "slots": {
     "base": "font-medium inline-flex items-center",
@@ -17450,7 +17455,7 @@ const theme$h = {
     "size": "md"
   }
 };
-const _sfc_main$R = {
+const _sfc_main$S = {
   __name: "UBadge",
   __ssrInlineRender: true,
   props: {
@@ -17493,13 +17498,13 @@ const _sfc_main$R = {
           if (_push2) {
             ssrRenderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => {
               if (unref(isLeading) && unref(leadingIconName)) {
-                _push2(ssrRenderComponent(_sfc_main$10, {
+                _push2(ssrRenderComponent(_sfc_main$11, {
                   name: unref(leadingIconName),
                   "data-slot": "leadingIcon",
                   class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
                 }, null, _parent2, _scopeId));
               } else if (!!__props.avatar) {
-                _push2(ssrRenderComponent(_sfc_main$_, mergeProps({
+                _push2(ssrRenderComponent(_sfc_main$$, mergeProps({
                   size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                 }, __props.avatar, {
                   "data-slot": "leadingAvatar",
@@ -17518,7 +17523,7 @@ const _sfc_main$R = {
             }, _push2, _parent2, _scopeId);
             ssrRenderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => {
               if (unref(isTrailing) && unref(trailingIconName)) {
-                _push2(ssrRenderComponent(_sfc_main$10, {
+                _push2(ssrRenderComponent(_sfc_main$11, {
                   name: unref(trailingIconName),
                   "data-slot": "trailingIcon",
                   class: ui.value.trailingIcon({ class: unref(uiProp)?.trailingIcon })
@@ -17530,12 +17535,12 @@ const _sfc_main$R = {
           } else {
             return [
               renderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => [
-                unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                   key: 0,
                   name: unref(leadingIconName),
                   "data-slot": "leadingIcon",
                   class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
-                }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                   key: 1,
                   size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                 }, __props.avatar, {
@@ -17551,7 +17556,7 @@ const _sfc_main$R = {
                 }, toDisplayString$1(__props.label), 3)) : createCommentVNode("", true)
               ]),
               renderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => [
-                unref(isTrailing) && unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                unref(isTrailing) && unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                   key: 0,
                   name: unref(trailingIconName),
                   "data-slot": "trailingIcon",
@@ -17566,12 +17571,571 @@ const _sfc_main$R = {
     };
   }
 };
-const _sfc_setup$R = _sfc_main$R.setup;
-_sfc_main$R.setup = (props, ctx) => {
+const _sfc_setup$S = _sfc_main$S.setup;
+_sfc_main$S.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Badge.vue");
-  return _sfc_setup$R ? _sfc_setup$R(props, ctx) : void 0;
+  return _sfc_setup$S ? _sfc_setup$S(props, ctx) : void 0;
 };
+const EXP_TABLE = new Array(256);
+const LOG_TABLE = new Array(256);
+for (let i = 0; i < 8; i++) {
+  EXP_TABLE[i] = 1 << i;
+}
+for (let i = 8; i < 256; i++) {
+  EXP_TABLE[i] = EXP_TABLE[i - 4] ^ EXP_TABLE[i - 5] ^ EXP_TABLE[i - 6] ^ EXP_TABLE[i - 8];
+}
+for (let i = 0; i < 255; i++) {
+  LOG_TABLE[EXP_TABLE[i]] = i;
+}
+function glog(n) {
+  if (n < 1) throw new Error(`glog(${n})`);
+  return LOG_TABLE[n];
+}
+function gexp(n) {
+  let v = n;
+  while (v < 0) v += 255;
+  while (v >= 256) v -= 255;
+  return EXP_TABLE[v];
+}
+class QRPolynomial {
+  num;
+  constructor(num, shift2) {
+    let offset2 = 0;
+    while (offset2 < num.length && num[offset2] === 0) {
+      offset2++;
+    }
+    this.num = new Array(num.length - offset2 + shift2).fill(0);
+    for (let i = 0; i < num.length - offset2; i++) {
+      this.num[i] = num[i + offset2];
+    }
+  }
+  get(index2) {
+    return this.num[index2];
+  }
+  getLength() {
+    return this.num.length;
+  }
+  multiply(e) {
+    const num = new Array(this.getLength() + e.getLength() - 1).fill(0);
+    for (let i = 0; i < this.getLength(); i++) {
+      for (let j = 0; j < e.getLength(); j++) {
+        num[i + j] ^= gexp(glog(this.get(i)) + glog(e.get(j)));
+      }
+    }
+    return new QRPolynomial(num, 0);
+  }
+  mod(e) {
+    if (this.getLength() - e.getLength() < 0) {
+      return this;
+    }
+    const ratio = glog(this.get(0)) - glog(e.get(0));
+    const num = [...this.num];
+    for (let i = 0; i < e.getLength(); i++) {
+      num[i] ^= gexp(glog(e.get(i)) + ratio);
+    }
+    return new QRPolynomial(num, 0).mod(e);
+  }
+}
+const MAX_QR_VERSION = 40;
+const ECC_CODEWORDS_PER_BLOCK_M = [
+  -1,
+  10,
+  16,
+  26,
+  18,
+  24,
+  16,
+  18,
+  22,
+  22,
+  26,
+  30,
+  22,
+  22,
+  24,
+  24,
+  28,
+  28,
+  26,
+  26,
+  26,
+  26,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28,
+  28
+];
+const NUM_ERROR_CORRECTION_BLOCKS_M = [
+  -1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  8,
+  9,
+  9,
+  10,
+  10,
+  11,
+  13,
+  14,
+  16,
+  17,
+  17,
+  18,
+  20,
+  21,
+  23,
+  25,
+  26,
+  28,
+  29,
+  31,
+  33,
+  35,
+  37,
+  38,
+  40,
+  43,
+  45,
+  47,
+  49
+];
+function getNumRawDataModules(version2) {
+  let result = (16 * version2 + 128) * version2 + 64;
+  if (version2 >= 2) {
+    const numAlign = Math.floor(version2 / 7) + 2;
+    result -= (25 * numAlign - 10) * numAlign - 55;
+    if (version2 >= 7) {
+      result -= 36;
+    }
+  }
+  return result;
+}
+function getAlignmentPatternPositions(version2) {
+  if (version2 === 1) return [];
+  const size2 = version2 * 4 + 17;
+  const numAlign = Math.floor(version2 / 7) + 2;
+  const step = version2 === 32 ? 26 : Math.floor((version2 * 4 + numAlign * 2 + 1) / (numAlign * 2 - 2)) * 2;
+  const result = new Array(numAlign);
+  result[0] = 6;
+  for (let i = numAlign - 1, pos = size2 - 7; i >= 1; i--, pos -= step) {
+    result[i] = pos;
+  }
+  return result;
+}
+function getRSBlocks(typeNumber) {
+  if (typeNumber < 1 || typeNumber > MAX_QR_VERSION) {
+    throw new Error(`Unsupported QR version: ${typeNumber}`);
+  }
+  const numBlocks = NUM_ERROR_CORRECTION_BLOCKS_M[typeNumber];
+  const eccPerBlock = ECC_CODEWORDS_PER_BLOCK_M[typeNumber];
+  const rawCodewords = Math.floor(getNumRawDataModules(typeNumber) / 8);
+  const numShortBlocks = numBlocks - rawCodewords % numBlocks;
+  const shortBlockLen = Math.floor(rawCodewords / numBlocks);
+  const list = [];
+  for (let i = 0; i < numBlocks; i++) {
+    const totalCount = i < numShortBlocks ? shortBlockLen : shortBlockLen + 1;
+    list.push({ totalCount, dataCount: totalCount - eccPerBlock });
+  }
+  return list;
+}
+class QRBitBuffer {
+  buffer = [];
+  length = 0;
+  put(num, length) {
+    for (let i = 0; i < length; i++) {
+      this.putBit((num >>> length - i - 1 & 1) === 1);
+    }
+  }
+  putBit(bit) {
+    const bufIndex = Math.floor(this.length / 8);
+    if (this.buffer.length <= bufIndex) {
+      this.buffer.push(0);
+    }
+    if (bit) {
+      this.buffer[bufIndex] |= 128 >>> this.length % 8;
+    }
+    this.length++;
+  }
+}
+function getBCHDigit(data) {
+  let digit = 0;
+  let v = data;
+  while (v !== 0) {
+    digit++;
+    v >>>= 1;
+  }
+  return digit;
+}
+const G15 = 1 << 10 | 1 << 8 | 1 << 5 | 1 << 4 | 1 << 2 | 1 << 1 | 1 << 0;
+const G18 = 1 << 12 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 8 | 1 << 5 | 1 << 2 | 1 << 0;
+const G15_MASK = 1 << 14 | 1 << 12 | 1 << 10 | 1 << 4 | 1 << 1;
+function getBCHTypeInfo(data) {
+  let d = data << 10;
+  while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+    d ^= G15 << getBCHDigit(d) - getBCHDigit(G15);
+  }
+  return (data << 10 | d) ^ G15_MASK;
+}
+function getBCHTypeNumber(data) {
+  let d = data << 12;
+  while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+    d ^= G18 << getBCHDigit(d) - getBCHDigit(G18);
+  }
+  return data << 12 | d;
+}
+function getErrorCorrectPolynomial(errorCorrectLength) {
+  let a = new QRPolynomial([1], 0);
+  for (let i = 0; i < errorCorrectLength; i++) {
+    a = a.multiply(new QRPolynomial([1, gexp(i)], 0));
+  }
+  return a;
+}
+function getLengthInBits(type) {
+  return type < 10 ? 8 : 16;
+}
+function getMask(maskPattern, i, j) {
+  switch (maskPattern) {
+    case 0:
+      return (i + j) % 2 === 0;
+    case 1:
+      return i % 2 === 0;
+    case 2:
+      return j % 3 === 0;
+    case 3:
+      return (i + j) % 3 === 0;
+    case 4:
+      return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
+    case 5:
+      return i * j % 2 + i * j % 3 === 0;
+    case 6:
+      return (i * j % 2 + i * j % 3) % 2 === 0;
+    case 7:
+      return (i * j % 3 + (i + j) % 2) % 2 === 0;
+    default:
+      return false;
+  }
+}
+function createBytes(buffer, rsBlocks) {
+  let offset2 = 0;
+  let maxDcCount = 0;
+  let maxEcCount = 0;
+  const dcdata = new Array(rsBlocks.length);
+  const ecdata = new Array(rsBlocks.length);
+  for (let r = 0; r < rsBlocks.length; r++) {
+    const dcCount = rsBlocks[r].dataCount;
+    const ecCount = rsBlocks[r].totalCount - dcCount;
+    maxDcCount = Math.max(maxDcCount, dcCount);
+    maxEcCount = Math.max(maxEcCount, ecCount);
+    dcdata[r] = new Array(dcCount);
+    for (let i = 0; i < dcCount; i++) {
+      dcdata[r][i] = 255 & buffer.buffer[i + offset2];
+    }
+    offset2 += dcCount;
+    const rsPoly = getErrorCorrectPolynomial(ecCount);
+    const rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+    const modPoly = rawPoly.mod(rsPoly);
+    ecdata[r] = new Array(rsPoly.getLength() - 1);
+    for (let i = 0; i < ecdata[r].length; i++) {
+      const modIndex = i + modPoly.getLength() - ecdata[r].length;
+      ecdata[r][i] = modIndex >= 0 ? modPoly.get(modIndex) : 0;
+    }
+  }
+  const data = [];
+  for (let i = 0; i < maxDcCount; i++) {
+    for (let r = 0; r < rsBlocks.length; r++) {
+      if (i < dcdata[r].length) {
+        data.push(dcdata[r][i]);
+      }
+    }
+  }
+  for (let i = 0; i < maxEcCount; i++) {
+    for (let r = 0; r < rsBlocks.length; r++) {
+      if (i < ecdata[r].length) {
+        data.push(ecdata[r][i]);
+      }
+    }
+  }
+  return data;
+}
+function buildMatrix(bytes, typeNumber, maskPattern) {
+  const moduleCount = typeNumber * 4 + 17;
+  const modules = Array.from(
+    { length: moduleCount },
+    () => new Array(moduleCount).fill(null)
+  );
+  const setupProbe = (row2, col) => {
+    for (let r = -1; r <= 7; r++) {
+      if (row2 + r <= -1 || moduleCount <= row2 + r) continue;
+      for (let c = -1; c <= 7; c++) {
+        if (col + c <= -1 || moduleCount <= col + c) continue;
+        if (0 <= r && r <= 6 && (c === 0 || c === 6) || 0 <= c && c <= 6 && (r === 0 || r === 6) || 2 <= r && r <= 4 && 2 <= c && c <= 4) {
+          modules[row2 + r][col + c] = true;
+        } else {
+          modules[row2 + r][col + c] = false;
+        }
+      }
+    }
+  };
+  setupProbe(0, 0);
+  setupProbe(moduleCount - 7, 0);
+  setupProbe(0, moduleCount - 7);
+  const pos = getAlignmentPatternPositions(typeNumber);
+  for (let i = 0; i < pos.length; i++) {
+    for (let j = 0; j < pos.length; j++) {
+      const row2 = pos[i];
+      const col = pos[j];
+      if (modules[row2][col] !== null) continue;
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          modules[row2 + r][col + c] = r === -2 || r === 2 || c === -2 || c === 2 || r === 0 && c === 0;
+        }
+      }
+    }
+  }
+  for (let i = 8; i < moduleCount - 8; i++) {
+    if (modules[i][6] === null) modules[i][6] = i % 2 === 0;
+    if (modules[6][i] === null) modules[6][i] = i % 2 === 0;
+  }
+  const typeInfoBits = getBCHTypeInfo(0 << 3 | maskPattern);
+  for (let i = 0; i < 15; i++) {
+    const mod = (typeInfoBits >> i & 1) === 1;
+    if (i < 6) modules[i][8] = mod;
+    else if (i < 8) modules[i + 1][8] = mod;
+    else modules[moduleCount - 15 + i][8] = mod;
+    if (i < 8) modules[8][moduleCount - i - 1] = mod;
+    else if (i < 9) modules[8][15 - i] = mod;
+    else modules[8][15 - i - 1] = mod;
+  }
+  modules[moduleCount - 8][8] = true;
+  if (typeNumber >= 7) {
+    const typeNumBits = getBCHTypeNumber(typeNumber);
+    for (let i = 0; i < 18; i++) {
+      const mod = (typeNumBits >> i & 1) === 1;
+      modules[Math.floor(i / 3)][i % 3 + moduleCount - 8 - 3] = mod;
+      modules[i % 3 + moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+    }
+  }
+  const rsBlocks = getRSBlocks(typeNumber);
+  const buffer = new QRBitBuffer();
+  buffer.put(4, 4);
+  buffer.put(bytes.length, getLengthInBits(typeNumber));
+  for (let i = 0; i < bytes.length; i++) {
+    buffer.put(bytes[i], 8);
+  }
+  let totalDataCount = 0;
+  for (const b of rsBlocks) totalDataCount += b.dataCount;
+  if (buffer.length + 4 <= totalDataCount * 8) {
+    buffer.put(0, 4);
+  }
+  while (buffer.length % 8 !== 0) {
+    buffer.putBit(false);
+  }
+  while (buffer.length < totalDataCount * 8) {
+    buffer.put(236, 8);
+    if (buffer.length >= totalDataCount * 8) break;
+    buffer.put(17, 8);
+  }
+  const data = createBytes(buffer, rsBlocks);
+  let inc = -1;
+  let row = moduleCount - 1;
+  let bitIndex = 7;
+  let byteIndex = 0;
+  for (let col = moduleCount - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    while (true) {
+      for (let c = 0; c < 2; c++) {
+        if (modules[row][col - c] === null) {
+          let dark = false;
+          if (byteIndex < data.length) {
+            dark = (data[byteIndex] >>> bitIndex & 1) === 1;
+          }
+          if (getMask(maskPattern, row, col - c)) {
+            dark = !dark;
+          }
+          modules[row][col - c] = dark;
+          bitIndex--;
+          if (bitIndex === -1) {
+            byteIndex++;
+            bitIndex = 7;
+          }
+        }
+      }
+      row += inc;
+      if (row < 0 || moduleCount <= row) {
+        row -= inc;
+        inc = -inc;
+        break;
+      }
+    }
+  }
+  return modules.map((r) => r.map(Boolean));
+}
+function evaluateMaskPenalty(matrix) {
+  const n = matrix.length;
+  let penalty = 0;
+  for (let r = 0; r < n; r++) {
+    let runColor = matrix[r][0];
+    let runLen = 1;
+    for (let c = 1; c < n; c++) {
+      if (matrix[r][c] === runColor) {
+        runLen++;
+      } else {
+        if (runLen >= 5) penalty += 3 + (runLen - 5);
+        runColor = matrix[r][c];
+        runLen = 1;
+      }
+    }
+    if (runLen >= 5) penalty += 3 + (runLen - 5);
+  }
+  for (let c = 0; c < n; c++) {
+    let runColor = matrix[0][c];
+    let runLen = 1;
+    for (let r = 1; r < n; r++) {
+      if (matrix[r][c] === runColor) {
+        runLen++;
+      } else {
+        if (runLen >= 5) penalty += 3 + (runLen - 5);
+        runColor = matrix[r][c];
+        runLen = 1;
+      }
+    }
+    if (runLen >= 5) penalty += 3 + (runLen - 5);
+  }
+  for (let r = 0; r < n - 1; r++) {
+    for (let c = 0; c < n - 1; c++) {
+      const color2 = matrix[r][c];
+      if (matrix[r][c + 1] === color2 && matrix[r + 1][c] === color2 && matrix[r + 1][c + 1] === color2) {
+        penalty += 3;
+      }
+    }
+  }
+  const isFinderPattern = (get2, start) => get2(start) && !get2(start + 1) && get2(start + 2) && get2(start + 3) && get2(start + 4) && !get2(start + 5) && get2(start + 6);
+  const isFourLight = (get2, from, to) => {
+    if (from < 0 || to > n) return false;
+    for (let i = from; i < to; i++) {
+      if (get2(i)) return false;
+    }
+    return true;
+  };
+  for (let r = 0; r < n; r++) {
+    const getRow = (c) => Boolean(matrix[r][c]);
+    for (let c = 0; c <= n - 7; c++) {
+      if (isFinderPattern(getRow, c) && (isFourLight(getRow, c - 4, c) || isFourLight(getRow, c + 7, c + 11))) {
+        penalty += 40;
+      }
+    }
+  }
+  for (let c = 0; c < n; c++) {
+    const getCol = (r) => Boolean(matrix[r][c]);
+    for (let r = 0; r <= n - 7; r++) {
+      if (isFinderPattern(getCol, r) && (isFourLight(getCol, r - 4, r) || isFourLight(getCol, r + 7, r + 11))) {
+        penalty += 40;
+      }
+    }
+  }
+  let darkCount = 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (matrix[r][c]) darkCount++;
+    }
+  }
+  const totalCount = n * n;
+  const k = Math.floor(Math.abs(darkCount * 20 - totalCount * 10) / totalCount);
+  penalty += k * 10;
+  return penalty;
+}
+function selectBestMatrix(bytes, typeNumber) {
+  let bestMatrix = null;
+  let bestPenalty = Number.POSITIVE_INFINITY;
+  for (let mask = 0; mask < 8; mask++) {
+    const candidate = buildMatrix(bytes, typeNumber, mask);
+    const penalty = evaluateMaskPenalty(candidate);
+    if (penalty < bestPenalty) {
+      bestPenalty = penalty;
+      bestMatrix = candidate;
+    }
+  }
+  return bestMatrix;
+}
+function generateQrCodeSvg(content, options = {}) {
+  const trimmed = content.trim();
+  if (!trimmed) return "";
+  const bytes = new TextEncoder().encode(trimmed);
+  let typeNumber = 0;
+  for (let t = 1; t <= MAX_QR_VERSION; t++) {
+    const blocks = getRSBlocks(t);
+    const totalDataCount = blocks.reduce((acc, b) => acc + b.dataCount, 0);
+    const neededBits = 4 + getLengthInBits(t) + bytes.length * 8;
+    if (neededBits <= totalDataCount * 8) {
+      typeNumber = t;
+      break;
+    }
+  }
+  if (typeNumber === 0) {
+    throw new Error(`QR payload exceeds maximum capacity (${bytes.length} bytes)`);
+  }
+  const matrix = selectBestMatrix(bytes, typeNumber);
+  const moduleCount = matrix.length;
+  const size2 = options.size ?? 240;
+  const margin = Math.max(4, options.margin ?? 4);
+  const darkColor = options.darkColor ?? "#09090b";
+  const lightColor = options.lightColor ?? "#ffffff";
+  const totalModules = moduleCount + margin * 2;
+  const paths = [];
+  for (let r = 0; r < moduleCount; r++) {
+    let c = 0;
+    while (c < moduleCount) {
+      if (!matrix[r][c]) {
+        c++;
+        continue;
+      }
+      let run = 1;
+      while (c + run < moduleCount && matrix[r][c + run]) {
+        run++;
+      }
+      paths.push(`M${c + margin},${r + margin}h${run}v1h-${run}z`);
+      c += run;
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size2}" height="${size2}" viewBox="0 0 ${totalModules} ${totalModules}"><rect width="${totalModules}" height="${totalModules}" fill="${lightColor}" rx="1.5"/><path d="${paths.join("")}" fill="${darkColor}"/></svg>`;
+}
+function buildApayMobileQrPayload(origin, token, candidateOrigins) {
+  const cleanOrigin = origin.trim().replace(/\/+$/, "");
+  const rawPeers = Array.isArray(candidateOrigins) ? candidateOrigins.map((item) => String(item || "").trim().replace(/\/+$/, "")).filter((item) => item && item !== cleanOrigin) : [];
+  const nonIpv6Peers = rawPeers.filter((item) => !item.includes("["));
+  const peers = (nonIpv6Peers.length > 0 ? nonIpv6Peers : rawPeers).slice(0, 2);
+  return JSON.stringify({
+    type: "apay",
+    url: cleanOrigin,
+    token: token.trim(),
+    ...peers.length > 0 ? { peers } : {}
+  });
+}
 const toastMaxInjectionKey = /* @__PURE__ */ Symbol("nuxt-ui.toast-max");
 function useToast() {
   const toasts = useState("toasts", () => []);
@@ -17657,7 +18221,7 @@ function useToast() {
     clear
   };
 }
-const _sfc_main$Q = /* @__PURE__ */ defineComponent({
+const _sfc_main$R = /* @__PURE__ */ defineComponent({
   __name: "PaymentWorkspace",
   __ssrInlineRender: true,
   props: {
@@ -17788,6 +18352,7 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
     const selectedPaymentMethod = ref("");
     const paymentInfoContent = ref("");
     const qrCodePayload = ref("");
+    const qrEmbedUrl = ref("");
     const qrCodeLink = ref("");
     const qrCodeHint = ref("");
     const activePanel = ref("details");
@@ -17795,11 +18360,18 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
     const injectedScripts = ref([]);
     const selectedMethod = computed(() => availablePaymentMethods.value.find((item) => item.code === selectedPaymentMethod.value) || null);
     const selectedMethodLabel = computed(() => selectedMethod.value?.name || t("site.payment.workspaceSelectMethod"));
-    const hasQrAndContent = computed(() => Boolean(qrCodeImageUrl.value && paymentInfoContent.value));
     const qrCodeImageUrl = computed(() => {
       if (!qrCodePayload.value) return "";
-      return `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrCodePayload.value)}`;
+      try {
+        const svg = generateQrCodeSvg(qrCodePayload.value, { size: 240, margin: 2 });
+        if (!svg) return "";
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      } catch {
+        return "";
+      }
     });
+    const hasQrVisual = computed(() => Boolean(qrEmbedUrl.value || qrCodeImageUrl.value));
+    const hasQrAndContent = computed(() => Boolean(hasQrVisual.value && paymentInfoContent.value));
     const clearInjectedScripts = () => {
       injectedScripts.value.forEach((script) => {
         if (script.parentNode) {
@@ -17810,6 +18382,7 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
     };
     const clearQrCodeState = () => {
       qrCodePayload.value = "";
+      qrEmbedUrl.value = "";
       qrCodeLink.value = "";
       qrCodeHint.value = "";
     };
@@ -17899,7 +18472,7 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
       },
       { immediate: true }
     );
-    watch(qrCodeImageUrl, (value) => {
+    watch(hasQrVisual, (value) => {
       if (value) {
         activePanel.value = "qr";
         return;
@@ -17909,33 +18482,33 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
       }
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_UButton = _sfc_main$X;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UButton = _sfc_main$Y;
       if (__props.embedded) {
-        _push(`<div${ssrRenderAttrs(mergeProps({ class: "p-5 sm:p-7 lg:p-8" }, _attrs))} data-v-bee4cb1b><div class="flex items-center justify-between gap-3 mb-5" data-v-bee4cb1b><div class="flex items-center gap-2.5" data-v-bee4cb1b><div class="w-9 h-9 rounded-xl bg-purple-500/10 dark:bg-purple-500/15 border border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0" data-v-bee4cb1b>`);
+        _push(`<div${ssrRenderAttrs(mergeProps({ class: "p-5 sm:p-7 lg:p-8" }, _attrs))} data-v-94dead90><div class="flex items-center justify-between gap-3 mb-5" data-v-94dead90><div class="flex items-center gap-2.5" data-v-94dead90><div class="w-9 h-9 rounded-xl bg-purple-500/10 dark:bg-purple-500/15 border border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0" data-v-94dead90>`);
         _push(ssrRenderComponent(_component_UIcon, {
           name: "ph:credit-card-duotone",
           class: "w-5 h-5"
         }, null, _parent));
-        _push(`</div><div data-v-bee4cb1b><h2 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white tracking-tight leading-snug" data-v-bee4cb1b>${ssrInterpolate(availablePaymentMethods.value.length > 1 ? _ctx.$t("site.payment.workspaceSelectMethod") : _ctx.$t("site.payment.workspaceTitle"))}</h2></div></div></div>`);
+        _push(`</div><div data-v-94dead90><h2 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white tracking-tight leading-snug" data-v-94dead90>${ssrInterpolate(availablePaymentMethods.value.length > 1 ? _ctx.$t("site.payment.workspaceSelectMethod") : _ctx.$t("site.payment.workspaceTitle"))}</h2></div></div></div>`);
         if (!isFetchingPaymentInfo.value && availablePaymentMethods.value.length > 1) {
-          _push(`<div class="mb-6" data-v-bee4cb1b><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" data-v-bee4cb1b><!--[-->`);
+          _push(`<div class="mb-6" data-v-94dead90><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" data-v-94dead90><!--[-->`);
           ssrRenderList(availablePaymentMethods.value, (method) => {
             _push(`<button type="button" class="${ssrRenderClass([
               "group/method relative flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all duration-200 cursor-pointer",
               selectedPaymentMethod.value === method.code ? "border-purple-600 dark:border-purple-500 bg-purple-500/[0.06] dark:bg-purple-500/[0.12] shadow-[0_2px_12px_rgba(147,51,234,0.10)]" : "border-gray-200/80 dark:border-white/[0.08] bg-gray-50/50 dark:bg-white/[0.02] hover:border-gray-300 dark:hover:border-white/20 hover:bg-white dark:hover:bg-white/[0.04]"
-            ])}" data-v-bee4cb1b><div class="w-9 h-9 rounded-xl bg-white dark:bg-white/[0.08] border border-gray-200/70 dark:border-white/10 flex items-center justify-center shrink-0 p-1.5 shadow-2xs" data-v-bee4cb1b>`);
+            ])}" data-v-94dead90><div class="w-9 h-9 rounded-xl bg-white dark:bg-white/[0.08] border border-gray-200/70 dark:border-white/10 flex items-center justify-center shrink-0 p-1.5 shadow-2xs" data-v-94dead90>`);
             if (method.iconUrl) {
-              _push(`<img${ssrRenderAttr("src", method.iconUrl)}${ssrRenderAttr("alt", method.name)} class="w-full h-full object-contain" data-v-bee4cb1b>`);
+              _push(`<img${ssrRenderAttr("src", method.iconUrl)}${ssrRenderAttr("alt", method.name)} class="w-full h-full object-contain" data-v-94dead90>`);
             } else {
               _push(ssrRenderComponent(_component_UIcon, {
                 name: resolveMethodIcon(method.code),
                 class: "w-5 h-5 text-gray-700 dark:text-zinc-200"
               }, null, _parent));
             }
-            _push(`</div><div class="min-w-0 flex-1" data-v-bee4cb1b><div class="flex items-center gap-1.5" data-v-bee4cb1b><span class="${ssrRenderClass([selectedPaymentMethod.value === method.code ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-zinc-300 group-hover/method:text-gray-900 dark:group-hover/method:text-white", "truncate text-sm font-semibold transition-colors"])}" data-v-bee4cb1b>${ssrInterpolate(method.name)}</span>`);
+            _push(`</div><div class="min-w-0 flex-1" data-v-94dead90><div class="flex items-center gap-1.5" data-v-94dead90><span class="${ssrRenderClass([selectedPaymentMethod.value === method.code ? "text-gray-900 dark:text-white" : "text-gray-700 dark:text-zinc-300 group-hover/method:text-gray-900 dark:group-hover/method:text-white", "truncate text-sm font-semibold transition-colors"])}" data-v-94dead90>${ssrInterpolate(method.name)}</span>`);
             if (method.recommendedByGeo) {
-              _push(`<span class="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400" data-v-bee4cb1b>${ssrInterpolate(unref(locale).startsWith("zh") ? "推荐" : "Best")}</span>`);
+              _push(`<span class="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400" data-v-94dead90>${ssrInterpolate(unref(locale).startsWith("zh") ? "推荐" : "Best")}</span>`);
             } else {
               _push(`<!---->`);
             }
@@ -17946,22 +18519,22 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
                 class: "w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0"
               }, null, _parent));
             } else {
-              _push(`<span class="w-4 h-4 rounded-full border border-gray-300 dark:border-white/20 shrink-0 group-hover/method:border-gray-400 dark:group-hover/method:border-white/35 transition-colors" data-v-bee4cb1b></span>`);
+              _push(`<span class="w-4 h-4 rounded-full border border-gray-300 dark:border-white/20 shrink-0 group-hover/method:border-gray-400 dark:group-hover/method:border-white/35 transition-colors" data-v-94dead90></span>`);
             }
             _push(`</button>`);
           });
           _push(`<!--]--></div></div>`);
         } else if (!isFetchingPaymentInfo.value && availablePaymentMethods.value.length === 1 && selectedMethod.value) {
-          _push(`<div class="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-purple-500/25 bg-purple-500/[0.04] dark:bg-purple-500/[0.08] px-4 py-3" data-v-bee4cb1b><div class="flex items-center gap-3 min-w-0" data-v-bee4cb1b><div class="w-8 h-8 rounded-xl bg-white dark:bg-white/[0.08] border border-gray-200/70 dark:border-white/10 flex items-center justify-center shrink-0 p-1.5" data-v-bee4cb1b>`);
+          _push(`<div class="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-purple-500/25 bg-purple-500/[0.04] dark:bg-purple-500/[0.08] px-4 py-3" data-v-94dead90><div class="flex items-center gap-3 min-w-0" data-v-94dead90><div class="w-8 h-8 rounded-xl bg-white dark:bg-white/[0.08] border border-gray-200/70 dark:border-white/10 flex items-center justify-center shrink-0 p-1.5" data-v-94dead90>`);
           if (selectedMethod.value.iconUrl) {
-            _push(`<img${ssrRenderAttr("src", selectedMethod.value.iconUrl)}${ssrRenderAttr("alt", selectedMethod.value.name)} class="w-full h-full object-contain" data-v-bee4cb1b>`);
+            _push(`<img${ssrRenderAttr("src", selectedMethod.value.iconUrl)}${ssrRenderAttr("alt", selectedMethod.value.name)} class="w-full h-full object-contain" data-v-94dead90>`);
           } else {
             _push(ssrRenderComponent(_component_UIcon, {
               name: resolveMethodIcon(selectedMethod.value.code),
               class: "w-4.5 h-4.5 text-purple-600 dark:text-purple-400"
             }, null, _parent));
           }
-          _push(`</div><span class="text-sm font-semibold text-gray-900 dark:text-white truncate" data-v-bee4cb1b>${ssrInterpolate(selectedMethod.value.name)}</span></div>`);
+          _push(`</div><span class="text-sm font-semibold text-gray-900 dark:text-white truncate" data-v-94dead90>${ssrInterpolate(selectedMethod.value.name)}</span></div>`);
           _push(ssrRenderComponent(_component_UIcon, {
             name: "ph:check-circle-fill",
             class: "w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0"
@@ -17970,25 +18543,33 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
         } else {
           _push(`<!---->`);
         }
-        _push(`<div id="payment-info-container" class="min-h-[200px] flex flex-col justify-center" data-v-bee4cb1b>`);
+        _push(`<div id="payment-info-container" class="min-h-[200px] flex flex-col justify-center" data-v-94dead90>`);
         if (isFetchingPaymentInfo.value) {
-          _push(`<div class="flex flex-col items-center justify-center py-14 gap-3 rounded-2xl border border-gray-200/70 dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02]" data-v-bee4cb1b>`);
+          _push(`<div class="flex flex-col items-center justify-center py-14 gap-3 rounded-2xl border border-gray-200/70 dark:border-white/[0.06] bg-gray-50/50 dark:bg-white/[0.02]" data-v-94dead90>`);
           _push(ssrRenderComponent(_component_UIcon, {
             name: "ph:spinner-gap-bold",
             class: "w-7 h-7 animate-spin text-purple-600 dark:text-purple-400"
           }, null, _parent));
-          _push(`<p class="text-xs font-medium text-gray-500 dark:text-zinc-400" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceInitialisingGateway"))}</p></div>`);
-        } else if (!paymentInfoContent.value && !qrCodeImageUrl.value) {
-          _push(`<div class="text-center py-12 px-6 rounded-2xl border border-dashed border-gray-200 dark:border-white/10 bg-gray-50/40 dark:bg-white/[0.01]" data-v-bee4cb1b>`);
+          _push(`<p class="text-xs font-medium text-gray-500 dark:text-zinc-400" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceInitialisingGateway"))}</p></div>`);
+        } else if (!paymentInfoContent.value && !hasQrVisual.value) {
+          _push(`<div class="text-center py-12 px-6 rounded-2xl border border-dashed border-gray-200 dark:border-white/10 bg-gray-50/40 dark:bg-white/[0.01]" data-v-94dead90>`);
           _push(ssrRenderComponent(_component_UIcon, {
             name: "ph:warning-circle-duotone",
             class: "w-9 h-9 text-gray-400 dark:text-zinc-500 mx-auto mb-2.5"
           }, null, _parent));
-          _push(`<p class="text-gray-500 dark:text-zinc-400 text-sm font-medium" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceNoMethods"))}</p></div>`);
+          _push(`<p class="text-gray-500 dark:text-zinc-400 text-sm font-medium" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceNoMethods"))}</p></div>`);
         } else if (hasQrAndContent.value) {
-          _push(`<div class="space-y-3" data-v-bee4cb1b><div class="md:hidden flex rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-100/80 dark:bg-white/[0.04] p-1" data-v-bee4cb1b><button type="button" class="${ssrRenderClass([activePanel.value === "qr" ? "bg-white dark:bg-white/10 text-purple-600 dark:text-white shadow-xs font-semibold" : "text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white", "flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all"])}" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</button><button type="button" class="${ssrRenderClass([activePanel.value === "details" ? "bg-white dark:bg-white/10 text-purple-600 dark:text-white shadow-xs font-semibold" : "text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white", "flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all"])}" data-v-bee4cb1b>${ssrInterpolate(selectedMethodLabel.value)}</button></div><div class="grid gap-4 md:grid-cols-[220px_minmax(0,1fr)] items-stretch" data-v-bee4cb1b><section class="${ssrRenderClass([{ "max-md:hidden": activePanel.value !== "qr" }, "rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/70 dark:bg-white/[0.03] p-4 flex flex-col items-center justify-center text-center"])}" data-v-bee4cb1b><p class="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</p><div class="rounded-2xl bg-white p-3 shadow-xs ring-1 ring-gray-200/80" data-v-bee4cb1b><img${ssrRenderAttr("src", qrCodeImageUrl.value)}${ssrRenderAttr("alt", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-36 w-36 object-contain" data-v-bee4cb1b></div><p class="mt-3 text-xs font-medium text-gray-700 dark:text-zinc-300 leading-relaxed" data-v-bee4cb1b>${ssrInterpolate(qrCodeHint.value || _ctx.$t("site.payment.workspaceQrHint"))}</p>`);
+          _push(`<div class="space-y-3" data-v-94dead90><div class="md:hidden flex rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-100/80 dark:bg-white/[0.04] p-1" data-v-94dead90><button type="button" class="${ssrRenderClass([activePanel.value === "qr" ? "bg-white dark:bg-white/10 text-purple-600 dark:text-white shadow-xs font-semibold" : "text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white", "flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all"])}" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</button><button type="button" class="${ssrRenderClass([activePanel.value === "details" ? "bg-white dark:bg-white/10 text-purple-600 dark:text-white shadow-xs font-semibold" : "text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white", "flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all"])}" data-v-94dead90>${ssrInterpolate(selectedMethodLabel.value)}</button></div><div class="${ssrRenderClass([qrEmbedUrl.value ? "md:grid-cols-[252px_minmax(0,1fr)]" : "md:grid-cols-[220px_minmax(0,1fr)]", "grid gap-4 items-stretch"])}" data-v-94dead90><section class="${ssrRenderClass([{ "max-md:hidden": activePanel.value !== "qr" }, "rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/70 dark:bg-white/[0.03] p-4 flex flex-col items-center justify-center text-center"])}" data-v-94dead90><p class="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</p><div class="${ssrRenderClass([qrEmbedUrl.value ? "p-1.5" : "p-3", "rounded-2xl bg-white shadow-xs ring-1 ring-gray-200/80 overflow-hidden"])}" data-v-94dead90>`);
+          if (qrEmbedUrl.value) {
+            _push(`<iframe${ssrRenderAttr("src", qrEmbedUrl.value)}${ssrRenderAttr("title", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-[210px] w-[210px] border-none overflow-hidden bg-white" scrolling="no" referrerpolicy="no-referrer" allow="payment" data-v-94dead90></iframe>`);
+          } else if (qrCodeImageUrl.value) {
+            _push(`<img${ssrRenderAttr("src", qrCodeImageUrl.value)}${ssrRenderAttr("alt", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-36 w-36 object-contain" data-v-94dead90>`);
+          } else {
+            _push(`<!---->`);
+          }
+          _push(`</div><p class="mt-3 text-xs font-medium text-gray-700 dark:text-zinc-300 leading-relaxed" data-v-94dead90>${ssrInterpolate(qrCodeHint.value || _ctx.$t("site.payment.workspaceQrHint"))}</p>`);
           if (qrCodeLink.value) {
-            _push(`<a${ssrRenderAttr("href", qrCodeLink.value)} target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-500 transition-colors" data-v-bee4cb1b><span data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceOpenPaymentLink"))}</span>`);
+            _push(`<a${ssrRenderAttr("href", qrCodeLink.value)} target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-500 transition-colors" data-v-94dead90><span data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceOpenPaymentLink"))}</span>`);
             _push(ssrRenderComponent(_component_UIcon, {
               name: "ph:arrow-up-right-bold",
               class: "w-3.5 h-3.5"
@@ -17997,11 +18578,19 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
           } else {
             _push(`<!---->`);
           }
-          _push(`</section><section class="${ssrRenderClass([{ "max-md:hidden": activePanel.value !== "details" }, "rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/50 dark:bg-white/[0.02] p-4 sm:p-5 flex flex-col justify-center"])}" data-v-bee4cb1b><div class="payment-html-wrapper payment-html-panel payment-html-embedded w-full rounded-xl overflow-hidden" data-v-bee4cb1b>${paymentInfoContent.value ?? ""}</div></section></div></div>`);
-        } else if (qrCodeImageUrl.value) {
-          _push(`<div class="rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-white/[0.02] p-6" data-v-bee4cb1b><div class="flex flex-col items-center text-center" data-v-bee4cb1b><p class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</p><div class="rounded-2xl bg-white p-3.5 shadow-xs ring-1 ring-gray-200/80" data-v-bee4cb1b><img${ssrRenderAttr("src", qrCodeImageUrl.value)}${ssrRenderAttr("alt", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-40 w-40 object-contain" data-v-bee4cb1b></div><p class="mt-3 text-xs sm:text-sm font-medium text-gray-700 dark:text-zinc-300 leading-relaxed" data-v-bee4cb1b>${ssrInterpolate(qrCodeHint.value || _ctx.$t("site.payment.workspaceQrHint"))}</p>`);
+          _push(`</section><section class="${ssrRenderClass([{ "max-md:hidden": activePanel.value !== "details" }, "rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/50 dark:bg-white/[0.02] p-4 sm:p-5 flex flex-col justify-center"])}" data-v-94dead90><div class="payment-html-wrapper payment-html-panel payment-html-embedded w-full rounded-xl overflow-hidden" data-v-94dead90>${paymentInfoContent.value ?? ""}</div></section></div></div>`);
+        } else if (hasQrVisual.value) {
+          _push(`<div class="rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/60 dark:bg-white/[0.02] p-6" data-v-94dead90><div class="flex flex-col items-center text-center" data-v-94dead90><p class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</p><div class="${ssrRenderClass([qrEmbedUrl.value ? "p-1.5" : "p-3.5", "rounded-2xl bg-white shadow-xs ring-1 ring-gray-200/80 overflow-hidden"])}" data-v-94dead90>`);
+          if (qrEmbedUrl.value) {
+            _push(`<iframe${ssrRenderAttr("src", qrEmbedUrl.value)}${ssrRenderAttr("title", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-[220px] w-[220px] border-none overflow-hidden bg-white" scrolling="no" referrerpolicy="no-referrer" allow="payment" data-v-94dead90></iframe>`);
+          } else if (qrCodeImageUrl.value) {
+            _push(`<img${ssrRenderAttr("src", qrCodeImageUrl.value)}${ssrRenderAttr("alt", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-40 w-40 object-contain" data-v-94dead90>`);
+          } else {
+            _push(`<!---->`);
+          }
+          _push(`</div><p class="mt-3 text-xs sm:text-sm font-medium text-gray-700 dark:text-zinc-300 leading-relaxed" data-v-94dead90>${ssrInterpolate(qrCodeHint.value || _ctx.$t("site.payment.workspaceQrHint"))}</p>`);
           if (qrCodeLink.value) {
-            _push(`<a${ssrRenderAttr("href", qrCodeLink.value)} target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-500 transition-colors" data-v-bee4cb1b><span data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceOpenPaymentLink"))}</span>`);
+            _push(`<a${ssrRenderAttr("href", qrCodeLink.value)} target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-500 transition-colors" data-v-94dead90><span data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceOpenPaymentLink"))}</span>`);
             _push(ssrRenderComponent(_component_UIcon, {
               name: "ph:arrow-up-right-bold",
               class: "w-3.5 h-3.5"
@@ -18012,25 +18601,25 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
           }
           _push(`</div></div>`);
         } else if (paymentInfoContent.value) {
-          _push(`<div class="rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/50 dark:bg-white/[0.02] p-5 sm:p-7" data-v-bee4cb1b><div class="payment-html-wrapper payment-html-panel payment-html-embedded w-full overflow-hidden" data-v-bee4cb1b>${paymentInfoContent.value ?? ""}</div></div>`);
+          _push(`<div class="rounded-2xl border border-gray-200/80 dark:border-white/[0.08] bg-gray-50/50 dark:bg-white/[0.02] p-5 sm:p-7" data-v-94dead90><div class="payment-html-wrapper payment-html-panel payment-html-embedded w-full overflow-hidden" data-v-94dead90>${paymentInfoContent.value ?? ""}</div></div>`);
         } else {
           _push(`<!---->`);
         }
-        _push(`</div><div class="mt-5 pt-4 border-t border-gray-100 dark:border-white/[0.06] flex items-center justify-center gap-1.5 text-center" data-v-bee4cb1b>`);
+        _push(`</div><div class="mt-5 pt-4 border-t border-gray-100 dark:border-white/[0.06] flex items-center justify-center gap-1.5 text-center" data-v-94dead90>`);
         _push(ssrRenderComponent(_component_UIcon, {
           name: "ph:shield-check-duotone",
           class: "w-4 h-4 text-emerald-500 shrink-0"
         }, null, _parent));
-        _push(`<p class="text-xs text-gray-500 dark:text-zinc-400" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceSecurityHint"))}</p></div></div>`);
+        _push(`<p class="text-xs text-gray-500 dark:text-zinc-400" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceSecurityHint"))}</p></div></div>`);
       } else {
         _push(`<div${ssrRenderAttrs(mergeProps({
           class: ["relative overflow-hidden group", __props.closable ? "p-3.5 sm:p-5" : "p-4 sm:p-6 lg:p-7"]
-        }, _attrs))} data-v-bee4cb1b><div class="absolute -right-16 -top-16 w-48 h-48 bg-purple-600/5 rounded-full blur-[80px] pointer-events-none transition-colors duration-1000 group-hover:bg-purple-600/10" data-v-bee4cb1b></div><div class="${ssrRenderClass([__props.closable ? "mb-3 sm:mb-4" : "mb-4 sm:mb-6", "relative z-10 flex items-center justify-between"])}" data-v-bee4cb1b><div class="flex items-center gap-2.5 sm:gap-3" data-v-bee4cb1b><div class="w-8 h-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400 shadow-xs border border-purple-500/20" data-v-bee4cb1b>`);
+        }, _attrs))} data-v-94dead90><div class="absolute -right-16 -top-16 w-48 h-48 bg-purple-600/5 rounded-full blur-[80px] pointer-events-none transition-colors duration-1000 group-hover:bg-purple-600/10" data-v-94dead90></div><div class="${ssrRenderClass([__props.closable ? "mb-3 sm:mb-4" : "mb-4 sm:mb-6", "relative z-10 flex items-center justify-between"])}" data-v-94dead90><div class="flex items-center gap-2.5 sm:gap-3" data-v-94dead90><div class="w-8 h-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400 shadow-xs border border-purple-500/20" data-v-94dead90>`);
         _push(ssrRenderComponent(_component_UIcon, {
           name: "ph:credit-card-duotone",
           class: "w-4.5 h-4.5"
         }, null, _parent));
-        _push(`</div><h3 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white tracking-tight" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceTitle"))}</h3></div>`);
+        _push(`</div><h3 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white tracking-tight" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceTitle"))}</h3></div>`);
         if (__props.closable) {
           _push(ssrRenderComponent(_component_UButton, {
             color: "neutral",
@@ -18043,35 +18632,35 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
         } else {
           _push(`<!---->`);
         }
-        _push(`</div><div class="${ssrRenderClass([__props.closable ? "gap-3.5 sm:gap-4 md:grid-cols-[195px_minmax(0,1fr)]" : "gap-5 md:grid-cols-[220px_minmax(0,1fr)]", "grid relative z-10"])}" data-v-bee4cb1b><aside class="md:sticky md:top-4 self-start" data-v-bee4cb1b><div class="bg-gray-50/90 dark:bg-black/30 rounded-2xl p-3 sm:p-3.5 border border-gray-100 dark:border-white/5 shadow-xs relative z-10" data-v-bee4cb1b><div class="flex justify-between items-end mb-2.5" data-v-bee4cb1b><div data-v-bee4cb1b><p class="text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30 mb-0.5" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceTotalPayable"))}</p><p class="break-words text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white leading-tight tabular-nums" data-v-bee4cb1b>${ssrInterpolate(formattedPayableAmount.value)}</p></div><div class="text-right shrink-0 ml-2" data-v-bee4cb1b><p class="text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30 mb-0.5" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceQuantity"))}</p><p class="text-xs sm:text-sm font-bold text-gray-600 dark:text-white/60" data-v-bee4cb1b> x${ssrInterpolate(__props.quantity)}</p></div></div>`);
+        _push(`</div><div class="${ssrRenderClass([__props.closable ? "gap-3.5 sm:gap-4 md:grid-cols-[195px_minmax(0,1fr)]" : "gap-5 md:grid-cols-[220px_minmax(0,1fr)]", "grid relative z-10"])}" data-v-94dead90><aside class="md:sticky md:top-4 self-start" data-v-94dead90><div class="bg-gray-50/90 dark:bg-black/30 rounded-2xl p-3 sm:p-3.5 border border-gray-100 dark:border-white/5 shadow-xs relative z-10" data-v-94dead90><div class="flex justify-between items-end mb-2.5" data-v-94dead90><div data-v-94dead90><p class="text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30 mb-0.5" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceTotalPayable"))}</p><p class="break-words text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white leading-tight tabular-nums" data-v-94dead90>${ssrInterpolate(formattedPayableAmount.value)}</p></div><div class="text-right shrink-0 ml-2" data-v-94dead90><p class="text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30 mb-0.5" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceQuantity"))}</p><p class="text-xs sm:text-sm font-bold text-gray-600 dark:text-white/60" data-v-94dead90> x${ssrInterpolate(__props.quantity)}</p></div></div>`);
         if (orderDiscountDetails.value && hasOrderDiscount.value) {
-          _push(`<div class="mb-2 pt-1.5 border-t border-gray-200/60 dark:border-white/5 text-[11px] space-y-0.5" data-v-bee4cb1b><div class="flex justify-between text-gray-400 dark:text-white/40" data-v-bee4cb1b><span data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceSubtotal"))}</span><span class="line-through" data-v-bee4cb1b>${ssrInterpolate(formattedSubtotalAmount.value)}</span></div><div class="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium" data-v-bee4cb1b><span data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceDiscount"))}</span><span data-v-bee4cb1b>-${ssrInterpolate(formattedDiscountAmount.value)}</span></div></div>`);
+          _push(`<div class="mb-2 pt-1.5 border-t border-gray-200/60 dark:border-white/5 text-[11px] space-y-0.5" data-v-94dead90><div class="flex justify-between text-gray-400 dark:text-white/40" data-v-94dead90><span data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceSubtotal"))}</span><span class="line-through" data-v-94dead90>${ssrInterpolate(formattedSubtotalAmount.value)}</span></div><div class="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium" data-v-94dead90><span data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceDiscount"))}</span><span data-v-94dead90>-${ssrInterpolate(formattedDiscountAmount.value)}</span></div></div>`);
         } else {
           _push(`<!---->`);
         }
         if (availablePaymentMethods.value.length > 1) {
-          _push(`<div class="h-px bg-gray-200/60 dark:bg-white/5 w-full" data-v-bee4cb1b></div>`);
+          _push(`<div class="h-px bg-gray-200/60 dark:bg-white/5 w-full" data-v-94dead90></div>`);
         } else {
           _push(`<!---->`);
         }
         if (availablePaymentMethods.value.length > 1) {
-          _push(`<div class="mt-2.5" data-v-bee4cb1b><label class="mb-1.5 ml-0.5 block text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceSelectMethod"))}</label><div class="grid grid-cols-2 gap-1.5 md:grid-cols-1" data-v-bee4cb1b><!--[-->`);
+          _push(`<div class="mt-2.5" data-v-94dead90><label class="mb-1.5 ml-0.5 block text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceSelectMethod"))}</label><div class="grid grid-cols-2 gap-1.5 md:grid-cols-1" data-v-94dead90><!--[-->`);
           ssrRenderList(availablePaymentMethods.value, (method) => {
             _push(`<button type="button" class="${ssrRenderClass([
               "flex min-h-[34px] items-center justify-start gap-1.5 rounded-xl border px-2.5 py-1.5 text-left text-[11px] font-medium leading-none transition-all duration-200 cursor-pointer",
               selectedPaymentMethod.value === method.code ? "border-purple-600 dark:border-purple-500 bg-purple-500/10 text-purple-600 dark:text-purple-300 shadow-[0_2px_8px_rgba(147,51,234,0.12)] font-semibold" : "border-gray-200/80 dark:border-white/5 bg-white dark:bg-black/20 text-gray-500 dark:text-white/50 hover:border-purple-500/50 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-white/5"
-            ])}" data-v-bee4cb1b>`);
+            ])}" data-v-94dead90>`);
             if (method.iconUrl) {
-              _push(`<img${ssrRenderAttr("src", method.iconUrl)}${ssrRenderAttr("alt", method.name)} class="h-3.5 w-3.5 shrink-0 rounded-xs bg-white/90 p-0.5 object-contain" data-v-bee4cb1b>`);
+              _push(`<img${ssrRenderAttr("src", method.iconUrl)}${ssrRenderAttr("alt", method.name)} class="h-3.5 w-3.5 shrink-0 rounded-xs bg-white/90 p-0.5 object-contain" data-v-94dead90>`);
             } else {
               _push(ssrRenderComponent(_component_UIcon, {
                 name: resolveMethodIcon(method.code),
                 class: "h-3.5 w-3.5 shrink-0"
               }, null, _parent));
             }
-            _push(`<span class="min-w-0 flex-1 truncate" data-v-bee4cb1b>${ssrInterpolate(method.name)}</span>`);
+            _push(`<span class="min-w-0 flex-1 truncate" data-v-94dead90>${ssrInterpolate(method.name)}</span>`);
             if (method.recommendedByGeo) {
-              _push(`<span class="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-400" data-v-bee4cb1b>${ssrInterpolate(unref(locale).startsWith("zh") ? "推荐" : "Best")}</span>`);
+              _push(`<span class="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-400" data-v-94dead90>${ssrInterpolate(unref(locale).startsWith("zh") ? "推荐" : "Best")}</span>`);
             } else {
               _push(`<!---->`);
             }
@@ -18083,52 +18672,68 @@ const _sfc_main$Q = /* @__PURE__ */ defineComponent({
         }
         _push(`</div>`);
         if (availablePaymentMethods.value.length <= 1 && selectedPaymentMethod.value) {
-          _push(`<div class="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-md bg-gray-100 dark:bg-white/5 px-2.5 py-0.5 text-[10px] font-medium text-gray-500 dark:text-white/40" data-v-bee4cb1b>`);
+          _push(`<div class="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-md bg-gray-100 dark:bg-white/5 px-2.5 py-0.5 text-[10px] font-medium text-gray-500 dark:text-white/40" data-v-94dead90>`);
           _push(ssrRenderComponent(_component_UIcon, {
             name: resolveMethodIcon(selectedPaymentMethod.value),
             class: "h-3 w-3 shrink-0"
           }, null, _parent));
-          _push(`<span class="min-w-0 truncate" data-v-bee4cb1b>${ssrInterpolate(selectedMethodLabel.value)}</span></div>`);
+          _push(`<span class="min-w-0 truncate" data-v-94dead90>${ssrInterpolate(selectedMethodLabel.value)}</span></div>`);
         } else {
           _push(`<!---->`);
         }
-        _push(`</aside><div id="payment-info-container" class="min-h-[140px] flex flex-col justify-center" data-v-bee4cb1b>`);
+        _push(`</aside><div id="payment-info-container" class="min-h-[140px] flex flex-col justify-center" data-v-94dead90>`);
         if (isFetchingPaymentInfo.value) {
-          _push(`<div class="flex flex-col items-center justify-center py-6 gap-2.5" data-v-bee4cb1b>`);
+          _push(`<div class="flex flex-col items-center justify-center py-6 gap-2.5" data-v-94dead90>`);
           _push(ssrRenderComponent(_component_UIcon, {
             name: "ph:spinner-gap-bold",
             class: "w-6 h-6 animate-spin text-purple-600 dark:text-purple-400"
           }, null, _parent));
-          _push(`<p class="text-[9px] font-semibold uppercase tracking-widest text-gray-400 dark:text-white/30" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceInitialisingGateway"))}</p></div>`);
-        } else if (!paymentInfoContent.value && !qrCodeImageUrl.value) {
-          _push(`<div class="text-center py-8 px-4 rounded-2xl border border-dashed border-gray-200 dark:border-white/10" data-v-bee4cb1b>`);
+          _push(`<p class="text-[9px] font-semibold uppercase tracking-widest text-gray-400 dark:text-white/30" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceInitialisingGateway"))}</p></div>`);
+        } else if (!paymentInfoContent.value && !hasQrVisual.value) {
+          _push(`<div class="text-center py-8 px-4 rounded-2xl border border-dashed border-gray-200 dark:border-white/10" data-v-94dead90>`);
           _push(ssrRenderComponent(_component_UIcon, {
             name: "ph:warning-circle-duotone",
             class: "w-7 h-7 text-gray-300 dark:text-white/20 mx-auto mb-1.5"
           }, null, _parent));
-          _push(`<p class="text-gray-400 dark:text-white/40 text-xs font-medium" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceNoMethods"))}</p></div>`);
+          _push(`<p class="text-gray-400 dark:text-white/40 text-xs font-medium" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceNoMethods"))}</p></div>`);
         } else if (hasQrAndContent.value) {
-          _push(`<div class="space-y-2.5" data-v-bee4cb1b><div class="md:hidden flex rounded-xl border border-gray-100 dark:border-white/8 bg-gray-50 dark:bg-black/20 p-1" data-v-bee4cb1b><button type="button" class="${ssrRenderClass([activePanel.value === "qr" ? "bg-white dark:bg-white/10 text-purple-600 dark:text-white shadow-xs font-semibold" : "text-gray-400 dark:text-white/40 hover:text-gray-900 dark:hover:text-white", "flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium tracking-wide transition-all"])}" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</button><button type="button" class="${ssrRenderClass([activePanel.value === "details" ? "bg-white dark:bg-white/10 text-purple-600 dark:text-white shadow-xs font-semibold" : "text-gray-400 dark:text-white/40 hover:text-gray-900 dark:hover:text-white", "flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium tracking-wide transition-all"])}" data-v-bee4cb1b>${ssrInterpolate(selectedMethodLabel.value)}</button></div><div class="flex flex-col gap-2.5 md:grid md:grid-cols-[175px_minmax(0,1fr)]" data-v-bee4cb1b><section class="${ssrRenderClass([{ "max-md:hidden": activePanel.value !== "qr" }, "rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-black/30 p-2.5 shadow-xs"])}" data-v-bee4cb1b><div class="flex flex-col items-center text-center" data-v-bee4cb1b><p class="mb-1.5 text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</p><div class="rounded-xl bg-white p-2 shadow-xs ring-1 ring-gray-100" data-v-bee4cb1b><img${ssrRenderAttr("src", qrCodeImageUrl.value)}${ssrRenderAttr("alt", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-32 w-32 object-contain" data-v-bee4cb1b></div><p class="mt-1.5 text-[11px] font-medium text-gray-700 dark:text-white/80 leading-snug" data-v-bee4cb1b>${ssrInterpolate(qrCodeHint.value || _ctx.$t("site.payment.workspaceQrHint"))}</p>`);
-          if (qrCodeLink.value) {
-            _push(`<a${ssrRenderAttr("href", qrCodeLink.value)} target="_blank" rel="noopener noreferrer" class="mt-1 text-[11px] font-semibold text-purple-600 dark:text-purple-400 transition-colors hover:text-purple-500" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceOpenPaymentLink"))}</a>`);
+          _push(`<div class="space-y-2.5" data-v-94dead90><div class="md:hidden flex rounded-xl border border-gray-100 dark:border-white/8 bg-gray-50 dark:bg-black/20 p-1" data-v-94dead90><button type="button" class="${ssrRenderClass([activePanel.value === "qr" ? "bg-white dark:bg-white/10 text-purple-600 dark:text-white shadow-xs font-semibold" : "text-gray-400 dark:text-white/40 hover:text-gray-900 dark:hover:text-white", "flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium tracking-wide transition-all"])}" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</button><button type="button" class="${ssrRenderClass([activePanel.value === "details" ? "bg-white dark:bg-white/10 text-purple-600 dark:text-white shadow-xs font-semibold" : "text-gray-400 dark:text-white/40 hover:text-gray-900 dark:hover:text-white", "flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium tracking-wide transition-all"])}" data-v-94dead90>${ssrInterpolate(selectedMethodLabel.value)}</button></div><div class="${ssrRenderClass([qrEmbedUrl.value ? "md:grid-cols-[240px_minmax(0,1fr)]" : "md:grid-cols-[175px_minmax(0,1fr)]", "flex flex-col gap-2.5 md:grid"])}" data-v-94dead90><section class="${ssrRenderClass([{ "max-md:hidden": activePanel.value !== "qr" }, "rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-black/30 p-2.5 shadow-xs"])}" data-v-94dead90><div class="flex flex-col items-center text-center" data-v-94dead90><p class="mb-1.5 text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</p><div class="${ssrRenderClass([qrEmbedUrl.value ? "p-1.5" : "p-2", "rounded-xl bg-white shadow-xs ring-1 ring-gray-100 overflow-hidden"])}" data-v-94dead90>`);
+          if (qrEmbedUrl.value) {
+            _push(`<iframe${ssrRenderAttr("src", qrEmbedUrl.value)}${ssrRenderAttr("title", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-[210px] w-[210px] border-none overflow-hidden bg-white" scrolling="no" referrerpolicy="no-referrer" allow="payment" data-v-94dead90></iframe>`);
+          } else if (qrCodeImageUrl.value) {
+            _push(`<img${ssrRenderAttr("src", qrCodeImageUrl.value)}${ssrRenderAttr("alt", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-32 w-32 object-contain" data-v-94dead90>`);
           } else {
             _push(`<!---->`);
           }
-          _push(`</div></section><section class="${ssrRenderClass([{ "max-md:hidden": activePanel.value !== "details" }, "rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/50 dark:bg-black/20 p-2.5 shadow-xs"])}" data-v-bee4cb1b><div class="mb-1.5 flex items-center justify-between gap-2 px-1" data-v-bee4cb1b><div class="min-w-0" data-v-bee4cb1b><p class="text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30" data-v-bee4cb1b>${ssrInterpolate(selectedMethodLabel.value)}</p></div></div><div class="payment-html-wrapper payment-html-panel w-full rounded-xl overflow-hidden" data-v-bee4cb1b>${paymentInfoContent.value ?? ""}</div></section></div></div>`);
-        } else if (qrCodeImageUrl.value) {
-          _push(`<div class="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-black/30 p-3.5 shadow-xs" data-v-bee4cb1b><div class="flex flex-col items-center text-center" data-v-bee4cb1b><p class="mb-1.5 text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</p><div class="rounded-xl bg-white p-2.5 shadow-xs ring-1 ring-gray-100" data-v-bee4cb1b><img${ssrRenderAttr("src", qrCodeImageUrl.value)}${ssrRenderAttr("alt", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-36 w-36 object-contain" data-v-bee4cb1b></div><p class="mt-2 text-xs font-medium text-gray-700 dark:text-white/80 leading-snug" data-v-bee4cb1b>${ssrInterpolate(qrCodeHint.value || _ctx.$t("site.payment.workspaceQrHint"))}</p>`);
+          _push(`</div><p class="mt-1.5 text-[11px] font-medium text-gray-700 dark:text-white/80 leading-snug" data-v-94dead90>${ssrInterpolate(qrCodeHint.value || _ctx.$t("site.payment.workspaceQrHint"))}</p>`);
           if (qrCodeLink.value) {
-            _push(`<a${ssrRenderAttr("href", qrCodeLink.value)} target="_blank" rel="noopener noreferrer" class="mt-1.5 text-xs font-semibold text-purple-600 dark:text-purple-400 transition-colors hover:text-purple-500" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceOpenPaymentLink"))}</a>`);
+            _push(`<a${ssrRenderAttr("href", qrCodeLink.value)} target="_blank" rel="noopener noreferrer" class="mt-1 text-[11px] font-semibold text-purple-600 dark:text-purple-400 transition-colors hover:text-purple-500" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceOpenPaymentLink"))}</a>`);
+          } else {
+            _push(`<!---->`);
+          }
+          _push(`</div></section><section class="${ssrRenderClass([{ "max-md:hidden": activePanel.value !== "details" }, "rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/50 dark:bg-black/20 p-2.5 shadow-xs"])}" data-v-94dead90><div class="mb-1.5 flex items-center justify-between gap-2 px-1" data-v-94dead90><div class="min-w-0" data-v-94dead90><p class="text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30" data-v-94dead90>${ssrInterpolate(selectedMethodLabel.value)}</p></div></div><div class="payment-html-wrapper payment-html-panel w-full rounded-xl overflow-hidden" data-v-94dead90>${paymentInfoContent.value ?? ""}</div></section></div></div>`);
+        } else if (hasQrVisual.value) {
+          _push(`<div class="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-black/30 p-3.5 shadow-xs" data-v-94dead90><div class="flex flex-col items-center text-center" data-v-94dead90><p class="mb-1.5 text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-white/30" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceScanToPay"))}</p><div class="${ssrRenderClass([qrEmbedUrl.value ? "p-1.5" : "p-2.5", "rounded-xl bg-white shadow-xs ring-1 ring-gray-100 overflow-hidden"])}" data-v-94dead90>`);
+          if (qrEmbedUrl.value) {
+            _push(`<iframe${ssrRenderAttr("src", qrEmbedUrl.value)}${ssrRenderAttr("title", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-[210px] w-[210px] border-none overflow-hidden bg-white" scrolling="no" referrerpolicy="no-referrer" allow="payment" data-v-94dead90></iframe>`);
+          } else if (qrCodeImageUrl.value) {
+            _push(`<img${ssrRenderAttr("src", qrCodeImageUrl.value)}${ssrRenderAttr("alt", _ctx.$t("site.payment.workspaceScanToPay"))} class="h-36 w-36 object-contain" data-v-94dead90>`);
+          } else {
+            _push(`<!---->`);
+          }
+          _push(`</div><p class="mt-2 text-xs font-medium text-gray-700 dark:text-white/80 leading-snug" data-v-94dead90>${ssrInterpolate(qrCodeHint.value || _ctx.$t("site.payment.workspaceQrHint"))}</p>`);
+          if (qrCodeLink.value) {
+            _push(`<a${ssrRenderAttr("href", qrCodeLink.value)} target="_blank" rel="noopener noreferrer" class="mt-1.5 text-xs font-semibold text-purple-600 dark:text-purple-400 transition-colors hover:text-purple-500" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceOpenPaymentLink"))}</a>`);
           } else {
             _push(`<!---->`);
           }
           _push(`</div></div>`);
         } else if (paymentInfoContent.value) {
-          _push(`<div class="rounded-2xl border border-gray-100 dark:border-white/[0.08] bg-gray-50/50 dark:bg-white/[0.02] p-3" data-v-bee4cb1b><div class="payment-html-wrapper payment-html-panel w-full rounded-xl overflow-hidden" data-v-bee4cb1b>${paymentInfoContent.value ?? ""}</div></div>`);
+          _push(`<div class="rounded-2xl border border-gray-100 dark:border-white/[0.08] bg-gray-50/50 dark:bg-white/[0.02] p-3" data-v-94dead90><div class="payment-html-wrapper payment-html-panel w-full rounded-xl overflow-hidden" data-v-94dead90>${paymentInfoContent.value ?? ""}</div></div>`);
         } else {
           _push(`<!---->`);
         }
-        _push(`</div></div><div class="relative z-10 mt-3 sm:mt-4 text-center" data-v-bee4cb1b><p class="px-2 text-[9px] sm:text-[10px] leading-4 text-gray-400 dark:text-white/30" data-v-bee4cb1b>${ssrInterpolate(_ctx.$t("site.payment.workspaceSecurityHint"))}</p></div></div>`);
+        _push(`</div></div><div class="relative z-10 mt-3 sm:mt-4 text-center" data-v-94dead90><p class="px-2 text-[9px] sm:text-[10px] leading-4 text-gray-400 dark:text-white/30" data-v-94dead90>${ssrInterpolate(_ctx.$t("site.payment.workspaceSecurityHint"))}</p></div></div>`);
       }
     };
   }
@@ -18140,13 +18745,13 @@ const _export_sfc = (sfc, props) => {
   }
   return target;
 };
-const _sfc_setup$Q = _sfc_main$Q.setup;
-_sfc_main$Q.setup = (props, ctx) => {
+const _sfc_setup$R = _sfc_main$R.setup;
+_sfc_main$R.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/PaymentWorkspace.vue");
-  return _sfc_setup$Q ? _sfc_setup$Q(props, ctx) : void 0;
+  return _sfc_setup$R ? _sfc_setup$R(props, ctx) : void 0;
 };
-const __nuxt_component_1$1 = /* @__PURE__ */ Object.assign(_export_sfc(_sfc_main$Q, [["__scopeId", "data-v-bee4cb1b"]]), { __name: "PaymentWorkspace" });
+const __nuxt_component_1$1 = /* @__PURE__ */ Object.assign(_export_sfc(_sfc_main$R, [["__scopeId", "data-v-94dead90"]]), { __name: "PaymentWorkspace" });
 const normalizeCurrencyCode = (value, fallback = "") => {
   const currency = String(value || "").trim().toUpperCase();
   return /^[A-Z]{3}$/.test(currency) ? currency : fallback;
@@ -18218,7 +18823,7 @@ const useLocaleCurrency = () => {
     formatAmount
   };
 };
-const _sfc_main$P = /* @__PURE__ */ defineComponent({
+const _sfc_main$Q = /* @__PURE__ */ defineComponent({
   ...{ layout: false },
   __name: "[order_id]",
   __ssrInlineRender: true,
@@ -18599,11 +19204,11 @@ const _sfc_main$P = /* @__PURE__ */ defineComponent({
       { immediate: true }
     );
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_NuxtLink = __nuxt_component_3$1;
+      const _component_UIcon = _sfc_main$11;
+      const _component_NuxtLink = __nuxt_component_3$2;
       const _component_SiteLogo = __nuxt_component_1$2;
-      const _component_UButton = _sfc_main$X;
-      const _component_UBadge = _sfc_main$R;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UBadge = _sfc_main$S;
       const _component_PaymentWorkspace = __nuxt_component_1$1;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-[#f8f9fb] dark:bg-[#09090b] text-gray-900 dark:text-zinc-100 relative overflow-x-hidden transition-colors flex flex-col" }, _attrs))}><div class="pointer-events-none absolute inset-x-0 top-0 h-[420px] overflow-hidden"><div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[760px] h-[360px] rounded-full bg-purple-500/[0.06] dark:bg-purple-600/[0.10] blur-[120px]"></div></div><header class="sticky top-0 z-30 border-b border-gray-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-[#09090b]/80 backdrop-blur-xl"><div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4"><div class="flex items-center gap-3 min-w-0">`);
       if (externalCancelUrl.value) {
@@ -18863,15 +19468,15 @@ const _sfc_main$P = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$P = _sfc_main$P.setup;
-_sfc_main$P.setup = (props, ctx) => {
+const _sfc_setup$Q = _sfc_main$Q.setup;
+_sfc_main$Q.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/payment/[order_id].vue");
-  return _sfc_setup$P ? _sfc_setup$P(props, ctx) : void 0;
+  return _sfc_setup$Q ? _sfc_setup$Q(props, ctx) : void 0;
 };
 const __vite_glob_0_4 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$P
+  default: _sfc_main$Q
 }, Symbol.toStringTag, { value: "Module" }));
 const registries = /* @__PURE__ */ new WeakMap();
 const getRegistryRef = (nuxtApp) => {
@@ -19140,7 +19745,7 @@ const useFaqPageJsonLd = (key, items) => {
     }];
   }));
 };
-const _sfc_main$O = /* @__PURE__ */ defineComponent({
+const _sfc_main$P = /* @__PURE__ */ defineComponent({
   __name: "pricing",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -19182,10 +19787,10 @@ const _sfc_main$O = /* @__PURE__ */ defineComponent({
       }
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_Icon = __nuxt_component_0$1;
-      const _component_ProductPrice = __nuxt_component_4$3;
-      const _component_UButton = _sfc_main$X;
+      const _component_UIcon = _sfc_main$11;
+      const _component_Icon = __nuxt_component_0$2;
+      const _component_ProductPrice = __nuxt_component_4$2;
+      const _component_UButton = _sfc_main$Y;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-[#09090b]" }, _attrs))}><div class="max-w-[1440px] mx-auto w-full"><div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-16 overflow-hidden"><div class="absolute inset-0 pointer-events-none"><div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-purple-600/10 rounded-full blur-[120px] opacity-50"></div></div><div class="relative z-10 text-center mb-16"><h1 class="text-4xl md:text-5xl font-sans font-bold mb-4"><span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500">${ssrInterpolate(_ctx.$t("site.core.pricing.title"))}</span></h1><p class="text-gray-400 text-lg max-w-2xl mx-auto mt-6">${ssrInterpolate(_ctx.$t("site.core.pricing.subtitle"))}</p></div></div><div class="max-w-[1200px] mx-auto px-6 pb-32 relative z-10">`);
       if (unref(pending)) {
         _push(`<div class="flex justify-center py-20">`);
@@ -19287,15 +19892,15 @@ const _sfc_main$O = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$O = _sfc_main$O.setup;
-_sfc_main$O.setup = (props, ctx) => {
+const _sfc_setup$P = _sfc_main$P.setup;
+_sfc_main$P.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/pricing.vue");
-  return _sfc_setup$O ? _sfc_setup$O(props, ctx) : void 0;
+  return _sfc_setup$P ? _sfc_setup$P(props, ctx) : void 0;
 };
 const __vite_glob_0_5 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$O
+  default: _sfc_main$P
 }, Symbol.toStringTag, { value: "Module" }));
 function buildTranslator(locale) {
   return (path, option) => translate(path, option, unref(locale));
@@ -19509,7 +20114,7 @@ const theme$g = {
     }
   }
 };
-const _sfc_main$N = {
+const _sfc_main$O = {
   __name: "UCarousel",
   __ssrInlineRender: true,
   props: {
@@ -19694,7 +20299,7 @@ const _sfc_main$N = {
               _push2(`<div data-slot="controls" class="${ssrRenderClass(ui.value.controls({ class: unref(uiProp)?.controls }))}"${_scopeId}>`);
               if (__props.arrows) {
                 _push2(`<div data-slot="arrows" class="${ssrRenderClass(ui.value.arrows({ class: unref(uiProp)?.arrows }))}"${_scopeId}>`);
-                _push2(ssrRenderComponent(_sfc_main$X, mergeProps({
+                _push2(ssrRenderComponent(_sfc_main$Y, mergeProps({
                   disabled: !canScrollPrev.value,
                   icon: prevIcon.value,
                   color: "neutral",
@@ -19705,7 +20310,7 @@ const _sfc_main$N = {
                   class: ui.value.prev({ class: unref(uiProp)?.prev }),
                   onClick: scrollPrev
                 }), null, _parent2, _scopeId));
-                _push2(ssrRenderComponent(_sfc_main$X, mergeProps({
+                _push2(ssrRenderComponent(_sfc_main$Y, mergeProps({
                   disabled: !canScrollNext.value,
                   icon: nextIcon.value,
                   color: "neutral",
@@ -19768,7 +20373,7 @@ const _sfc_main$N = {
                   "data-slot": "arrows",
                   class: ui.value.arrows({ class: unref(uiProp)?.arrows })
                 }, [
-                  createVNode(_sfc_main$X, mergeProps({
+                  createVNode(_sfc_main$Y, mergeProps({
                     disabled: !canScrollPrev.value,
                     icon: prevIcon.value,
                     color: "neutral",
@@ -19779,7 +20384,7 @@ const _sfc_main$N = {
                     class: ui.value.prev({ class: unref(uiProp)?.prev }),
                     onClick: scrollPrev
                   }), null, 16, ["disabled", "icon", "aria-label", "class"]),
-                  createVNode(_sfc_main$X, mergeProps({
+                  createVNode(_sfc_main$Y, mergeProps({
                     disabled: !canScrollNext.value,
                     icon: nextIcon.value,
                     color: "neutral",
@@ -19821,11 +20426,11 @@ const _sfc_main$N = {
     };
   }
 };
-const _sfc_setup$N = _sfc_main$N.setup;
-_sfc_main$N.setup = (props, ctx) => {
+const _sfc_setup$O = _sfc_main$O.setup;
+_sfc_main$O.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Carousel.vue");
-  return _sfc_setup$N ? _sfc_setup$N(props, ctx) : void 0;
+  return _sfc_setup$O ? _sfc_setup$O(props, ctx) : void 0;
 };
 function useLike(options) {
   const count2 = ref(options.initialCount ?? 0);
@@ -19901,7 +20506,7 @@ function useLike(options) {
     toggle
   };
 }
-const _sfc_main$M = /* @__PURE__ */ defineComponent({
+const _sfc_main$N = /* @__PURE__ */ defineComponent({
   __name: "LikeButton",
   __ssrInlineRender: true,
   props: {
@@ -19993,7 +20598,7 @@ const _sfc_main$M = /* @__PURE__ */ defineComponent({
       return hasLiked.value ? "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 rounded-lg shadow-sm font-medium" : "bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-lg shadow-sm";
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
+      const _component_UIcon = _sfc_main$11;
       _push(`<button${ssrRenderAttrs(mergeProps({
         type: "button",
         "aria-label": __props.ariaLabel || unref(t)("common.like"),
@@ -20024,13 +20629,13 @@ const _sfc_main$M = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$M = _sfc_main$M.setup;
-_sfc_main$M.setup = (props, ctx) => {
+const _sfc_setup$N = _sfc_main$N.setup;
+_sfc_main$N.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/LikeButton.vue");
-  return _sfc_setup$M ? _sfc_setup$M(props, ctx) : void 0;
+  return _sfc_setup$N ? _sfc_setup$N(props, ctx) : void 0;
 };
-const __nuxt_component_2$1 = /* @__PURE__ */ Object.assign(_export_sfc(_sfc_main$M, [["__scopeId", "data-v-f08c92ca"]]), { __name: "LikeButton" });
+const __nuxt_component_2$1 = /* @__PURE__ */ Object.assign(_export_sfc(_sfc_main$N, [["__scopeId", "data-v-f08c92ca"]]), { __name: "LikeButton" });
 const portalTargetInjectionKey = /* @__PURE__ */ Symbol("nuxt-ui.portal-target");
 function usePortal(portal) {
   const globalPortal = inject(portalTargetInjectionKey, void 0);
@@ -20115,7 +20720,7 @@ const theme$f = {
     }
   ]
 };
-const _sfc_main$L = {
+const _sfc_main$M = {
   __name: "UModal",
   __ssrInlineRender: true,
   props: {
@@ -20318,7 +20923,7 @@ const _sfc_main$L = {
                                     if (_push5) {
                                       ssrRenderSlot(_ctx.$slots, "close", { ui: ui.value }, () => {
                                         if (props.close) {
-                                          _push5(ssrRenderComponent(_sfc_main$X, mergeProps({
+                                          _push5(ssrRenderComponent(_sfc_main$Y, mergeProps({
                                             icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                             color: "neutral",
                                             variant: "ghost",
@@ -20334,7 +20939,7 @@ const _sfc_main$L = {
                                     } else {
                                       return [
                                         renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                                          props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                                          props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                                             key: 0,
                                             icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                             color: "neutral",
@@ -20439,7 +21044,7 @@ const _sfc_main$L = {
                                 }, {
                                   default: withCtx(() => [
                                     renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                                      props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                                      props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                                         key: 0,
                                         icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                         color: "neutral",
@@ -20549,7 +21154,7 @@ const _sfc_main$L = {
                               }, {
                                 default: withCtx(() => [
                                   renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                                    props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                                    props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                                       key: 0,
                                       icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                       color: "neutral",
@@ -20739,7 +21344,7 @@ const _sfc_main$L = {
                             }, {
                               default: withCtx(() => [
                                 renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                                  props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                                  props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                                     key: 0,
                                     icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                     color: "neutral",
@@ -20816,11 +21421,11 @@ const _sfc_main$L = {
     };
   }
 };
-const _sfc_setup$L = _sfc_main$L.setup;
-_sfc_main$L.setup = (props, ctx) => {
+const _sfc_setup$M = _sfc_main$M.setup;
+_sfc_main$M.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Modal.vue");
-  return _sfc_setup$L ? _sfc_setup$L(props, ctx) : void 0;
+  return _sfc_setup$M ? _sfc_setup$M(props, ctx) : void 0;
 };
 const useAuthRedirect = () => {
   const route = useRoute$1();
@@ -21031,7 +21636,7 @@ const useCheckout = () => {
     handleFreeOrderSuccess
   };
 };
-const _sfc_main$K = /* @__PURE__ */ defineComponent({
+const _sfc_main$L = /* @__PURE__ */ defineComponent({
   __name: "PaymentModal",
   __ssrInlineRender: true,
   props: {
@@ -21072,7 +21677,7 @@ const _sfc_main$K = /* @__PURE__ */ defineComponent({
       close: closeCheckoutModal
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UModal = _sfc_main$L;
+      const _component_UModal = _sfc_main$M;
       const _component_PaymentWorkspace = __nuxt_component_1$1;
       _push(`<!--[-->`);
       ssrRenderSlot(_ctx.$slots, "trigger", {
@@ -21125,18 +21730,90 @@ const _sfc_main$K = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$K = _sfc_main$K.setup;
-_sfc_main$K.setup = (props, ctx) => {
+const _sfc_setup$L = _sfc_main$L.setup;
+_sfc_main$L.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/PaymentModal.vue");
-  return _sfc_setup$K ? _sfc_setup$K(props, ctx) : void 0;
+  return _sfc_setup$L ? _sfc_setup$L(props, ctx) : void 0;
 };
-const __nuxt_component_5$1 = Object.assign(_sfc_main$K, { __name: "PaymentModal" });
-const _sfc_main$J = /* @__PURE__ */ defineComponent({
+const __nuxt_component_5$1 = Object.assign(_sfc_main$L, { __name: "PaymentModal" });
+const CHUNK_ERROR_PATTERNS = [
+  /ChunkLoadError/i,
+  /Failed to fetch dynamically imported module/i,
+  /Importing a module script failed/i,
+  /error loading dynamically imported module/i,
+  /Unable to preload CSS/i,
+  /Loading (?:CSS )?chunk [\w-]+ failed/i,
+  /dynamically imported module/i
+];
+const readExplicitErrorStatus = (error) => {
+  if (!error || typeof error !== "object") return void 0;
+  const record = error;
+  const raw = "statusCode" in record ? record.statusCode : "status" in record ? record.status : void 0;
+  if (raw === void 0 || raw === null || raw === "") return void 0;
+  const status = Number(raw);
+  return Number.isInteger(status) && status >= 400 && status <= 599 ? status : void 0;
+};
+const getPageErrorStatus = (error) => {
+  return readExplicitErrorStatus(error) ?? 503;
+};
+const isChunkLoadError = (error) => {
+  let current = error;
+  for (let depth = 0; depth < 5 && current !== void 0 && current !== null; depth++) {
+    if (typeof current === "string") {
+      const text2 = current;
+      if (CHUNK_ERROR_PATTERNS.some((pattern) => pattern.test(text2))) return true;
+      return false;
+    }
+    if (typeof current !== "object") return false;
+    const record = current;
+    if (record.code === "CHUNK_LOAD_ERROR") return true;
+    if (record.data && typeof record.data === "object" && !Array.isArray(record.data)) {
+      const data = record.data;
+      if (data.kind === "chunk-update" || data.code === "CHUNK_LOAD_ERROR") return true;
+    }
+    for (const field of [record.name, record.message, record.statusMessage]) {
+      if (typeof field === "string" && CHUNK_ERROR_PATTERNS.some((pattern) => pattern.test(field))) {
+        return true;
+      }
+    }
+    current = record.cause;
+  }
+  return false;
+};
+const classifyPageError = (options) => {
+  if (options.online === false) return "offline";
+  if (options.chunkSignal === true || isChunkLoadError(options.error)) return "chunk-update";
+  const explicitStatus = typeof options.statusCode === "number" && Number.isInteger(options.statusCode) && options.statusCode >= 400 && options.statusCode <= 599 ? options.statusCode : readExplicitErrorStatus(options.error);
+  if (explicitStatus === 404) return "not-found";
+  if (explicitStatus === 503) return "unavailable";
+  if (explicitStatus !== void 0 && explicitStatus >= 500) return "server-error";
+  return options.defaultKind ?? "unavailable";
+};
+const formatDiagnosticText = (input) => {
+  const lines = [];
+  if (input.requestId) lines.push(`Request ID: ${input.requestId}`);
+  if (input.path) lines.push(`Path: ${input.path}`);
+  if (input.statusCode) lines.push(`Status: ${input.statusCode}`);
+  if (input.kind) lines.push(`Type: ${input.kind}`);
+  const releaseParts = [input.version ? `v${input.version}` : "", input.buildId || ""].filter(Boolean);
+  if (releaseParts.length) lines.push(`Release: ${releaseParts.join(" · ")}`);
+  return lines.join("\n");
+};
+const getPageResourceState = (status, data, error) => {
+  if (data !== null && data !== void 0) return "ready";
+  if (status === "idle" || status === "pending") return "loading";
+  if (error) return getPageErrorStatus(error) === 404 ? "not-found" : "failed";
+  return status === "success" ? "not-found" : "failed";
+};
+const _sfc_main$K = /* @__PURE__ */ defineComponent({
   __name: "ErrorDiagnostics",
   __ssrInlineRender: true,
   props: {
-    error: {}
+    error: {},
+    kind: {},
+    statusCode: {},
+    compact: { type: Boolean, default: true }
   },
   setup(__props) {
     const props = __props;
@@ -21145,14 +21822,21 @@ const _sfc_main$J = /* @__PURE__ */ defineComponent({
     useNuxtApp();
     const event = useRequestEvent();
     const { hasPerm } = useAdminPermissions();
-    const buildId = (/* @__PURE__ */ useRuntimeConfig()).app.buildId;
-    const version2 = useAppConfig().appVersion;
+    const buildId = String((/* @__PURE__ */ useRuntimeConfig()).app.buildId || "");
+    const version2 = String(useAppConfig().appVersion || "");
     const isDev = false;
     const copied = ref(false);
     const copyFailed = ref(false);
+    const expanded = ref(Boolean(isDev));
+    let copiedResetTimer = null;
     const ssrRequestId = useState("error-diagnostics-request-id", () => String(event?.context.requestId || ""));
     const requestId = computed(() => getErrorRequestId(props.error) || ssrRequestId.value);
     const path = computed(() => route.path);
+    const shortReference = computed(() => {
+      if (requestId.value) return requestId.value.slice(0, 8);
+      if (version2) return `v${version2}`;
+      return "";
+    });
     const technicalDetails = computed(() => {
       const error = errorRecord(props.error);
       const responseStack = errorData(error?.data)?.stack;
@@ -21161,58 +21845,489 @@ const _sfc_main$J = /* @__PURE__ */ defineComponent({
       return typeof error?.stack === "string" ? error.stack : String(error?.message || props.error || "");
     });
     const copyDiagnostics = async () => {
+      const payload = formatDiagnosticText({
+        requestId: requestId.value || void 0,
+        path: path.value,
+        version: version2 || void 0,
+        buildId: buildId || void 0,
+        statusCode: props.statusCode,
+        kind: props.kind
+      });
       try {
-        await (void 0).clipboard.writeText(`${requestId.value}
-${path.value}
-${version2} · ${buildId}`);
+        await (void 0).clipboard.writeText(payload);
         copied.value = true;
         copyFailed.value = false;
+        if (copiedResetTimer) clearTimeout(copiedResetTimer);
+        copiedResetTimer = setTimeout(() => {
+          copied.value = false;
+          copiedResetTimer = null;
+        }, 2500);
       } catch {
         copyFailed.value = true;
+        expanded.value = true;
       }
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      _push(`<div${ssrRenderAttrs(mergeProps({ class: "mt-6 w-full max-w-2xl rounded-xl border border-gray-200 bg-gray-50 p-4 text-left text-sm dark:border-gray-800 dark:bg-gray-900" }, _attrs))}>`);
-      if (unref(requestId)) {
-        _push(`<p class="break-all font-mono">${ssrInterpolate(unref(t)("errorDiagnostics.reference"))}: ${ssrInterpolate(unref(requestId))}</p>`);
+      const _component_UIcon = _sfc_main$11;
+      const _component_UButton = _sfc_main$Y;
+      _push(`<div${ssrRenderAttrs(mergeProps({
+        class: ["w-full text-left", __props.compact ? "mt-6 border-t border-gray-200/80 pt-4 dark:border-white/10" : "mt-6 max-w-2xl rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm dark:border-gray-800 dark:bg-gray-900"]
+      }, _attrs))}><div class="flex flex-wrap items-center justify-between gap-2"><button type="button" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-white/6 dark:hover:text-gray-200"${ssrRenderAttr("aria-expanded", expanded.value)}>`);
+      _push(ssrRenderComponent(_component_UIcon, {
+        name: "ph:caret-right-bold",
+        class: ["size-3 transition-transform duration-150", expanded.value ? "rotate-90" : ""]
+      }, null, _parent));
+      _push(`<span>${ssrInterpolate(unref(t)("errorDiagnostics.toggleDetails"))}</span>`);
+      if (shortReference.value) {
+        _push(`<span class="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] text-gray-500 dark:bg-white/6 dark:text-gray-400">${ssrInterpolate(shortReference.value)}</span>`);
       } else {
         _push(`<!---->`);
       }
-      _push(`<p class="mt-2 break-all text-gray-500">${ssrInterpolate(unref(path))} · ${ssrInterpolate(unref(version2))} · ${ssrInterpolate(unref(buildId))}</p>`);
-      if (unref(requestId)) {
-        _push(`<div class="mt-3 flex flex-wrap gap-2">`);
+      _push(`</button><div class="flex flex-wrap items-center gap-1.5">`);
+      _push(ssrRenderComponent(_component_UButton, {
+        color: "neutral",
+        variant: "ghost",
+        size: "xs",
+        icon: copied.value ? "ph:check-bold" : "ph:copy",
+        onClick: copyDiagnostics
+      }, {
+        default: withCtx((_, _push2, _parent2, _scopeId) => {
+          if (_push2) {
+            _push2(`${ssrInterpolate(unref(t)(copied.value ? "errorDiagnostics.copied" : copyFailed.value ? "errorDiagnostics.copyFailed" : "errorDiagnostics.copy"))}`);
+          } else {
+            return [
+              createTextVNode(toDisplayString$1(unref(t)(copied.value ? "errorDiagnostics.copied" : copyFailed.value ? "errorDiagnostics.copyFailed" : "errorDiagnostics.copy")), 1)
+            ];
+          }
+        }),
+        _: 1
+      }, _parent));
+      if (requestId.value && unref(hasPerm)("logs")) {
         _push(ssrRenderComponent(_component_UButton, {
+          to: { path: "/admin/logs", query: { search: requestId.value } },
           color: "neutral",
-          variant: "outline",
-          size: "sm",
-          icon: "ph:copy",
-          onClick: copyDiagnostics
+          variant: "ghost",
+          size: "xs",
+          icon: "ph:terminal-window"
         }, {
           default: withCtx((_, _push2, _parent2, _scopeId) => {
             if (_push2) {
-              _push2(`${ssrInterpolate(unref(t)(unref(copied) ? "errorDiagnostics.copied" : unref(copyFailed) ? "errorDiagnostics.copyFailed" : "errorDiagnostics.copy"))}`);
+              _push2(`${ssrInterpolate(unref(t)("errorDiagnostics.viewLogs"))}`);
             } else {
               return [
-                createTextVNode(toDisplayString$1(unref(t)(unref(copied) ? "errorDiagnostics.copied" : unref(copyFailed) ? "errorDiagnostics.copyFailed" : "errorDiagnostics.copy")), 1)
+                createTextVNode(toDisplayString$1(unref(t)("errorDiagnostics.viewLogs")), 1)
               ];
             }
           }),
           _: 1
         }, _parent));
-        if (unref(hasPerm)("logs")) {
+      } else {
+        _push(`<!---->`);
+      }
+      _push(`</div></div>`);
+      if (expanded.value) {
+        _push(`<div class="mt-3 rounded-xl border border-gray-200/80 bg-gray-50/80 p-3.5 text-xs dark:border-white/10 dark:bg-white/[0.03]"><dl class="space-y-1.5 text-gray-600 dark:text-gray-300">`);
+        if (requestId.value) {
+          _push(`<div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2"><dt class="shrink-0 font-medium text-gray-500 dark:text-gray-400">${ssrInterpolate(unref(t)("errorDiagnostics.reference"))}:</dt><dd class="select-all break-all font-mono text-gray-800 dark:text-gray-200">${ssrInterpolate(requestId.value)}</dd></div>`);
+        } else {
+          _push(`<!---->`);
+        }
+        _push(`<div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2"><dt class="shrink-0 font-medium text-gray-500 dark:text-gray-400">${ssrInterpolate(unref(t)("errorDiagnostics.path"))}:</dt><dd class="select-all break-all font-mono">${ssrInterpolate(path.value)}</dd></div>`);
+        if (unref(version2)) {
+          _push(`<div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2"><dt class="shrink-0 font-medium text-gray-500 dark:text-gray-400">${ssrInterpolate(unref(t)("errorDiagnostics.version"))}:</dt><dd class="select-all font-mono">v${ssrInterpolate(unref(version2))}</dd></div>`);
+        } else {
+          _push(`<!---->`);
+        }
+        if (unref(buildId)) {
+          _push(`<div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2"><dt class="shrink-0 font-medium text-gray-500 dark:text-gray-400">${ssrInterpolate(unref(t)("errorDiagnostics.build"))}:</dt><dd class="select-all break-all font-mono">${ssrInterpolate(unref(buildId))}</dd></div>`);
+        } else {
+          _push(`<!---->`);
+        }
+        _push(`</dl>`);
+        if (unref(isDev) && __props.error) {
+          _push(`<details class="mt-3 border-t border-gray-200/80 pt-3 dark:border-white/10" open><summary class="cursor-pointer font-medium text-gray-700 dark:text-gray-200">${ssrInterpolate(unref(t)("errorDiagnostics.details"))}</summary><pre class="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-red-600 dark:text-red-400">${ssrInterpolate(technicalDetails.value)}</pre></details>`);
+        } else {
+          _push(`<!---->`);
+        }
+        _push(`</div>`);
+      } else {
+        _push(`<!---->`);
+      }
+      _push(`</div>`);
+    };
+  }
+});
+const _sfc_setup$K = _sfc_main$K.setup;
+_sfc_main$K.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/ErrorDiagnostics.vue");
+  return _sfc_setup$K ? _sfc_setup$K(props, ctx) : void 0;
+};
+const __nuxt_component_3$1 = Object.assign(_sfc_main$K, { __name: "ErrorDiagnostics" });
+shallowRef(null);
+function usePageErrorSurface() {
+  const activeSurfaceCount = useState("apay-page-error-surface-count", () => 0);
+  const activeSurfaceKind = useState("apay-page-error-surface-kind", () => null);
+  const chunkErrorSignal = useState("apay-page-chunk-error-signal", () => false);
+  const isFullPageErrorActive = computed(() => activeSurfaceCount.value > 0);
+  const claimPageErrorSurface = (kind) => {
+    activeSurfaceCount.value += 1;
+    activeSurfaceKind.value = kind;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      activeSurfaceCount.value = Math.max(0, activeSurfaceCount.value - 1);
+      if (activeSurfaceCount.value === 0) {
+        activeSurfaceKind.value = null;
+      }
+    };
+  };
+  const updatePageErrorSurfaceKind = (kind) => {
+    if (activeSurfaceCount.value > 0) {
+      activeSurfaceKind.value = kind;
+    }
+  };
+  const markPageChunkError = () => {
+    chunkErrorSignal.value = true;
+  };
+  const clearPageChunkError = () => {
+    chunkErrorSignal.value = false;
+  };
+  return {
+    themeOverride: computed(() => null),
+    isFullPageErrorActive,
+    activeSurfaceKind: computed(() => activeSurfaceKind.value),
+    chunkErrorSignal: computed(() => chunkErrorSignal.value),
+    claimPageErrorSurface,
+    updatePageErrorSurfaceKind,
+    markPageChunkError,
+    clearPageChunkError
+  };
+}
+const _sfc_main$J = /* @__PURE__ */ defineComponent({
+  __name: "PageRequestError",
+  __ssrInlineRender: true,
+  props: {
+    retry: {},
+    error: {},
+    statusCode: {},
+    kind: {},
+    defaultKind: { default: "unavailable" },
+    fullPage: { type: Boolean, default: false },
+    standalone: { type: Boolean, default: false },
+    onNavigate: {}
+  },
+  setup(__props) {
+    const props = __props;
+    const { t, locale } = useI18n();
+    const localePath2 = useLocalePath();
+    const route = useRoute();
+    useAppConfig();
+    const { settings } = useSettings();
+    const effectiveTheme = useEffectiveTheme();
+    const {
+      themeOverride,
+      chunkErrorSignal
+    } = usePageErrorSurface();
+    const isDev = false;
+    const retrying = ref(false);
+    const isOnline = ref(true);
+    const canGoBack = ref(false);
+    const resolvedStatusCode = computed(() => {
+      if (typeof props.statusCode === "number" && Number.isInteger(props.statusCode) && props.statusCode >= 400 && props.statusCode <= 599) {
+        return props.statusCode;
+      }
+      const record = errorRecord(props.error);
+      const raw = record?.statusCode ?? record?.status;
+      const parsed = Number(raw);
+      return Number.isInteger(parsed) && parsed >= 400 && parsed <= 599 ? parsed : void 0;
+    });
+    const resolvedKind = computed(() => {
+      if (props.kind) return props.kind;
+      return classifyPageError({
+        error: props.error,
+        statusCode: resolvedStatusCode.value,
+        online: isOnline.value,
+        chunkSignal: props.fullPage && chunkErrorSignal.value,
+        defaultKind: props.defaultKind
+      });
+    });
+    watch(() => props.fullPage, (active) => {
+    }, { immediate: true });
+    watch(resolvedKind, (kind) => {
+      if (props.fullPage && false) ;
+    });
+    const isAdminRoute = computed(() => isAdminPath(route.path));
+    const brandName = computed(
+      () => themeOverride.value?.getBrandName?.() || resolveSiteBrandName(settings.value, locale.value, effectiveTheme.value)
+    );
+    const brandLogo = computed(
+      () => themeOverride.value?.brandLogo || resolveSiteBrandLogo(settings.value, locale.value, effectiveTheme.value)
+    );
+    const primaryButtonClass = computed(
+      () => themeOverride.value?.primaryButtonClass || "rounded-xl font-semibold"
+    );
+    const containerClass = computed(() => {
+      if (!props.fullPage) return "mx-auto py-8 sm:py-12";
+      return props.standalone ? "min-h-[100dvh] bg-gray-50/75 py-12 dark:bg-[#09090d]" : "min-h-[max(72dvh,calc(100dvh-4rem))] py-12";
+    });
+    const visual = computed(() => {
+      switch (resolvedKind.value) {
+        case "chunk-update":
+          return {
+            icon: "ph:arrows-clockwise-duotone",
+            iconWrapClass: "bg-indigo-500/12 text-indigo-600 ring-indigo-500/20 dark:bg-indigo-400/15 dark:text-indigo-300 dark:ring-indigo-400/25",
+            badgeClass: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300",
+            glowClass: "bg-indigo-500/12 dark:bg-indigo-500/18"
+          };
+        case "offline":
+          return {
+            icon: "ph:wifi-slash-duotone",
+            iconWrapClass: "bg-sky-500/12 text-sky-600 ring-sky-500/20 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25",
+            badgeClass: "bg-sky-500/10 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300",
+            glowClass: "bg-sky-500/10 dark:bg-sky-500/15"
+          };
+        case "not-found":
+          return {
+            icon: "ph:compass-duotone",
+            iconWrapClass: "bg-slate-500/10 text-slate-600 ring-slate-500/20 dark:bg-white/10 dark:text-slate-200 dark:ring-white/15",
+            badgeClass: "bg-slate-500/10 text-slate-600 dark:bg-white/10 dark:text-slate-300",
+            glowClass: "bg-indigo-500/8 dark:bg-indigo-500/14"
+          };
+        case "server-error":
+          return {
+            icon: "ph:warning-circle-duotone",
+            iconWrapClass: "bg-rose-500/10 text-rose-600 ring-rose-500/20 dark:bg-rose-400/15 dark:text-rose-300 dark:ring-rose-400/25",
+            badgeClass: "bg-rose-500/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300",
+            glowClass: "bg-rose-500/10 dark:bg-rose-500/14"
+          };
+        default:
+          return {
+            icon: "ph:cloud-warning-duotone",
+            iconWrapClass: "bg-amber-500/12 text-amber-600 ring-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300 dark:ring-amber-400/25",
+            badgeClass: "bg-amber-500/10 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
+            glowClass: "bg-amber-500/10 dark:bg-amber-500/14"
+          };
+      }
+    });
+    const badgeText = computed(() => {
+      switch (resolvedKind.value) {
+        case "chunk-update":
+          return t("pageRecovery.chunkBadge");
+        case "offline":
+          return t("pageRecovery.offlineBadge");
+        case "not-found":
+          return t("pageRecovery.notFoundBadge");
+        case "server-error":
+          return resolvedStatusCode.value ? `${resolvedStatusCode.value} · ${t("pageRecovery.errorBadge")}` : t("pageRecovery.errorBadge");
+        default:
+          return resolvedStatusCode.value === 503 ? `503 · ${t("pageRecovery.unavailableBadge")}` : t("pageRecovery.unavailableBadge");
+      }
+    });
+    const headingText = computed(() => {
+      switch (resolvedKind.value) {
+        case "chunk-update":
+          return t("pageRecovery.chunkTitle");
+        case "offline":
+          return t("pageRecovery.offlineTitle");
+        case "not-found":
+          return t("routeFallback.notFoundTitle").replace(/^404\s*[-–—:]\s*/, "");
+        case "server-error":
+          return t("routeFallback.errorTitle");
+        default:
+          return t("pageRecovery.title");
+      }
+    });
+    const descriptionText = computed(() => {
+      switch (resolvedKind.value) {
+        case "chunk-update":
+          return t("pageRecovery.chunkDescription");
+        case "offline":
+          return t("pageRecovery.offlineDescription");
+        case "not-found":
+          return t("routeFallback.notFoundDescription");
+        case "server-error":
+          return t("routeFallback.errorDescription");
+        default:
+          return t("pageRecovery.unavailableDescription");
+      }
+    });
+    const primaryActionLabel = computed(() => {
+      if (resolvedKind.value === "chunk-update") return t("pageRecovery.refreshNow");
+      if (props.retry) return t("routeFallback.tryAgain");
+      return t("routeFallback.refreshPage");
+    });
+    const homeAction = computed(() => {
+      const custom = themeOverride.value?.resolveHomeAction?.({
+        path: route.path,
+        kind: resolvedKind.value
+      });
+      if (custom?.to && custom?.label) {
+        return {
+          icon: custom.icon || "ph:house-duotone",
+          ...custom
+        };
+      }
+      if (isAdminRoute.value) {
+        return {
+          label: t("routeFallback.returnHome"),
+          to: "/admin",
+          icon: "ph:house-duotone"
+        };
+      }
+      return {
+        label: t("routeFallback.returnHome"),
+        to: localePath2("/"),
+        icon: "ph:house-duotone"
+      };
+    });
+    const changelogAction = computed(
+      () => themeOverride.value?.resolveChangelogAction?.({ path: route.path }) || null
+    );
+    const showChangelogLink = computed(
+      () => resolvedKind.value === "chunk-update" && Boolean(changelogAction.value?.to)
+    );
+    const showSupportLink = computed(() => {
+      if (isAdminRoute.value) return false;
+      if (resolvedKind.value === "not-found" || resolvedKind.value === "chunk-update") return false;
+      if (themeOverride.value?.onSupportHandoff) return true;
+      return !props.standalone;
+    });
+    const supportActionLabel = computed(
+      () => themeOverride.value?.getSupportLabel?.() || t("routeFallback.contactSupport")
+    );
+    const showDiagnostics = computed(
+      () => resolvedKind.value !== "not-found" || Boolean(isDev)
+    );
+    const handlePrimaryAction = async () => {
+      if (retrying.value) return;
+      retrying.value = true;
+      let willReload = false;
+      try {
+        if (resolvedKind.value === "chunk-update") {
+          willReload = true;
+          if (false) ;
+          reloadNuxtApp({ force: true });
+          return;
+        }
+        if (props.retry) {
+          await props.retry();
+        } else {
+          willReload = true;
+          if (false) ;
+          else {
+            reloadNuxtApp({ force: true });
+          }
+        }
+      } catch (err) {
+        willReload = false;
+        throw err;
+      } finally {
+        if (!willReload) {
+          retrying.value = false;
+        }
+      }
+    };
+    const navigateToTarget = async (to) => {
+      if (resolvedKind.value === "chunk-update") {
+        return;
+      }
+      if (props.onNavigate) {
+        await props.onNavigate(to);
+        return;
+      }
+      await navigateTo(to);
+    };
+    const goBack = () => {
+    };
+    return (_ctx, _push, _parent, _attrs) => {
+      const _component_UIcon = _sfc_main$11;
+      const _component_UButton = _sfc_main$Y;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_ErrorDiagnostics = __nuxt_component_3$1;
+      _push(`<div${ssrRenderAttrs(mergeProps({
+        role: "alert",
+        class: ["relative flex w-full flex-col items-center justify-center px-4 text-center text-gray-900 dark:text-gray-100 sm:px-6", containerClass.value]
+      }, _attrs))}>`);
+      if (__props.fullPage) {
+        _push(`<div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden"><div class="${ssrRenderClass([visual.value.glowClass, "absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px]"])}"></div></div>`);
+      } else {
+        _push(`<!---->`);
+      }
+      _push(`<div class="${ssrRenderClass([__props.fullPage ? "max-w-lg" : "max-w-xl", "relative z-10 w-full rounded-3xl border border-gray-200/85 bg-white/95 p-6 shadow-[0_20px_60px_-24px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-white/10 dark:bg-[#13131a]/95 dark:shadow-[0_24px_70px_-24px_rgba(0,0,0,0.65)] sm:p-8"])}">`);
+      if (__props.fullPage && brandName.value) {
+        _push(`<div class="mb-5 inline-flex items-center gap-2 rounded-full border border-gray-200/80 bg-gray-50/90 px-3 py-1 text-xs font-semibold text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300">`);
+        if (brandLogo.value) {
+          _push(`<img${ssrRenderAttr("src", brandLogo.value)}${ssrRenderAttr("alt", brandName.value)} class="size-4 rounded-sm object-contain">`);
+        } else {
+          _push(`<!---->`);
+        }
+        _push(`<span>${ssrInterpolate(brandName.value)}</span></div>`);
+      } else {
+        _push(`<!---->`);
+      }
+      _push(`<div class="flex flex-col items-center"><div class="${ssrRenderClass([visual.value.iconWrapClass, "flex size-14 items-center justify-center rounded-2xl ring-1"])}">`);
+      _push(ssrRenderComponent(_component_UIcon, {
+        name: visual.value.icon,
+        class: "size-7"
+      }, null, _parent));
+      _push(`</div><span class="${ssrRenderClass([visual.value.badgeClass, "mt-4 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide"])}">${ssrInterpolate(badgeText.value)}</span><h1 class="mt-3 text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">${ssrInterpolate(headingText.value)}</h1><p class="mt-2.5 max-w-md text-sm leading-6 text-gray-500 dark:text-gray-400">${ssrInterpolate(descriptionText.value)}</p></div><div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">`);
+      if (resolvedKind.value === "not-found") {
+        _push(`<!--[-->`);
+        if (__props.onNavigate) {
           _push(ssrRenderComponent(_component_UButton, {
-            to: { path: "/admin/logs", query: { search: unref(requestId) } },
-            color: "neutral",
-            variant: "outline",
-            size: "sm"
+            color: "primary",
+            size: "md",
+            icon: homeAction.value.icon,
+            class: primaryButtonClass.value,
+            onClick: ($event) => navigateToTarget(homeAction.value.to)
           }, {
             default: withCtx((_, _push2, _parent2, _scopeId) => {
               if (_push2) {
-                _push2(`${ssrInterpolate(unref(t)("errorDiagnostics.viewLogs"))}`);
+                _push2(`${ssrInterpolate(homeAction.value.label)}`);
               } else {
                 return [
-                  createTextVNode(toDisplayString$1(unref(t)("errorDiagnostics.viewLogs")), 1)
+                  createTextVNode(toDisplayString$1(homeAction.value.label), 1)
+                ];
+              }
+            }),
+            _: 1
+          }, _parent));
+        } else {
+          _push(ssrRenderComponent(_component_UButton, {
+            to: homeAction.value.to,
+            color: "primary",
+            size: "md",
+            icon: homeAction.value.icon,
+            class: primaryButtonClass.value
+          }, {
+            default: withCtx((_, _push2, _parent2, _scopeId) => {
+              if (_push2) {
+                _push2(`${ssrInterpolate(homeAction.value.label)}`);
+              } else {
+                return [
+                  createTextVNode(toDisplayString$1(homeAction.value.label), 1)
+                ];
+              }
+            }),
+            _: 1
+          }, _parent));
+        }
+        if (canGoBack.value) {
+          _push(ssrRenderComponent(_component_UButton, {
+            color: "neutral",
+            variant: "outline",
+            size: "md",
+            icon: "ph:arrow-left-bold",
+            onClick: goBack
+          }, {
+            default: withCtx((_, _push2, _parent2, _scopeId) => {
+              if (_push2) {
+                _push2(`${ssrInterpolate(unref(t)("routeFallback.goBack"))}`);
+              } else {
+                return [
+                  createTextVNode(toDisplayString$1(unref(t)("routeFallback.goBack")), 1)
                 ];
               }
             }),
@@ -21221,93 +22336,142 @@ ${version2} · ${buildId}`);
         } else {
           _push(`<!---->`);
         }
+        _push(`<!--]-->`);
+      } else {
+        _push(`<!--[-->`);
+        _push(ssrRenderComponent(_component_UButton, {
+          color: "primary",
+          size: "md",
+          icon: "ph:arrows-clockwise-bold",
+          loading: retrying.value,
+          class: primaryButtonClass.value,
+          onClick: handlePrimaryAction
+        }, {
+          default: withCtx((_, _push2, _parent2, _scopeId) => {
+            if (_push2) {
+              _push2(`${ssrInterpolate(primaryActionLabel.value)}`);
+            } else {
+              return [
+                createTextVNode(toDisplayString$1(primaryActionLabel.value), 1)
+              ];
+            }
+          }),
+          _: 1
+        }, _parent));
+        if (__props.fullPage) {
+          _push(`<!--[-->`);
+          if (__props.onNavigate || resolvedKind.value === "chunk-update") {
+            _push(ssrRenderComponent(_component_UButton, {
+              color: "neutral",
+              variant: "outline",
+              size: "md",
+              icon: homeAction.value.icon,
+              onClick: ($event) => navigateToTarget(homeAction.value.to)
+            }, {
+              default: withCtx((_, _push2, _parent2, _scopeId) => {
+                if (_push2) {
+                  _push2(`${ssrInterpolate(homeAction.value.label)}`);
+                } else {
+                  return [
+                    createTextVNode(toDisplayString$1(homeAction.value.label), 1)
+                  ];
+                }
+              }),
+              _: 1
+            }, _parent));
+          } else {
+            _push(ssrRenderComponent(_component_UButton, {
+              to: homeAction.value.to,
+              color: "neutral",
+              variant: "outline",
+              size: "md",
+              icon: homeAction.value.icon
+            }, {
+              default: withCtx((_, _push2, _parent2, _scopeId) => {
+                if (_push2) {
+                  _push2(`${ssrInterpolate(homeAction.value.label)}`);
+                } else {
+                  return [
+                    createTextVNode(toDisplayString$1(homeAction.value.label), 1)
+                  ];
+                }
+              }),
+              _: 1
+            }, _parent));
+          }
+          _push(`<!--]-->`);
+        } else {
+          _push(`<!---->`);
+        }
+        _push(`<!--]-->`);
+      }
+      _push(`</div>`);
+      if (showChangelogLink.value || showSupportLink.value) {
+        _push(`<div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-gray-500 dark:text-gray-400">`);
+        if (showChangelogLink.value && changelogAction.value) {
+          _push(ssrRenderComponent(_component_NuxtLink, {
+            to: changelogAction.value.to,
+            target: changelogAction.value.external ? "_blank" : void 0,
+            rel: changelogAction.value.external ? "noopener" : void 0,
+            class: "inline-flex items-center gap-1 font-medium text-indigo-600 transition hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+          }, {
+            default: withCtx((_, _push2, _parent2, _scopeId) => {
+              if (_push2) {
+                _push2(`<span${_scopeId}>${ssrInterpolate(changelogAction.value.label)}</span>`);
+                _push2(ssrRenderComponent(_component_UIcon, {
+                  name: "ph:arrow-up-right-bold",
+                  class: "size-3"
+                }, null, _parent2, _scopeId));
+              } else {
+                return [
+                  createVNode("span", null, toDisplayString$1(changelogAction.value.label), 1),
+                  createVNode(_component_UIcon, {
+                    name: "ph:arrow-up-right-bold",
+                    class: "size-3"
+                  })
+                ];
+              }
+            }),
+            _: 1
+          }, _parent));
+        } else {
+          _push(`<!---->`);
+        }
+        if (showSupportLink.value) {
+          _push(`<div class="inline-flex items-center gap-1.5"><span>${ssrInterpolate(unref(t)("pageRecovery.needHelp"))}</span><button type="button" class="inline-flex cursor-pointer items-center gap-1 font-medium text-indigo-600 transition hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300">`);
+          _push(ssrRenderComponent(_component_UIcon, {
+            name: "ph:headset-duotone",
+            class: "size-3.5"
+          }, null, _parent));
+          _push(`<span>${ssrInterpolate(supportActionLabel.value)}</span></button></div>`);
+        } else {
+          _push(`<!---->`);
+        }
         _push(`</div>`);
       } else {
         _push(`<!---->`);
       }
-      if (unref(isDev) && __props.error) {
-        _push(`<details class="mt-4" open><summary class="cursor-pointer font-medium">${ssrInterpolate(unref(t)("errorDiagnostics.details"))}</summary><pre class="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-all text-xs text-red-600 dark:text-red-400">${ssrInterpolate(unref(technicalDetails))}</pre></details>`);
+      if (showDiagnostics.value) {
+        _push(ssrRenderComponent(_component_ErrorDiagnostics, {
+          error: __props.error,
+          kind: resolvedKind.value,
+          "status-code": resolvedStatusCode.value,
+          compact: ""
+        }, null, _parent));
       } else {
         _push(`<!---->`);
       }
-      _push(`</div>`);
+      _push(`</div></div>`);
     };
   }
 });
 const _sfc_setup$J = _sfc_main$J.setup;
 _sfc_main$J.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/ErrorDiagnostics.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/PageRequestError.vue");
   return _sfc_setup$J ? _sfc_setup$J(props, ctx) : void 0;
 };
-const __nuxt_component_4$2 = Object.assign(_sfc_main$J, { __name: "ErrorDiagnostics" });
-const _sfc_main$I = /* @__PURE__ */ defineComponent({
-  __name: "PageRequestError",
-  __ssrInlineRender: true,
-  props: {
-    retry: { type: Function },
-    error: {}
-  },
-  setup(__props) {
-    const props = __props;
-    const { t } = useI18n();
-    const retry = async () => {
-      if (props.retry) await props.retry();
-    };
-    return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_ErrorDiagnostics = __nuxt_component_4$2;
-      const _component_UButton = _sfc_main$X;
-      _push(`<div${ssrRenderAttrs(mergeProps({
-        role: "alert",
-        class: "mx-auto flex max-w-xl flex-col items-center px-6 py-16 text-center text-gray-900 dark:text-gray-100"
-      }, _attrs))}>`);
-      _push(ssrRenderComponent(_component_UIcon, {
-        name: "ph:warning-circle",
-        class: "mb-4 h-12 w-12 text-amber-500"
-      }, null, _parent));
-      _push(`<h1 class="text-2xl font-semibold">${ssrInterpolate(unref(t)("pageRecovery.title"))}</h1><p class="mt-3 text-gray-500 dark:text-gray-400">${ssrInterpolate(unref(t)("pageRecovery.description"))}</p>`);
-      _push(ssrRenderComponent(_component_ErrorDiagnostics, { error: __props.error }, null, _parent));
-      _push(ssrRenderComponent(_component_UButton, {
-        class: "mt-6",
-        color: "neutral",
-        variant: "outline",
-        "loading-auto": "",
-        onClick: retry
-      }, {
-        default: withCtx((_, _push2, _parent2, _scopeId) => {
-          if (_push2) {
-            _push2(`${ssrInterpolate(unref(t)("routeFallback.tryAgain"))}`);
-          } else {
-            return [
-              createTextVNode(toDisplayString$1(unref(t)("routeFallback.tryAgain")), 1)
-            ];
-          }
-        }),
-        _: 1
-      }, _parent));
-      _push(`</div>`);
-    };
-  }
-});
-const _sfc_setup$I = _sfc_main$I.setup;
-_sfc_main$I.setup = (props, ctx) => {
-  const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/PageRequestError.vue");
-  return _sfc_setup$I ? _sfc_setup$I(props, ctx) : void 0;
-};
-const PageRequestError = Object.assign(_sfc_main$I, { __name: "PageRequestError" });
-const getPageErrorStatus = (error) => {
-  if (!error || typeof error !== "object") return 503;
-  const status = "statusCode" in error ? Number(error.statusCode) : "status" in error ? Number(error.status) : 503;
-  return Number.isInteger(status) && status >= 400 && status <= 599 ? status : 503;
-};
-const getPageResourceState = (status, data, error) => {
-  if (data !== null && data !== void 0) return "ready";
-  if (status === "idle" || status === "pending") return "loading";
-  if (error) return getPageErrorStatus(error) === 404 ? "not-found" : "failed";
-  return status === "success" ? "not-found" : "failed";
-};
+const __nuxt_component_0$1 = Object.assign(_sfc_main$J, { __name: "PageRequestError" });
 const usePageFailureLog = () => {
   const router = useRouter();
   const config = /* @__PURE__ */ useRuntimeConfig();
@@ -21369,7 +22533,7 @@ const usePageResourceState = (data, status, error) => {
     requestFailed: computed(() => state.value === "failed")
   };
 };
-const _sfc_main$H = /* @__PURE__ */ defineComponent({
+const _sfc_main$I = /* @__PURE__ */ defineComponent({
   __name: "[slug]",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -21447,14 +22611,14 @@ const _sfc_main$H = /* @__PURE__ */ defineComponent({
       return bestRate < 1 ? bestRate : null;
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UCarousel = _sfc_main$N;
-      const _component_UIcon = _sfc_main$10;
+      const _component_UCarousel = _sfc_main$O;
+      const _component_UIcon = _sfc_main$11;
       const _component_LikeButton = __nuxt_component_2$1;
       const _component_PaymentModal = __nuxt_component_5$1;
-      const _component_UButton = _sfc_main$X;
-      const _component_NuxtLink = __nuxt_component_3$1;
-      const _component_Icon = __nuxt_component_0$1;
-      const _component_PageRequestError = PageRequestError;
+      const _component_UButton = _sfc_main$Y;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_Icon = __nuxt_component_0$2;
+      const _component_PageRequestError = __nuxt_component_0$1;
       const _directive_motion_fade_visible = resolveDirective("motion-fade-visible");
       const _directive_motion_slide_visible_right = resolveDirective("motion-slide-visible-right");
       if (product.value) {
@@ -21737,15 +22901,15 @@ const _sfc_main$H = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$H = _sfc_main$H.setup;
-_sfc_main$H.setup = (props, ctx) => {
+const _sfc_setup$I = _sfc_main$I.setup;
+_sfc_main$I.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/products/[slug].vue");
-  return _sfc_setup$H ? _sfc_setup$H(props, ctx) : void 0;
+  return _sfc_setup$I ? _sfc_setup$I(props, ctx) : void 0;
 };
 const __vite_glob_0_6 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$H
+  default: _sfc_main$I
 }, Symbol.toStringTag, { value: "Module" }));
 const text = (value) => String(value ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const useCollectionPageJsonLd = (key, options) => {
@@ -21792,7 +22956,7 @@ const useCollectionPageJsonLd = (key, options) => {
     ];
   }));
 };
-const _sfc_main$G = /* @__PURE__ */ defineComponent({
+const _sfc_main$H = /* @__PURE__ */ defineComponent({
   __name: "index",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -21828,9 +22992,9 @@ const _sfc_main$G = /* @__PURE__ */ defineComponent({
       items: products
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_NuxtLink = __nuxt_component_3$1;
-      const _component_ProductPrice = __nuxt_component_4$3;
+      const _component_UIcon = _sfc_main$11;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_ProductPrice = __nuxt_component_4$2;
       const _directive_motion_fade_visible_once = resolveDirective("motion-fade-visible-once");
       const _directive_motion_slide_visible_once_bottom = resolveDirective("motion-slide-visible-once-bottom");
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-gray-50 dark:bg-[#09090b] pt-24 pb-16" }, _attrs))}><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div${ssrRenderAttrs(mergeProps({ class: "text-center max-w-3xl mx-auto mb-16" }, ssrGetDirectiveProps(_ctx, _directive_motion_fade_visible_once)))}><h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 dark:text-white tracking-tight mb-4">${ssrInterpolate(_ctx.$t("site.products.title"))} <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-500">${ssrInterpolate(_ctx.$t("site.products.titleHighlight"))}</span></h1><p class="text-lg text-gray-600 dark:text-gray-400">${ssrInterpolate(_ctx.$t("site.products.titleTips"))}</p></div>`);
@@ -21927,15 +23091,15 @@ const _sfc_main$G = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$G = _sfc_main$G.setup;
-_sfc_main$G.setup = (props, ctx) => {
+const _sfc_setup$H = _sfc_main$H.setup;
+_sfc_main$H.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/products/index.vue");
-  return _sfc_setup$G ? _sfc_setup$G(props, ctx) : void 0;
+  return _sfc_setup$H ? _sfc_setup$H(props, ctx) : void 0;
 };
 const __vite_glob_0_7 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$G
+  default: _sfc_main$H
 }, Symbol.toStringTag, { value: "Module" }));
 const theme$e = {
   "slots": {
@@ -21986,7 +23150,7 @@ const theme$e = {
     "orientation": "vertical"
   }
 };
-const _sfc_main$F = {
+const _sfc_main$G = {
   __name: "UFormField",
   __ssrInlineRender: true,
   props: {
@@ -22188,11 +23352,11 @@ const _sfc_main$F = {
     };
   }
 };
-const _sfc_setup$F = _sfc_main$F.setup;
-_sfc_main$F.setup = (props, ctx) => {
+const _sfc_setup$G = _sfc_main$G.setup;
+_sfc_main$G.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/FormField.vue");
-  return _sfc_setup$F ? _sfc_setup$F(props, ctx) : void 0;
+  return _sfc_setup$G ? _sfc_setup$G(props, ctx) : void 0;
 };
 const theme$d = {
   "slots": {
@@ -22485,7 +23649,7 @@ const theme$d = {
     "variant": "outline"
   }
 };
-const _sfc_main$E = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
+const _sfc_main$F = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
   __name: "UTextarea",
   __ssrInlineRender: true,
   props: {
@@ -22630,13 +23794,13 @@ const _sfc_main$E = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
               _push2(`<span data-slot="leading" class="${ssrRenderClass(ui.value.leading({ class: unref(uiProp)?.leading }))}"${_scopeId}>`);
               ssrRenderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => {
                 if (unref(isLeading) && unref(leadingIconName)) {
-                  _push2(ssrRenderComponent(_sfc_main$10, {
+                  _push2(ssrRenderComponent(_sfc_main$11, {
                     name: unref(leadingIconName),
                     "data-slot": "leadingIcon",
                     class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
                   }, null, _parent2, _scopeId));
                 } else if (!!__props.avatar) {
-                  _push2(ssrRenderComponent(_sfc_main$_, mergeProps({
+                  _push2(ssrRenderComponent(_sfc_main$$, mergeProps({
                     size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                   }, __props.avatar, {
                     "data-slot": "leadingAvatar",
@@ -22654,7 +23818,7 @@ const _sfc_main$E = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
               _push2(`<span data-slot="trailing" class="${ssrRenderClass(ui.value.trailing({ class: unref(uiProp)?.trailing }))}"${_scopeId}>`);
               ssrRenderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => {
                 if (unref(trailingIconName)) {
-                  _push2(ssrRenderComponent(_sfc_main$10, {
+                  _push2(ssrRenderComponent(_sfc_main$11, {
                     name: unref(trailingIconName),
                     "data-slot": "trailingIcon",
                     class: ui.value.trailingIcon({ class: unref(uiProp)?.trailingIcon })
@@ -22694,12 +23858,12 @@ const _sfc_main$E = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                 class: ui.value.leading({ class: unref(uiProp)?.leading })
               }, [
                 renderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => [
-                  unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                  unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                     key: 0,
                     name: unref(leadingIconName),
                     "data-slot": "leadingIcon",
                     class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
-                  }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                  }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                     key: 1,
                     size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                   }, __props.avatar, {
@@ -22714,7 +23878,7 @@ const _sfc_main$E = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                 class: ui.value.trailing({ class: unref(uiProp)?.trailing })
               }, [
                 renderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => [
-                  unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                  unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                     key: 0,
                     name: unref(trailingIconName),
                     "data-slot": "trailingIcon",
@@ -22730,11 +23894,11 @@ const _sfc_main$E = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     };
   }
 });
-const _sfc_setup$E = _sfc_main$E.setup;
-_sfc_main$E.setup = (props, ctx) => {
+const _sfc_setup$F = _sfc_main$F.setup;
+_sfc_main$F.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Textarea.vue");
-  return _sfc_setup$E ? _sfc_setup$E(props, ctx) : void 0;
+  return _sfc_setup$F ? _sfc_setup$F(props, ctx) : void 0;
 };
 const theme$c = {
   "slots": {
@@ -23022,7 +24186,7 @@ const theme$c = {
     "variant": "outline"
   }
 };
-const _sfc_main$D = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
+const _sfc_main$E = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
   __name: "UInput",
   __ssrInlineRender: true,
   props: {
@@ -23146,13 +24310,13 @@ const _sfc_main$D = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
               _push2(`<span data-slot="leading" class="${ssrRenderClass(ui.value.leading({ class: unref(uiProp)?.leading }))}"${_scopeId}>`);
               ssrRenderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => {
                 if (unref(isLeading) && unref(leadingIconName)) {
-                  _push2(ssrRenderComponent(_sfc_main$10, {
+                  _push2(ssrRenderComponent(_sfc_main$11, {
                     name: unref(leadingIconName),
                     "data-slot": "leadingIcon",
                     class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
                   }, null, _parent2, _scopeId));
                 } else if (!!__props.avatar) {
-                  _push2(ssrRenderComponent(_sfc_main$_, mergeProps({
+                  _push2(ssrRenderComponent(_sfc_main$$, mergeProps({
                     size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                   }, __props.avatar, {
                     "data-slot": "leadingAvatar",
@@ -23170,7 +24334,7 @@ const _sfc_main$D = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
               _push2(`<span data-slot="trailing" class="${ssrRenderClass(ui.value.trailing({ class: unref(uiProp)?.trailing }))}"${_scopeId}>`);
               ssrRenderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => {
                 if (unref(trailingIconName)) {
-                  _push2(ssrRenderComponent(_sfc_main$10, {
+                  _push2(ssrRenderComponent(_sfc_main$11, {
                     name: unref(trailingIconName),
                     "data-slot": "trailingIcon",
                     class: ui.value.trailingIcon({ class: unref(uiProp)?.trailingIcon })
@@ -23211,12 +24375,12 @@ const _sfc_main$D = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                 class: ui.value.leading({ class: unref(uiProp)?.leading })
               }, [
                 renderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => [
-                  unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                  unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                     key: 0,
                     name: unref(leadingIconName),
                     "data-slot": "leadingIcon",
                     class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
-                  }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                  }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                     key: 1,
                     size: unref(uiProp)?.leadingAvatarSize || ui.value.leadingAvatarSize()
                   }, __props.avatar, {
@@ -23231,7 +24395,7 @@ const _sfc_main$D = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                 class: ui.value.trailing({ class: unref(uiProp)?.trailing })
               }, [
                 renderSlot(_ctx.$slots, "trailing", { ui: ui.value }, () => [
-                  unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                  unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                     key: 0,
                     name: unref(trailingIconName),
                     "data-slot": "trailingIcon",
@@ -23247,11 +24411,11 @@ const _sfc_main$D = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     };
   }
 });
-const _sfc_setup$D = _sfc_main$D.setup;
-_sfc_main$D.setup = (props, ctx) => {
+const _sfc_setup$E = _sfc_main$E.setup;
+_sfc_main$E.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Input.vue");
-  return _sfc_setup$D ? _sfc_setup$D(props, ctx) : void 0;
+  return _sfc_setup$E ? _sfc_setup$E(props, ctx) : void 0;
 };
 const isOpen = ref(false);
 const title = ref("");
@@ -23355,7 +24519,7 @@ function useAccountDeletion() {
     cancelRequest
   };
 }
-const _sfc_main$C = /* @__PURE__ */ defineComponent({
+const _sfc_main$D = /* @__PURE__ */ defineComponent({
   __name: "AccountDeletionPanel",
   __ssrInlineRender: true,
   setup(__props) {
@@ -23510,13 +24674,13 @@ const _sfc_main$C = /* @__PURE__ */ defineComponent({
       }
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UButton = _sfc_main$X;
-      const _component_UModal = _sfc_main$L;
-      const _component_UFormField = _sfc_main$F;
-      const _component_UTextarea = _sfc_main$E;
-      const _component_UInput = _sfc_main$D;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UModal = _sfc_main$M;
+      const _component_UFormField = _sfc_main$G;
+      const _component_UTextarea = _sfc_main$F;
+      const _component_UInput = _sfc_main$E;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "rounded-2xl border border-red-200/80 dark:border-red-900/40 bg-white dark:bg-[#0A0A0A] overflow-hidden" }, _attrs))}><div class="px-6 py-5 border-b border-red-100 dark:border-red-950/60 bg-red-50/50 dark:bg-red-950/15 flex items-start justify-between gap-4 flex-wrap"><div class="flex items-start gap-3"><div class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">`);
       _push(ssrRenderComponent(_component_UIcon, {
         name: "ph:user-minus-duotone",
@@ -23926,14 +25090,14 @@ const _sfc_main$C = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$C = _sfc_main$C.setup;
-_sfc_main$C.setup = (props, ctx) => {
+const _sfc_setup$D = _sfc_main$D.setup;
+_sfc_main$D.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/AccountDeletionPanel.vue");
-  return _sfc_setup$C ? _sfc_setup$C(props, ctx) : void 0;
+  return _sfc_setup$D ? _sfc_setup$D(props, ctx) : void 0;
 };
-const __nuxt_component_4$1 = Object.assign(_sfc_main$C, { __name: "AccountDeletionPanel" });
-const _sfc_main$B = /* @__PURE__ */ defineComponent({
+const __nuxt_component_4$1 = Object.assign(_sfc_main$D, { __name: "AccountDeletionPanel" });
+const _sfc_main$C = /* @__PURE__ */ defineComponent({
   __name: "index",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -24026,10 +25190,10 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
     watchEffect(() => {
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_NuxtLink = __nuxt_component_3$1;
-      const _component_UButton = _sfc_main$X;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UIcon = _sfc_main$10;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UIcon = _sfc_main$11;
       const _component_AccountDeletionPanel = __nuxt_component_4$1;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-gray-50 dark:bg-[#050505] pt-28 pb-20 px-6" }, _attrs))}><div class="max-w-3xl mx-auto space-y-6"><div class="flex items-center justify-between gap-4 flex-wrap"><div><h1 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">${ssrInterpolate(isZh.value ? "账号安全与生命周期" : "Account Security & Lifecycle")}</h1><p class="text-sm text-gray-500 dark:text-gray-400 mt-1">${ssrInterpolate(isZh.value ? "查看当前登录身份、管理访问令牌，或申请永久注销账号。" : "View your account identity, manage access tokens, or request permanent account deletion.")}</p></div><div class="flex items-center gap-2">`);
       _push(ssrRenderComponent(_component_NuxtLink, {
@@ -24189,17 +25353,17 @@ const _sfc_main$B = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$B = _sfc_main$B.setup;
-_sfc_main$B.setup = (props, ctx) => {
+const _sfc_setup$C = _sfc_main$C.setup;
+_sfc_main$C.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/user/account/index.vue");
-  return _sfc_setup$B ? _sfc_setup$B(props, ctx) : void 0;
+  return _sfc_setup$C ? _sfc_setup$C(props, ctx) : void 0;
 };
 const __vite_glob_0_8 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$B
+  default: _sfc_main$C
 }, Symbol.toStringTag, { value: "Module" }));
-const _sfc_main$A = /* @__PURE__ */ defineComponent({
+const _sfc_main$B = /* @__PURE__ */ defineComponent({
   ...{ directoryLayout: false },
   __name: "index",
   __ssrInlineRender: true,
@@ -24305,9 +25469,9 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
       }
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_UButton = _sfc_main$X;
-      const _component_UBadge = _sfc_main$R;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UBadge = _sfc_main$S;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-[80vh] py-16 px-4 sm:px-6 flex items-center justify-center" }, _attrs))}><div class="w-full max-w-xl">`);
       if (unref(pending) && !authorizedDone.value) {
         _push(`<div class="bg-white dark:bg-[#0A0A0A] border border-gray-200 dark:border-white/10 rounded-3xl p-8 space-y-4 animate-pulse"><div class="h-8 w-48 bg-gray-200 dark:bg-white/10 rounded-lg"></div><div class="h-4 w-full bg-gray-100 dark:bg-white/5 rounded"></div><div class="h-32 w-full bg-gray-100 dark:bg-white/5 rounded-2xl"></div></div>`);
@@ -24454,15 +25618,15 @@ const _sfc_main$A = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$A = _sfc_main$A.setup;
-_sfc_main$A.setup = (props, ctx) => {
+const _sfc_setup$B = _sfc_main$B.setup;
+_sfc_main$B.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/user/mcp-authorize/index.vue");
-  return _sfc_setup$A ? _sfc_setup$A(props, ctx) : void 0;
+  return _sfc_setup$B ? _sfc_setup$B(props, ctx) : void 0;
 };
 const __vite_glob_0_9 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$A
+  default: _sfc_main$B
 }, Symbol.toStringTag, { value: "Module" }));
 const theme$b = {
   "slots": {
@@ -24711,7 +25875,7 @@ const theme$b = {
     "variant": "solid"
   }
 };
-const _sfc_main$z = {
+const _sfc_main$A = {
   __name: "UAlert",
   __ssrInlineRender: true,
   props: {
@@ -24754,14 +25918,14 @@ const _sfc_main$z = {
           if (_push2) {
             ssrRenderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => {
               if (__props.avatar) {
-                _push2(ssrRenderComponent(_sfc_main$_, mergeProps({
+                _push2(ssrRenderComponent(_sfc_main$$, mergeProps({
                   size: unref(uiProp)?.avatarSize || ui.value.avatarSize()
                 }, __props.avatar, {
                   "data-slot": "avatar",
                   class: ui.value.avatar({ class: unref(uiProp)?.avatar })
                 }), null, _parent2, _scopeId));
               } else if (__props.icon) {
-                _push2(ssrRenderComponent(_sfc_main$10, {
+                _push2(ssrRenderComponent(_sfc_main$11, {
                   name: __props.icon,
                   "data-slot": "icon",
                   class: ui.value.icon({ class: unref(uiProp)?.icon })
@@ -24794,7 +25958,7 @@ const _sfc_main$z = {
               ssrRenderSlot(_ctx.$slots, "actions", {}, () => {
                 _push2(`<!--[-->`);
                 ssrRenderList(__props.actions, (action, index2) => {
-                  _push2(ssrRenderComponent(_sfc_main$X, mergeProps({
+                  _push2(ssrRenderComponent(_sfc_main$Y, mergeProps({
                     key: index2,
                     size: "xs"
                   }, { ref_for: true }, action), null, _parent2, _scopeId));
@@ -24812,7 +25976,7 @@ const _sfc_main$z = {
                 ssrRenderSlot(_ctx.$slots, "actions", {}, () => {
                   _push2(`<!--[-->`);
                   ssrRenderList(__props.actions, (action, index2) => {
-                    _push2(ssrRenderComponent(_sfc_main$X, mergeProps({
+                    _push2(ssrRenderComponent(_sfc_main$Y, mergeProps({
                       key: index2,
                       size: "xs"
                     }, { ref_for: true }, action), null, _parent2, _scopeId));
@@ -24824,7 +25988,7 @@ const _sfc_main$z = {
               }
               ssrRenderSlot(_ctx.$slots, "close", { ui: ui.value }, () => {
                 if (__props.close) {
-                  _push2(ssrRenderComponent(_sfc_main$X, mergeProps({
+                  _push2(ssrRenderComponent(_sfc_main$Y, mergeProps({
                     icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                     color: "neutral",
                     variant: "link",
@@ -24845,13 +26009,13 @@ const _sfc_main$z = {
           } else {
             return [
               renderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => [
-                __props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                __props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                   key: 0,
                   size: unref(uiProp)?.avatarSize || ui.value.avatarSize()
                 }, __props.avatar, {
                   "data-slot": "avatar",
                   class: ui.value.avatar({ class: unref(uiProp)?.avatar })
-                }), null, 16, ["size", "class"])) : __props.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                }), null, 16, ["size", "class"])) : __props.icon ? (openBlock(), createBlock(_sfc_main$11, {
                   key: 1,
                   name: __props.icon,
                   "data-slot": "icon",
@@ -24887,7 +26051,7 @@ const _sfc_main$z = {
                 }, [
                   renderSlot(_ctx.$slots, "actions", {}, () => [
                     (openBlock(true), createBlock(Fragment, null, renderList(__props.actions, (action, index2) => {
-                      return openBlock(), createBlock(_sfc_main$X, mergeProps({
+                      return openBlock(), createBlock(_sfc_main$Y, mergeProps({
                         key: index2,
                         size: "xs"
                       }, { ref_for: true }, action), null, 16);
@@ -24902,14 +26066,14 @@ const _sfc_main$z = {
               }, [
                 __props.orientation === "horizontal" && (__props.actions?.length || !!slots.actions) ? renderSlot(_ctx.$slots, "actions", { key: 0 }, () => [
                   (openBlock(true), createBlock(Fragment, null, renderList(__props.actions, (action, index2) => {
-                    return openBlock(), createBlock(_sfc_main$X, mergeProps({
+                    return openBlock(), createBlock(_sfc_main$Y, mergeProps({
                       key: index2,
                       size: "xs"
                     }, { ref_for: true }, action), null, 16);
                   }), 128))
                 ]) : createCommentVNode("", true),
                 renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                  __props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                  __props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                     key: 0,
                     icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                     color: "neutral",
@@ -24930,11 +26094,11 @@ const _sfc_main$z = {
     };
   }
 };
-const _sfc_setup$z = _sfc_main$z.setup;
-_sfc_main$z.setup = (props, ctx) => {
+const _sfc_setup$A = _sfc_main$A.setup;
+_sfc_main$A.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Alert.vue");
-  return _sfc_setup$z ? _sfc_setup$z(props, ctx) : void 0;
+  return _sfc_setup$A ? _sfc_setup$A(props, ctx) : void 0;
 };
 const en = {
   orders: "Orders / refunds",
@@ -25124,7 +26288,7 @@ function useRefundLabels() {
   const { locale } = useI18n();
   return computed(() => locale.value === "zh-HK" ? hk : locale.value.startsWith("zh") ? zh : locale.value.startsWith("ru") ? ru : en);
 }
-const _sfc_main$y = /* @__PURE__ */ defineComponent({
+const _sfc_main$z = /* @__PURE__ */ defineComponent({
   __name: "OrderRefundPanel",
   __ssrInlineRender: true,
   props: {
@@ -25234,11 +26398,11 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
       }
     }
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_UAlert = _sfc_main$z;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UInput = _sfc_main$D;
-      const _component_UTextarea = _sfc_main$E;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UAlert = _sfc_main$A;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UInput = _sfc_main$E;
+      const _component_UTextarea = _sfc_main$F;
       _push(`<section${ssrRenderAttrs(mergeProps({ class: "rounded-xl border border-gray-200 dark:border-white/10 p-5 space-y-4" }, _attrs))}><div class="flex justify-between gap-3 items-center"><h3 class="font-semibold">${ssrInterpolate(unref(labels).title)}</h3>`);
       _push(ssrRenderComponent(_component_UButton, {
         size: "xs",
@@ -25473,14 +26637,14 @@ ${JSON.stringify(e.data.data.impact)}`, confirmColor: "error" })) return;
     };
   }
 });
-const _sfc_setup$y = _sfc_main$y.setup;
-_sfc_main$y.setup = (props, ctx) => {
+const _sfc_setup$z = _sfc_main$z.setup;
+_sfc_main$z.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/OrderRefundPanel.vue");
-  return _sfc_setup$y ? _sfc_setup$y(props, ctx) : void 0;
+  return _sfc_setup$z ? _sfc_setup$z(props, ctx) : void 0;
 };
-const __nuxt_component_10 = Object.assign(_sfc_main$y, { __name: "OrderRefundPanel" });
-const _sfc_main$x = /* @__PURE__ */ defineComponent({
+const __nuxt_component_9 = Object.assign(_sfc_main$z, { __name: "OrderRefundPanel" });
+const _sfc_main$y = /* @__PURE__ */ defineComponent({
   __name: "[order_id]",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -25557,11 +26721,11 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
       });
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_NuxtLink = __nuxt_component_3$1;
-      const _component_UIcon = _sfc_main$10;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UButton = _sfc_main$X;
-      const _component_OrderRefundPanel = __nuxt_component_10;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UButton = _sfc_main$Y;
+      const _component_OrderRefundPanel = __nuxt_component_9;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-gray-50 dark:bg-[#050505] pt-32 pb-20 px-6 transition-colors" }, _attrs))}><div class="max-w-4xl mx-auto">`);
       _push(ssrRenderComponent(_component_NuxtLink, {
         to: unref(localePath2)("/user/orders"),
@@ -25871,15 +27035,15 @@ const _sfc_main$x = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$x = _sfc_main$x.setup;
-_sfc_main$x.setup = (props, ctx) => {
+const _sfc_setup$y = _sfc_main$y.setup;
+_sfc_main$y.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/user/orders/[order_id].vue");
-  return _sfc_setup$x ? _sfc_setup$x(props, ctx) : void 0;
+  return _sfc_setup$y ? _sfc_setup$y(props, ctx) : void 0;
 };
 const __vite_glob_0_10 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$x
+  default: _sfc_main$y
 }, Symbol.toStringTag, { value: "Module" }));
 const theme$a = {
   "slots": {
@@ -25894,7 +27058,7 @@ const theme$a = {
     "last": ""
   }
 };
-const _sfc_main$w = {
+const _sfc_main$x = {
   __name: "UPagination",
   __ssrInlineRender: true,
   props: {
@@ -25957,7 +27121,7 @@ const _sfc_main$w = {
                       default: withCtx((_, _push4, _parent4, _scopeId3) => {
                         if (_push4) {
                           ssrRenderSlot(_ctx.$slots, "first", {}, () => {
-                            _push4(ssrRenderComponent(_sfc_main$X, {
+                            _push4(ssrRenderComponent(_sfc_main$Y, {
                               color: __props.color,
                               variant: __props.variant,
                               size: __props.size,
@@ -25968,7 +27132,7 @@ const _sfc_main$w = {
                         } else {
                           return [
                             renderSlot(_ctx.$slots, "first", {}, () => [
-                              createVNode(_sfc_main$X, {
+                              createVNode(_sfc_main$Y, {
                                 color: __props.color,
                                 variant: __props.variant,
                                 size: __props.size,
@@ -25993,7 +27157,7 @@ const _sfc_main$w = {
                       default: withCtx((_, _push4, _parent4, _scopeId3) => {
                         if (_push4) {
                           ssrRenderSlot(_ctx.$slots, "prev", {}, () => {
-                            _push4(ssrRenderComponent(_sfc_main$X, {
+                            _push4(ssrRenderComponent(_sfc_main$Y, {
                               color: __props.color,
                               variant: __props.variant,
                               size: __props.size,
@@ -26004,7 +27168,7 @@ const _sfc_main$w = {
                         } else {
                           return [
                             renderSlot(_ctx.$slots, "prev", {}, () => [
-                              createVNode(_sfc_main$X, {
+                              createVNode(_sfc_main$Y, {
                                 color: __props.color,
                                 variant: __props.variant,
                                 size: __props.size,
@@ -26033,7 +27197,7 @@ const _sfc_main$w = {
                         default: withCtx((_, _push4, _parent4, _scopeId3) => {
                           if (_push4) {
                             ssrRenderSlot(_ctx.$slots, "item", mergeProps({ ref_for: true }, { item, index: index2, page, pageCount }), () => {
-                              _push4(ssrRenderComponent(_sfc_main$X, {
+                              _push4(ssrRenderComponent(_sfc_main$Y, {
                                 color: page === item.value ? __props.activeColor : __props.color,
                                 variant: page === item.value ? __props.activeVariant : __props.variant,
                                 size: __props.size,
@@ -26046,7 +27210,7 @@ const _sfc_main$w = {
                           } else {
                             return [
                               renderSlot(_ctx.$slots, "item", mergeProps({ ref_for: true }, { item, index: index2, page, pageCount }), () => [
-                                createVNode(_sfc_main$X, {
+                                createVNode(_sfc_main$Y, {
                                   color: page === item.value ? __props.activeColor : __props.color,
                                   variant: page === item.value ? __props.activeVariant : __props.variant,
                                   size: __props.size,
@@ -26070,7 +27234,7 @@ const _sfc_main$w = {
                         default: withCtx((_, _push4, _parent4, _scopeId3) => {
                           if (_push4) {
                             ssrRenderSlot(_ctx.$slots, "ellipsis", { ui: ui.value }, () => {
-                              _push4(ssrRenderComponent(_sfc_main$X, {
+                              _push4(ssrRenderComponent(_sfc_main$Y, {
                                 as: "div",
                                 color: __props.color,
                                 variant: __props.variant,
@@ -26081,7 +27245,7 @@ const _sfc_main$w = {
                           } else {
                             return [
                               renderSlot(_ctx.$slots, "ellipsis", { ui: ui.value }, () => [
-                                createVNode(_sfc_main$X, {
+                                createVNode(_sfc_main$Y, {
                                   as: "div",
                                   color: __props.color,
                                   variant: __props.variant,
@@ -26107,7 +27271,7 @@ const _sfc_main$w = {
                       default: withCtx((_, _push4, _parent4, _scopeId3) => {
                         if (_push4) {
                           ssrRenderSlot(_ctx.$slots, "next", {}, () => {
-                            _push4(ssrRenderComponent(_sfc_main$X, {
+                            _push4(ssrRenderComponent(_sfc_main$Y, {
                               color: __props.color,
                               variant: __props.variant,
                               size: __props.size,
@@ -26118,7 +27282,7 @@ const _sfc_main$w = {
                         } else {
                           return [
                             renderSlot(_ctx.$slots, "next", {}, () => [
-                              createVNode(_sfc_main$X, {
+                              createVNode(_sfc_main$Y, {
                                 color: __props.color,
                                 variant: __props.variant,
                                 size: __props.size,
@@ -26143,7 +27307,7 @@ const _sfc_main$w = {
                       default: withCtx((_, _push4, _parent4, _scopeId3) => {
                         if (_push4) {
                           ssrRenderSlot(_ctx.$slots, "last", {}, () => {
-                            _push4(ssrRenderComponent(_sfc_main$X, {
+                            _push4(ssrRenderComponent(_sfc_main$Y, {
                               color: __props.color,
                               variant: __props.variant,
                               size: __props.size,
@@ -26154,7 +27318,7 @@ const _sfc_main$w = {
                         } else {
                           return [
                             renderSlot(_ctx.$slots, "last", {}, () => [
-                              createVNode(_sfc_main$X, {
+                              createVNode(_sfc_main$Y, {
                                 color: __props.color,
                                 variant: __props.variant,
                                 size: __props.size,
@@ -26180,7 +27344,7 @@ const _sfc_main$w = {
                     }, {
                       default: withCtx(() => [
                         renderSlot(_ctx.$slots, "first", {}, () => [
-                          createVNode(_sfc_main$X, {
+                          createVNode(_sfc_main$Y, {
                             color: __props.color,
                             variant: __props.variant,
                             size: __props.size,
@@ -26199,7 +27363,7 @@ const _sfc_main$w = {
                     }, {
                       default: withCtx(() => [
                         renderSlot(_ctx.$slots, "prev", {}, () => [
-                          createVNode(_sfc_main$X, {
+                          createVNode(_sfc_main$Y, {
                             color: __props.color,
                             variant: __props.variant,
                             size: __props.size,
@@ -26221,7 +27385,7 @@ const _sfc_main$w = {
                         }, {
                           default: withCtx(() => [
                             renderSlot(_ctx.$slots, "item", mergeProps({ ref_for: true }, { item, index: index2, page, pageCount }), () => [
-                              createVNode(_sfc_main$X, {
+                              createVNode(_sfc_main$Y, {
                                 color: page === item.value ? __props.activeColor : __props.color,
                                 variant: page === item.value ? __props.activeVariant : __props.variant,
                                 size: __props.size,
@@ -26241,7 +27405,7 @@ const _sfc_main$w = {
                         }, {
                           default: withCtx(() => [
                             renderSlot(_ctx.$slots, "ellipsis", { ui: ui.value }, () => [
-                              createVNode(_sfc_main$X, {
+                              createVNode(_sfc_main$Y, {
                                 as: "div",
                                 color: __props.color,
                                 variant: __props.variant,
@@ -26262,7 +27426,7 @@ const _sfc_main$w = {
                     }, {
                       default: withCtx(() => [
                         renderSlot(_ctx.$slots, "next", {}, () => [
-                          createVNode(_sfc_main$X, {
+                          createVNode(_sfc_main$Y, {
                             color: __props.color,
                             variant: __props.variant,
                             size: __props.size,
@@ -26281,7 +27445,7 @@ const _sfc_main$w = {
                     }, {
                       default: withCtx(() => [
                         renderSlot(_ctx.$slots, "last", {}, () => [
-                          createVNode(_sfc_main$X, {
+                          createVNode(_sfc_main$Y, {
                             color: __props.color,
                             variant: __props.variant,
                             size: __props.size,
@@ -26312,7 +27476,7 @@ const _sfc_main$w = {
                   }, {
                     default: withCtx(() => [
                       renderSlot(_ctx.$slots, "first", {}, () => [
-                        createVNode(_sfc_main$X, {
+                        createVNode(_sfc_main$Y, {
                           color: __props.color,
                           variant: __props.variant,
                           size: __props.size,
@@ -26331,7 +27495,7 @@ const _sfc_main$w = {
                   }, {
                     default: withCtx(() => [
                       renderSlot(_ctx.$slots, "prev", {}, () => [
-                        createVNode(_sfc_main$X, {
+                        createVNode(_sfc_main$Y, {
                           color: __props.color,
                           variant: __props.variant,
                           size: __props.size,
@@ -26353,7 +27517,7 @@ const _sfc_main$w = {
                       }, {
                         default: withCtx(() => [
                           renderSlot(_ctx.$slots, "item", mergeProps({ ref_for: true }, { item, index: index2, page, pageCount }), () => [
-                            createVNode(_sfc_main$X, {
+                            createVNode(_sfc_main$Y, {
                               color: page === item.value ? __props.activeColor : __props.color,
                               variant: page === item.value ? __props.activeVariant : __props.variant,
                               size: __props.size,
@@ -26373,7 +27537,7 @@ const _sfc_main$w = {
                       }, {
                         default: withCtx(() => [
                           renderSlot(_ctx.$slots, "ellipsis", { ui: ui.value }, () => [
-                            createVNode(_sfc_main$X, {
+                            createVNode(_sfc_main$Y, {
                               as: "div",
                               color: __props.color,
                               variant: __props.variant,
@@ -26394,7 +27558,7 @@ const _sfc_main$w = {
                   }, {
                     default: withCtx(() => [
                       renderSlot(_ctx.$slots, "next", {}, () => [
-                        createVNode(_sfc_main$X, {
+                        createVNode(_sfc_main$Y, {
                           color: __props.color,
                           variant: __props.variant,
                           size: __props.size,
@@ -26413,7 +27577,7 @@ const _sfc_main$w = {
                   }, {
                     default: withCtx(() => [
                       renderSlot(_ctx.$slots, "last", {}, () => [
-                        createVNode(_sfc_main$X, {
+                        createVNode(_sfc_main$Y, {
                           color: __props.color,
                           variant: __props.variant,
                           size: __props.size,
@@ -26435,11 +27599,11 @@ const _sfc_main$w = {
     };
   }
 };
-const _sfc_setup$w = _sfc_main$w.setup;
-_sfc_main$w.setup = (props, ctx) => {
+const _sfc_setup$x = _sfc_main$x.setup;
+_sfc_main$x.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Pagination.vue");
-  return _sfc_setup$w ? _sfc_setup$w(props, ctx) : void 0;
+  return _sfc_setup$x ? _sfc_setup$x(props, ctx) : void 0;
 };
 function usePagination(defaultPageSize = 15) {
   const page = ref(1);
@@ -26479,7 +27643,7 @@ function usePagination(defaultPageSize = 15) {
     clampPage
   };
 }
-const _sfc_main$v = /* @__PURE__ */ defineComponent({
+const _sfc_main$w = /* @__PURE__ */ defineComponent({
   __name: "index",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -26531,10 +27695,10 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
     watch(page, () => {
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UIcon = _sfc_main$10;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UButton = _sfc_main$X;
-      const _component_UPagination = _sfc_main$w;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UPagination = _sfc_main$x;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-[#050505] pt-32 pb-20 px-6" }, _attrs))}><div class="max-w-5xl mx-auto"><div class="flex items-center justify-between mb-10"><div><h1 class="text-3xl font-bold text-white mb-2">${ssrInterpolate(_ctx.$t("site.order.myOrders"))}</h1><p class="text-gray-400">${ssrInterpolate(_ctx.$t("site.order.myOrdersTips"))}</p></div><div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-full px-4 py-2">`);
       _push(ssrRenderComponent(_component_UIcon, {
         name: "ph:user-circle",
@@ -26796,15 +27960,15 @@ const _sfc_main$v = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$v = _sfc_main$v.setup;
-_sfc_main$v.setup = (props, ctx) => {
+const _sfc_setup$w = _sfc_main$w.setup;
+_sfc_main$w.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/user/orders/index.vue");
-  return _sfc_setup$v ? _sfc_setup$v(props, ctx) : void 0;
+  return _sfc_setup$w ? _sfc_setup$w(props, ctx) : void 0;
 };
 const __vite_glob_0_11 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$v
+  default: _sfc_main$w
 }, Symbol.toStringTag, { value: "Module" }));
 const theme$9 = {
   "slots": {
@@ -27151,7 +28315,7 @@ const theme$9 = {
     "variant": "outline"
   }
 };
-const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
+const _sfc_main$v = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
   __name: "USelect",
   __ssrInlineRender: true,
   props: {
@@ -27300,13 +28464,13 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                       ui: ui.value
                     }, () => {
                       if (unref(isLeading) && unref(leadingIconName)) {
-                        _push3(ssrRenderComponent(_sfc_main$10, {
+                        _push3(ssrRenderComponent(_sfc_main$11, {
                           name: unref(leadingIconName),
                           "data-slot": "leadingIcon",
                           class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
                         }, null, _parent3, _scopeId2));
                       } else if (!!__props.avatar) {
-                        _push3(ssrRenderComponent(_sfc_main$_, mergeProps({
+                        _push3(ssrRenderComponent(_sfc_main$$, mergeProps({
                           size: unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                         }, __props.avatar, {
                           "data-slot": "itemLeadingAvatar",
@@ -27345,7 +28509,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                       ui: ui.value
                     }, () => {
                       if (unref(trailingIconName)) {
-                        _push3(ssrRenderComponent(_sfc_main$10, {
+                        _push3(ssrRenderComponent(_sfc_main$11, {
                           name: unref(trailingIconName),
                           "data-slot": "trailingIcon",
                           class: ui.value.trailingIcon({ class: unref(uiProp)?.trailingIcon })
@@ -27370,12 +28534,12 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                         open,
                         ui: ui.value
                       }, () => [
-                        unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                        unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                           key: 0,
                           name: unref(leadingIconName),
                           "data-slot": "leadingIcon",
                           class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
-                        }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                        }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                           key: 1,
                           size: unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                         }, __props.avatar, {
@@ -27413,7 +28577,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                         open,
                         ui: ui.value
                       }, () => [
-                        unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                        unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                           key: 0,
                           name: unref(trailingIconName),
                           "data-slot": "trailingIcon",
@@ -27490,20 +28654,20 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                               ui: ui.value
                                             }, () => {
                                               if (isSelectItem(item) && item.icon) {
-                                                _push6(ssrRenderComponent(_sfc_main$10, {
+                                                _push6(ssrRenderComponent(_sfc_main$11, {
                                                   name: item.icon,
                                                   "data-slot": "itemLeadingIcon",
                                                   class: ui.value.itemLeadingIcon({ class: [unref(uiProp)?.itemLeadingIcon, item.ui?.itemLeadingIcon] })
                                                 }, null, _parent6, _scopeId5));
                                               } else if (isSelectItem(item) && item.avatar) {
-                                                _push6(ssrRenderComponent(_sfc_main$_, mergeProps({
+                                                _push6(ssrRenderComponent(_sfc_main$$, mergeProps({
                                                   size: item.ui?.itemLeadingAvatarSize || unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                                                 }, { ref_for: true }, item.avatar, {
                                                   "data-slot": "itemLeadingAvatar",
                                                   class: ui.value.itemLeadingAvatar({ class: [unref(uiProp)?.itemLeadingAvatar, item.ui?.itemLeadingAvatar] })
                                                 }), null, _parent6, _scopeId5));
                                               } else if (isSelectItem(item) && item.chip) {
-                                                _push6(ssrRenderComponent(_sfc_main$$, mergeProps({
+                                                _push6(ssrRenderComponent(_sfc_main$10, mergeProps({
                                                   size: item.ui?.itemLeadingChipSize || unref(uiProp)?.itemLeadingChipSize || ui.value.itemLeadingChipSize(),
                                                   inset: "",
                                                   standalone: ""
@@ -27562,14 +28726,14 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                             _push6(ssrRenderComponent(unref(SelectItemIndicator_default), { "as-child": "" }, {
                                               default: withCtx((_5, _push7, _parent7, _scopeId6) => {
                                                 if (_push7) {
-                                                  _push7(ssrRenderComponent(_sfc_main$10, {
+                                                  _push7(ssrRenderComponent(_sfc_main$11, {
                                                     name: __props.selectedIcon || unref(appConfig2).ui.icons.check,
                                                     "data-slot": "itemTrailingIcon",
                                                     class: ui.value.itemTrailingIcon({ class: [unref(uiProp)?.itemTrailingIcon, isSelectItem(item) && item.ui?.itemTrailingIcon] })
                                                   }, null, _parent7, _scopeId6));
                                                 } else {
                                                   return [
-                                                    createVNode(_sfc_main$10, {
+                                                    createVNode(_sfc_main$11, {
                                                       name: __props.selectedIcon || unref(appConfig2).ui.icons.check,
                                                       "data-slot": "itemTrailingIcon",
                                                       class: ui.value.itemTrailingIcon({ class: [unref(uiProp)?.itemTrailingIcon, isSelectItem(item) && item.ui?.itemTrailingIcon] })
@@ -27593,18 +28757,18 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                                 index: index2,
                                                 ui: ui.value
                                               }, () => [
-                                                isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                                                isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$11, {
                                                   key: 0,
                                                   name: item.icon,
                                                   "data-slot": "itemLeadingIcon",
                                                   class: ui.value.itemLeadingIcon({ class: [unref(uiProp)?.itemLeadingIcon, item.ui?.itemLeadingIcon] })
-                                                }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                                                }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                                                   key: 1,
                                                   size: item.ui?.itemLeadingAvatarSize || unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                                                 }, { ref_for: true }, item.avatar, {
                                                   "data-slot": "itemLeadingAvatar",
                                                   class: ui.value.itemLeadingAvatar({ class: [unref(uiProp)?.itemLeadingAvatar, item.ui?.itemLeadingAvatar] })
-                                                }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
+                                                }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$10, mergeProps({
                                                   key: 2,
                                                   size: item.ui?.itemLeadingChipSize || unref(uiProp)?.itemLeadingChipSize || ui.value.itemLeadingChipSize(),
                                                   inset: "",
@@ -27656,7 +28820,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                                 }),
                                                 createVNode(unref(SelectItemIndicator_default), { "as-child": "" }, {
                                                   default: withCtx(() => [
-                                                    createVNode(_sfc_main$10, {
+                                                    createVNode(_sfc_main$11, {
                                                       name: __props.selectedIcon || unref(appConfig2).ui.icons.check,
                                                       "data-slot": "itemTrailingIcon",
                                                       class: ui.value.itemTrailingIcon({ class: [unref(uiProp)?.itemTrailingIcon, isSelectItem(item) && item.ui?.itemTrailingIcon] })
@@ -27713,18 +28877,18 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                               index: index2,
                                               ui: ui.value
                                             }, () => [
-                                              isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                                              isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$11, {
                                                 key: 0,
                                                 name: item.icon,
                                                 "data-slot": "itemLeadingIcon",
                                                 class: ui.value.itemLeadingIcon({ class: [unref(uiProp)?.itemLeadingIcon, item.ui?.itemLeadingIcon] })
-                                              }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                                              }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                                                 key: 1,
                                                 size: item.ui?.itemLeadingAvatarSize || unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                                               }, { ref_for: true }, item.avatar, {
                                                 "data-slot": "itemLeadingAvatar",
                                                 class: ui.value.itemLeadingAvatar({ class: [unref(uiProp)?.itemLeadingAvatar, item.ui?.itemLeadingAvatar] })
-                                              }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
+                                              }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$10, mergeProps({
                                                 key: 2,
                                                 size: item.ui?.itemLeadingChipSize || unref(uiProp)?.itemLeadingChipSize || ui.value.itemLeadingChipSize(),
                                                 inset: "",
@@ -27776,7 +28940,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                               }),
                                               createVNode(unref(SelectItemIndicator_default), { "as-child": "" }, {
                                                 default: withCtx(() => [
-                                                  createVNode(_sfc_main$10, {
+                                                  createVNode(_sfc_main$11, {
                                                     name: __props.selectedIcon || unref(appConfig2).ui.icons.check,
                                                     "data-slot": "itemTrailingIcon",
                                                     class: ui.value.itemTrailingIcon({ class: [unref(uiProp)?.itemTrailingIcon, isSelectItem(item) && item.ui?.itemTrailingIcon] })
@@ -27860,18 +29024,18 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                               index: index2,
                                               ui: ui.value
                                             }, () => [
-                                              isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                                              isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$11, {
                                                 key: 0,
                                                 name: item.icon,
                                                 "data-slot": "itemLeadingIcon",
                                                 class: ui.value.itemLeadingIcon({ class: [unref(uiProp)?.itemLeadingIcon, item.ui?.itemLeadingIcon] })
-                                              }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                                              }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                                                 key: 1,
                                                 size: item.ui?.itemLeadingAvatarSize || unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                                               }, { ref_for: true }, item.avatar, {
                                                 "data-slot": "itemLeadingAvatar",
                                                 class: ui.value.itemLeadingAvatar({ class: [unref(uiProp)?.itemLeadingAvatar, item.ui?.itemLeadingAvatar] })
-                                              }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
+                                              }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$10, mergeProps({
                                                 key: 2,
                                                 size: item.ui?.itemLeadingChipSize || unref(uiProp)?.itemLeadingChipSize || ui.value.itemLeadingChipSize(),
                                                 inset: "",
@@ -27923,7 +29087,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                               }),
                                               createVNode(unref(SelectItemIndicator_default), { "as-child": "" }, {
                                                 default: withCtx(() => [
-                                                  createVNode(_sfc_main$10, {
+                                                  createVNode(_sfc_main$11, {
                                                     name: __props.selectedIcon || unref(appConfig2).ui.icons.check,
                                                     "data-slot": "itemTrailingIcon",
                                                     class: ui.value.itemTrailingIcon({ class: [unref(uiProp)?.itemTrailingIcon, isSelectItem(item) && item.ui?.itemTrailingIcon] })
@@ -28011,18 +29175,18 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                             index: index2,
                                             ui: ui.value
                                           }, () => [
-                                            isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                                            isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$11, {
                                               key: 0,
                                               name: item.icon,
                                               "data-slot": "itemLeadingIcon",
                                               class: ui.value.itemLeadingIcon({ class: [unref(uiProp)?.itemLeadingIcon, item.ui?.itemLeadingIcon] })
-                                            }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                                            }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                                               key: 1,
                                               size: item.ui?.itemLeadingAvatarSize || unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                                             }, { ref_for: true }, item.avatar, {
                                               "data-slot": "itemLeadingAvatar",
                                               class: ui.value.itemLeadingAvatar({ class: [unref(uiProp)?.itemLeadingAvatar, item.ui?.itemLeadingAvatar] })
-                                            }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
+                                            }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$10, mergeProps({
                                               key: 2,
                                               size: item.ui?.itemLeadingChipSize || unref(uiProp)?.itemLeadingChipSize || ui.value.itemLeadingChipSize(),
                                               inset: "",
@@ -28074,7 +29238,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                             }),
                                             createVNode(unref(SelectItemIndicator_default), { "as-child": "" }, {
                                               default: withCtx(() => [
-                                                createVNode(_sfc_main$10, {
+                                                createVNode(_sfc_main$11, {
                                                   name: __props.selectedIcon || unref(appConfig2).ui.icons.check,
                                                   "data-slot": "itemTrailingIcon",
                                                   class: ui.value.itemTrailingIcon({ class: [unref(uiProp)?.itemTrailingIcon, isSelectItem(item) && item.ui?.itemTrailingIcon] })
@@ -28127,12 +29291,12 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                       open,
                       ui: ui.value
                     }, () => [
-                      unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                      unref(isLeading) && unref(leadingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                         key: 0,
                         name: unref(leadingIconName),
                         "data-slot": "leadingIcon",
                         class: ui.value.leadingIcon({ class: unref(uiProp)?.leadingIcon })
-                      }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                      }, null, 8, ["name", "class"])) : !!__props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                         key: 1,
                         size: unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                       }, __props.avatar, {
@@ -28170,7 +29334,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                       open,
                       ui: ui.value
                     }, () => [
-                      unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$10, {
+                      unref(trailingIconName) ? (openBlock(), createBlock(_sfc_main$11, {
                         key: 0,
                         name: unref(trailingIconName),
                         "data-slot": "trailingIcon",
@@ -28239,18 +29403,18 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                           index: index2,
                                           ui: ui.value
                                         }, () => [
-                                          isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                                          isSelectItem(item) && item.icon ? (openBlock(), createBlock(_sfc_main$11, {
                                             key: 0,
                                             name: item.icon,
                                             "data-slot": "itemLeadingIcon",
                                             class: ui.value.itemLeadingIcon({ class: [unref(uiProp)?.itemLeadingIcon, item.ui?.itemLeadingIcon] })
-                                          }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                                          }, null, 8, ["name", "class"])) : isSelectItem(item) && item.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                                             key: 1,
                                             size: item.ui?.itemLeadingAvatarSize || unref(uiProp)?.itemLeadingAvatarSize || ui.value.itemLeadingAvatarSize()
                                           }, { ref_for: true }, item.avatar, {
                                             "data-slot": "itemLeadingAvatar",
                                             class: ui.value.itemLeadingAvatar({ class: [unref(uiProp)?.itemLeadingAvatar, item.ui?.itemLeadingAvatar] })
-                                          }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
+                                          }), null, 16, ["size", "class"])) : isSelectItem(item) && item.chip ? (openBlock(), createBlock(_sfc_main$10, mergeProps({
                                             key: 2,
                                             size: item.ui?.itemLeadingChipSize || unref(uiProp)?.itemLeadingChipSize || ui.value.itemLeadingChipSize(),
                                             inset: "",
@@ -28302,7 +29466,7 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                                           }),
                                           createVNode(unref(SelectItemIndicator_default), { "as-child": "" }, {
                                             default: withCtx(() => [
-                                              createVNode(_sfc_main$10, {
+                                              createVNode(_sfc_main$11, {
                                                 name: __props.selectedIcon || unref(appConfig2).ui.icons.check,
                                                 "data-slot": "itemTrailingIcon",
                                                 class: ui.value.itemTrailingIcon({ class: [unref(uiProp)?.itemTrailingIcon, isSelectItem(item) && item.ui?.itemTrailingIcon] })
@@ -28341,13 +29505,13 @@ const _sfc_main$u = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     };
   }
 });
-const _sfc_setup$u = _sfc_main$u.setup;
-_sfc_main$u.setup = (props, ctx) => {
+const _sfc_setup$v = _sfc_main$v.setup;
+_sfc_main$v.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Select.vue");
-  return _sfc_setup$u ? _sfc_setup$u(props, ctx) : void 0;
+  return _sfc_setup$v ? _sfc_setup$v(props, ctx) : void 0;
 };
-const _sfc_main$t = /* @__PURE__ */ defineComponent({
+const _sfc_main$u = /* @__PURE__ */ defineComponent({
   __name: "index",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -28558,14 +29722,14 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
       }
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_NuxtLink = __nuxt_component_3$1;
-      const _component_UButton = _sfc_main$X;
-      const _component_UIcon = _sfc_main$10;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UModal = _sfc_main$L;
-      const _component_UFormField = _sfc_main$F;
-      const _component_UInput = _sfc_main$D;
-      const _component_USelect = _sfc_main$u;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UModal = _sfc_main$M;
+      const _component_UFormField = _sfc_main$G;
+      const _component_UInput = _sfc_main$E;
+      const _component_USelect = _sfc_main$v;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-screen bg-[#050505] pt-32 pb-20 px-6" }, _attrs))}><div class="max-w-3xl mx-auto"><div class="flex items-center justify-between mb-8 gap-4 flex-wrap"><div><h1 class="text-3xl font-bold text-white mb-2">${ssrInterpolate(titleLabel.value)}</h1><p class="text-gray-400">${ssrInterpolate(subtitleLabel.value)}</p></div><div class="flex items-center gap-2.5">`);
       _push(ssrRenderComponent(_component_NuxtLink, {
         to: unref(localePath2)("/user/account")
@@ -29179,15 +30343,15 @@ const _sfc_main$t = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$t = _sfc_main$t.setup;
-_sfc_main$t.setup = (props, ctx) => {
+const _sfc_setup$u = _sfc_main$u.setup;
+_sfc_main$u.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("core/pages/user/tokens/index.vue");
-  return _sfc_setup$t ? _sfc_setup$t(props, ctx) : void 0;
+  return _sfc_setup$u ? _sfc_setup$u(props, ctx) : void 0;
 };
 const __vite_glob_0_12 = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  default: _sfc_main$t
+  default: _sfc_main$u
 }, Symbol.toStringTag, { value: "Module" }));
 const name$3 = "GoPanel 管理";
 const pages = [{ "key": "appstore", "title": "应用商店", "description": "应用列表管理、上游数据同步与一键构建最新包。", "route": "/admin/extensions/appstore", "component": "appstore.vue", "icon": "ph:squares-four", "order": 5 }, { "key": "installs", "title": "安装与升级统计", "description": "按服务器查看安装/升级量、IP 与地区分布，以及每台服务器的安装升级记录。", "route": "/admin/extensions/installs", "component": "install-stats.vue", "icon": "ph:chart-line-up", "order": 10 }, { "key": "monitors", "title": "监控目标", "description": "查看全部监控目标（含面板自动接入的服务器）及其在线状态。", "route": "/admin/extensions/monitors", "component": "monitors.vue", "icon": "ph:crosshair", "order": 15 }];
@@ -29213,7 +30377,7 @@ const corePageModules = Object.fromEntries(Object.entries(/* @__PURE__ */ Object
   "/core/pages/user/tokens/index.vue": __vite_glob_0_12
 })).map(([file, module]) => [file.replace("/", "../"), module]));
 const themePageModules = {
-  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/pages/about.vue": () => import('./about-Ci_koyfR.mjs'), "/themes/panel/pages/auth/login.vue": () => import('./login-CKzo8mWq.mjs'), "/themes/panel/pages/auth/register.vue": () => import('./register-SYCvmZ0_.mjs'), "/themes/panel/pages/blog/[slug].vue": () => import('./_slug_-BpJbhgGN.mjs'), "/themes/panel/pages/blog/category/[slug].vue": () => import('./_slug_-DoSP9WPb.mjs'), "/themes/panel/pages/blog/index.vue": () => import('./index-BJGL54r6.mjs'), "/themes/panel/pages/changelog.vue": () => import('./changelog-F4C_zdSo.mjs'), "/themes/panel/pages/docs/[slug].vue": () => import('./_slug_-BLArNHAA.mjs'), "/themes/panel/pages/docs/index.vue": () => import('./index-CKD08L6G.mjs'), "/themes/panel/pages/features.vue": () => import('./features-FWi5e2Op.mjs'), "/themes/panel/pages/index.vue": () => import('./index-DUA-I6F3.mjs'), "/themes/panel/pages/licenses.vue": () => import('./licenses-Dm9oyy_h.mjs'), "/themes/panel/pages/pricing.vue": () => import('./pricing-JredsJtN.mjs'), "/themes/panel/pages/privacy.vue": () => import('./privacy-CmHr5Nki.mjs'), "/themes/panel/pages/products/[slug].vue": () => import('./_slug_-DUyzKnjR.mjs'), "/themes/panel/pages/products/index.vue": () => import('./index-CL2Q-ZeP.mjs'), "/themes/panel/pages/refund.vue": () => import('./refund-fHYrjcOu.mjs'), "/themes/panel/pages/terms.vue": () => import('./terms-CyvhjTcS.mjs'), "/themes/panel/pages/user/dashboard.vue": () => import('./dashboard-B_BwO2wG.mjs'), "/themes/panel/pages/user/index.vue": () => import('./index-9b1m8rQp.mjs'), "/themes/panel/pages/user/layout.vue": () => import('./layout-Crky-whh.mjs'), "/themes/panel/pages/user/monitors.vue": () => import('./monitors-YAe2r_m3.mjs'), "/themes/panel/pages/user/notify.vue": () => import('./notify-Bs4Nqwnq.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
+  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/pages/about.vue": () => import('./about-Cq6OQoIj.mjs'), "/themes/panel/pages/auth/login.vue": () => import('./login-CprGbk7r.mjs'), "/themes/panel/pages/auth/register.vue": () => import('./register-CeHKbrB4.mjs'), "/themes/panel/pages/blog/[slug].vue": () => import('./_slug_-DLWshGgm.mjs'), "/themes/panel/pages/blog/category/[slug].vue": () => import('./_slug_-CftPa0OW.mjs'), "/themes/panel/pages/blog/index.vue": () => import('./index-DLa7uwsv.mjs'), "/themes/panel/pages/changelog.vue": () => import('./changelog-BRLTWoCq.mjs'), "/themes/panel/pages/docs/[slug].vue": () => import('./_slug_-o0BsZmvJ.mjs'), "/themes/panel/pages/docs/index.vue": () => import('./index-DaOgh_tx.mjs'), "/themes/panel/pages/features.vue": () => import('./features-CuI84CVi.mjs'), "/themes/panel/pages/index.vue": () => import('./index-r9P5tEwf.mjs'), "/themes/panel/pages/licenses.vue": () => import('./licenses-C49k0NGc.mjs'), "/themes/panel/pages/pricing.vue": () => import('./pricing-BJl54uu_.mjs'), "/themes/panel/pages/privacy.vue": () => import('./privacy-Doje-tb7.mjs'), "/themes/panel/pages/products/[slug].vue": () => import('./_slug_-CUyRgs6z.mjs'), "/themes/panel/pages/products/index.vue": () => import('./index-eDL5RFp9.mjs'), "/themes/panel/pages/refund.vue": () => import('./refund-C3Vf6bXN.mjs'), "/themes/panel/pages/terms.vue": () => import('./terms-MmZcR5Ew.mjs'), "/themes/panel/pages/user/dashboard.vue": () => import('./dashboard-fhlXEmWk.mjs'), "/themes/panel/pages/user/index.vue": () => import('./index-ClIXu4Rx.mjs'), "/themes/panel/pages/user/layout.vue": () => import('./layout-DLAPYhZJ.mjs'), "/themes/panel/pages/user/monitors.vue": () => import('./monitors-t12rLLXL.mjs'), "/themes/panel/pages/user/notify.vue": () => import('./notify-CMXyIH9T.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeAdminManifestModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
@@ -29221,7 +30385,7 @@ const themeAdminManifestModules = {
   })).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeAdminPageModules = {
-  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/admin/pages/appstore.vue": () => import('./appstore-CjNvmS2T.mjs'), "/themes/panel/admin/pages/install-stats.vue": () => import('./install-stats-CcLj62kQ.mjs'), "/themes/panel/admin/pages/monitors.vue": () => import('./monitors-CT5dYX6O.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
+  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/admin/pages/appstore.vue": () => import('./appstore-By_DYY0h.mjs'), "/themes/panel/admin/pages/install-stats.vue": () => import('./install-stats-CAbLE2bT.mjs'), "/themes/panel/admin/pages/monitors.vue": () => import('./monitors-Dm8-slE1.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeAdminLocaleEnModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({})).map(([file, module]) => [file.replace("/", "../"), module]))
@@ -29230,7 +30394,7 @@ const themeAdminLocaleZhModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({})).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeLayoutLoaders = {
-  "panel": () => import('./default-BM5Ghr3g.mjs')
+  "panel": () => import('./default-DARXEY8b.mjs')
 };
 const pageLayoutMeta = { "../core/pages/payment/[order_id].vue": { "layout": false }, "../core/pages/user/mcp-authorize/index.vue": { "directoryLayout": false } };
 const schemaVersion$2 = 1;
@@ -29452,7 +30616,7 @@ const theme$8 = {
     "loadingAnimation": "carousel"
   }
 };
-const _sfc_main$s = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
+const _sfc_main$t = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
   __name: "UTable",
   __ssrInlineRender: true,
   props: /* @__PURE__ */ mergeModels({
@@ -30223,18 +31387,18 @@ const _sfc_main$s = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     };
   }
 });
-const _sfc_setup$s = _sfc_main$s.setup;
-_sfc_main$s.setup = (props, ctx) => {
+const _sfc_setup$t = _sfc_main$t.setup;
+_sfc_main$t.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Table.vue");
-  return _sfc_setup$s ? _sfc_setup$s(props, ctx) : void 0;
+  return _sfc_setup$t ? _sfc_setup$t(props, ctx) : void 0;
 };
-const _sfc_main$r = /* @__PURE__ */ defineComponent({
+const _sfc_main$s = /* @__PURE__ */ defineComponent({
   __name: "catalog",
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const RichEditor = defineAsyncComponent(() => import('./RichEditor-CutNGj6G.mjs'));
+    const RichEditor = defineAsyncComponent(() => import('./RichEditor-YnMIYqTO.mjs'));
     const copyItem = (item) => ({
       id: item?.id || "",
       name: item?.name || "",
@@ -30723,16 +31887,16 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
       }
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_UFormField = _sfc_main$F;
-      const _component_UInput = _sfc_main$D;
-      const _component_USelect = _sfc_main$u;
-      const _component_UTable = _sfc_main$s;
-      const _component_UIcon = _sfc_main$10;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UPagination = _sfc_main$w;
-      const _component_UModal = _sfc_main$L;
-      const _component_UTextarea = _sfc_main$E;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UFormField = _sfc_main$G;
+      const _component_UInput = _sfc_main$E;
+      const _component_USelect = _sfc_main$v;
+      const _component_UTable = _sfc_main$t;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UPagination = _sfc_main$x;
+      const _component_UModal = _sfc_main$M;
+      const _component_UTextarea = _sfc_main$F;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "space-y-6 pb-8" }, _attrs))}><div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><div><h1 class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">${ssrInterpolate(unref(text2).title)}</h1><p class="mt-2 text-sm text-gray-500 dark:text-gray-400">${ssrInterpolate(unref(text2).pageDescription)}</p></div>`);
       _push(ssrRenderComponent(_component_UButton, {
         icon: "ph:plus",
@@ -32595,11 +33759,11 @@ const _sfc_main$r = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$r = _sfc_main$r.setup;
-_sfc_main$r.setup = (props, ctx) => {
+const _sfc_setup$s = _sfc_main$s.setup;
+_sfc_main$s.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/apps/admin/pages/catalog.vue");
-  return _sfc_setup$r ? _sfc_setup$r(props, ctx) : void 0;
+  return _sfc_setup$s ? _sfc_setup$s(props, ctx) : void 0;
 };
 const theme$7 = {
   "slots": {
@@ -32628,7 +33792,7 @@ const theme$7 = {
     "variant": "outline"
   }
 };
-const _sfc_main$q = {
+const _sfc_main$r = {
   __name: "UCard",
   __ssrInlineRender: true,
   props: {
@@ -32705,13 +33869,13 @@ const _sfc_main$q = {
     };
   }
 };
-const _sfc_setup$q = _sfc_main$q.setup;
-_sfc_main$q.setup = (props, ctx) => {
+const _sfc_setup$r = _sfc_main$r.setup;
+_sfc_main$r.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Card.vue");
-  return _sfc_setup$q ? _sfc_setup$q(props, ctx) : void 0;
+  return _sfc_setup$r ? _sfc_setup$r(props, ctx) : void 0;
 };
-const _sfc_main$p = /* @__PURE__ */ defineComponent({
+const _sfc_main$q = /* @__PURE__ */ defineComponent({
   __name: "telemetry",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -32757,10 +33921,10 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
       windowDays.value = days;
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UAlert = _sfc_main$z;
-      const _component_UCard = _sfc_main$q;
-      const _component_UIcon = _sfc_main$10;
-      const _component_UButton = _sfc_main$X;
+      const _component_UAlert = _sfc_main$A;
+      const _component_UCard = _sfc_main$r;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UButton = _sfc_main$Y;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "space-y-6" }, _attrs))}>`);
       if (unref(errorMsg)) {
         _push(ssrRenderComponent(_component_UAlert, {
@@ -32981,16 +34145,16 @@ const _sfc_main$p = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$p = _sfc_main$p.setup;
-_sfc_main$p.setup = (props, ctx) => {
+const _sfc_setup$q = _sfc_main$q.setup;
+_sfc_main$q.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/apps/admin/pages/telemetry.vue");
-  return _sfc_setup$p ? _sfc_setup$p(props, ctx) : void 0;
+  return _sfc_setup$q ? _sfc_setup$q(props, ctx) : void 0;
 };
 const theme$6 = {
   "base": "animate-pulse rounded-md bg-elevated"
 };
-const _sfc_main$o = {
+const _sfc_main$p = {
   __name: "USkeleton",
   __ssrInlineRender: true,
   props: {
@@ -33026,11 +34190,11 @@ const _sfc_main$o = {
     };
   }
 };
-const _sfc_setup$o = _sfc_main$o.setup;
-_sfc_main$o.setup = (props, ctx) => {
+const _sfc_setup$p = _sfc_main$p.setup;
+_sfc_main$p.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Skeleton.vue");
-  return _sfc_setup$o ? _sfc_setup$o(props, ctx) : void 0;
+  return _sfc_setup$p ? _sfc_setup$p(props, ctx) : void 0;
 };
 const theme$5 = {
   "slots": {
@@ -33099,7 +34263,7 @@ const theme$5 = {
     "size": "md"
   }
 };
-const _sfc_main$n = {
+const _sfc_main$o = {
   __name: "UEmpty",
   __ssrInlineRender: true,
   props: {
@@ -33136,7 +34300,7 @@ const _sfc_main$n = {
               ssrRenderSlot(_ctx.$slots, "header", {}, () => {
                 ssrRenderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => {
                   if (__props.icon || __props.avatar) {
-                    _push2(ssrRenderComponent(_sfc_main$_, mergeProps({ icon: __props.icon }, typeof __props.avatar === "object" ? __props.avatar : {}, {
+                    _push2(ssrRenderComponent(_sfc_main$$, mergeProps({ icon: __props.icon }, typeof __props.avatar === "object" ? __props.avatar : {}, {
                       "data-slot": "avatar",
                       class: ui.value.avatar({ class: unref(uiProp)?.avatar })
                     }), null, _parent2, _scopeId));
@@ -33175,7 +34339,7 @@ const _sfc_main$n = {
                   ssrRenderSlot(_ctx.$slots, "actions", {}, () => {
                     _push2(`<!--[-->`);
                     ssrRenderList(__props.actions, (action, index2) => {
-                      _push2(ssrRenderComponent(_sfc_main$X, mergeProps({
+                      _push2(ssrRenderComponent(_sfc_main$Y, mergeProps({
                         key: index2,
                         size: __props.size
                       }, { ref_for: true }, action), null, _parent2, _scopeId));
@@ -33207,7 +34371,7 @@ const _sfc_main$n = {
               }, [
                 renderSlot(_ctx.$slots, "header", {}, () => [
                   renderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => [
-                    __props.icon || __props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                    __props.icon || __props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                       key: 0,
                       icon: __props.icon
                     }, typeof __props.avatar === "object" ? __props.avatar : {}, {
@@ -33248,7 +34412,7 @@ const _sfc_main$n = {
                   }, [
                     renderSlot(_ctx.$slots, "actions", {}, () => [
                       (openBlock(true), createBlock(Fragment, null, renderList(__props.actions, (action, index2) => {
-                        return openBlock(), createBlock(_sfc_main$X, mergeProps({
+                        return openBlock(), createBlock(_sfc_main$Y, mergeProps({
                           key: index2,
                           size: __props.size
                         }, { ref_for: true }, action), null, 16, ["size"]);
@@ -33272,11 +34436,11 @@ const _sfc_main$n = {
     };
   }
 };
-const _sfc_setup$n = _sfc_main$n.setup;
-_sfc_main$n.setup = (props, ctx) => {
+const _sfc_setup$o = _sfc_main$o.setup;
+_sfc_main$o.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Empty.vue");
-  return _sfc_setup$n ? _sfc_setup$n(props, ctx) : void 0;
+  return _sfc_setup$o ? _sfc_setup$o(props, ctx) : void 0;
 };
 const theme$4 = {
   "slots": {
@@ -33486,7 +34650,7 @@ const theme$4 = {
     "indicator": "start"
   }
 };
-const _sfc_main$m = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
+const _sfc_main$n = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
   __name: "UCheckbox",
   __ssrInlineRender: true,
   props: {
@@ -33565,13 +34729,13 @@ const _sfc_main$m = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                     default: withCtx((_2, _push4, _parent4, _scopeId3) => {
                       if (_push4) {
                         if (state === "indeterminate") {
-                          _push4(ssrRenderComponent(_sfc_main$10, {
+                          _push4(ssrRenderComponent(_sfc_main$11, {
                             name: __props.indeterminateIcon || unref(appConfig2).ui.icons.minus,
                             "data-slot": "icon",
                             class: ui.value.icon({ class: unref(uiProp)?.icon })
                           }, null, _parent4, _scopeId3));
                         } else {
-                          _push4(ssrRenderComponent(_sfc_main$10, {
+                          _push4(ssrRenderComponent(_sfc_main$11, {
                             name: __props.icon || unref(appConfig2).ui.icons.check,
                             "data-slot": "icon",
                             class: ui.value.icon({ class: unref(uiProp)?.icon })
@@ -33579,12 +34743,12 @@ const _sfc_main$m = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                         }
                       } else {
                         return [
-                          state === "indeterminate" ? (openBlock(), createBlock(_sfc_main$10, {
+                          state === "indeterminate" ? (openBlock(), createBlock(_sfc_main$11, {
                             key: 0,
                             name: __props.indeterminateIcon || unref(appConfig2).ui.icons.minus,
                             "data-slot": "icon",
                             class: ui.value.icon({ class: unref(uiProp)?.icon })
-                          }, null, 8, ["name", "class"])) : (openBlock(), createBlock(_sfc_main$10, {
+                          }, null, 8, ["name", "class"])) : (openBlock(), createBlock(_sfc_main$11, {
                             key: 1,
                             name: __props.icon || unref(appConfig2).ui.icons.check,
                             "data-slot": "icon",
@@ -33602,12 +34766,12 @@ const _sfc_main$m = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                       class: ui.value.indicator({ class: unref(uiProp)?.indicator })
                     }, {
                       default: withCtx(() => [
-                        state === "indeterminate" ? (openBlock(), createBlock(_sfc_main$10, {
+                        state === "indeterminate" ? (openBlock(), createBlock(_sfc_main$11, {
                           key: 0,
                           name: __props.indeterminateIcon || unref(appConfig2).ui.icons.minus,
                           "data-slot": "icon",
                           class: ui.value.icon({ class: unref(uiProp)?.icon })
-                        }, null, 8, ["name", "class"])) : (openBlock(), createBlock(_sfc_main$10, {
+                        }, null, 8, ["name", "class"])) : (openBlock(), createBlock(_sfc_main$11, {
                           key: 1,
                           name: __props.icon || unref(appConfig2).ui.icons.check,
                           "data-slot": "icon",
@@ -33680,12 +34844,12 @@ const _sfc_main$m = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
                       class: ui.value.indicator({ class: unref(uiProp)?.indicator })
                     }, {
                       default: withCtx(() => [
-                        state === "indeterminate" ? (openBlock(), createBlock(_sfc_main$10, {
+                        state === "indeterminate" ? (openBlock(), createBlock(_sfc_main$11, {
                           key: 0,
                           name: __props.indeterminateIcon || unref(appConfig2).ui.icons.minus,
                           "data-slot": "icon",
                           class: ui.value.icon({ class: unref(uiProp)?.icon })
-                        }, null, 8, ["name", "class"])) : (openBlock(), createBlock(_sfc_main$10, {
+                        }, null, 8, ["name", "class"])) : (openBlock(), createBlock(_sfc_main$11, {
                           key: 1,
                           name: __props.icon || unref(appConfig2).ui.icons.check,
                           "data-slot": "icon",
@@ -33734,11 +34898,11 @@ const _sfc_main$m = /* @__PURE__ */ Object.assign({ inheritAttrs: false }, {
     };
   }
 });
-const _sfc_setup$m = _sfc_main$m.setup;
-_sfc_main$m.setup = (props, ctx) => {
+const _sfc_setup$n = _sfc_main$n.setup;
+_sfc_main$n.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue");
-  return _sfc_setup$m ? _sfc_setup$m(props, ctx) : void 0;
+  return _sfc_setup$n ? _sfc_setup$n(props, ctx) : void 0;
 };
 const messages = {
   en: {
@@ -33854,7 +35018,7 @@ function errorReason(error) {
   }
   return "failed";
 }
-const _sfc_main$l = /* @__PURE__ */ defineComponent({
+const _sfc_main$m = /* @__PURE__ */ defineComponent({
   __name: "SaaSWorkspace",
   __ssrInlineRender: true,
   props: {
@@ -33869,7 +35033,7 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
     [__temp, __restore] = withAsyncContext(() => loadAdmin()), await __temp, __restore();
     const visibleEntries = computed(() => ["stores", "settings", "applications", "themes", "connection", "licenses", "leads"].filter((key) => hasPerm(`plugin:shopark:${key}:view`)).map((key) => ({ key, label: text2.value[key] })));
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
+      const _component_UButton = _sfc_main$Y;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "space-y-6 pb-8" }, _attrs))}><div class="flex flex-wrap items-center justify-between gap-3"><div><p class="mb-1 text-sm text-muted">${ssrInterpolate(text2.value.management)}</p><h1 class="text-2xl font-semibold text-highlighted">${ssrInterpolate(__props.title)}</h1></div>`);
       ssrRenderSlot(_ctx.$slots, "actions", {}, null, _push, _parent);
       _push(`</div><nav class="flex flex-wrap gap-2"${ssrRenderAttr("aria-label", text2.value.management)}><!--[-->`);
@@ -33888,13 +35052,13 @@ const _sfc_main$l = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$l = _sfc_main$l.setup;
-_sfc_main$l.setup = (props, ctx) => {
+const _sfc_setup$m = _sfc_main$m.setup;
+_sfc_main$m.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/components/SaaSWorkspace.vue");
-  return _sfc_setup$l ? _sfc_setup$l(props, ctx) : void 0;
+  return _sfc_setup$m ? _sfc_setup$m(props, ctx) : void 0;
 };
-const _sfc_main$k = /* @__PURE__ */ defineComponent({
+const _sfc_main$l = /* @__PURE__ */ defineComponent({
   __name: "SaaSResources",
   __ssrInlineRender: true,
   props: {
@@ -33968,16 +35132,16 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
       }
     }
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_UInput = _sfc_main$D;
-      const _component_USkeleton = _sfc_main$o;
-      const _component_UAlert = _sfc_main$z;
-      const _component_UCard = _sfc_main$q;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UEmpty = _sfc_main$n;
-      const _component_UModal = _sfc_main$L;
-      const _component_UCheckbox = _sfc_main$m;
-      _push(ssrRenderComponent(_sfc_main$l, mergeProps({
+      const _component_UButton = _sfc_main$Y;
+      const _component_UInput = _sfc_main$E;
+      const _component_USkeleton = _sfc_main$p;
+      const _component_UAlert = _sfc_main$A;
+      const _component_UCard = _sfc_main$r;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UEmpty = _sfc_main$o;
+      const _component_UModal = _sfc_main$M;
+      const _component_UCheckbox = _sfc_main$n;
+      _push(ssrRenderComponent(_sfc_main$m, mergeProps({
         title: title2.value,
         active: __props.kind
       }, _attrs), {
@@ -34886,28 +36050,28 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$k = _sfc_main$k.setup;
-_sfc_main$k.setup = (props, ctx) => {
+const _sfc_setup$l = _sfc_main$l.setup;
+_sfc_main$l.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/components/SaaSResources.vue");
-  return _sfc_setup$k ? _sfc_setup$k(props, ctx) : void 0;
+  return _sfc_setup$l ? _sfc_setup$l(props, ctx) : void 0;
 };
-const _sfc_main$j = /* @__PURE__ */ defineComponent({
+const _sfc_main$k = /* @__PURE__ */ defineComponent({
   __name: "applications",
   __ssrInlineRender: true,
   setup(__props) {
     return (_ctx, _push, _parent, _attrs) => {
-      _push(ssrRenderComponent(_sfc_main$k, mergeProps({ kind: "applications" }, _attrs), null, _parent));
+      _push(ssrRenderComponent(_sfc_main$l, mergeProps({ kind: "applications" }, _attrs), null, _parent));
     };
   }
 });
-const _sfc_setup$j = _sfc_main$j.setup;
-_sfc_main$j.setup = (props, ctx) => {
+const _sfc_setup$k = _sfc_main$k.setup;
+_sfc_main$k.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/pages/applications.vue");
-  return _sfc_setup$j ? _sfc_setup$j(props, ctx) : void 0;
+  return _sfc_setup$k ? _sfc_setup$k(props, ctx) : void 0;
 };
-const _sfc_main$i = /* @__PURE__ */ defineComponent({
+const _sfc_main$j = /* @__PURE__ */ defineComponent({
   __name: "connection",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -35053,10 +36217,10 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
       return Object.entries(check.detail).filter(([_, v]) => v !== void 0 && v !== null && v !== "").map(([k, v]) => `${k}: ${v}`).join("  ·  ");
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_USkeleton = _sfc_main$o;
-      const _component_UAlert = _sfc_main$z;
-      const _component_UIcon = _sfc_main$10;
+      const _component_UButton = _sfc_main$Y;
+      const _component_USkeleton = _sfc_main$p;
+      const _component_UAlert = _sfc_main$A;
+      const _component_UIcon = _sfc_main$11;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "flex max-w-4xl flex-col gap-6 pb-8" }, _attrs))}><div class="flex flex-wrap items-center justify-between gap-4"><div><h1 class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">${ssrInterpolate(text2.value.title)}</h1><p class="mt-2 text-sm text-gray-500 dark:text-gray-400">${ssrInterpolate(text2.value.subtitle)}</p></div><div class="flex items-center gap-3">`);
       _push(ssrRenderComponent(_component_UButton, {
         to: "/admin/plugins/shopark/licenses",
@@ -35215,14 +36379,14 @@ const _sfc_main$i = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$i = _sfc_main$i.setup;
-_sfc_main$i.setup = (props, ctx) => {
+const _sfc_setup$j = _sfc_main$j.setup;
+_sfc_main$j.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/pages/connection.vue");
-  return _sfc_setup$i ? _sfc_setup$i(props, ctx) : void 0;
+  return _sfc_setup$j ? _sfc_setup$j(props, ctx) : void 0;
 };
 const limit = 20;
-const _sfc_main$h = /* @__PURE__ */ defineComponent({
+const _sfc_main$i = /* @__PURE__ */ defineComponent({
   __name: "leads",
   __ssrInlineRender: true,
   setup(__props) {
@@ -35552,17 +36716,17 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
       }
     }
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_UCard = _sfc_main$q;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UInput = _sfc_main$D;
-      const _component_USelect = _sfc_main$u;
-      const _component_NuxtLink = __nuxt_component_3$1;
-      const _component_UIcon = _sfc_main$10;
-      const _component_UModal = _sfc_main$L;
-      const _component_UFormField = _sfc_main$F;
-      const _component_UTextarea = _sfc_main$E;
-      _push(ssrRenderComponent(_sfc_main$l, mergeProps({
+      const _component_UButton = _sfc_main$Y;
+      const _component_UCard = _sfc_main$r;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UInput = _sfc_main$E;
+      const _component_USelect = _sfc_main$v;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UModal = _sfc_main$M;
+      const _component_UFormField = _sfc_main$G;
+      const _component_UTextarea = _sfc_main$F;
+      _push(ssrRenderComponent(_sfc_main$m, mergeProps({
         title: copy.value.title,
         active: "leads"
       }, _attrs), {
@@ -36824,11 +37988,11 @@ const _sfc_main$h = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$h = _sfc_main$h.setup;
-_sfc_main$h.setup = (props, ctx) => {
+const _sfc_setup$i = _sfc_main$i.setup;
+_sfc_main$i.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/pages/leads.vue");
-  return _sfc_setup$h ? _sfc_setup$h(props, ctx) : void 0;
+  return _sfc_setup$i ? _sfc_setup$i(props, ctx) : void 0;
 };
 const theme$3 = {
   "slots": {
@@ -36955,7 +38119,7 @@ const theme$3 = {
     }
   ]
 };
-const _sfc_main$g = {
+const _sfc_main$h = {
   __name: "USlideover",
   __ssrInlineRender: true,
   props: {
@@ -37184,7 +38348,7 @@ const _sfc_main$g = {
                                     if (_push5) {
                                       ssrRenderSlot(_ctx.$slots, "close", { ui: ui.value }, () => {
                                         if (props.close) {
-                                          _push5(ssrRenderComponent(_sfc_main$X, mergeProps({
+                                          _push5(ssrRenderComponent(_sfc_main$Y, mergeProps({
                                             icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                             color: "neutral",
                                             variant: "ghost",
@@ -37200,7 +38364,7 @@ const _sfc_main$g = {
                                     } else {
                                       return [
                                         renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                                          props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                                          props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                                             key: 0,
                                             icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                             color: "neutral",
@@ -37301,7 +38465,7 @@ const _sfc_main$g = {
                                 }, {
                                   default: withCtx(() => [
                                     renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                                      props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                                      props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                                         key: 0,
                                         icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                         color: "neutral",
@@ -37416,7 +38580,7 @@ const _sfc_main$g = {
                               }, {
                                 default: withCtx(() => [
                                   renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                                    props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                                    props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                                       key: 0,
                                       icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                       color: "neutral",
@@ -37546,7 +38710,7 @@ const _sfc_main$g = {
                             }, {
                               default: withCtx(() => [
                                 renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                                  props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                                  props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                                     key: 0,
                                     icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                                     color: "neutral",
@@ -37590,14 +38754,14 @@ const _sfc_main$g = {
     };
   }
 };
-const _sfc_setup$g = _sfc_main$g.setup;
-_sfc_main$g.setup = (props, ctx) => {
+const _sfc_setup$h = _sfc_main$h.setup;
+_sfc_main$h.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Slideover.vue");
-  return _sfc_setup$g ? _sfc_setup$g(props, ctx) : void 0;
+  return _sfc_setup$h ? _sfc_setup$h(props, ctx) : void 0;
 };
 const pageLimit = 20;
-const _sfc_main$f = /* @__PURE__ */ defineComponent({
+const _sfc_main$g = /* @__PURE__ */ defineComponent({
   __name: "licenses",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -38475,16 +39639,16 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
       return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString();
     }
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_UFormField = _sfc_main$F;
-      const _component_UInput = _sfc_main$D;
-      const _component_USelect = _sfc_main$u;
-      const _component_USkeleton = _sfc_main$o;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UPagination = _sfc_main$w;
-      const _component_USlideover = _sfc_main$g;
-      const _component_UModal = _sfc_main$L;
-      const _component_UTextarea = _sfc_main$E;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UFormField = _sfc_main$G;
+      const _component_UInput = _sfc_main$E;
+      const _component_USelect = _sfc_main$v;
+      const _component_USkeleton = _sfc_main$p;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UPagination = _sfc_main$x;
+      const _component_USlideover = _sfc_main$h;
+      const _component_UModal = _sfc_main$M;
+      const _component_UTextarea = _sfc_main$F;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "space-y-6 pb-10" }, _attrs))}><div class="flex flex-wrap items-center justify-between gap-4"><div><h1 class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">${ssrInterpolate(text2.value.title)}</h1><p class="mt-2 text-sm text-gray-500 dark:text-gray-400">${ssrInterpolate(text2.value.subtitle)}</p></div><div class="flex flex-wrap items-center gap-2.5">`);
       _push(ssrRenderComponent(_component_UButton, {
         to: "/admin/plugins/shopark/stores",
@@ -41047,13 +42211,13 @@ const _sfc_main$f = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$f = _sfc_main$f.setup;
-_sfc_main$f.setup = (props, ctx) => {
+const _sfc_setup$g = _sfc_main$g.setup;
+_sfc_main$g.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/pages/licenses.vue");
-  return _sfc_setup$f ? _sfc_setup$f(props, ctx) : void 0;
+  return _sfc_setup$g ? _sfc_setup$g(props, ctx) : void 0;
 };
-const _sfc_main$e = /* @__PURE__ */ defineComponent({
+const _sfc_main$f = /* @__PURE__ */ defineComponent({
   __name: "settings",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -41099,13 +42263,13 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
       }
     }
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_USkeleton = _sfc_main$o;
-      const _component_UAlert = _sfc_main$z;
-      const _component_UCard = _sfc_main$q;
-      const _component_UFormField = _sfc_main$F;
-      const _component_USelect = _sfc_main$u;
-      _push(ssrRenderComponent(_sfc_main$l, mergeProps({
+      const _component_UButton = _sfc_main$Y;
+      const _component_USkeleton = _sfc_main$p;
+      const _component_UAlert = _sfc_main$A;
+      const _component_UCard = _sfc_main$r;
+      const _component_UFormField = _sfc_main$G;
+      const _component_USelect = _sfc_main$v;
+      _push(ssrRenderComponent(_sfc_main$m, mergeProps({
         title: text2.value.settings,
         active: "settings"
       }, _attrs), {
@@ -41429,14 +42593,14 @@ const _sfc_main$e = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$e = _sfc_main$e.setup;
-_sfc_main$e.setup = (props, ctx) => {
+const _sfc_setup$f = _sfc_main$f.setup;
+_sfc_main$f.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/pages/settings.vue");
-  return _sfc_setup$e ? _sfc_setup$e(props, ctx) : void 0;
+  return _sfc_setup$f ? _sfc_setup$f(props, ctx) : void 0;
 };
 const pageSize = 20;
-const _sfc_main$d = /* @__PURE__ */ defineComponent({
+const _sfc_main$e = /* @__PURE__ */ defineComponent({
   __name: "stores",
   __ssrInlineRender: true,
   async setup(__props) {
@@ -41818,17 +42982,17 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
       return formatTime(iso);
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_UAlert = _sfc_main$z;
-      const _component_UIcon = _sfc_main$10;
-      const _component_UFormField = _sfc_main$F;
-      const _component_UInput = _sfc_main$D;
-      const _component_USelect = _sfc_main$u;
-      const _component_USkeleton = _sfc_main$o;
-      const _component_UBadge = _sfc_main$R;
-      const _component_NuxtLink = __nuxt_component_3$1;
-      const _component_UPagination = _sfc_main$w;
-      _push(ssrRenderComponent(_sfc_main$l, mergeProps({
+      const _component_UButton = _sfc_main$Y;
+      const _component_UAlert = _sfc_main$A;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UFormField = _sfc_main$G;
+      const _component_UInput = _sfc_main$E;
+      const _component_USelect = _sfc_main$v;
+      const _component_USkeleton = _sfc_main$p;
+      const _component_UBadge = _sfc_main$S;
+      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_UPagination = _sfc_main$x;
+      _push(ssrRenderComponent(_sfc_main$m, mergeProps({
         title: text2.value.title,
         active: "stores"
       }, _attrs), {
@@ -42856,33 +44020,33 @@ const _sfc_main$d = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$d = _sfc_main$d.setup;
-_sfc_main$d.setup = (props, ctx) => {
+const _sfc_setup$e = _sfc_main$e.setup;
+_sfc_main$e.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/pages/stores.vue");
-  return _sfc_setup$d ? _sfc_setup$d(props, ctx) : void 0;
+  return _sfc_setup$e ? _sfc_setup$e(props, ctx) : void 0;
 };
-const _sfc_main$c = /* @__PURE__ */ defineComponent({
+const _sfc_main$d = /* @__PURE__ */ defineComponent({
   __name: "themes",
   __ssrInlineRender: true,
   setup(__props) {
     return (_ctx, _push, _parent, _attrs) => {
-      _push(ssrRenderComponent(_sfc_main$k, mergeProps({ kind: "themes" }, _attrs), null, _parent));
+      _push(ssrRenderComponent(_sfc_main$l, mergeProps({ kind: "themes" }, _attrs), null, _parent));
     };
   }
 });
-const _sfc_setup$c = _sfc_main$c.setup;
-_sfc_main$c.setup = (props, ctx) => {
+const _sfc_setup$d = _sfc_main$d.setup;
+_sfc_main$d.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/shopark/admin/pages/themes.vue");
-  return _sfc_setup$c ? _sfc_setup$c(props, ctx) : void 0;
+  return _sfc_setup$d ? _sfc_setup$d(props, ctx) : void 0;
 };
-const _sfc_main$b = /* @__PURE__ */ defineComponent({
+const _sfc_main$c = /* @__PURE__ */ defineComponent({
   __name: "catalog",
   __ssrInlineRender: true,
   async setup(__props) {
     let __temp, __restore;
-    const RichEditor = defineAsyncComponent(() => import('./RichEditor-CutNGj6G.mjs'));
+    const RichEditor = defineAsyncComponent(() => import('./RichEditor-YnMIYqTO.mjs'));
     const copyItem = (item) => ({
       id: item?.id || "",
       name: item?.name || "",
@@ -43342,16 +44506,16 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
       }
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UButton = _sfc_main$X;
-      const _component_UFormField = _sfc_main$F;
-      const _component_UInput = _sfc_main$D;
-      const _component_USelect = _sfc_main$u;
-      const _component_UTable = _sfc_main$s;
-      const _component_UIcon = _sfc_main$10;
-      const _component_UBadge = _sfc_main$R;
-      const _component_UPagination = _sfc_main$w;
-      const _component_UModal = _sfc_main$L;
-      const _component_UTextarea = _sfc_main$E;
+      const _component_UButton = _sfc_main$Y;
+      const _component_UFormField = _sfc_main$G;
+      const _component_UInput = _sfc_main$E;
+      const _component_USelect = _sfc_main$v;
+      const _component_UTable = _sfc_main$t;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UBadge = _sfc_main$S;
+      const _component_UPagination = _sfc_main$x;
+      const _component_UModal = _sfc_main$M;
+      const _component_UTextarea = _sfc_main$F;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "space-y-6 pb-8" }, _attrs))}><div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><div><h1 class="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">${ssrInterpolate(unref(text2).title)}</h1><p class="mt-2 text-sm text-gray-500 dark:text-gray-400">${ssrInterpolate(unref(text2).pageDescription)}</p></div>`);
       _push(ssrRenderComponent(_component_UButton, {
         icon: "ph:plus",
@@ -45274,11 +46438,11 @@ const _sfc_main$b = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$b = _sfc_main$b.setup;
-_sfc_main$b.setup = (props, ctx) => {
+const _sfc_setup$c = _sfc_main$c.setup;
+_sfc_main$c.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("extensions/themes/admin/pages/catalog.vue");
-  return _sfc_setup$b ? _sfc_setup$b(props, ctx) : void 0;
+  return _sfc_setup$c ? _sfc_setup$c(props, ctx) : void 0;
 };
 const extensionDatabaseRequirements = {
   "apps": {
@@ -45334,16 +46498,16 @@ const manifestModules = /* @__PURE__ */ Object.assign({
   "../extensions/themes/extension.json": __vite_glob_0_2
 });
 const adminPageModules = /* @__PURE__ */ Object.assign({
-  "../extensions/apps/admin/pages/catalog.vue": _sfc_main$r,
-  "../extensions/apps/admin/pages/telemetry.vue": _sfc_main$p,
-  "../extensions/shopark/admin/pages/applications.vue": _sfc_main$j,
-  "../extensions/shopark/admin/pages/connection.vue": _sfc_main$i,
-  "../extensions/shopark/admin/pages/leads.vue": _sfc_main$h,
-  "../extensions/shopark/admin/pages/licenses.vue": _sfc_main$f,
-  "../extensions/shopark/admin/pages/settings.vue": _sfc_main$e,
-  "../extensions/shopark/admin/pages/stores.vue": _sfc_main$d,
-  "../extensions/shopark/admin/pages/themes.vue": _sfc_main$c,
-  "../extensions/themes/admin/pages/catalog.vue": _sfc_main$b
+  "../extensions/apps/admin/pages/catalog.vue": _sfc_main$s,
+  "../extensions/apps/admin/pages/telemetry.vue": _sfc_main$q,
+  "../extensions/shopark/admin/pages/applications.vue": _sfc_main$k,
+  "../extensions/shopark/admin/pages/connection.vue": _sfc_main$j,
+  "../extensions/shopark/admin/pages/leads.vue": _sfc_main$i,
+  "../extensions/shopark/admin/pages/licenses.vue": _sfc_main$g,
+  "../extensions/shopark/admin/pages/settings.vue": _sfc_main$f,
+  "../extensions/shopark/admin/pages/stores.vue": _sfc_main$e,
+  "../extensions/shopark/admin/pages/themes.vue": _sfc_main$d,
+  "../extensions/themes/admin/pages/catalog.vue": _sfc_main$c
 });
 const userPageModules = /* @__PURE__ */ Object.assign({});
 const parseEnabledExtensions = (raw, manifests) => {
@@ -46227,56 +47391,56 @@ const plugin_MeUvTuoKUi51yb_kBguab6hdcExVXeTtZtTg9TZZBB8 = /* @__PURE__ */ defin
   // For type portability
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 });
-const LazyPanelMotionShowcase = defineAsyncComponent(() => import('./PanelMotionShowcase-Biv-yV5I.mjs').then((r) => r["default"] || r.default || r));
-const LazyPanelShowcase = defineAsyncComponent(() => import('./PanelShowcase-DiK-qhOB.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseA = defineAsyncComponent(() => import('./A-DUtr4Hc-.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseAccordion = defineAsyncComponent(() => import('./Accordion-jJEaXQtN.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseAccordionItem = defineAsyncComponent(() => import('./AccordionItem-Ba3mp-TG.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseBadge = defineAsyncComponent(() => import('./Badge-Q-vTelVZ.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseBlockquote = defineAsyncComponent(() => import('./Blockquote-migHZCoT.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCallout = defineAsyncComponent(() => import('./Callout-DNWwtGg3.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCard = defineAsyncComponent(() => import('./Card-C4tluggz.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCardGroup = defineAsyncComponent(() => import('./CardGroup-DpG1xWWg.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCode = defineAsyncComponent(() => import('./Code-D4pFpH7i.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodeCollapse = defineAsyncComponent(() => import('./CodeCollapse-142bTp5Q.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodeGroup = defineAsyncComponent(() => import('./CodeGroup-BRNIFDS9.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodeIcon = defineAsyncComponent(() => import('./CodeIcon-CTV9WZCt.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodePreview = defineAsyncComponent(() => import('./CodePreview-mh3yUil1.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCodeTree = defineAsyncComponent(() => import('./CodeTree-Qul_aEb7.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCollapsible = defineAsyncComponent(() => import('./Collapsible-BsGuvi7H.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseEm = defineAsyncComponent(() => import('./Em-DCCa1SLY.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseField = defineAsyncComponent(() => import('./Field-Cfm4wRRg.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseFieldGroup = defineAsyncComponent(() => import('./FieldGroup-Dljbto5M.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH1 = defineAsyncComponent(() => import('./H1-t986BrPV.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH2 = defineAsyncComponent(() => import('./H2-DfqWBnME.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH3 = defineAsyncComponent(() => import('./H3-k-7Rm41R.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH4 = defineAsyncComponent(() => import('./H4-DmZPhh0C.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseHr = defineAsyncComponent(() => import('./Hr-4BS10CHB.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseIcon = defineAsyncComponent(() => import('./Icon-BByAdzln.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseImg = defineAsyncComponent(() => import('./Img-4JhYC-d-.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseKbd = defineAsyncComponent(() => import('./Kbd-CFoxbRgj.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseLi = defineAsyncComponent(() => import('./Li-BruheZZN.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseOl = defineAsyncComponent(() => import('./Ol-Bo_94_sT.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseP = defineAsyncComponent(() => import('./P-DHWQEdGz.mjs').then((r) => r["default"] || r.default || r));
-const LazyProsePre = defineAsyncComponent(() => import('./Pre-BrZYHh_I.mjs').then((r) => r["default"] || r.default || r));
+const LazyPanelMotionShowcase = defineAsyncComponent(() => import('./PanelMotionShowcase-Cgkpnh8s.mjs').then((r) => r["default"] || r.default || r));
+const LazyPanelShowcase = defineAsyncComponent(() => import('./PanelShowcase-DgwviFd1.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseA = defineAsyncComponent(() => import('./A-CcZhkf1_.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseAccordion = defineAsyncComponent(() => import('./Accordion-BxTLq6uO.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseAccordionItem = defineAsyncComponent(() => import('./AccordionItem-Buk08K_r.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseBadge = defineAsyncComponent(() => import('./Badge-DDM9_OHC.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseBlockquote = defineAsyncComponent(() => import('./Blockquote-CCnGCVVN.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCallout = defineAsyncComponent(() => import('./Callout-BtHznWUg.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCard = defineAsyncComponent(() => import('./Card-BZhe1rzP.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCardGroup = defineAsyncComponent(() => import('./CardGroup-C3aks3Pq.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCode = defineAsyncComponent(() => import('./Code-SPBpSrep.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodeCollapse = defineAsyncComponent(() => import('./CodeCollapse-rEmBVr8E.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodeGroup = defineAsyncComponent(() => import('./CodeGroup-1l4udK7F.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodeIcon = defineAsyncComponent(() => import('./CodeIcon-D583VToN.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodePreview = defineAsyncComponent(() => import('./CodePreview-Deikw_Q6.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCodeTree = defineAsyncComponent(() => import('./CodeTree-DQPhRSTY.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCollapsible = defineAsyncComponent(() => import('./Collapsible-D7BnKTRI.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseEm = defineAsyncComponent(() => import('./Em-DcwtFXdD.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseField = defineAsyncComponent(() => import('./Field-BFgVSTl2.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseFieldGroup = defineAsyncComponent(() => import('./FieldGroup-BFEt9hMO.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH1 = defineAsyncComponent(() => import('./H1-CTYlIDRR.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH2 = defineAsyncComponent(() => import('./H2-86KzaF6Q.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH3 = defineAsyncComponent(() => import('./H3-BwLSndHH.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH4 = defineAsyncComponent(() => import('./H4-C4D8MnwG.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseHr = defineAsyncComponent(() => import('./Hr-B_teYfUg.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseIcon = defineAsyncComponent(() => import('./Icon-z4ifnA1O.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseImg = defineAsyncComponent(() => import('./Img-bp1d0bF2.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseKbd = defineAsyncComponent(() => import('./Kbd-tBtf0MzP.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseLi = defineAsyncComponent(() => import('./Li-DLkE3k_e.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseOl = defineAsyncComponent(() => import('./Ol-DBkbOb-T.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseP = defineAsyncComponent(() => import('./P-B5g0vi8H.mjs').then((r) => r["default"] || r.default || r));
+const LazyProsePre = defineAsyncComponent(() => import('./Pre-CIgcVTZb.mjs').then((r) => r["default"] || r.default || r));
 const LazyProseScript = defineAsyncComponent(() => import('./Script-BOX32BRp.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseSteps = defineAsyncComponent(() => import('./Steps-BvVzHfbM.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseStrong = defineAsyncComponent(() => import('./Strong-CZIhQFn6.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTable = defineAsyncComponent(() => import('./Table-DAzCz0di.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTabs = defineAsyncComponent(() => import('./Tabs-ivdFAeOn.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTabsItem = defineAsyncComponent(() => import('./TabsItem-CMPOJFf0.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTbody = defineAsyncComponent(() => import('./Tbody-CwDO6Vom.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTd = defineAsyncComponent(() => import('./Td-DLAiWytk.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTh = defineAsyncComponent(() => import('./Th-DUnPANVy.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseThead = defineAsyncComponent(() => import('./Thead-DdKmKruG.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTr = defineAsyncComponent(() => import('./Tr-Dln_24X2.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseUl = defineAsyncComponent(() => import('./Ul-BzjHI0We.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseCaution = defineAsyncComponent(() => import('./Caution-BA2Ag4bo.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseNote = defineAsyncComponent(() => import('./Note-CFH66bbp.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseTip = defineAsyncComponent(() => import('./Tip-DYHgC4ZV.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseWarning = defineAsyncComponent(() => import('./Warning-hyDdHbTF.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH5 = defineAsyncComponent(() => import('./ProseH5-bjuzDZ9S.mjs').then((r) => r["default"] || r.default || r));
-const LazyProseH6 = defineAsyncComponent(() => import('./ProseH6-DLsSEFOV.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseSteps = defineAsyncComponent(() => import('./Steps-N-KmdOET.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseStrong = defineAsyncComponent(() => import('./Strong-D-_BVJ0O.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTable = defineAsyncComponent(() => import('./Table-BhmLsMZX.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTabs = defineAsyncComponent(() => import('./Tabs-CiFqJNJy.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTabsItem = defineAsyncComponent(() => import('./TabsItem-BA9gDQ3w.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTbody = defineAsyncComponent(() => import('./Tbody-IJD6H_x3.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTd = defineAsyncComponent(() => import('./Td-DvR6YefL.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTh = defineAsyncComponent(() => import('./Th-RZJ10ENz.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseThead = defineAsyncComponent(() => import('./Thead-tq8MhC6Q.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTr = defineAsyncComponent(() => import('./Tr-DQPtFuCf.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseUl = defineAsyncComponent(() => import('./Ul-i52uJPaT.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseCaution = defineAsyncComponent(() => import('./Caution-DoKgfSvI.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseNote = defineAsyncComponent(() => import('./Note-B9Pwj-sJ.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseTip = defineAsyncComponent(() => import('./Tip-DHvBzRoZ.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseWarning = defineAsyncComponent(() => import('./Warning-7roqY0Re.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH5 = defineAsyncComponent(() => import('./ProseH5-CjqNQ5YC.mjs').then((r) => r["default"] || r.default || r));
+const LazyProseH6 = defineAsyncComponent(() => import('./ProseH6-B4kEBjFL.mjs').then((r) => r["default"] || r.default || r));
 const LazyIcon = defineAsyncComponent(() => Promise.resolve().then(() => index).then((r) => r["default"] || r.default || r));
 const lazyGlobalComponents = [
   ["PanelMotionShowcase", LazyPanelMotionShowcase],
@@ -49068,7 +50232,7 @@ const theme$2 = {
     "size": "md"
   }
 };
-const _sfc_main$a = {
+const _sfc_main$b = {
   __name: "UProgress",
   __ssrInlineRender: true,
   props: {
@@ -49280,11 +50444,11 @@ const _sfc_main$a = {
     };
   }
 };
-const _sfc_setup$a = _sfc_main$a.setup;
-_sfc_main$a.setup = (props, ctx) => {
+const _sfc_setup$b = _sfc_main$b.setup;
+_sfc_main$b.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Progress.vue");
-  return _sfc_setup$a ? _sfc_setup$a(props, ctx) : void 0;
+  return _sfc_setup$b ? _sfc_setup$b(props, ctx) : void 0;
 };
 const theme$1 = {
   "slots": {
@@ -49350,7 +50514,7 @@ const theme$1 = {
     "color": "primary"
   }
 };
-const _sfc_main$9 = {
+const _sfc_main$a = {
   __name: "UToast",
   __ssrInlineRender: true,
   props: {
@@ -49405,14 +50569,14 @@ const _sfc_main$9 = {
           if (_push2) {
             ssrRenderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => {
               if (__props.avatar) {
-                _push2(ssrRenderComponent(_sfc_main$_, mergeProps({
+                _push2(ssrRenderComponent(_sfc_main$$, mergeProps({
                   size: unref(uiProp)?.avatarSize || ui.value.avatarSize()
                 }, __props.avatar, {
                   "data-slot": "avatar",
                   class: ui.value.avatar({ class: unref(uiProp)?.avatar })
                 }), null, _parent2, _scopeId));
               } else if (__props.icon) {
-                _push2(ssrRenderComponent(_sfc_main$10, {
+                _push2(ssrRenderComponent(_sfc_main$11, {
                   name: __props.icon,
                   "data-slot": "icon",
                   class: ui.value.icon({ class: unref(uiProp)?.icon })
@@ -49498,13 +50662,13 @@ const _sfc_main$9 = {
                   }, {
                     default: withCtx((_, _push3, _parent3, _scopeId2) => {
                       if (_push3) {
-                        _push3(ssrRenderComponent(_sfc_main$X, mergeProps({
+                        _push3(ssrRenderComponent(_sfc_main$Y, mergeProps({
                           size: "xs",
                           color: __props.color
                         }, { ref_for: true }, action), null, _parent3, _scopeId2));
                       } else {
                         return [
-                          createVNode(_sfc_main$X, mergeProps({
+                          createVNode(_sfc_main$Y, mergeProps({
                             size: "xs",
                             color: __props.color
                           }, { ref_for: true }, action), null, 16, ["color"])
@@ -49536,13 +50700,13 @@ const _sfc_main$9 = {
                     }, {
                       default: withCtx((_, _push3, _parent3, _scopeId2) => {
                         if (_push3) {
-                          _push3(ssrRenderComponent(_sfc_main$X, mergeProps({
+                          _push3(ssrRenderComponent(_sfc_main$Y, mergeProps({
                             size: "xs",
                             color: __props.color
                           }, { ref_for: true }, action), null, _parent3, _scopeId2));
                         } else {
                           return [
-                            createVNode(_sfc_main$X, mergeProps({
+                            createVNode(_sfc_main$Y, mergeProps({
                               size: "xs",
                               color: __props.color
                             }, { ref_for: true }, action), null, 16, ["color"])
@@ -49563,7 +50727,7 @@ const _sfc_main$9 = {
                     if (_push3) {
                       ssrRenderSlot(_ctx.$slots, "close", { ui: ui.value }, () => {
                         if (__props.close) {
-                          _push3(ssrRenderComponent(_sfc_main$X, mergeProps({
+                          _push3(ssrRenderComponent(_sfc_main$Y, mergeProps({
                             icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                             color: "neutral",
                             variant: "link",
@@ -49581,7 +50745,7 @@ const _sfc_main$9 = {
                     } else {
                       return [
                         renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                          __props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                          __props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                             key: 0,
                             icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                             color: "neutral",
@@ -49607,7 +50771,7 @@ const _sfc_main$9 = {
               _push2(`<!---->`);
             }
             if (__props.progress && open && remaining > 0 && duration) {
-              _push2(ssrRenderComponent(_sfc_main$a, mergeProps({
+              _push2(ssrRenderComponent(_sfc_main$b, mergeProps({
                 "model-value": remaining / duration * 100,
                 color: __props.color
               }, typeof __props.progress === "object" ? __props.progress : {}, {
@@ -49621,13 +50785,13 @@ const _sfc_main$9 = {
           } else {
             return [
               renderSlot(_ctx.$slots, "leading", { ui: ui.value }, () => [
-                __props.avatar ? (openBlock(), createBlock(_sfc_main$_, mergeProps({
+                __props.avatar ? (openBlock(), createBlock(_sfc_main$$, mergeProps({
                   key: 0,
                   size: unref(uiProp)?.avatarSize || ui.value.avatarSize()
                 }, __props.avatar, {
                   "data-slot": "avatar",
                   class: ui.value.avatar({ class: unref(uiProp)?.avatar })
-                }), null, 16, ["size", "class"])) : __props.icon ? (openBlock(), createBlock(_sfc_main$10, {
+                }), null, 16, ["size", "class"])) : __props.icon ? (openBlock(), createBlock(_sfc_main$11, {
                   key: 1,
                   name: __props.icon,
                   "data-slot": "icon",
@@ -49681,7 +50845,7 @@ const _sfc_main$9 = {
                         }, ["stop"])
                       }, {
                         default: withCtx(() => [
-                          createVNode(_sfc_main$X, mergeProps({
+                          createVNode(_sfc_main$Y, mergeProps({
                             size: "xs",
                             color: __props.color
                           }, { ref_for: true }, action), null, 16, ["color"])
@@ -49707,7 +50871,7 @@ const _sfc_main$9 = {
                       }, ["stop"])
                     }, {
                       default: withCtx(() => [
-                        createVNode(_sfc_main$X, mergeProps({
+                        createVNode(_sfc_main$Y, mergeProps({
                           size: "xs",
                           color: __props.color
                         }, { ref_for: true }, action), null, 16, ["color"])
@@ -49722,7 +50886,7 @@ const _sfc_main$9 = {
                 }, {
                   default: withCtx(() => [
                     renderSlot(_ctx.$slots, "close", { ui: ui.value }, () => [
-                      __props.close ? (openBlock(), createBlock(_sfc_main$X, mergeProps({
+                      __props.close ? (openBlock(), createBlock(_sfc_main$Y, mergeProps({
                         key: 0,
                         icon: __props.closeIcon || unref(appConfig2).ui.icons.close,
                         color: "neutral",
@@ -49739,7 +50903,7 @@ const _sfc_main$9 = {
                   _: 3
                 })) : createCommentVNode("", true)
               ], 2)) : createCommentVNode("", true),
-              __props.progress && open && remaining > 0 && duration ? (openBlock(), createBlock(_sfc_main$a, mergeProps({
+              __props.progress && open && remaining > 0 && duration ? (openBlock(), createBlock(_sfc_main$b, mergeProps({
                 key: 1,
                 "model-value": remaining / duration * 100,
                 color: __props.color
@@ -49756,11 +50920,11 @@ const _sfc_main$9 = {
     };
   }
 };
-const _sfc_setup$9 = _sfc_main$9.setup;
-_sfc_main$9.setup = (props, ctx) => {
+const _sfc_setup$a = _sfc_main$a.setup;
+_sfc_main$a.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Toast.vue");
-  return _sfc_setup$9 ? _sfc_setup$9(props, ctx) : void 0;
+  return _sfc_setup$a ? _sfc_setup$a(props, ctx) : void 0;
 };
 const theme = {
   "slots": {
@@ -49840,7 +51004,7 @@ const theme = {
 const __default__$1 = {
   name: "Toaster"
 };
-const _sfc_main$8 = /* @__PURE__ */ Object.assign(__default__$1, {
+const _sfc_main$9 = /* @__PURE__ */ Object.assign(__default__$1, {
   __ssrInlineRender: true,
   props: {
     position: { type: null, required: false },
@@ -49903,7 +51067,7 @@ const _sfc_main$8 = /* @__PURE__ */ Object.assign(__default__$1, {
             ssrRenderSlot(_ctx.$slots, "default", {}, null, _push2, _parent2, _scopeId);
             _push2(`<!--[-->`);
             ssrRenderList(unref(toasts), (toast, index2) => {
-              _push2(ssrRenderComponent(_sfc_main$9, mergeProps({
+              _push2(ssrRenderComponent(_sfc_main$a, mergeProps({
                 key: toast.id,
                 ref_for: true,
                 ref_key: "refs",
@@ -49971,7 +51135,7 @@ const _sfc_main$8 = /* @__PURE__ */ Object.assign(__default__$1, {
             return [
               renderSlot(_ctx.$slots, "default"),
               (openBlock(true), createBlock(Fragment, null, renderList(unref(toasts), (toast, index2) => {
-                return openBlock(), createBlock(_sfc_main$9, mergeProps({
+                return openBlock(), createBlock(_sfc_main$a, mergeProps({
                   key: toast.id,
                   ref_for: true,
                   ref_key: "refs",
@@ -50023,13 +51187,13 @@ const _sfc_main$8 = /* @__PURE__ */ Object.assign(__default__$1, {
     };
   }
 });
-const _sfc_setup$8 = _sfc_main$8.setup;
-_sfc_main$8.setup = (props, ctx) => {
+const _sfc_setup$9 = _sfc_main$9.setup;
+_sfc_main$9.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/Toaster.vue");
-  return _sfc_setup$8 ? _sfc_setup$8(props, ctx) : void 0;
+  return _sfc_setup$9 ? _sfc_setup$9(props, ctx) : void 0;
 };
-const UToaster = Object.assign(_sfc_main$8, { __name: "UToaster" });
+const UToaster = Object.assign(_sfc_main$9, { __name: "UToaster" });
 function _useOverlay() {
   const overlays = shallowReactive([]);
   const create2 = (component, _options) => {
@@ -50114,7 +51278,7 @@ function _useOverlay() {
   };
 }
 const useOverlay = /* @__PURE__ */ createSharedComposable(_useOverlay);
-const _sfc_main$7 = {
+const _sfc_main$8 = {
   __name: "UOverlayProvider",
   __ssrInlineRender: true,
   setup(__props) {
@@ -50143,16 +51307,16 @@ const _sfc_main$7 = {
     };
   }
 };
-const _sfc_setup$7 = _sfc_main$7.setup;
-_sfc_main$7.setup = (props, ctx) => {
+const _sfc_setup$8 = _sfc_main$8.setup;
+_sfc_main$8.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/OverlayProvider.vue");
-  return _sfc_setup$7 ? _sfc_setup$7(props, ctx) : void 0;
+  return _sfc_setup$8 ? _sfc_setup$8(props, ctx) : void 0;
 };
 const __default__ = {
   name: "App"
 };
-const _sfc_main$6 = /* @__PURE__ */ Object.assign(__default__, {
+const _sfc_main$7 = /* @__PURE__ */ Object.assign(__default__, {
   __ssrInlineRender: true,
   props: {
     tooltip: { type: Object, required: false },
@@ -50199,7 +51363,7 @@ const _sfc_main$6 = /* @__PURE__ */ Object.assign(__default__, {
                   } else {
                     ssrRenderSlot(_ctx.$slots, "default", {}, null, _push3, _parent3, _scopeId2);
                   }
-                  _push3(ssrRenderComponent(_sfc_main$7, null, null, _parent3, _scopeId2));
+                  _push3(ssrRenderComponent(_sfc_main$8, null, null, _parent3, _scopeId2));
                 } else {
                   return [
                     __props.toaster !== null ? (openBlock(), createBlock(UToaster, mergeProps({ key: 0 }, toasterProps.value), {
@@ -50208,7 +51372,7 @@ const _sfc_main$6 = /* @__PURE__ */ Object.assign(__default__, {
                       ]),
                       _: 3
                     }, 16)) : renderSlot(_ctx.$slots, "default", { key: 1 }),
-                    createVNode(_sfc_main$7)
+                    createVNode(_sfc_main$8)
                   ];
                 }
               }),
@@ -50224,7 +51388,7 @@ const _sfc_main$6 = /* @__PURE__ */ Object.assign(__default__, {
                     ]),
                     _: 3
                   }, 16)) : renderSlot(_ctx.$slots, "default", { key: 1 }),
-                  createVNode(_sfc_main$7)
+                  createVNode(_sfc_main$8)
                 ]),
                 _: 3
               }, 16)
@@ -50236,13 +51400,13 @@ const _sfc_main$6 = /* @__PURE__ */ Object.assign(__default__, {
     };
   }
 });
-const _sfc_setup$6 = _sfc_main$6.setup;
-_sfc_main$6.setup = (props, ctx) => {
+const _sfc_setup$7 = _sfc_main$7.setup;
+_sfc_main$7.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("../node_modules/@nuxt/ui/dist/runtime/components/App.vue");
-  return _sfc_setup$6 ? _sfc_setup$6(props, ctx) : void 0;
+  return _sfc_setup$7 ? _sfc_setup$7(props, ctx) : void 0;
 };
-const __nuxt_component_0 = Object.assign(_sfc_main$6, { __name: "UApp" });
+const __nuxt_component_0 = Object.assign(_sfc_main$7, { __name: "UApp" });
 function defaultEstimatedProgress(duration, elapsed) {
   const completionPercentage = elapsed / duration * 100;
   return 2 / Math.PI * 100 * Math.atan(completionPercentage / 50);
@@ -50375,9 +51539,9 @@ const __nuxt_component_1 = defineComponent({
   }
 });
 const layouts = {
-  admin: defineAsyncComponent(() => import('./admin-Bw3UZ6ux.mjs').then((m) => m.default || m)),
-  default: defineAsyncComponent(() => import('./default-BqofwjKa.mjs').then((m) => m.default || m)),
-  empty: defineAsyncComponent(() => import('./empty-B4CV8Qrs.mjs').then((m) => m.default || m))
+  admin: defineAsyncComponent(() => import('./admin-C4nblNyE.mjs').then((m) => m.default || m)),
+  default: defineAsyncComponent(() => import('./default-3r6u-qoJ.mjs').then((m) => m.default || m)),
+  empty: defineAsyncComponent(() => import('./empty-CCiJuyyU.mjs').then((m) => m.default || m))
 };
 const routeRulesMatcher = _routeRulesMatcher;
 const LayoutLoader = defineComponent({
@@ -50614,14 +51778,14 @@ function normalizeSlot(slot, data) {
   const slotContent = slot(data);
   return slotContent.length === 1 ? h(slotContent[0]) : h(Fragment, void 0, slotContent);
 }
-const _sfc_main$5 = /* @__PURE__ */ defineComponent({
+const _sfc_main$6 = /* @__PURE__ */ defineComponent({
   __name: "ConfirmModal",
   __ssrInlineRender: true,
   setup(__props) {
     const { isOpen: isOpen2, title: title2, description: description2, confirmText: confirmText2, cancelText: cancelText2, confirmColor: confirmColor2, accept, cancel } = useConfirm();
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UModal = _sfc_main$L;
-      const _component_UButton = _sfc_main$X;
+      const _component_UModal = _sfc_main$M;
+      const _component_UButton = _sfc_main$Y;
       _push(ssrRenderComponent(_component_UModal, mergeProps({
         open: unref(isOpen2),
         "onUpdate:open": ($event) => isRef(isOpen2) ? isOpen2.value = $event : null,
@@ -50716,14 +51880,14 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$5 = _sfc_main$5.setup;
-_sfc_main$5.setup = (props, ctx) => {
+const _sfc_setup$6 = _sfc_main$6.setup;
+_sfc_main$6.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/ConfirmModal.vue");
-  return _sfc_setup$5 ? _sfc_setup$5(props, ctx) : void 0;
+  return _sfc_setup$6 ? _sfc_setup$6(props, ctx) : void 0;
 };
-const __nuxt_component_4 = Object.assign(_sfc_main$5, { __name: "ConfirmModal" });
-const _sfc_main$4 = /* @__PURE__ */ defineComponent({
+const __nuxt_component_4 = Object.assign(_sfc_main$6, { __name: "ConfirmModal" });
+const _sfc_main$5 = /* @__PURE__ */ defineComponent({
   __name: "SessionReplacedModal",
   __ssrInlineRender: true,
   setup(__props) {
@@ -50868,9 +52032,9 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
       }
     };
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_UModal = _sfc_main$L;
-      const _component_UIcon = _sfc_main$10;
-      const _component_UButton = _sfc_main$X;
+      const _component_UModal = _sfc_main$M;
+      const _component_UIcon = _sfc_main$11;
+      const _component_UButton = _sfc_main$Y;
       _push(ssrRenderComponent(_component_UModal, mergeProps({
         open: Boolean(unref(notice)),
         dismissible: false,
@@ -51008,14 +52172,14 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const _sfc_setup$4 = _sfc_main$4.setup;
-_sfc_main$4.setup = (props, ctx) => {
+const _sfc_setup$5 = _sfc_main$5.setup;
+_sfc_main$5.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
   (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/SessionReplacedModal.vue");
-  return _sfc_setup$4 ? _sfc_setup$4(props, ctx) : void 0;
+  return _sfc_setup$5 ? _sfc_setup$5(props, ctx) : void 0;
 };
-const __nuxt_component_5 = Object.assign(_sfc_main$4, { __name: "SessionReplacedModal" });
-const _sfc_main$3 = /* @__PURE__ */ defineComponent({
+const __nuxt_component_5 = Object.assign(_sfc_main$5, { __name: "SessionReplacedModal" });
+const _sfc_main$4 = /* @__PURE__ */ defineComponent({
   __name: "SupportChatWidget",
   __ssrInlineRender: true,
   props: {
@@ -51333,7 +52497,7 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
       memberThreadsForbidden = false;
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_ClientOnly = __nuxt_component_2$2;
+      const _component_ClientOnly = __nuxt_component_7$1;
       _push(`<!--[-->`);
       ssrRenderSlot(_ctx.$slots, "trigger", {
         open: unref(open),
@@ -51348,13 +52512,176 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
     };
   }
 });
+const _sfc_setup$4 = _sfc_main$4.setup;
+_sfc_main$4.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/SupportChatWidget.vue");
+  return _sfc_setup$4 ? _sfc_setup$4(props, ctx) : void 0;
+};
+const __nuxt_component_6 = Object.assign(_sfc_main$4, { __name: "SupportChatWidget" });
+const readCooldownUntil = () => {
+  return 0;
+};
+function useDropoffFeedback() {
+  const { getSetting } = useSettings();
+  const visible = useState("dropoff-prompt-visible", () => false);
+  const trigger = useState("dropoff-prompt-trigger", () => null);
+  const context2 = useState("dropoff-prompt-context", () => null);
+  const sessionDismissed = useState("dropoff-prompt-session-dismissed", () => false);
+  const isEnabled = computed(
+    () => isDropoffPromptEnabledSetting(getSetting(DROPOFF_PROMPT_SETTING_KEY, "true"))
+  );
+  const isCoolingDown = () => {
+    if (sessionDismissed.value) return true;
+    return readCooldownUntil() > Date.now();
+  };
+  const openPromptIfEligible = (action, ctx) => {
+    return false;
+  };
+  const trackFunnelFriction = (action, options) => {
+    return;
+  };
+  const submitDropoffReason = (reason) => {
+    context2.value || {};
+    sessionDismissed.value = true;
+  };
+  const recordSupportHandoff = () => {
+    context2.value || {};
+    sessionDismissed.value = true;
+    visible.value = false;
+  };
+  const dismissPrompt = () => {
+    visible.value = false;
+    sessionDismissed.value = true;
+  };
+  const closePromptSilently = () => {
+    visible.value = false;
+  };
+  return {
+    visible,
+    trigger,
+    context: context2,
+    isEnabled,
+    isCoolingDown,
+    openPromptIfEligible,
+    trackFunnelFriction,
+    submitDropoffReason,
+    recordSupportHandoff,
+    dismissPrompt,
+    closePromptSilently
+  };
+}
+const _sfc_main$3 = /* @__PURE__ */ defineComponent({
+  __name: "DropoffFeedbackPrompt",
+  __ssrInlineRender: true,
+  setup(__props) {
+    const route = useRoute();
+    const { locale } = useI18n();
+    const { isOpen: supportChatOpen } = useSupportChat();
+    const {
+      visible,
+      trigger,
+      closePromptSilently
+    } = useDropoffFeedback();
+    const isMounted = ref(false);
+    const submittedReason = ref(null);
+    const submittedLabel = ref("");
+    computed(() => isAdminPath(route.path));
+    const isZh = computed(() => String(locale.value || "").toLowerCase().startsWith("zh"));
+    const defaultCopy = computed(() => {
+      const isFailureTrigger = trigger.value === "checkout_cancel" || trigger.value === "payment_failed" || trigger.value === "download_failed" || trigger.value === "auth_failed";
+      if (isZh.value) {
+        return {
+          title: isFailureTrigger ? "刚才这一步遇到问题了吗？" : "选购或了解时有卡住的地方吗？",
+          subtitle: "无需填写联系方式",
+          reasons: {
+            price_or_plan: "价格或套餐规则没看懂",
+            fit_uncertain: "不确定是否适合我的需求",
+            tech_or_pay_issue: "支付、登录或下载遇到问题",
+            just_browsing: "先随便看看，暂不需要"
+          },
+          thanksTitle: "已收到反馈，感谢告知",
+          thanksSubtitle: "需要排查可直接联系客服。",
+          supportCta: "直接问客服",
+          dismissCta: "不用了"
+        };
+      }
+      return {
+        title: isFailureTrigger ? "Did something block you just now?" : "Anything holding you back?",
+        subtitle: "No contact info required",
+        reasons: {
+          price_or_plan: "Pricing or plan details are unclear",
+          fit_uncertain: "Not sure if it fits my use case",
+          tech_or_pay_issue: "Payment, login, or download issue",
+          just_browsing: "Just browsing for now"
+        },
+        thanksTitle: "Thanks for the feedback",
+        thanksSubtitle: "Message support if you want help right away.",
+        supportCta: "Ask support",
+        dismissCta: "No thanks"
+      };
+    });
+    const resolvedCopy = computed(() => {
+      const base = defaultCopy.value;
+      return {
+        title: base.title,
+        subtitle: base.subtitle,
+        reasons: {
+          ...base.reasons,
+          ...{}
+        },
+        thanksTitle: base.thanksTitle,
+        thanksSubtitle: base.thanksSubtitle,
+        supportCta: base.supportCta,
+        dismissCta: base.dismissCta
+      };
+    });
+    computed(
+      () => DROPOFF_FEEDBACK_REASONS.map((reason) => ({
+        reason,
+        label: resolvedCopy.value.reasons[reason]
+      }))
+    );
+    const showSupportHandoff = computed(
+      () => Boolean(submittedReason.value && shouldOfferSupportHandoffForReason(submittedReason.value))
+    );
+    computed(() => {
+      if (!submittedReason.value) return resolvedCopy.value.subtitle;
+      return showSupportHandoff.value ? resolvedCopy.value.thanksSubtitle : "";
+    });
+    computed(
+      () => "bottom-20 right-4 sm:bottom-6 sm:right-5"
+    );
+    const armDwellMonitor = (targetPath) => {
+      return;
+    };
+    watch(supportChatOpen, (open) => {
+      if (open && visible.value) {
+        closePromptSilently();
+      }
+    });
+    watch(() => route.fullPath, (nextPath) => {
+      if (!isMounted.value) return;
+      if (submittedReason.value) {
+        submittedReason.value = null;
+        submittedLabel.value = "";
+        closePromptSilently();
+      }
+      armDwellMonitor(nextPath || route.path);
+    });
+    return (_ctx, _push, _parent, _attrs) => {
+      const _component_ClientOnly = __nuxt_component_7$1;
+      _push(ssrRenderComponent(_component_ClientOnly, _attrs, {}, _parent));
+    };
+  }
+});
 const _sfc_setup$3 = _sfc_main$3.setup;
 _sfc_main$3.setup = (props, ctx) => {
   const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/SupportChatWidget.vue");
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("components/DropoffFeedbackPrompt.vue");
   return _sfc_setup$3 ? _sfc_setup$3(props, ctx) : void 0;
 };
-const __nuxt_component_6 = Object.assign(_sfc_main$3, { __name: "SupportChatWidget" });
+const __nuxt_component_7 = Object.assign(_sfc_main$3, { __name: "DropoffFeedbackPrompt" });
 const _sfc_main$2 = /* @__PURE__ */ defineComponent({
   __name: "app",
   __ssrInlineRender: true,
@@ -51396,6 +52723,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
       const _component_ConfirmModal = __nuxt_component_4;
       const _component_SessionReplacedModal = __nuxt_component_5;
       const _component_SupportChatWidget = __nuxt_component_6;
+      const _component_DropoffFeedbackPrompt = __nuxt_component_7;
       _push(ssrRenderComponent(_component_UApp, _attrs, {
         default: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
@@ -51419,6 +52747,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
             _push2(ssrRenderComponent(_component_ConfirmModal, null, null, _parent2, _scopeId));
             _push2(ssrRenderComponent(_component_SessionReplacedModal, null, null, _parent2, _scopeId));
             _push2(ssrRenderComponent(_component_SupportChatWidget, null, null, _parent2, _scopeId));
+            _push2(ssrRenderComponent(_component_DropoffFeedbackPrompt, null, null, _parent2, _scopeId));
           } else {
             return [
               createVNode(_component_NuxtLoadingIndicator, {
@@ -51434,7 +52763,8 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
               }),
               createVNode(_component_ConfirmModal),
               createVNode(_component_SessionReplacedModal),
-              createVNode(_component_SupportChatWidget)
+              createVNode(_component_SupportChatWidget),
+              createVNode(_component_DropoffFeedbackPrompt)
             ];
           }
         }),
@@ -51458,11 +52788,11 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
   setup(__props) {
     const props = __props;
     const { t, locale, locales } = useI18n();
-    const localePath2 = useLocalePath();
     const route = useRoute();
     const { settings } = useSettings();
     const effectiveTheme = useEffectiveTheme();
     const retry = () => clearError({ redirect: route.fullPath || "/" });
+    const navigateAway = (to) => clearError({ redirect: to || "/" });
     const htmlLang = computed(() => {
       const entries = (locales.value || []).map((item) => typeof item === "string" ? { code: item, language: item } : item);
       const current = entries.find((item) => item.code === locale.value);
@@ -51481,107 +52811,32 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
     });
     return (_ctx, _push, _parent, _attrs) => {
       const _component_UApp = __nuxt_component_0;
-      const _component_UButton = _sfc_main$X;
-      const _component_PageRequestError = PageRequestError;
-      const _component_ErrorDiagnostics = __nuxt_component_4$2;
+      const _component_PageRequestError = __nuxt_component_0$1;
       _push(ssrRenderComponent(_component_UApp, _attrs, {
         default: withCtx((_, _push2, _parent2, _scopeId) => {
           if (_push2) {
-            if (__props.error?.statusCode === 404) {
-              _push2(`<div class="flex min-h-screen flex-col items-center justify-center px-6 text-center text-gray-900 dark:text-gray-100"${_scopeId}><h1 class="text-3xl font-semibold"${_scopeId}>${ssrInterpolate(unref(t)("routeFallback.notFoundTitle"))}</h1><p class="mt-4 text-gray-500 dark:text-gray-400"${_scopeId}>${ssrInterpolate(unref(t)("routeFallback.notFoundDescription"))}</p>`);
-              _push2(ssrRenderComponent(_component_UButton, {
-                class: "mt-6",
-                to: unref(localePath2)("/"),
-                color: "neutral",
-                variant: "outline"
-              }, {
-                default: withCtx((_2, _push3, _parent3, _scopeId2) => {
-                  if (_push3) {
-                    _push3(`${ssrInterpolate(unref(t)("routeFallback.returnHome"))}`);
-                  } else {
-                    return [
-                      createTextVNode(toDisplayString$1(unref(t)("routeFallback.returnHome")), 1)
-                    ];
-                  }
-                }),
-                _: 1
-              }, _parent2, _scopeId));
-              _push2(`</div>`);
-            } else if (__props.error?.statusCode === 503) {
-              _push2(`<div class="flex min-h-screen items-center justify-center"${_scopeId}>`);
-              _push2(ssrRenderComponent(_component_PageRequestError, {
-                retry,
-                error: __props.error
-              }, null, _parent2, _scopeId));
-              _push2(`</div>`);
-            } else {
-              _push2(`<div class="flex min-h-screen flex-col items-center justify-center px-6 text-center text-gray-900 dark:text-gray-100"${_scopeId}><h1 class="text-3xl font-semibold"${_scopeId}>${ssrInterpolate(__props.error?.statusCode)} — ${ssrInterpolate(unref(t)("routeFallback.errorTitle"))}</h1><p class="mt-4 text-gray-500 dark:text-gray-400"${_scopeId}>${ssrInterpolate(unref(t)("routeFallback.errorDescription"))}</p>`);
-              _push2(ssrRenderComponent(_component_ErrorDiagnostics, { error: __props.error }, null, _parent2, _scopeId));
-              _push2(ssrRenderComponent(_component_UButton, {
-                class: "mt-6",
-                color: "neutral",
-                variant: "outline",
-                onClick: retry
-              }, {
-                default: withCtx((_2, _push3, _parent3, _scopeId2) => {
-                  if (_push3) {
-                    _push3(`${ssrInterpolate(unref(t)("routeFallback.tryAgain"))}`);
-                  } else {
-                    return [
-                      createTextVNode(toDisplayString$1(unref(t)("routeFallback.tryAgain")), 1)
-                    ];
-                  }
-                }),
-                _: 1
-              }, _parent2, _scopeId));
-              _push2(`</div>`);
-            }
+            _push2(ssrRenderComponent(_component_PageRequestError, {
+              "full-page": "",
+              standalone: "",
+              error: __props.error,
+              "status-code": __props.error?.statusCode,
+              kind: __props.error?.statusCode === 404 ? "not-found" : void 0,
+              "default-kind": __props.error?.statusCode === 503 ? "unavailable" : "server-error",
+              retry,
+              "on-navigate": navigateAway
+            }, null, _parent2, _scopeId));
           } else {
             return [
-              __props.error?.statusCode === 404 ? (openBlock(), createBlock("div", {
-                key: 0,
-                class: "flex min-h-screen flex-col items-center justify-center px-6 text-center text-gray-900 dark:text-gray-100"
-              }, [
-                createVNode("h1", { class: "text-3xl font-semibold" }, toDisplayString$1(unref(t)("routeFallback.notFoundTitle")), 1),
-                createVNode("p", { class: "mt-4 text-gray-500 dark:text-gray-400" }, toDisplayString$1(unref(t)("routeFallback.notFoundDescription")), 1),
-                createVNode(_component_UButton, {
-                  class: "mt-6",
-                  to: unref(localePath2)("/"),
-                  color: "neutral",
-                  variant: "outline"
-                }, {
-                  default: withCtx(() => [
-                    createTextVNode(toDisplayString$1(unref(t)("routeFallback.returnHome")), 1)
-                  ]),
-                  _: 1
-                }, 8, ["to"])
-              ])) : __props.error?.statusCode === 503 ? (openBlock(), createBlock("div", {
-                key: 1,
-                class: "flex min-h-screen items-center justify-center"
-              }, [
-                createVNode(_component_PageRequestError, {
-                  retry,
-                  error: __props.error
-                }, null, 8, ["error"])
-              ])) : (openBlock(), createBlock("div", {
-                key: 2,
-                class: "flex min-h-screen flex-col items-center justify-center px-6 text-center text-gray-900 dark:text-gray-100"
-              }, [
-                createVNode("h1", { class: "text-3xl font-semibold" }, toDisplayString$1(__props.error?.statusCode) + " — " + toDisplayString$1(unref(t)("routeFallback.errorTitle")), 1),
-                createVNode("p", { class: "mt-4 text-gray-500 dark:text-gray-400" }, toDisplayString$1(unref(t)("routeFallback.errorDescription")), 1),
-                createVNode(_component_ErrorDiagnostics, { error: __props.error }, null, 8, ["error"]),
-                createVNode(_component_UButton, {
-                  class: "mt-6",
-                  color: "neutral",
-                  variant: "outline",
-                  onClick: retry
-                }, {
-                  default: withCtx(() => [
-                    createTextVNode(toDisplayString$1(unref(t)("routeFallback.tryAgain")), 1)
-                  ]),
-                  _: 1
-                })
-              ]))
+              createVNode(_component_PageRequestError, {
+                "full-page": "",
+                standalone: "",
+                error: __props.error,
+                "status-code": __props.error?.statusCode,
+                kind: __props.error?.statusCode === 404 ? "not-found" : void 0,
+                "default-kind": __props.error?.statusCode === 503 ? "unavailable" : "server-error",
+                retry,
+                "on-navigate": navigateAway
+              }, null, 8, ["error", "status-code", "kind", "default-kind"])
             ];
           }
         }),
@@ -51666,59 +52921,59 @@ const entry_default = ((ssrContext) => entry(ssrContext));
 
 const server = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
   __proto__: null,
-  $: Primitive,
+  $: useVModel,
   A: ADMIN_PERMISSIONS,
-  B: _sfc_main$m,
-  C: publishedOptionalThemes,
-  D: useLocaleRouter,
-  E: useProductPricing,
-  F: useCurrencyFormat,
-  G: _sfc_main$q,
-  H: useRoute,
-  I: stripLocalePrefix,
-  J: themeAdminLocaleEnModules,
-  K: themeAdminLocaleZhModules,
-  L: useHead,
-  M: useExtensions,
-  N: setResponseStatus,
-  O: __nuxt_component_3$1,
-  P: _export_sfc,
-  Q: _sfc_main$g,
-  R: useRequestURL,
-  S: _sfc_main$L,
-  T: useAdminSession,
-  U: useUserSession,
-  V: firstAllowedAdminRoute,
-  W: PageRequestError,
-  X: useVModel,
-  Y: useForwardExpose,
-  Z: useFormControl,
-  _: _sfc_main$R,
+  B: _sfc_main$x,
+  C: hasAllPermissions,
+  D: _sfc_main$n,
+  E: publishedOptionalThemes,
+  F: useLocaleRouter,
+  G: useProductPricing,
+  H: useCurrencyFormat,
+  I: _sfc_main$r,
+  J: useRoute,
+  K: stripLocalePrefix,
+  L: themeAdminLocaleEnModules,
+  M: themeAdminLocaleZhModules,
+  N: useHead,
+  O: useExtensions,
+  P: setResponseStatus,
+  Q: __nuxt_component_3$2,
+  R: _export_sfc,
+  S: _sfc_main$h,
+  T: useRequestURL,
+  U: _sfc_main$M,
+  V: useAdminSession,
+  W: useUserSession,
+  X: firstAllowedAdminRoute,
+  Y: __nuxt_component_1$2,
+  Z: __nuxt_component_0$1,
+  _: _sfc_main$S,
   a: useToast,
-  a$: FIRST_LAST_KEYS,
-  a0: VisuallyHiddenInput_default,
-  a1: createContext,
-  a2: useAppConfig,
-  a3: useComponentUI,
-  a4: useForwardPropsEmits,
-  a5: reactivePick,
-  a6: useFormField,
-  a7: tv,
-  a8: Label_default,
-  a9: usePrimitiveElement,
-  aA: getDisplayValue,
-  aB: useCollection,
-  aC: useTypeahead,
-  aD: getFocusIntent,
-  aE: refAutoReset,
-  aF: handleAndDispatchCustomEvent$1,
-  aG: useParentElement,
-  aH: MAP_KEY_TO_FOCUS_INTENT,
-  aI: getActiveElement,
-  aJ: getNextMatch,
-  aK: useResizeObserver,
-  aL: RovingFocusGroup_default,
-  aM: RovingFocusItem_default,
+  a$: isMouseEvent,
+  a0: useForwardExpose,
+  a1: useFormControl,
+  a2: Primitive,
+  a3: VisuallyHiddenInput_default,
+  a4: createContext,
+  a5: useAppConfig,
+  a6: useComponentUI,
+  a7: useForwardPropsEmits,
+  a8: reactivePick,
+  a9: useFormField,
+  aA: _sfc_main$$,
+  aB: _sfc_main$10,
+  aC: looseToNumber,
+  aD: getDisplayValue,
+  aE: useCollection,
+  aF: useTypeahead,
+  aG: getFocusIntent,
+  aH: refAutoReset,
+  aI: handleAndDispatchCustomEvent$1,
+  aJ: useParentElement,
+  aK: MAP_KEY_TO_FOCUS_INTENT,
+  aL: getActiveElement,
+  aM: getNextMatch,
   aN: tryOnScopeDispose$1,
   aO: injectTooltipProviderContext,
   aP: useTimeoutFn,
@@ -51728,125 +52983,126 @@ const server = /*#__PURE__*/Object.freeze(/*#__PURE__*/Object.defineProperty({
   aT: useLocaleCurrency,
   aU: useLazyFetch,
   aV: useRefundLabels,
-  aW: __nuxt_component_10,
-  aX: getOpenState,
-  aY: PopperContentPropsDefaultValue,
-  aZ: isPointerInGraceArea,
-  a_: isMouseEvent,
-  aa: useDirection,
-  ab: PopperRoot_default,
-  ac: createEventHook,
-  ad: PopperAnchor_default,
-  ae: useBodyScrollLock,
-  af: useFocusGuards,
-  ag: useHideOthers,
-  ah: useForwardProps,
-  ai: FocusScope_default,
-  aj: DismissableLayer_default,
-  ak: PopperContent_default,
-  al: PopperArrow_default,
-  am: useId,
-  an: Presence_default,
-  ao: Teleport_default,
-  ap: useLocale,
-  aq: usePortal,
-  ar: useFieldGroup,
-  as: useComponentIcons,
-  at: createReusableTemplate,
-  au: isArrayOfArray,
-  av: compare,
-  aw: get,
-  ax: _sfc_main$_,
-  ay: _sfc_main$$,
-  az: looseToNumber,
+  aW: __nuxt_component_9,
+  aX: RovingFocusGroup_default,
+  aY: getOpenState,
+  aZ: PopperContentPropsDefaultValue,
+  a_: isPointerInGraceArea,
+  aa: tv,
+  ab: Label_default,
+  ac: usePrimitiveElement,
+  ad: useDirection,
+  ae: PopperRoot_default,
+  af: createEventHook,
+  ag: PopperAnchor_default,
+  ah: useBodyScrollLock,
+  ai: useFocusGuards,
+  aj: useHideOthers,
+  ak: useForwardProps,
+  al: FocusScope_default,
+  am: DismissableLayer_default,
+  an: PopperContent_default,
+  ao: PopperArrow_default,
+  ap: useId,
+  aq: Presence_default,
+  ar: Teleport_default,
+  as: useLocale,
+  at: usePortal,
+  au: useFieldGroup,
+  av: useComponentIcons,
+  aw: createReusableTemplate,
+  ax: isArrayOfArray,
+  ay: compare,
+  az: get,
   b: useAdminPermissions,
-  b0: LAST_KEYS,
-  b1: focusFirst$1,
-  b2: SELECTION_KEYS$1,
-  b3: ITEM_SELECT,
-  b4: isIndeterminate$1,
-  b5: getCheckedState,
-  b6: reactiveOmit,
-  b7: SUB_CLOSE_KEYS,
-  b8: SUB_OPEN_KEYS,
-  b9: useEmitAsProps,
-  bA: useClipboard,
-  bB: useCustomerAuth,
-  bC: useSeoMeta,
-  bD: usePageResourceState,
-  bE: useBlogPostingJsonLd,
-  bF: useCollectionPageJsonLd,
-  bG: useJsonLd,
-  bH: resolveStrictLocalizedSetting,
-  bI: useLocalizedProduct,
-  bJ: useProductJsonLd,
-  bK: __nuxt_component_4$3,
-  bL: __nuxt_component_5$1,
-  bM: useSwitchLocalePath,
-  bN: __nuxt_component_2$2,
-  bO: setInterval,
-  bP: refThrottled,
-  bQ: useDebounceFn,
-  bR: useActiveElement,
-  bS: _sfc_main$o,
-  bT: useLocalizedSettings,
-  bU: __nuxt_component_1$2,
-  bV: useCookie,
+  b0: FIRST_LAST_KEYS,
+  b1: LAST_KEYS,
+  b2: focusFirst$1,
+  b3: SELECTION_KEYS$1,
+  b4: ITEM_SELECT,
+  b5: isIndeterminate$1,
+  b6: getCheckedState,
+  b7: reactiveOmit,
+  b8: SUB_CLOSE_KEYS,
+  b9: SUB_OPEN_KEYS,
+  bA: DialogPortal_default,
+  bB: useClipboard,
+  bC: useCustomerAuth,
+  bD: useSeoMeta,
+  bE: usePageResourceState,
+  bF: useBlogPostingJsonLd,
+  bG: useCollectionPageJsonLd,
+  bH: useJsonLd,
+  bI: resolveStrictLocalizedSetting,
+  bJ: useLocalizedProduct,
+  bK: useProductJsonLd,
+  bL: __nuxt_component_4$2,
+  bM: __nuxt_component_5$1,
+  bN: useSwitchLocalePath,
+  bO: __nuxt_component_7$1,
+  bP: setInterval,
+  bQ: useCookie,
+  bR: useLocalizedSettings,
+  bS: refThrottled,
+  bT: useDebounceFn,
+  bU: useActiveElement,
+  bV: _sfc_main$p,
   bW: createError,
   bX: themeLayoutLoaders,
-  bY: useSupportChat,
-  ba: _sfc_main$Y,
-  bb: pickLinkProps,
-  bc: _sfc_main$Z,
-  bd: omit,
-  be: runtimeExtensionSettingPrefixes,
-  bf: runtimeExtensionSettingKeys,
-  bg: __nuxt_component_0$1,
-  bh: useState,
-  bi: useLocalePath,
+  bY: useLocalePath,
+  bZ: useSupportChat,
+  ba: useEmitAsProps,
+  bb: _sfc_main$Z,
+  bc: pickLinkProps,
+  bd: _sfc_main$_,
+  be: omit,
+  bf: runtimeExtensionSettingPrefixes,
+  bg: runtimeExtensionSettingKeys,
+  bh: __nuxt_component_0$2,
+  bi: useState,
   bj: usePageFailureLog,
   bk: useRequestEvent,
   bl: useActiveTheme,
-  bm: __nuxt_component_4$2,
-  bn: isPathLocaleAllowed,
-  bo: themePageModules,
-  bp: corePageModules,
-  bq: pageLayoutMeta,
-  br: isValueEqualOrExist,
-  bs: transformUI,
-  bt: useEventListener$1,
-  bu: useRuntimeConfig,
-  bv: resolveBaseURL,
-  bw: ImageComponent,
-  bx: DialogRoot_default,
-  by: DialogTrigger_default,
-  bz: DialogPortal_default,
+  bm: isPathLocaleAllowed,
+  bn: themePageModules,
+  bo: corePageModules,
+  bp: pageLayoutMeta,
+  bq: isValueEqualOrExist,
+  br: transformUI,
+  bs: useEventListener$1,
+  bt: useResizeObserver,
+  bu: RovingFocusItem_default,
+  bv: useRuntimeConfig,
+  bw: resolveBaseURL,
+  bx: ImageComponent,
+  by: DialogRoot_default,
+  bz: DialogTrigger_default,
   c: useSettings,
-  d: _sfc_main$X,
+  d: _sfc_main$Y,
   default: entry_default,
-  e: _sfc_main$s,
-  f: _sfc_main$D,
-  g: _sfc_main$E,
+  e: _sfc_main$t,
+  f: _sfc_main$E,
+  g: _sfc_main$F,
   h: useConfirm,
-  i: _sfc_main$10,
-  j: _sfc_main$F,
+  i: _sfc_main$11,
+  j: _sfc_main$G,
   k: useFormatTime,
   l: useAdminExtensions,
   m: moduleViewCode,
   n: moduleEditCode,
-  o: _sfc_main$u,
-  p: navigateTo,
-  q: useRouter,
-  r: useRequestFetch,
-  s: useAsyncData,
-  t: _sfc_main$z,
+  o: buildApayMobileQrPayload,
+  p: generateQrCodeSvg,
+  q: _sfc_main$v,
+  r: navigateTo,
+  s: useRouter,
+  t: useRequestFetch,
   u: useI18n,
-  v: themeExtensionPermissionCode,
-  w: usePagination,
-  x: useFetch,
-  y: _sfc_main$w,
-  z: hasAllPermissions
+  v: useAsyncData,
+  w: _sfc_main$A,
+  x: themeExtensionPermissionCode,
+  y: usePagination,
+  z: useFetch
 }, Symbol.toStringTag, { value: 'Module' }));
 
-export { PopperContent_default as $, createReusableTemplate as A, isArrayOfArray as B, compare as C, get as D, _sfc_main$_ as E, _sfc_main$$ as F, FocusScope_default as G, useId as H, usePrimitiveElement as I, useDirection as J, PopperRoot_default as K, Label_default as L, looseToNumber as M, PopperAnchor_default as N, getDisplayValue as O, Primitive as P, Presence_default as Q, PopperArrow_default as R, createEventHook as S, Teleport_default as T, useBodyScrollLock as U, VisuallyHiddenInput_default as V, useFocusGuards as W, useHideOthers as X, useForwardProps as Y, DismissableLayer_default as Z, _sfc_main$R as _, useToast as a, _sfc_main$Z as a$, _sfc_main$q as a0, _sfc_main$F as a1, _sfc_main$u as a2, useCollection as a3, useTypeahead as a4, refAutoReset as a5, useParentElement as a6, MAP_KEY_TO_FOCUS_INTENT as a7, getActiveElement as a8, getNextMatch as a9, themeAdminLocaleEnModules as aA, themeAdminLocaleZhModules as aB, useHead as aC, useExtensions as aD, setResponseStatus as aE, RovingFocusGroup_default as aF, useResizeObserver as aG, RovingFocusItem_default as aH, useRequestURL as aI, _sfc_main$g as aJ, injectTooltipProviderContext as aK, useTimeoutFn as aL, VisuallyHidden_default as aM, tryOnScopeDispose$1 as aN, createSharedComposable as aO, useAdminSession as aP, useUserSession as aQ, firstAllowedAdminRoute as aR, useNuxtApp as aS, PageRequestError as aT, useRefundLabels as aU, useLazyFetch as aV, __nuxt_component_10 as aW, useLocaleCurrency as aX, reactiveOmit as aY, _sfc_main$Y as aZ, pickLinkProps as a_, handleAndDispatchCustomEvent$1 as aa, getFocusIntent as ab, _sfc_main$m as ac, useProductPricing as ad, useCurrencyFormat as ae, useFormatTime as af, useAdminExtensions as ag, ADMIN_PERMISSIONS as ah, moduleViewCode as ai, moduleEditCode as aj, navigateTo as ak, useRouter as al, _export_sfc as am, __nuxt_component_3$1 as an, useRequestFetch as ao, useAsyncData as ap, _sfc_main$z as aq, themeExtensionPermissionCode as ar, usePagination as as, useFetch as at, _sfc_main$w as au, hasAllPermissions as av, publishedOptionalThemes as aw, themeDisplayMetadata as ax, useRoute as ay, stripLocalePrefix as az, useConfirm as b, omit as b0, useEmitAsProps as b1, getOpenState as b2, SUB_CLOSE_KEYS as b3, getCheckedState as b4, isIndeterminate$1 as b5, SELECTION_KEYS$1 as b6, SUB_OPEN_KEYS as b7, isMouseEvent as b8, PopperContentPropsDefaultValue as b9, useProductJsonLd as bA, __nuxt_component_4$3 as bB, __nuxt_component_5$1 as bC, useSwitchLocalePath as bD, __nuxt_component_2$2 as bE, useRuntimeConfig as bF, setInterval as bG, transformUI as bH, isValueEqualOrExist as bI, useEventListener$1 as bJ, resolveBaseURL as bK, ImageComponent as bL, DialogRoot_default as bM, DialogTrigger_default as bN, DialogPortal_default as bO, useClipboard as bP, useCookie as bQ, useLocalizedSettings as bR, __nuxt_component_1$2 as bS, _sfc_main$o as bT, useDebounceFn as bU, refThrottled as bV, useActiveElement as bW, themeLayoutLoaders as bX, createError as bY, useSupportChat as bZ, server as b_, isPointerInGraceArea as ba, FIRST_LAST_KEYS as bb, LAST_KEYS as bc, focusFirst$1 as bd, ITEM_SELECT as be, runtimeExtensionSettingPrefixes as bf, runtimeExtensionSettingKeys as bg, __nuxt_component_0$1 as bh, useState as bi, useLocalePath as bj, usePageFailureLog as bk, useRequestEvent as bl, useActiveTheme as bm, __nuxt_component_4$2 as bn, isPathLocaleAllowed as bo, themePageModules as bp, corePageModules as bq, pageLayoutMeta as br, useCustomerAuth as bs, useSeoMeta as bt, usePageResourceState as bu, useBlogPostingJsonLd as bv, useCollectionPageJsonLd as bw, useJsonLd as bx, resolveStrictLocalizedSetting as by, useLocalizedProduct as bz, useAdminPermissions as c, useSettings as d, _sfc_main$X as e, _sfc_main$s as f, _sfc_main$D as g, _sfc_main$E as h, _sfc_main$L as i, useAppConfig as j, useComponentUI as k, useForwardPropsEmits as l, useFormField as m, _sfc_main$10 as n, useVModel as o, useForwardExpose as p, useFormControl as q, reactivePick as r, createContext as s, tv as t, useI18n as u, useLocaleRouter as v, useLocale as w, usePortal as x, useFieldGroup as y, useComponentIcons as z };
+export { PopperContent_default as $, createReusableTemplate as A, isArrayOfArray as B, compare as C, get as D, _sfc_main$$ as E, _sfc_main$10 as F, FocusScope_default as G, useId as H, usePrimitiveElement as I, useDirection as J, PopperRoot_default as K, Label_default as L, looseToNumber as M, PopperAnchor_default as N, getDisplayValue as O, Primitive as P, Presence_default as Q, PopperArrow_default as R, createEventHook as S, Teleport_default as T, useBodyScrollLock as U, VisuallyHiddenInput_default as V, useFocusGuards as W, useHideOthers as X, useForwardProps as Y, DismissableLayer_default as Z, _sfc_main$S as _, useToast as a, _sfc_main$_ as a$, _sfc_main$r as a0, _sfc_main$G as a1, _sfc_main$v as a2, useCollection as a3, useTypeahead as a4, refAutoReset as a5, useParentElement as a6, MAP_KEY_TO_FOCUS_INTENT as a7, getActiveElement as a8, getNextMatch as a9, useRoute as aA, stripLocalePrefix as aB, themeAdminLocaleEnModules as aC, themeAdminLocaleZhModules as aD, useHead as aE, useExtensions as aF, setResponseStatus as aG, useRequestURL as aH, _sfc_main$h as aI, injectTooltipProviderContext as aJ, useTimeoutFn as aK, VisuallyHidden_default as aL, tryOnScopeDispose$1 as aM, createSharedComposable as aN, useAdminSession as aO, useUserSession as aP, firstAllowedAdminRoute as aQ, __nuxt_component_1$2 as aR, useNuxtApp as aS, __nuxt_component_0$1 as aT, useRefundLabels as aU, useLazyFetch as aV, __nuxt_component_9 as aW, useLocaleCurrency as aX, reactiveOmit as aY, _sfc_main$Z as aZ, pickLinkProps as a_, handleAndDispatchCustomEvent$1 as aa, getFocusIntent as ab, _sfc_main$n as ac, useProductPricing as ad, useCurrencyFormat as ae, useFormatTime as af, useAdminExtensions as ag, ADMIN_PERMISSIONS as ah, moduleViewCode as ai, moduleEditCode as aj, buildApayMobileQrPayload as ak, generateQrCodeSvg as al, navigateTo as am, useRouter as an, _export_sfc as ao, __nuxt_component_3$2 as ap, useRequestFetch as aq, useAsyncData as ar, _sfc_main$A as as, themeExtensionPermissionCode as at, usePagination as au, useFetch as av, _sfc_main$x as aw, hasAllPermissions as ax, publishedOptionalThemes as ay, themeDisplayMetadata as az, useConfirm as b, server as b$, omit as b0, useEmitAsProps as b1, getOpenState as b2, SUB_CLOSE_KEYS as b3, getCheckedState as b4, isIndeterminate$1 as b5, SELECTION_KEYS$1 as b6, SUB_OPEN_KEYS as b7, isMouseEvent as b8, RovingFocusGroup_default as b9, __nuxt_component_4$2 as bA, __nuxt_component_5$1 as bB, useSwitchLocalePath as bC, __nuxt_component_7$1 as bD, useRuntimeConfig as bE, setInterval as bF, transformUI as bG, isValueEqualOrExist as bH, useEventListener$1 as bI, useResizeObserver as bJ, RovingFocusItem_default as bK, resolveBaseURL as bL, ImageComponent as bM, DialogRoot_default as bN, DialogTrigger_default as bO, DialogPortal_default as bP, useClipboard as bQ, useCookie as bR, useLocalizedSettings as bS, _sfc_main$p as bT, useDebounceFn as bU, refThrottled as bV, useActiveElement as bW, themeLayoutLoaders as bX, createError as bY, useLocalePath as bZ, useSupportChat as b_, PopperContentPropsDefaultValue as ba, isPointerInGraceArea as bb, FIRST_LAST_KEYS as bc, LAST_KEYS as bd, focusFirst$1 as be, ITEM_SELECT as bf, runtimeExtensionSettingPrefixes as bg, runtimeExtensionSettingKeys as bh, __nuxt_component_0$2 as bi, useState as bj, usePageFailureLog as bk, useRequestEvent as bl, useActiveTheme as bm, isPathLocaleAllowed as bn, themePageModules as bo, corePageModules as bp, pageLayoutMeta as bq, useCustomerAuth as br, useSeoMeta as bs, usePageResourceState as bt, useBlogPostingJsonLd as bu, useCollectionPageJsonLd as bv, useJsonLd as bw, resolveStrictLocalizedSetting as bx, useLocalizedProduct as by, useProductJsonLd as bz, useAdminPermissions as c, useSettings as d, _sfc_main$Y as e, _sfc_main$t as f, _sfc_main$E as g, _sfc_main$F as h, _sfc_main$M as i, useAppConfig as j, useComponentUI as k, useForwardPropsEmits as l, useFormField as m, _sfc_main$11 as n, useVModel as o, useForwardExpose as p, useFormControl as q, reactivePick as r, createContext as s, tv as t, useI18n as u, useLocaleRouter as v, useLocale as w, usePortal as x, useFieldGroup as y, useComponentIcons as z };
 //# sourceMappingURL=server.mjs.map

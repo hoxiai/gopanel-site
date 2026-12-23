@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, fh as requireUserSession, e as createError, b as db, x as users, aU as clearUserSession, fE as getRequestIP, r as readBody, eA as getTopupRules, gC as buildTopupQuote, gD as TopupValidationError, gE as ensureTopupCarrierProduct, fe as ensureVisitorId, fj as mergePromoTracking, fk as capturePromoTracking, fl as readPromoTracking, bt as getMinimalCheckoutAdminConfig, bu as buildMinimalCheckoutBridgeMeta, bv as mergeMinimalCheckoutMeta, Q as orders, a7 as ORDER_PAY_STATUS, a8 as ORDER_STATUS, bw as prepareOrderMetaForInsert, gF as createTopupRecord, b3 as createOrderAttribution, eJ as trackVisitorEvent, gz as createNotification } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, fB as requireUserSession, e as createError, b as db, x as users, aZ as clearUserSession, fY as getRequestIP, r as readBody, eP as getTopupRules, gY as buildTopupQuote, gZ as TopupValidationError, bv as getSiteLocaleConfig, bw as resolveRequestLocale, gN as checkPaymentMethodAvailability, gO as formatPaymentUnavailableMessage, g_ as ensureTopupCarrierProduct, fy as ensureVisitorId, fD as mergePromoTracking, fE as capturePromoTracking, fF as readPromoTracking, bz as getMinimalCheckoutAdminConfig, bA as buildMinimalCheckoutBridgeMeta, bB as mergeMinimalCheckoutMeta, Q as orders, a9 as ORDER_PAY_STATUS, ab as ORDER_STATUS, bC as prepareOrderMetaForInsert, g$ as createTopupRecord, b9 as createOrderAttribution, e_ as trackVisitorEvent, gV as createNotification } from '../../../nitro/nitro.mjs';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
@@ -108,6 +108,19 @@ const topup_post = defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, message: error.message });
     }
     throw error;
+  }
+  const localeConfig = await getSiteLocaleConfig();
+  const requestLocale = resolveRequestLocale(event, void 0, localeConfig);
+  const paymentAvailability = await checkPaymentMethodAvailability({
+    locale: requestLocale,
+    localeConfig,
+    currency: quote.currency
+  });
+  if (!paymentAvailability.available) {
+    throw createError({
+      statusCode: 400,
+      message: formatPaymentUnavailableMessage(paymentAvailability.reason, quote.currency, locale)
+    });
   }
   const carrier = await ensureTopupCarrierProduct();
   const visitorId = ensureVisitorId(event);

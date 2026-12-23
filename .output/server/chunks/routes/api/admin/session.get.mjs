@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, bg as getUserSession, e as createError } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, bm as getUserSession, e as createError } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -44,7 +44,7 @@ const session_get = defineEventHandler(async (event) => {
   if (!(session == null ? void 0 : session.admin)) {
     throw createError({
       statusCode: 401,
-      statusMessage: locale === "zh" ? "\u672A\u6388\u6743\uFF1A\u9700\u8981\u7BA1\u7406\u5458\u6743\u9650" : "Unauthorized: Admin access required"
+      message: locale === "zh" ? "\u672A\u6388\u6743\uFF1A\u9700\u8981\u7BA1\u7406\u5458\u6743\u9650" : "Unauthorized: Admin access required"
     });
   }
   return {

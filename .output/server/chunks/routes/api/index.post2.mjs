@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aM as resolveClientIp, aN as checkIpRateLimit, e as createError, bg as getUserSession, eG as getCookie, r as readBody, A as normalizeTicketAttachments, b as db, v as tickets, fS as TICKET_RESUMABLE_STATUSES, z as ticketMessages, fT as diagnoseTicketIssue, fQ as resolveTicketStatusOnCustomerReply, fR as notifyCustomerMessage } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, bm as getUserSession, eX as getCookie, r as readBody, A as normalizeTicketAttachments, b as db, v as tickets, ga as TICKET_RESUMABLE_STATUSES, z as ticketMessages, gb as diagnoseTicketIssue, g8 as resolveTicketStatusOnCustomerReply, g9 as notifyCustomerMessage } from '../../nitro/nitro.mjs';
 import crypto from 'node:crypto';
 import { eq, and, or, inArray, desc, asc } from 'drizzle-orm';
 import '@adonisjs/hash';

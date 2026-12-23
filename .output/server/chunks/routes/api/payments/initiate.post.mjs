@@ -1,4 +1,4 @@
-import { d as defineEventHandler, bn as requireTrustedRequestOrigin, c as getRequestLocale, r as readBody, gB as resolveOrderAccess, a7 as ORDER_PAY_STATUS, b as db, a4 as paymentMethods, bp as getSiteLocaleConfig, bq as resolveRequestLocale, gH as isPaymentMethodAvailableForLocale, gN as getPaymentAdapter, gO as resolvePaymentMethodCurrencies, gJ as isPaymentMethodCurrencySupported, fE as getRequestIP, gP as getRequestHeaders, Q as orders, be as reconcileOrder } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, bt as requireTrustedRequestOrigin, c as getRequestLocale, r as readBody, gX as resolveOrderAccess, a9 as ORDER_PAY_STATUS, b as db, a4 as paymentMethods, bv as getSiteLocaleConfig, bw as resolveRequestLocale, h1 as isPaymentMethodAvailableForLocale, h7 as getPaymentAdapter, h8 as resolvePaymentMethodCurrencies, h3 as isPaymentMethodCurrencySupported, fY as getRequestIP, h9 as getRequestHeaders, ha as appendInitiatedPayMethod, Q as orders, b4 as orderMetaPathUpdate, bk as reconcileOrder } from '../../../nitro/nitro.mjs';
 import { z } from 'zod';
 import { eq, and, ne } from 'drizzle-orm';
 import 'node:crypto';
@@ -148,7 +148,11 @@ const initiate_post = defineEventHandler(async (event) => {
       cancelUrl
     });
     if (!result.ok || !result.paymentUrl && !result.qrCodeText) {
-      await db.update(orders).set({ payMethod: method.code }).where(and(eq(orders.id, order.id), ne(orders.payStatus, ORDER_PAY_STATUS.PAID)));
+      const nextInitiatedMethods2 = appendInitiatedPayMethod(orderMetaData, method.code);
+      await db.update(orders).set({
+        payMethod: method.code,
+        metaData: orderMetaPathUpdate(["initiatedPayMethods"], nextInitiatedMethods2)
+      }).where(and(eq(orders.id, order.id), ne(orders.payStatus, ORDER_PAY_STATUS.PAID)));
       const reconciled = await reconcileOrder(order.id, "initiate-retry");
       if (reconciled.outcome === "paid" || reconciled.outcome === "already_paid") {
         return {
@@ -159,9 +163,13 @@ const initiate_post = defineEventHandler(async (event) => {
       }
       return { code: 1, message: result.message || messages.initiateFailed };
     }
-    const updateData = { payMethod: method.code };
+    const nextInitiatedMethods = appendInitiatedPayMethod(orderMetaData, method.code);
+    const updateData = {
+      payMethod: method.code,
+      metaData: orderMetaPathUpdate(["initiatedPayMethods"], nextInitiatedMethods)
+    };
     if (result.tradeNo) updateData.tradeNo = result.tradeNo;
-    await db.update(orders).set(updateData).where(eq(orders.id, order.id));
+    await db.update(orders).set(updateData).where(and(eq(orders.id, order.id), ne(orders.payStatus, ORDER_PAY_STATUS.PAID)));
     return {
       code: 0,
       message: messages.initiated,

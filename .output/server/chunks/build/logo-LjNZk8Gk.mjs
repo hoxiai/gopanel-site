@@ -1,4 +1,4 @@
-import { hX as buildAssetsURL } from '../nitro/nitro.mjs';
+import { io as buildAssetsURL } from '../nitro/nitro.mjs';
 
 const _imports_0 = "" + buildAssetsURL("logo.DWAAN5z8.svg");
 

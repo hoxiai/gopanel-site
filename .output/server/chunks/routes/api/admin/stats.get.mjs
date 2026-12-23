@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, T as getConfiguredTimezone, aB as parseStatsRange, g as getQuery, W as getRequestHost, a6 as buildLocaleCurrencyQuote, ae as isVisitorRollupEnabled, af as resolveRollupSiteHost, d8 as zonedDateKeysBetween, d9 as ensureRollupDays, da as loadRollupAggregates, db as loadRollupPaidOverlay, dl as loadRollupTrafficSummary, dm as assembleStatsResponse, dn as buildRollupStatsInput, aj as loadVisitorReport, dp as loadVisitorTrafficSummary, dq as buildRawStatsInput, dr as loadCachedVisitorTrafficSummary, ak as createRollupBackgroundScheduler } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, T as getConfiguredTimezone, g as getQuery, dr as parseStatsCrossFilter, aG as parseStatsRange, W as getRequestHost, a6 as buildLocaleCurrencyQuote, ao as loadVisitorReport, ds as filterVisitorReportByCrossFilter, dt as assembleStatsResponse, du as buildRawStatsInput, dv as summarizeFilteredReportTraffic, aj as isVisitorRollupEnabled, ak as resolveRollupSiteHost, dd as zonedDateKeysBetween, de as ensureRollupDays, df as loadRollupAggregates, dg as loadRollupPaidOverlay, a7 as loadCachedVisitorTrafficSummary, dw as loadRollupTrafficSummary, dx as buildRollupStatsInput, dy as loadVisitorTrafficSummary, ap as createRollupBackgroundScheduler } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -42,6 +42,8 @@ const stats_get = defineEventHandler(async (event) => {
   const locale = getRequestLocale(event);
   const unknown = locale === "zh" ? "\u672A\u77E5" : "Unknown";
   const timezone = await getConfiguredTimezone();
+  const rawQuery = getQuery(event);
+  const crossFilter = parseStatsCrossFilter(rawQuery);
   const {
     preset,
     days,
@@ -52,7 +54,7 @@ const stats_get = defineEventHandler(async (event) => {
     comparisonMode,
     fullYesterdayStart,
     fullYesterdayEnd
-  } = parseStatsRange(getQuery(event), timezone);
+  } = parseStatsRange(rawQuery, timezone);
   const host = getRequestHost(event, { xForwardedHost: true });
   const quote = await buildLocaleCurrencyQuote(0);
   const base = {
@@ -70,6 +72,26 @@ const stats_get = defineEventHandler(async (event) => {
     fullYesterdayStart,
     fullYesterdayEnd
   };
+  if (crossFilter) {
+    const [rawCurrent, rawPrevious, rawFullYesterday] = await Promise.all([
+      loadVisitorReport(rangeStart, rangeEnd, host),
+      loadVisitorReport(previousStart, previousEnd, host),
+      fullYesterdayStart && fullYesterdayEnd ? loadVisitorReport(fullYesterdayStart, fullYesterdayEnd, host) : Promise.resolve(null)
+    ]);
+    const filteredCurrent = filterVisitorReportByCrossFilter(rawCurrent, crossFilter);
+    const filteredPrevious = filterVisitorReportByCrossFilter(rawPrevious, crossFilter);
+    const filteredFullYesterday = rawFullYesterday ? filterVisitorReportByCrossFilter(rawFullYesterday, crossFilter) : null;
+    return assembleStatsResponse(buildRawStatsInput(filteredCurrent, {
+      ...base,
+      siteHost: host,
+      previousTraffic: summarizeFilteredReportTraffic(filteredPrevious),
+      fullYesterdayTraffic: filteredFullYesterday ? summarizeFilteredReportTraffic(filteredFullYesterday) : null,
+      extra: {
+        rollup: { source: "filtered" },
+        activeFilters: crossFilter
+      }
+    }));
+  }
   const siteHost = isVisitorRollupEnabled() ? await resolveRollupSiteHost(host) : null;
   if (siteHost) {
     const currentKeys = zonedDateKeysBetween(rangeStart, rangeEnd, timezone);

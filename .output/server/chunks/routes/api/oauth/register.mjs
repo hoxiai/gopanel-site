@@ -1,4 +1,4 @@
-import { d as defineEventHandler, fW as applyMcpPublicCors, e as createError, aM as resolveClientIp, aN as checkIpRateLimit, r as readBody, gc as registerDynamicMcpClient, fY as setResponseStatus } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, ge as applyMcpPublicCors, e as createError, aR as resolveClientIp, aS as checkIpRateLimit, r as readBody, gw as registerDynamicMcpClient, gg as setResponseStatus } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

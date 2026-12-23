@@ -135,6 +135,20 @@ window.startWechatCheckout = async function() {
     });
 
     const res = await response.json();
+    if (res.code === 0 && res?.data?.alreadyPaid) {
+      stopWechatPolling();
+      btn.disabled = false;
+      window.isWechatPayProcessing = false;
+      statusEl.innerText = res.message || '支付成功，订单已确认';
+      window.dispatchEvent(new CustomEvent('payment-qr-clear', {
+        detail: { orderId }
+      }));
+      window.dispatchEvent(new CustomEvent('order-success', {
+        detail: { orderId }
+      }));
+      return;
+    }
+
     const paymentUrl = res?.data?.paymentUrl || '';
     const qrCodeText = res?.data?.qrCodeText || '';
     const tradeType = String(res?.data?.tradeType || '').toLowerCase();
@@ -151,6 +165,8 @@ window.startWechatCheckout = async function() {
       return;
     }
 
+    btn.disabled = false;
+    window.isWechatPayProcessing = false;
     statusEl.innerText = '请使用微信扫一扫完成支付';
     const qrPayload = qrCodeText || paymentUrl;
     window.dispatchEvent(new CustomEvent('payment-qr-ready', {
@@ -175,14 +191,21 @@ window.startWechatCheckout = async function() {
   }
 }
 
-window.addEventListener('order-success', function() {
+if (window.__wechatOrderSuccessHandler) {
+  window.removeEventListener('order-success', window.__wechatOrderSuccessHandler);
+}
+window.__wechatOrderSuccessHandler = function() {
   const btn = document.getElementById('wechat-btn');
   if (btn) btn.disabled = false;
   window.isWechatPayProcessing = false;
   stopWechatPolling();
-});
+};
+window.addEventListener('order-success', window.__wechatOrderSuccessHandler);
 
-window.addEventListener('order-error', function() {
+if (window.__wechatOrderErrorHandler) {
+  window.removeEventListener('order-error', window.__wechatOrderErrorHandler);
+}
+window.__wechatOrderErrorHandler = function() {
   const btn = document.getElementById('wechat-btn');
   if (btn) btn.disabled = false;
   window.isWechatPayProcessing = false;
@@ -190,5 +213,18 @@ window.addEventListener('order-error', function() {
   window.dispatchEvent(new CustomEvent('payment-qr-clear', {
     detail: { orderId: '{$orderId}' }
   }));
-});
+};
+window.addEventListener('order-error', window.__wechatOrderErrorHandler);
+
+if (window.__wechatMethodSwitchHandler) {
+  window.removeEventListener('payment-method-switch', window.__wechatMethodSwitchHandler);
+}
+window.__wechatMethodSwitchHandler = function(event) {
+  const nextMethod = String(event?.detail?.methodCode || '').toLowerCase();
+  if (nextMethod && nextMethod !== 'wechat') {
+    window.isWechatPayProcessing = false;
+    stopWechatPolling();
+  }
+};
+window.addEventListener('payment-method-switch', window.__wechatMethodSwitchHandler);
 </script>

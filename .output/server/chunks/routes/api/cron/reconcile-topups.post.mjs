@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, f8 as useRuntimeConfig, dR as getHeader, eZ as logger, e as createError, r as readBody, eb as retryIncompleteTopups } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, fs as useRuntimeConfig, e4 as getHeader, fh as logger, e as createError, r as readBody, eq as retryIncompleteTopups } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -39,6 +39,7 @@ import 'node:dns/promises';
 import 'node:net';
 
 const reconcileTopups_post = defineEventHandler(async (event) => {
+  var _a;
   const locale = getRequestLocale(event);
   const config = useRuntimeConfig(event);
   const authHeader = getHeader(event, "Authorization");
@@ -47,7 +48,7 @@ const reconcileTopups_post = defineEventHandler(async (event) => {
     await logger.warn("[Cron] Unauthorized top-up reconciliation attempt");
     throw createError({ statusCode: 401, message: locale === "zh" ? "\u672A\u6388\u6743" : "Unauthorized" });
   }
-  const body = await readBody(event).catch(() => ({}));
+  const body = (_a = await readBody(event).catch(() => void 0)) != null ? _a : {};
   const report = await retryIncompleteTopups(body.limit);
   await logger.info("[Cron] Top-up reconciliation completed", { source: "cron", details: report });
   return { code: 0, data: report };

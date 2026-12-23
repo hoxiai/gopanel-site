@@ -1,4 +1,4 @@
-import { d as defineEventHandler, aM as resolveClientIp, aN as checkIpRateLimit, e as createError, bg as getUserSession, eG as getCookie, e3 as uploadTicketAttachment } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, bm as getUserSession, eX as getCookie, ei as uploadTicketAttachment } from '../../../nitro/nitro.mjs';
 import crypto from 'node:crypto';
 import 'drizzle-orm';
 import '@adonisjs/hash';

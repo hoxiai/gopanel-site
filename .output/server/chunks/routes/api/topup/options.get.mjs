@@ -1,4 +1,4 @@
-import { d as defineEventHandler, eA as getTopupRules } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, eP as getTopupRules, bv as getSiteLocaleConfig, bw as resolveRequestLocale, hC as filterSupportedTopupCurrencies } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -38,20 +38,40 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const options_get = defineEventHandler(async () => {
+const options_get = defineEventHandler(async (event) => {
   const rules = await getTopupRules();
+  if (!rules.enabled) {
+    return {
+      code: 0,
+      data: {
+        enabled: false,
+        disabledReason: "disabled",
+        accountingCurrency: rules.accountingCurrency,
+        currencies: []
+      }
+    };
+  }
+  const localeConfig = await getSiteLocaleConfig();
+  const requestLocale = resolveRequestLocale(event, void 0, localeConfig);
+  const optionEntries = Object.entries(rules.options);
+  const { hasActiveMethods, supportedCurrencies } = await filterSupportedTopupCurrencies(
+    optionEntries.map(([currency]) => currency),
+    { locale: requestLocale, localeConfig }
+  );
+  const currencies = optionEntries.filter(([currency]) => supportedCurrencies.has(currency)).map(([currency, option]) => ({
+    currency,
+    min: option.min,
+    max: option.max,
+    presets: option.presets,
+    rate: option.rate
+  }));
   return {
     code: 0,
     data: {
-      enabled: rules.enabled,
+      enabled: currencies.length > 0,
+      ...currencies.length === 0 ? { disabledReason: hasActiveMethods ? "currency_unsupported" : "no_active_payment_methods" } : {},
       accountingCurrency: rules.accountingCurrency,
-      currencies: Object.entries(rules.options).map(([currency, option]) => ({
-        currency,
-        min: option.min,
-        max: option.max,
-        presets: option.presets,
-        rate: option.rate
-      }))
+      currencies
     }
   };
 });

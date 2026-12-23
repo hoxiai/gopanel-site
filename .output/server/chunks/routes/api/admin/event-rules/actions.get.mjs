@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, ax as loadActiveThemeEventRules } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, aC as loadActiveThemeEventRules } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -55,7 +55,7 @@ const actions_get = defineEventHandler(async (event) => {
         type: "system",
         label: isZh ? "\u5916\u53D1 Webhook" : "Send Webhook",
         description: isZh ? "\u5411\u6307\u5B9A\u7684\u81EA\u5B9A\u4E49 URL \u63A8\u9001\u5305\u542B\u4E8B\u4EF6\u6570\u636E\u7684 HTTP POST \u8BF7\u6C42" : "Dispatch HTTP POST webhook with event payload",
-        supportedEvents: ["user.registered", "order.paid", "order.refunded", "subscription.revoked"]
+        supportedEvents: ["user.registered", "order.paid", "order.refunded", "subscription.revoked", "stats.digest_ready", "funnel.friction_spike"]
       }
     ],
     loadActiveThemeEventRules()
@@ -85,6 +85,14 @@ const actions_get = defineEventHandler(async (event) => {
     {
       key: "subscription.apply",
       label: isZh ? "\u8BA2\u9605\u751F\u6548" : "Subscription Activated"
+    },
+    {
+      key: "stats.digest_ready",
+      label: isZh ? "\u7ECF\u8425\u7B80\u62A5\u751F\u6210\uFF08\u6BCF\u65E5/\u6BCF\u5468\u63A8\u9001\uFF09" : "Stats Executive Digest Ready"
+    },
+    {
+      key: "funnel.friction_spike",
+      label: isZh ? "\u8F6C\u5316\u5361\u70B9\u7FA4\u4F53\u6545\u969C\u9884\u8B66" : "Blocking Friction Spike Alert"
     }
   ];
   return {

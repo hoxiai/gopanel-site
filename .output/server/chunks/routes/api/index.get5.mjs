@@ -1,4 +1,4 @@
-import { gQ as defineCachedEventHandler, g as getQuery, q as products, b as db, gY as sanitizePublicProduct } from '../../nitro/nitro.mjs';
+import { hb as defineCachedEventHandler, g as getQuery, q as products, b as db, hj as sanitizePublicProduct } from '../../nitro/nitro.mjs';
 import { and, eq, count, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

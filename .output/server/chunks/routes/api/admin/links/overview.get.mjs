@@ -1,4 +1,4 @@
-import { d as defineEventHandler, T as getConfiguredTimezone, aB as parseStatsRange, g as getQuery, aD as aggregateShortLinkClicks } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, T as getConfiguredTimezone, aG as parseStatsRange, g as getQuery, aI as aggregateShortLinkClicks } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

@@ -1,5 +1,5 @@
-import { d as defineEventHandler, g as getQuery, T as getConfiguredTimezone, U as getStartOfDayUtc, V as shiftZonedDay, W as getRequestHost, b as db, Q as orders, q as products, X as subscriptions, x as users, Y as topups, v as tickets, Z as TICKET_STAFF_ATTENTION_STATUSES, _ as newsletterSubscribers, $ as promoInviteRelations, K as comments, a0 as promoApplications, a1 as emailLogs, a2 as logs, a3 as paymentFailures, a4 as paymentMethods, a5 as emailProviders, a6 as buildLocaleCurrencyQuote, a7 as ORDER_PAY_STATUS, a8 as ORDER_STATUS, R as aggregateOrderAccountingTotals, a9 as resolveOrderCurrencyAmounts, aa as getCurrencyTotal, p as cards, ab as toZonedDateKey, ac as getCurrentHour, ad as buildApayDashboardTelemetry, ae as isVisitorRollupEnabled, af as resolveRollupSiteHost, ag as ensureRollupRange, ah as loadRollupDashboardTraffic, ai as buildRawDashboardTraffic, aj as loadVisitorReport, ak as createRollupBackgroundScheduler } from '../../../nitro/nitro.mjs';
-import { sql, eq, and, or, isNull, gt, inArray, gte, lt, desc } from 'drizzle-orm';
+import { d as defineEventHandler, g as getQuery, T as getConfiguredTimezone, U as getStartOfDayUtc, V as shiftZonedDay, W as getRequestHost, b as db, Q as orders, q as products, X as subscriptions, x as users, Y as topups, v as tickets, Z as TICKET_STAFF_ATTENTION_STATUSES, _ as newsletterSubscribers, $ as promoInviteRelations, K as comments, a0 as promoApplications, a1 as emailLogs, a2 as logs, a3 as paymentFailures, a4 as paymentMethods, a5 as emailProviders, a6 as buildLocaleCurrencyQuote, a7 as loadCachedVisitorTrafficSummary, a8 as visitorEvents, a9 as ORDER_PAY_STATUS, aa as refunds, ab as ORDER_STATUS, R as aggregateOrderAccountingTotals, ac as resolveOrderCurrencyAmounts, ad as normalizeAccountingCurrency, ae as getCurrencyTotal, af as buildStatsMetricComparison, p as cards, ag as toZonedDateKey, ah as getCurrentHour, ai as buildApayDashboardTelemetry, aj as isVisitorRollupEnabled, ak as resolveRollupSiteHost, al as ensureRollupRange, am as loadRollupDashboardTraffic, an as buildRawDashboardTraffic, ao as loadVisitorReport, ap as createRollupBackgroundScheduler } from '../../../nitro/nitro.mjs';
+import { sql, eq, and, or, isNull, gt, inArray, gte, lt, lte, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
@@ -123,9 +123,20 @@ const dashboard_get = defineEventHandler(async (event) => {
   const now = /* @__PURE__ */ new Date();
   const startOfDay = getStartOfDayUtc(timezone);
   let periodStart = new Date(startOfDay.ms);
-  if (range === "7d") periodStart = shiftZonedDay(new Date(startOfDay.ms), -6, timezone);
-  else if (range === "30d") periodStart = shiftZonedDay(new Date(startOfDay.ms), -29, timezone);
+  let previousStart = shiftZonedDay(new Date(startOfDay.ms), -1, timezone);
+  let previousEnd = new Date(Math.min(startOfDay.ms, previousStart.getTime() + Math.max(0, now.getTime() - startOfDay.ms)));
+  if (range === "7d") {
+    periodStart = shiftZonedDay(new Date(startOfDay.ms), -6, timezone);
+    previousStart = shiftZonedDay(periodStart, -7, timezone);
+    previousEnd = new Date(periodStart);
+  } else if (range === "30d") {
+    periodStart = shiftZonedDay(new Date(startOfDay.ms), -29, timezone);
+    previousStart = shiftZonedDay(periodStart, -30, timezone);
+    previousEnd = new Date(periodStart);
+  }
   const since24h = new Date(now.getTime() - 24 * 60 * 60 * 1e3);
+  const since15m = new Date(now.getTime() - 15 * 60 * 1e3);
+  const since5mMs = now.getTime() - 5 * 60 * 1e3;
   const host = getRequestHost(event, { xForwardedHost: true });
   const loadTraffic = async () => {
     const siteHost = isVisitorRollupEnabled() ? await resolveRollupSiteHost(host) : null;
@@ -147,6 +158,7 @@ const dashboard_get = defineEventHandler(async (event) => {
     pendingTopups,
     pendingTickets,
     periodNewUsersCount,
+    prevNewUsersCount,
     activeNewsletterCount,
     promoInvitesCount,
     pendingCommentsCount,
@@ -157,7 +169,9 @@ const dashboard_get = defineEventHandler(async (event) => {
     activePaymentMethodsCount,
     activeEmailProvidersCount,
     baseQuote,
-    traffic
+    traffic,
+    previousTraffic,
+    livePulseRows
   ] = await Promise.all([
     safeCount(db.select({ count: sql`count(*)` }).from(orders)),
     safeCount(db.select({ count: sql`count(*)` }).from(products).where(eq(products.isActive, true))),
@@ -169,6 +183,7 @@ const dashboard_get = defineEventHandler(async (event) => {
     safeCount(db.select({ count: sql`count(*)` }).from(topups).where(and(isNull(topups.archivedAt), inArray(topups.status, ["paid", "crediting", "credit_failed", "review_required"])))),
     safeCount(db.select({ count: sql`count(*)` }).from(tickets).where(inArray(tickets.status, [...TICKET_STAFF_ATTENTION_STATUSES]))),
     safeCount(db.select({ count: sql`count(*)` }).from(users).where(and(gte(users.createdAt, periodStart), lt(users.createdAt, now)))),
+    safeCount(db.select({ count: sql`count(*)` }).from(users).where(and(gte(users.createdAt, previousStart), lt(users.createdAt, previousEnd)))),
     safeCount(db.select({ count: sql`count(*)` }).from(newsletterSubscribers).where(eq(newsletterSubscribers.status, "active"))),
     safeCount(db.select({ count: sql`count(*)` }).from(promoInviteRelations)),
     safeCount(db.select({ count: sql`count(*)` }).from(comments).where(eq(comments.status, "pending"))),
@@ -179,7 +194,17 @@ const dashboard_get = defineEventHandler(async (event) => {
     safeCount(db.select({ count: sql`count(*)` }).from(paymentMethods).where(eq(paymentMethods.isActive, true))),
     safeCount(db.select({ count: sql`count(*)` }).from(emailProviders).where(eq(emailProviders.isActive, true))),
     buildLocaleCurrencyQuote(0),
-    loadTraffic()
+    loadTraffic(),
+    loadCachedVisitorTrafficSummary(previousStart, previousEnd).catch(() => ({ pageViews: 0, uniqueVisitors: 0, uniqueIps: 0 })),
+    safeRows(db.select({
+      visitorId: visitorEvents.visitorId,
+      eventName: visitorEvents.eventName,
+      createdAt: visitorEvents.createdAt
+    }).from(visitorEvents).where(and(
+      gte(visitorEvents.createdAt, since15m),
+      lte(visitorEvents.createdAt, now),
+      inArray(visitorEvents.eventName, ["page_view", "product_view", "begin_checkout", "auth"])
+    )).limit(3e3))
   ]);
   const selectFields = {
     id: orders.id,
@@ -200,6 +225,8 @@ const dashboard_get = defineEventHandler(async (event) => {
     paidOrderCount,
     latestPaidOrderRows,
     rawPaidPeriodOrderRows,
+    rawPrevPaidOrderRows,
+    rawPeriodRefundRows,
     rawPeriodOrderRows,
     pendingFulfillments,
     recentOrdersResult,
@@ -211,7 +238,21 @@ const dashboard_get = defineEventHandler(async (event) => {
   ] = await Promise.all([
     totalOrdersCount > 0 ? safeCount(db.select({ count: sql`count(*)` }).from(orders).where(eq(orders.payStatus, ORDER_PAY_STATUS.PAID))) : Promise.resolve(0),
     totalOrdersCount > 0 ? safeRows(db.select({ paidAt: orders.paidAt }).from(orders).where(eq(orders.payStatus, ORDER_PAY_STATUS.PAID)).orderBy(desc(orders.paidAt)).limit(1)) : Promise.resolve([]),
-    totalOrdersCount > 0 ? safeRows(db.select({ id: orders.id, amount: orders.amount, currency: orders.currency, metaData: orders.metaData, paidAt: orders.paidAt }).from(orders).where(paidPeriodCondition)) : Promise.resolve([]),
+    totalOrdersCount > 0 ? safeRows(db.select({ id: orders.id, amount: orders.amount, currency: orders.currency, metaData: orders.metaData, paidAt: orders.paidAt, subscriptionId: orders.subscriptionId }).from(orders).where(paidPeriodCondition)) : Promise.resolve([]),
+    totalOrdersCount > 0 ? safeRows(db.select({ id: orders.id, amount: orders.amount, currency: orders.currency, metaData: orders.metaData, paidAt: orders.paidAt }).from(orders).where(and(eq(orders.payStatus, ORDER_PAY_STATUS.PAID), gte(orders.paidAt, previousStart), lt(orders.paidAt, previousEnd)))) : Promise.resolve([]),
+    totalOrdersCount > 0 ? safeRows(db.select({
+      amount: refunds.amount,
+      currency: refunds.currency,
+      orderAmount: orders.amount,
+      orderCurrency: orders.currency,
+      orderMetaData: orders.metaData
+    }).from(refunds).innerJoin(orders, eq(orders.id, refunds.orderId)).where(and(
+      eq(refunds.status, "succeeded"),
+      or(
+        and(gte(refunds.succeededAt, periodStart), lt(refunds.succeededAt, now)),
+        and(isNull(refunds.succeededAt), gte(refunds.updatedAt, periodStart), lt(refunds.updatedAt, now))
+      )
+    ))) : Promise.resolve([]),
     totalOrdersCount > 0 ? safeRows(db.select(selectFields).from(orders).where(periodCondition)) : Promise.resolve([]),
     totalOrdersCount > 0 ? safeCount(db.select({ count: sql`count(*)` }).from(orders).where(and(
       eq(orders.payStatus, ORDER_PAY_STATUS.PAID),
@@ -252,7 +293,40 @@ const dashboard_get = defineEventHandler(async (event) => {
   const paidPeriodOrders = rawPaidPeriodOrderRows.filter(
     (order) => order.paidAt && order.paidAt >= periodStart && order.paidAt < now && resolveOrderCurrencyAmounts(order).paymentAmount > 0
   );
+  const prevPaidPeriodOrders = rawPrevPaidOrderRows.filter(
+    (order) => resolveOrderCurrencyAmounts(order).paymentAmount > 0
+  );
   const periodRevenueByCurrency = aggregateOrderAccountingTotals(paidPeriodOrders);
+  const prevRevenueByCurrency = aggregateOrderAccountingTotals(prevPaidPeriodOrders);
+  const periodCategoryMix = computeCategoryMix(paidPeriodOrders, baseCurrency);
+  const periodRefundCurrencyMap = /* @__PURE__ */ new Map();
+  for (const row of rawPeriodRefundRows) {
+    const resolved = resolveOrderCurrencyAmounts({
+      amount: row.orderAmount,
+      currency: row.orderCurrency,
+      metaData: row.orderMetaData
+    });
+    const rawAmount = Number(row.amount || 0);
+    const currency = resolved.hasSnapshot && resolved.paymentAmount > 0 ? resolved.accountingCurrency : normalizeAccountingCurrency(row.currency, baseCurrency);
+    const accountingRefund = resolved.hasSnapshot && resolved.paymentAmount > 0 ? Number((resolved.accountingAmount * Math.min(1, Math.max(0, rawAmount / resolved.paymentAmount))).toFixed(2)) : Number(rawAmount.toFixed(2));
+    if (accountingRefund > 0) {
+      periodRefundCurrencyMap.set(currency, Number(((periodRefundCurrencyMap.get(currency) || 0) + accountingRefund).toFixed(2)));
+    }
+  }
+  const periodRefundedByCurrency = Array.from(periodRefundCurrencyMap, ([currency, amount]) => ({ currency, amount })).sort((a, b) => a.currency.localeCompare(b.currency));
+  const periodRefundCount = rawPeriodRefundRows.length;
+  const periodRefundedAmount = getCurrencyTotal(periodRefundedByCurrency, baseCurrency);
+  const liveActive5m = /* @__PURE__ */ new Set();
+  const liveActive15m = /* @__PURE__ */ new Set();
+  let liveActive15mPageViews = 0;
+  for (const row of livePulseRows) {
+    if (!row.visitorId) continue;
+    liveActive15m.add(row.visitorId);
+    const createdVal = row.createdAt;
+    const ts = createdVal instanceof Date ? createdVal.getTime() : Date.parse(String(createdVal || ""));
+    if (Number.isFinite(ts) && ts >= since5mMs) liveActive5m.add(row.visitorId);
+    if (row.eventName === "page_view") liveActive15mPageViews++;
+  }
   const {
     periodVisitors,
     periodVerifiedVisitors,
@@ -267,10 +341,17 @@ const dashboard_get = defineEventHandler(async (event) => {
   } = traffic;
   const periodNewUsers = Math.max(periodNewUsersCount, periodRegisterVisitors);
   const periodRevenueAmount = getCurrencyTotal(periodRevenueByCurrency, baseCurrency);
+  const prevRevenueAmount = getCurrencyTotal(prevRevenueByCurrency, baseCurrency);
   const periodPaidOrdersCount = paidPeriodOrders.length;
   const periodConversionRate = periodVisitors > 0 ? Number((periodPaidVisitors / periodVisitors * 100).toFixed(1)) : 0;
   const periodVerifiedConversionRate = periodVerifiedVisitors > 0 ? Number((periodPaidVisitors / periodVerifiedVisitors * 100).toFixed(1)) : 0;
   const periodAov = periodPaidOrdersCount > 0 ? Number((periodRevenueAmount / periodPaidOrdersCount).toFixed(2)) : 0;
+  const dashboardComparisons = {
+    revenue: buildStatsMetricComparison(periodRevenueAmount, prevRevenueAmount),
+    paidOrders: buildStatsMetricComparison(periodPaidOrdersCount, prevPaidPeriodOrders.length),
+    visitors: buildStatsMetricComparison(periodVisitors, previousTraffic.uniqueVisitors),
+    newUsers: buildStatsMetricComparison(periodNewUsers, prevNewUsersCount)
+  };
   let lowStockCardsCount = 0;
   if (keyProducts.length > 0) {
     const stockRows = await db.select({ productId: cards.productId, count: sql`count(*)` }).from(cards).where(and(inArray(cards.productId, keyProducts.map((kp) => kp.id)), eq(cards.isUsed, false))).groupBy(cards.productId);
@@ -373,6 +454,10 @@ const dashboard_get = defineEventHandler(async (event) => {
       periodPaidVisitors,
       periodRevenue: periodRevenueAmount,
       periodRevenueByCurrency,
+      periodRefundCount,
+      periodRefundedAmount,
+      periodRefundedByCurrency,
+      comparisons: dashboardComparisons,
       periodVisitors,
       periodVerifiedVisitors,
       periodUnverifiedVisitors,
@@ -422,6 +507,7 @@ const dashboard_get = defineEventHandler(async (event) => {
     },
     telemetry,
     categoryMix,
+    periodCategoryMix,
     trafficInsights: {
       sources: trafficSources,
       topSources,
@@ -429,6 +515,11 @@ const dashboard_get = defineEventHandler(async (event) => {
       topCountries,
       devices,
       recentVisitors: traffic.recentVisitors,
+      livePulse: {
+        active5mVisitors: liveActive5m.size,
+        active15mVisitors: liveActive15m.size,
+        active15mPageViews: liveActive15mPageViews
+      },
       rollup: traffic.rollup
     },
     recentOrders: recentOrdersResult,

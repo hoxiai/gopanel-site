@@ -1,4 +1,4 @@
-import { d as defineEventHandler, g as getQuery, c6 as listMasterAgentTeamOrders } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, cb as listMasterAgentTeamOrders } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

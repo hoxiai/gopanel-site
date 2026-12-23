@@ -1,4 +1,4 @@
-import { d as defineEventHandler, ay as flushShortLinkWrites, c as getRequestLocale, f as getRouterParam, e as createError, b as db, az as shortLinks, g as getQuery, T as getConfiguredTimezone, aB as parseStatsRange, aC as shortLinkClicks, aD as aggregateShortLinkClicks, aE as serializeShortLink } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aD as flushShortLinkWrites, c as getRequestLocale, f as getRouterParam, e as createError, b as db, aE as shortLinks, g as getQuery, T as getConfiguredTimezone, aG as parseStatsRange, aH as shortLinkClicks, aI as aggregateShortLinkClicks, aJ as serializeShortLink } from '../../../../nitro/nitro.mjs';
 import { eq, gte, lt, or, sql, and, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

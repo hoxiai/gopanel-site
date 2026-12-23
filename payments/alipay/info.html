@@ -160,6 +160,20 @@ window.startAlipayCheckout = async function() {
     });
 
     const res = await response.json();
+    if (res.code === 0 && res?.data?.alreadyPaid) {
+      stopAlipayPolling();
+      btn.disabled = false;
+      window.isAlipayPayProcessing = false;
+      statusEl.innerText = res.message || '支付成功，订单已确认';
+      window.dispatchEvent(new CustomEvent('payment-qr-clear', {
+        detail: { orderId }
+      }));
+      window.dispatchEvent(new CustomEvent('order-success', {
+        detail: { orderId }
+      }));
+      return;
+    }
+
     const paymentUrl = res?.data?.paymentUrl || '';
     const qrCodeText = res?.data?.qrCodeText || '';
     const tradeType = String(res?.data?.tradeType || '').toLowerCase();
@@ -180,18 +194,51 @@ window.startAlipayCheckout = async function() {
       return;
     }
 
-    // 电脑端：直接派发 payment-qr-ready 事件，由收银台页面绘制高清支付宝二维码
+    btn.disabled = false;
+    window.isAlipayPayProcessing = false;
     statusEl.innerText = '请使用支付宝扫一扫完成支付';
-    const qrPayload = qrCodeText || paymentUrl;
-    window.dispatchEvent(new CustomEvent('payment-qr-ready', {
-      detail: {
-        orderId,
-        methodCode: 'alipay',
-        qrCodeText: qrPayload,
-        paymentUrl,
-        message: '请使用支付宝扫一扫完成支付'
+
+    // 电脑网站支付 (alipay.trade.page.pay, qr_pay_mode=4) 返回的是近千字节的官方前置二维码页面 URL，
+    // 应通过 iframe 展示支付宝官方短码而非把整段签名 URL 塞进普通二维码编码器；
+    // 当面付 (precreate) 返回短 qr_code 文本，直接走本地二维码绘制。
+    const useEmbeddedQrIframe = !qrCodeText && Boolean(paymentUrl) && (tradeType === 'page' || Boolean(qrPayMode));
+    if (useEmbeddedQrIframe) {
+      const qrEvent = new CustomEvent('payment-qr-ready', {
+        cancelable: true,
+        detail: {
+          orderId,
+          methodCode: 'alipay',
+          qrMode: 'iframe',
+          qrEmbedUrl: paymentUrl,
+          qrCodeText: '',
+          paymentUrl,
+          message: '请使用支付宝扫一扫完成支付'
+        }
+      });
+      // 若宿主收银台（PaymentWorkspace / 主题页）已接管 iframe 渲染并调用 preventDefault()，
+      // 不再重复加载内联 iframe，避免向支付宝发起两次请求或渲染双二维码。
+      const shouldRenderInlineIframe = window.dispatchEvent(qrEvent);
+      if (shouldRenderInlineIframe) {
+        if (iframe && iframeWrapper) {
+          iframe.src = paymentUrl;
+          iframeWrapper.style.display = 'flex';
+        }
+        if (initHint) {
+          initHint.style.display = 'none';
+        }
       }
-    }));
+    } else {
+      const qrPayload = qrCodeText || paymentUrl;
+      window.dispatchEvent(new CustomEvent('payment-qr-ready', {
+        detail: {
+          orderId,
+          methodCode: 'alipay',
+          qrCodeText: qrPayload,
+          paymentUrl,
+          message: '请使用支付宝扫一扫完成支付'
+        }
+      }));
+    }
 
     if (paymentUrl) {
       linkEl.style.display = 'block';
@@ -211,14 +258,21 @@ window.startAlipayCheckout = async function() {
   }
 };
 
-window.addEventListener('order-success', function() {
+if (window.__alipayOrderSuccessHandler) {
+  window.removeEventListener('order-success', window.__alipayOrderSuccessHandler);
+}
+window.__alipayOrderSuccessHandler = function() {
   const btn = document.getElementById('alipay-btn');
   if (btn) btn.disabled = false;
   window.isAlipayPayProcessing = false;
   stopAlipayPolling();
-});
+};
+window.addEventListener('order-success', window.__alipayOrderSuccessHandler);
 
-window.addEventListener('order-error', function() {
+if (window.__alipayOrderErrorHandler) {
+  window.removeEventListener('order-error', window.__alipayOrderErrorHandler);
+}
+window.__alipayOrderErrorHandler = function() {
   const btn = document.getElementById('alipay-btn');
   if (btn) btn.disabled = false;
   window.isAlipayPayProcessing = false;
@@ -226,5 +280,18 @@ window.addEventListener('order-error', function() {
   window.dispatchEvent(new CustomEvent('payment-qr-clear', {
     detail: { orderId: '{$orderId}' }
   }));
-});
+};
+window.addEventListener('order-error', window.__alipayOrderErrorHandler);
+
+if (window.__alipayMethodSwitchHandler) {
+  window.removeEventListener('payment-method-switch', window.__alipayMethodSwitchHandler);
+}
+window.__alipayMethodSwitchHandler = function(event) {
+  const nextMethod = String(event?.detail?.methodCode || '').toLowerCase();
+  if (nextMethod && nextMethod !== 'alipay') {
+    window.isAlipayPayProcessing = false;
+    stopAlipayPolling();
+  }
+};
+window.addEventListener('payment-method-switch', window.__alipayMethodSwitchHandler);
 </script>

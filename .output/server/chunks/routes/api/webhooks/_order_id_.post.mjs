@@ -1,4 +1,4 @@
-import { d as defineEventHandler, bf as setHeader, c as getRequestLocale, f as getRouterParam, hz as readRawBody, r as readBody, g as getQuery, gP as getRequestHeaders, eZ as logger, e as createError, b as db, Q as orders, a4 as paymentMethods, gN as getPaymentAdapter, fY as setResponseStatus, hA as markOrderPaid, a7 as ORDER_PAY_STATUS, a8 as ORDER_STATUS, aY as getAffectedRows, hB as markTopupPaymentFailed, hC as recordGatewayFullRefund, ba as cancelPromoCommission } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, bl as setHeader, c as getRequestLocale, f as getRouterParam, hZ as readRawBody, r as readBody, g as getQuery, h9 as getRequestHeaders, fh as logger, e as createError, b as db, Q as orders, a4 as paymentMethods, h_ as orderWebhookMethodCandidates, hX as QUERY_NOTIFY_WEBHOOK_METHODS, h7 as getPaymentAdapter, gg as setResponseStatus, h$ as markOrderPaid, a9 as ORDER_PAY_STATUS, ab as ORDER_STATUS, b3 as getAffectedRows, i0 as markTopupPaymentFailed, i1 as recordGatewayFullRefund, bg as cancelPromoCommission } from '../../../nitro/nitro.mjs';
 import { eq, and, inArray } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -116,30 +116,66 @@ const postHandler = defineEventHandler(async (event) => {
       tradeNo: order.tradeNo,
       metaData: orderMetaData
     } };
-    const payMethod = order.payMethod;
-    if (!payMethod) {
-      throw new Error(`Order ${urlOrderId} does not have a payment method assigned`);
-    }
     const allMethods = await db.select().from(paymentMethods);
-    const method = allMethods.find((m) => m.code.toLowerCase() === payMethod.toLowerCase() && m.isActive);
-    if (!method) {
-      throw new Error(`Payment method ${payMethod} is not found or inactive`);
+    const isQueryNotifyRequest = event.method === "GET";
+    const candidateMethods = orderWebhookMethodCandidates(allMethods, {
+      orderPayMethod: order.payMethod,
+      orderMetaData,
+      payload,
+      allowedCodes: isQueryNotifyRequest ? QUERY_NOTIFY_WEBHOOK_METHODS : void 0
+    });
+    if (candidateMethods.length === 0) {
+      const payMethod = String(order.payMethod || "").trim();
+      throw new Error(
+        payMethod && payMethod.toLowerCase() !== "none" ? `Payment method ${payMethod} is not found or inactive` : `Order ${urlOrderId} does not have a payment method assigned`
+      );
     }
-    const realMethodCode = method.code;
-    const adapter = getPaymentAdapter(method);
-    if (!adapter.supports.callback) {
-      throw new Error(`Payment method ${realMethodCode} does not have a webhook callback script configured`);
+    const callbackCandidates = candidateMethods.map((candidate) => ({ method: candidate, adapter: getPaymentAdapter(candidate) })).filter(({ adapter }) => adapter.supports.callback);
+    if (callbackCandidates.length === 0) {
+      throw new Error(`Payment method ${candidateMethods[0].code} does not have a webhook callback script configured`);
     }
-    const result = await adapter.callback(verifiedPayload);
+    let matchedMethod = callbackCandidates[0].method;
+    let result = null;
+    const attemptedMethods = [];
+    for (const { method: candidateMethod, adapter } of callbackCandidates) {
+      try {
+        const candidateResult = await adapter.callback(verifiedPayload);
+        attemptedMethods.push({
+          code: candidateMethod.code,
+          isSignValid: candidateResult.isSignValid,
+          status: candidateResult.status
+        });
+        if (candidateResult.isSignValid) {
+          matchedMethod = candidateMethod;
+          result = candidateResult;
+          break;
+        }
+        if (!result) {
+          matchedMethod = candidateMethod;
+          result = candidateResult;
+        }
+      } catch (candidateError) {
+        attemptedMethods.push({
+          code: candidateMethod.code,
+          error: String((candidateError == null ? void 0 : candidateError.message) || candidateError)
+        });
+      }
+    }
+    if (!result) {
+      throw new Error(
+        `Webhook callback failed for candidate method(s): ${attemptedMethods.map((item) => `${item.code}(${item.error || "invalid"})`).join(", ")}`
+      );
+    }
+    const realMethodCode = matchedMethod.code;
     await logger.info(`Webhook processed for ${realMethodCode}`, {
       source: "webhook",
-      details: { urlOrderId, payload: logPayload, result }
+      details: { urlOrderId, payload: logPayload, result, attemptedMethods }
     });
     if (!result.isSignValid) {
       console.error(`[Webhook] Invalid signature for ${realMethodCode}, Order: ${result.orderId}`);
       await logger.error(`Invalid webhook signature for ${realMethodCode}`, {
         source: "webhook",
-        details: { urlOrderId, payload: logPayload, result }
+        details: { urlOrderId, payload: logPayload, result, attemptedMethods }
       });
       setResponseStatus(event, 403);
       return "Invalid Signature";

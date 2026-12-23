@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, r as readBody, e as createError, eE as isTrackableVisitorPath, eF as isBotRequest, aM as resolveClientIp, aN as checkIpRateLimit, bg as getUserSession, eG as getCookie, eH as VISITOR_ID_PATTERN, eI as verifyVisitorTicket, eJ as trackVisitorEvent, eK as VISITOR_ID_COOKIE, eL as VISITOR_SIG_COOKIE, dR as getHeader, H as getRequestURL } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, r as readBody, e as createError, eS as isFunnelFrictionAction, eT as isDropoffFeedbackAction, eU as isConversionGoalAction, eV as isTrackableVisitorPath, eW as isBotRequest, aR as resolveClientIp, aS as checkIpRateLimit, bm as getUserSession, eX as getCookie, eY as VISITOR_ID_PATTERN, eZ as verifyVisitorTicket, e_ as trackVisitorEvent, e$ as isBlockingFrictionAction, f0 as checkAndEmitFrictionSpikeAlert, dF as FUNNEL_FRICTION_EVENT, dG as DROPOFF_FEEDBACK_EVENT, f1 as CONVERSION_GOAL_EVENT, f2 as VISITOR_ID_COOKIE, f3 as VISITOR_SIG_COOKIE, e4 as getHeader, H as getRequestURL } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -38,7 +38,13 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const allowedEvents = /* @__PURE__ */ new Set(["page_view", "product_view"]);
+const allowedEvents = /* @__PURE__ */ new Set([
+  "page_view",
+  "product_view",
+  FUNNEL_FRICTION_EVENT,
+  DROPOFF_FEEDBACK_EVENT,
+  CONVERSION_GOAL_EVENT
+]);
 const isCrossOriginBeacon = (event) => {
   var _a;
   try {
@@ -60,8 +66,13 @@ const track_post = defineEventHandler(async (event) => {
   }
   const payload = Object.fromEntries(Object.entries(body));
   const eventName = typeof payload.eventName === "string" ? payload.eventName : "";
+  const eventAction = typeof payload.eventAction === "string" ? payload.eventAction.trim() : null;
   const path = typeof payload.path === "string" ? payload.path : "";
-  if (!allowedEvents.has(eventName) || !isTrackableVisitorPath(path)) {
+  const isFrictionEvent = eventName === FUNNEL_FRICTION_EVENT;
+  const isFeedbackEvent = eventName === DROPOFF_FEEDBACK_EVENT;
+  const isGoalEvent = eventName === CONVERSION_GOAL_EVENT;
+  const invalidAction = isFrictionEvent && !isFunnelFrictionAction(eventAction) || isFeedbackEvent && !isDropoffFeedbackAction(eventAction) || isGoalEvent && !isConversionGoalAction(eventAction);
+  if (!allowedEvents.has(eventName) || !isTrackableVisitorPath(path) || invalidAction) {
     throw createError({
       statusCode: 400,
       statusMessage: locale === "zh" ? "\u65E0\u6548\u7684\u57CB\u70B9\u4E8B\u4EF6\u6216\u9875\u9762\u8DEF\u5F84" : "Invalid analytics event or page path"
@@ -94,9 +105,11 @@ const track_post = defineEventHandler(async (event) => {
     cookieVisitorId && cookieVisitorSig && verifyVisitorTicket(cookieVisitorId, cookieVisitorSig)
   );
   const verified = Boolean(sessionUserId) || hasValidTicket && payload.verified === true;
+  const isNavigationTrack = eventName === "page_view" || eventName === "product_view";
   const success = await trackVisitorEvent(event, {
     visitorId: cookieVisitorId && VISITOR_ID_PATTERN.test(cookieVisitorId) ? cookieVisitorId : void 0,
     eventName,
+    eventAction: isNavigationTrack ? void 0 : eventAction,
     verified,
     hasValidTicket,
     productId: typeof payload.productId === "number" && Number.isSafeInteger(payload.productId) && payload.productId > 0 ? payload.productId : null,
@@ -105,10 +118,17 @@ const track_post = defineEventHandler(async (event) => {
     referrer: typeof payload.referrer === "string" ? payload.referrer : null,
     userId: typeof sessionUserId === "number" ? sessionUserId : null
   }, {
-    // 浏览事件攒批写入,见 server/utils/visitorAnalytics.ts。Cloudflare isolate 之间
-    // 不共享内存、请求外的定时器也不可靠,保持逐条写入。
-    deferred: !(((_c = event.context) == null ? void 0 : _c.cloudflare) || ((_e = (_d = event.context) == null ? void 0 : _d._platform) == null ? void 0 : _e.cloudflare))
+    // 浏览事件攒批写入,见 server/utils/visitorAnalytics.ts。低频卡点/流失反馈即时落库,
+    // 便于后台立即可见且降低离页前丢失概率;Cloudflare 环境保持逐条写入。
+    deferred: isNavigationTrack && !(((_c = event.context) == null ? void 0 : _c.cloudflare) || ((_e = (_d = event.context) == null ? void 0 : _d._platform) == null ? void 0 : _e.cloudflare))
   });
+  if (success && isFrictionEvent && isBlockingFrictionAction(eventAction)) {
+    const alertTask = checkAndEmitFrictionSpikeAlert({ action: eventAction, path }).catch(() => {
+    });
+    if (typeof event.waitUntil === "function") {
+      event.waitUntil(alertTask);
+    }
+  }
   return { success };
 });
 

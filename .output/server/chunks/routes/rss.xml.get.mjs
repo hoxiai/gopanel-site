@@ -1,4 +1,4 @@
-import { d as defineEventHandler, hO as collectRssFeed, hP as renderRssXml, bf as setHeader, e as createError } from '../nitro/nitro.mjs';
+import { d as defineEventHandler, id as collectRssFeed, ie as renderRssXml, bl as setHeader, e as createError } from '../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

@@ -1,4 +1,4 @@
-import { d as defineEventHandler, fh as requireUserSession, b as db, ej as userTokens, ek as apiTokenScope, g9 as MCP_SCOPE_DEFINITIONS } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, fB as requireUserSession, b as db, ey as userTokens, ez as apiTokenScope, gt as MCP_SCOPE_DEFINITIONS } from '../../../nitro/nitro.mjs';
 import { desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

@@ -1,4 +1,4 @@
-import { d as defineEventHandler, bf as setHeader, f as getRouterParam, fY as setResponseStatus, b as db, Q as orders } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, bl as setHeader, f as getRouterParam, gg as setResponseStatus, b as db, Q as orders, hX as QUERY_NOTIFY_WEBHOOK_METHODS, g as getQuery, hY as isSignedQueryNotifyPayload, a4 as paymentMethods } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import postHandler from './_order_id_.post.mjs';
 import 'node:crypto';
@@ -39,7 +39,6 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const QUERY_NOTIFY_METHODS = /* @__PURE__ */ new Set(["qixiangpay", "zpay"]);
 const _order_id__get = defineEventHandler(async (event) => {
   var _a;
   setHeader(event, "cache-control", "no-store");
@@ -50,9 +49,21 @@ const _order_id__get = defineEventHandler(async (event) => {
   }
   const existing = await db.select({ payMethod: orders.payMethod }).from(orders).where(eq(orders.id, urlOrderId)).limit(1);
   const payMethod = String(((_a = existing[0]) == null ? void 0 : _a.payMethod) || "").trim().toLowerCase();
-  if (!QUERY_NOTIFY_METHODS.has(payMethod)) {
-    setResponseStatus(event, 405);
-    return "Method Not Allowed";
+  if (!QUERY_NOTIFY_WEBHOOK_METHODS.has(payMethod)) {
+    const query = getQuery(event);
+    const hasSignedQuery = isSignedQueryNotifyPayload(query);
+    if (!hasSignedQuery) {
+      setResponseStatus(event, 405);
+      return "Method Not Allowed";
+    }
+    const activeMethods = await db.select({ code: paymentMethods.code }).from(paymentMethods).where(eq(paymentMethods.isActive, true));
+    const hasActiveQueryMethod = activeMethods.some(
+      (m) => QUERY_NOTIFY_WEBHOOK_METHODS.has(String(m.code || "").trim().toLowerCase())
+    );
+    if (!hasActiveQueryMethod) {
+      setResponseStatus(event, 405);
+      return "Method Not Allowed";
+    }
   }
   return postHandler(event);
 });

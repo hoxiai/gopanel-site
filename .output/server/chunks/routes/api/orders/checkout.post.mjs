@@ -1,4 +1,4 @@
-import { d as defineEventHandler, bn as requireTrustedRequestOrigin, fj as mergePromoTracking, fl as readPromoTracking, fk as capturePromoTracking, fE as getRequestIP, e as createError, r as readBody, fh as requireUserSession, b as db, x as users, aU as clearUserSession, y as settings, fe as ensureVisitorId, q as products, bq as resolveRequestLocale, bp as getSiteLocaleConfig, gp as getProductPricingContext, gq as quoteProductPrice, gr as ProductPricingError, gs as roundPrice, bt as getMinimalCheckoutAdminConfig, gt as stripReservedOrderMeta, bu as buildMinimalCheckoutBridgeMeta, bv as mergeMinimalCheckoutMeta, b1 as isMinimalCheckoutRelayOrder, gu as MINIMAL_CHECKOUT_SOURCE, b6 as fulfillMinimalCheckoutRelay, b7 as fulfillOrder, b9 as emitEvent, gv as isMultiSeatSubscriptionProduct, gw as resolveCheckoutCurrentSubscriptionLevel, gx as getSubscriptionEntitlement, Q as orders, a7 as ORDER_PAY_STATUS, gy as matchesCheckoutSubscriptionTarget, bw as prepareOrderMetaForInsert, bx as ensureTopupRecordForOrder, b3 as createOrderAttribution, eJ as trackVisitorEvent, a8 as ORDER_STATUS, aY as getAffectedRows, b4 as settlePaidTopup, c as getRequestLocale, by as getLocalizedSettingValue, I as sendEmail, gz as createNotification } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, bt as requireTrustedRequestOrigin, fD as mergePromoTracking, fF as readPromoTracking, fE as capturePromoTracking, fY as getRequestIP, e as createError, r as readBody, fB as requireUserSession, b as db, x as users, aZ as clearUserSession, y as settings, fy as ensureVisitorId, q as products, bv as getSiteLocaleConfig, bw as resolveRequestLocale, gJ as getProductPricingContext, gK as quoteProductPrice, gL as ProductPricingError, gM as roundPrice, gN as checkPaymentMethodAvailability, gO as formatPaymentUnavailableMessage, bz as getMinimalCheckoutAdminConfig, gP as stripReservedOrderMeta, bA as buildMinimalCheckoutBridgeMeta, bB as mergeMinimalCheckoutMeta, b7 as isMinimalCheckoutRelayOrder, gQ as MINIMAL_CHECKOUT_SOURCE, bc as fulfillMinimalCheckoutRelay, bd as fulfillOrder, bf as emitEvent, gR as isMultiSeatSubscriptionProduct, gS as resolveCheckoutCurrentSubscriptionLevel, gT as getSubscriptionEntitlement, Q as orders, a9 as ORDER_PAY_STATUS, gU as matchesCheckoutSubscriptionTarget, bC as prepareOrderMetaForInsert, bD as ensureTopupRecordForOrder, b9 as createOrderAttribution, e_ as trackVisitorEvent, ab as ORDER_STATUS, b3 as getAffectedRows, ba as settlePaidTopup, c as getRequestLocale, bE as getLocalizedSettingValue, I as sendEmail, gV as createNotification } from '../../../nitro/nitro.mjs';
 import { eq, and, or, isNull, gte, desc } from 'drizzle-orm';
 import crypto from 'crypto';
 import { z } from 'zod';
@@ -279,7 +279,8 @@ const checkout_post = defineEventHandler(async (event) => {
       }
     }
     const combinedDiscountRate = Number((volumeDiscountRate * promoDiscountRate).toFixed(4));
-    const checkoutLocale = resolveRequestLocale(event, parsedBody.locale, await getSiteLocaleConfig());
+    const siteLocaleConfig = await getSiteLocaleConfig();
+    const checkoutLocale = resolveRequestLocale(event, parsedBody.locale, siteLocaleConfig);
     const pricingContext = await getProductPricingContext();
     let currencyQuote;
     try {
@@ -308,6 +309,19 @@ const checkout_post = defineEventHandler(async (event) => {
       finalAmount: currencyQuote.amount
     };
     const totalAmount = currencyQuote.amount;
+    if (totalAmount > 0) {
+      const paymentAvailability = await checkPaymentMethodAvailability({
+        locale: checkoutLocale,
+        localeConfig: siteLocaleConfig,
+        currency: currencyQuote.currency
+      });
+      if (!paymentAvailability.available) {
+        return {
+          code: 1,
+          message: formatPaymentUnavailableMessage(paymentAvailability.reason, currencyQuote.currency, locale)
+        };
+      }
+    }
     const configuredRechargeAmount = Number(productMetaData.recharge_amount || 0);
     const rechargeAmount = configuredRechargeAmount > 0 ? configuredRechargeAmount * productNum : currencyQuote.source === "product-locale-price" ? roundPrice(product.price * productNum * combinedDiscountRate, pricingContext.baseCurrency) : currencyQuote.baseAmount;
     if (product.type === "topup" && (!(totalAmount > 0) || !(rechargeAmount > 0))) {

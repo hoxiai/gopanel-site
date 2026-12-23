@@ -1,4 +1,4 @@
-import { d as defineEventHandler, ay as flushShortLinkWrites, c as getRequestLocale, r as readBody, e as createError, b as db, az as shortLinks, aC as shortLinkClicks, aA as invalidateShortLinkCache, s as setAuditMeta } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aD as flushShortLinkWrites, c as getRequestLocale, r as readBody, e as createError, b as db, aE as shortLinks, aH as shortLinkClicks, aF as invalidateShortLinkCache, s as setAuditMeta } from '../../../../nitro/nitro.mjs';
 import { eq, lt } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';

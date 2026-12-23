@@ -1,4 +1,4 @@
-import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, b as db, S as visitorProfiles, x as users, Q as orders, dt as visitorEvents, q as products, t as toIsoTimestamp } from '../../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, b as db, S as visitorProfiles, x as users, Q as orders, v as tickets, a8 as visitorEvents, q as products, t as toIsoTimestamp } from '../../../../../nitro/nitro.mjs';
 import { eq, or, count, and, gt, desc } from 'drizzle-orm';
 import 'node:crypto';
 import '@adonisjs/hash';
@@ -69,7 +69,11 @@ const _visitor_id__get = defineEventHandler(async (event) => {
     eq(orders.visitorId, visitorId),
     eq(orders.userId, profile.userId)
   ) : eq(orders.visitorId, visitorId);
-  const [eventCountRows, eventSummaryRows, orderCountRows, paidOrderCountRows, recentEvents, relatedOrders] = await Promise.all([
+  const relatedTicketCondition = profile.userId ? or(
+    eq(tickets.visitorId, visitorId),
+    eq(tickets.userId, profile.userId)
+  ) : eq(tickets.visitorId, visitorId);
+  const [eventCountRows, eventSummaryRows, orderCountRows, paidOrderCountRows, recentEvents, relatedOrders, relatedTickets] = await Promise.all([
     db.select({ value: count() }).from(visitorEvents).where(eq(visitorEvents.visitorId, visitorId)),
     db.select({ eventName: visitorEvents.eventName, value: count() }).from(visitorEvents).where(eq(visitorEvents.visitorId, visitorId)).groupBy(visitorEvents.eventName),
     db.select({ value: count() }).from(orders).where(relatedOrderCondition),
@@ -118,7 +122,20 @@ const _visitor_id__get = defineEventHandler(async (event) => {
       payStatus: orders.payStatus,
       createdAt: orders.createdAt,
       paidAt: orders.paidAt
-    }).from(orders).leftJoin(products, eq(orders.productId, products.id)).where(relatedOrderCondition).orderBy(desc(orders.createdAt)).limit(50)
+    }).from(orders).leftJoin(products, eq(orders.productId, products.id)).where(relatedOrderCondition).orderBy(desc(orders.createdAt)).limit(50),
+    db.select({
+      id: tickets.id,
+      ticketNo: tickets.ticketNo,
+      category: tickets.category,
+      title: tickets.title,
+      status: tickets.status,
+      priority: tickets.priority,
+      contactEmail: tickets.contactEmail,
+      contactInfo: tickets.contactInfo,
+      lastRepliedBy: tickets.lastRepliedBy,
+      lastRepliedAt: tickets.lastRepliedAt,
+      createdAt: tickets.createdAt
+    }).from(tickets).where(relatedTicketCondition).orderBy(desc(tickets.createdAt)).limit(20).catch(() => [])
   ]);
   const eventSummary = Object.fromEntries(
     eventSummaryRows.map((item) => [item.eventName, Number(item.value || 0)])
@@ -144,12 +161,20 @@ const _visitor_id__get = defineEventHandler(async (event) => {
       checkouts: eventSummary.begin_checkout || 0,
       paid: Number(((_b = paidOrderCountRows[0]) == null ? void 0 : _b.value) || 0),
       auth: eventSummary.auth || 0,
-      orders: Number(((_c = orderCountRows[0]) == null ? void 0 : _c.value) || 0)
+      orders: Number(((_c = orderCountRows[0]) == null ? void 0 : _c.value) || 0),
+      frictions: eventSummary.funnel_friction || 0,
+      feedbacks: eventSummary.dropoff_feedback || 0,
+      tickets: relatedTickets.length
     },
     orders: relatedOrders.map((order) => ({
       ...order,
       createdAt: toIsoTimestamp(order.createdAt),
       paidAt: toIsoTimestamp(order.paidAt)
+    })),
+    tickets: relatedTickets.map((ticket) => ({
+      ...ticket,
+      createdAt: toIsoTimestamp(ticket.createdAt),
+      lastRepliedAt: toIsoTimestamp(ticket.lastRepliedAt)
     })),
     recentEvents: recentEvents.map((item) => ({
       ...item,

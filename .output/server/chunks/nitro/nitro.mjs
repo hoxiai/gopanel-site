@@ -5754,7 +5754,7 @@ const appConfig0 = defineAppConfig({
 });
 
 const inlineAppConfig = {
-  "appVersion": "1.1.34",
+  "appVersion": "1.1.35",
   "nuxt": {},
   "ui": {
     "colors": {
@@ -5937,7 +5937,7 @@ function _expandFromEnv(value) {
 const _inlineRuntimeConfig = {
   "app": {
     "baseURL": "/",
-    "buildId": "155d9054-22a3-44af-abf8-dfb03fa6fd52",
+    "buildId": "61c56b21-f4c7-4815-b6e8-e4fdb24cb292",
     "buildAssetsDir": "/_nuxt/",
     "cdnURL": ""
   },
@@ -10839,8 +10839,8 @@ const db$1 = new Proxy({}, {
 });
 
 const checksums = {
-  "docs_en": "v3.5.0--fZ8b9CFWHKJzHSRmRasWUNkarH0ubG-i5ctxB_7p-Wo",
-  "docs_zh": "v3.5.0--JHz3o7yg5Zgb4abhqkV0pP_8595mKP6uwgrJegBqgMU"
+  "docs_en": "v3.5.0--qWVdLqgxKMNDAHUrU9ECJzus5H7LyK8eW4KLpEtmiio",
+  "docs_zh": "v3.5.0--05xtAEIh9IglWkOSNIBG9zBJNO3214X4BVeu2_bWvqY"
 };
 const checksumsStructure = {
   "docs_en": "cy_1qLaeWI1lOzadnjMfccwj9bEAwhqVsVUzTB-hjNI",
@@ -19427,7 +19427,7 @@ return { ok: false, error: errText };`
 
 const SHOPARK_EXPIRY_REMINDER_LOG_SETTING = "shopark_expiry_reminder_log";
 const MAX_REMINDER_LOG_ENTRIES = 1e3;
-const escapeHtml$2 = (value) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escapeHtml$4 = (value) => String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function buildExpiryReminderTemplates(locale) {
   return JSON.stringify([
     {
@@ -19576,12 +19576,12 @@ async function sendShoparkCustomerExpiryReminder(input) {
     locale,
     templates: buildExpiryReminderTemplates(locale),
     variables: {
-      nickname: escapeHtml$2(String(user.nickname || user.email)),
-      planName: escapeHtml$2(String(activeShoparkRow.productName || planMeta.planCode)),
-      planCode: escapeHtml$2(planMeta.planCode),
+      nickname: escapeHtml$4(String(user.nickname || user.email)),
+      planName: escapeHtml$4(String(activeShoparkRow.productName || planMeta.planCode)),
+      planCode: escapeHtml$4(planMeta.planCode),
       daysRemaining: String(daysRemaining),
-      expiresAt: escapeHtml$2(endIso.slice(0, 10)),
-      renewUrl: escapeHtml$2(renewUrl)
+      expiresAt: escapeHtml$4(endIso.slice(0, 10)),
+      renewUrl: escapeHtml$4(renewUrl)
     }
   });
   if (sendRes.ok) {
@@ -23243,12 +23243,60 @@ const buildStatsMetricComparison = (current, previous, fullDay) => {
     trend
   };
 };
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const parseStatsRange = (query, tz = "Asia/Shanghai") => {
+  const now = /* @__PURE__ */ new Date();
+  const todayStartUtc = zonedDayStartUtc(now, tz);
+  const todayKey = toZonedDateKey(now, tz);
+  const rawFrom = String(query.from || "").trim();
+  const rawTo = String(query.to || "").trim();
+  if (DATE_KEY_PATTERN.test(rawFrom) && DATE_KEY_PATTERN.test(rawTo)) {
+    const [fromKey, toKey] = rawFrom <= rawTo ? [rawFrom, rawTo] : [rawTo, rawFrom];
+    const clampedToKey = toKey > todayKey ? todayKey : toKey;
+    const clampedFromKey = fromKey > clampedToKey ? clampedToKey : fromKey;
+    const startBounds = zonedDayBounds(clampedFromKey, tz);
+    const endBounds = zonedDayBounds(clampedToKey, tz);
+    const allKeys = zonedDateKeysBetween(startBounds.start, endBounds.end, tz);
+    const limitedKeys = allKeys.length > 90 ? allKeys.slice(allKeys.length - 90) : allKeys;
+    const effectiveFromKey = limitedKeys[0] || clampedFromKey;
+    const effectiveToKey = limitedKeys.at(-1) || clampedToKey;
+    const effectiveStart = zonedDayBounds(effectiveFromKey, tz).start;
+    const effectiveEndBounds = zonedDayBounds(effectiveToKey, tz);
+    const isEndingToday = effectiveToKey === todayKey;
+    const effectiveEnd = isEndingToday && effectiveEndBounds.end.getTime() > now.getTime() ? now : effectiveEndBounds.end;
+    const days2 = clamp(limitedKeys.length || 1, 1, 90);
+    if (days2 === 1 && isEndingToday) {
+      const yesterdayStart = shiftZonedDay(todayStartUtc, -1, tz);
+      const elapsedMs = Math.max(0, effectiveEnd.getTime() - todayStartUtc.getTime());
+      return {
+        preset: "custom",
+        days: 1,
+        rangeStart: effectiveStart,
+        rangeEnd: effectiveEnd,
+        previousStart: yesterdayStart,
+        previousEnd: new Date(Math.min(todayStartUtc.getTime(), yesterdayStart.getTime() + elapsedMs)),
+        comparisonMode: "yesterday_same_time",
+        fullYesterdayStart: yesterdayStart,
+        fullYesterdayEnd: new Date(todayStartUtc)
+      };
+    }
+    const previousStart2 = shiftZonedDay(effectiveStart, -days2, tz);
+    const previousEnd2 = new Date(effectiveStart);
+    return {
+      preset: "custom",
+      days: days2,
+      rangeStart: effectiveStart,
+      rangeEnd: effectiveEnd,
+      previousStart: previousStart2,
+      previousEnd: previousEnd2,
+      comparisonMode: "previous_period",
+      fullYesterdayStart: null,
+      fullYesterdayEnd: null
+    };
+  }
   const preset = String(query.preset || "").trim();
   const presetDays = /^(7|30|90)d$/.test(preset) ? Number.parseInt(preset, 10) : void 0;
   const days = preset === "today" || preset === "yesterday" ? 1 : presetDays || clamp(Number.parseInt(String(query.days || "7"), 10) || 7, 1, 90);
-  const now = /* @__PURE__ */ new Date();
-  const todayStartUtc = zonedDayStartUtc(now, tz);
   let rangeStart = new Date(todayStartUtc);
   let rangeEnd = new Date(todayStartUtc);
   if (preset === "today") {
@@ -26728,6 +26776,10 @@ async function handleOAuthLogin(event, providerName, profile, options = {}) {
         userId: finalUserId,
         email: finalUserEmail,
         nickname: finalUserNickname,
+        phone: finalPhone,
+        phoneVerified: Boolean(finalPhoneVerifiedAt),
+        ip: resolveClientIp(event),
+        locale: getExactRequestLocale(event),
         source: `oauth_${providerName}`
       });
     } catch (eventErr) {
@@ -26800,7 +26852,6 @@ const seoRouteRegistry = {
         "/features",
         "/licenses",
         "/privacy",
-        "/products",
         "/refund",
         "/terms"
       ],
@@ -26825,6 +26876,7 @@ const seoRouteRegistry = {
         "/auth/**",
         "/user/**",
         "/blog",
+        "/products",
         "/products/test"
       ],
       "redirect": [
@@ -28348,6 +28400,7 @@ const CORE_PUBLIC_SETTING_KEYS = [
   "timezone",
   // 前台行为开关
   "allow_guest_checkout",
+  "dropoff_feedback_enabled",
   "email_verify_policy",
   "enabled_extensions",
   // 第三方统计与营销追踪
@@ -32378,17 +32431,75 @@ function addSubscriptionInterval(base, interval, count) {
   result.setUTCDate(Math.min(day, lastDayOfTargetMonth));
   return result;
 }
+const DAY_MS$1 = 24 * 60 * 60 * 1e3;
+const MAX_UPGRADE_CREDIT_DAYS = 3650;
+const CURRENCY_CODE_RE = /^[A-Z]{3}$/;
+const normalizeCurrencyCode$2 = (value) => {
+  const code = String(value || "").trim().toUpperCase();
+  return CURRENCY_CODE_RE.test(code) ? code : "";
+};
+function computeUpgradeCreditDays(input) {
+  const oldCurrency = normalizeCurrencyCode$2(input.oldCurrency);
+  const newCurrency = normalizeCurrencyCode$2(input.newCurrency);
+  if (!oldCurrency || oldCurrency !== newCurrency) return null;
+  const oldAmount = Number(input.oldAmount);
+  const newAmount = Number(input.newAmount);
+  if (!Number.isFinite(oldAmount) || oldAmount <= 0 || !Number.isFinite(newAmount) || newAmount <= 0) {
+    return null;
+  }
+  const remainingMs = input.oldPeriodEnd.getTime() - input.now.getTime();
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return null;
+  const oldNominalMs = addSubscriptionInterval(input.now, input.oldInterval, input.oldIntervalCount).getTime() - input.now.getTime();
+  const newNominalMs = addSubscriptionInterval(input.now, input.newInterval, input.newIntervalCount).getTime() - input.now.getTime();
+  if (!Number.isFinite(oldNominalMs) || oldNominalMs <= 0 || !Number.isFinite(newNominalMs) || newNominalMs <= 0) {
+    return null;
+  }
+  const remainingDays = remainingMs / DAY_MS$1;
+  const oldDailyRate = oldAmount / (oldNominalMs / DAY_MS$1);
+  const newDailyRate = newAmount / (newNominalMs / DAY_MS$1);
+  const remainingValue = remainingDays * oldDailyRate;
+  const rawCreditDays = Math.floor(remainingValue / newDailyRate + 1e-9);
+  const creditDays = Math.max(0, Math.min(MAX_UPGRADE_CREDIT_DAYS, rawCreditDays));
+  return {
+    creditDays,
+    remainingDays: Math.round(remainingDays * 100) / 100,
+    remainingValue: Math.round(remainingValue * 100) / 100,
+    oldDailyRate: Math.round(oldDailyRate * 1e4) / 1e4,
+    newDailyRate: Math.round(newDailyRate * 1e4) / 1e4,
+    currency: oldCurrency,
+    ...input.fromSubscriptionId ? { fromSubscriptionId: input.fromSubscriptionId } : {},
+    ...input.fromPlanName ? { fromPlanName: input.fromPlanName } : {}
+  };
+}
 function resolveNewSubscriptionPeriod(input) {
   const { now, activeEnd, activeLevel, newLevel, interval, intervalCount } = input;
   if (!activeEnd || activeEnd.getTime() <= now.getTime()) {
-    return { start: now, end: addSubscriptionInterval(now, interval, intervalCount), kind: "new" };
+    return { start: now, end: addSubscriptionInterval(now, interval, intervalCount), kind: "new", upgradeCredit: null };
   }
   const isUpgrade = newLevel !== null && activeLevel !== null && newLevel > activeLevel;
   if (isUpgrade) {
-    const anchor = input.restartOnUpgrade ? now : activeEnd;
-    return { start: now, end: addSubscriptionInterval(anchor, interval, intervalCount), kind: "upgrade" };
+    if (input.restartOnUpgrade) {
+      const baseEnd = addSubscriptionInterval(now, interval, intervalCount);
+      const upgradeCredit = input.activeSubscription && input.newAmount !== void 0 && input.newCurrency ? computeUpgradeCreditDays({
+        now,
+        oldPeriodEnd: input.activeSubscription.currentPeriodEnd,
+        oldInterval: input.activeSubscription.interval,
+        oldIntervalCount: input.activeSubscription.intervalCount,
+        oldAmount: input.activeSubscription.amount,
+        oldCurrency: input.activeSubscription.currency,
+        newInterval: interval,
+        newIntervalCount: intervalCount,
+        newAmount: input.newAmount,
+        newCurrency: input.newCurrency,
+        fromSubscriptionId: input.activeSubscription.id,
+        fromPlanName: input.activeSubscription.planName
+      }) : null;
+      const end = upgradeCredit && upgradeCredit.creditDays > 0 ? addSubscriptionInterval(baseEnd, "day", upgradeCredit.creditDays) : baseEnd;
+      return { start: now, end, kind: "upgrade", upgradeCredit };
+    }
+    return { start: now, end: addSubscriptionInterval(activeEnd, interval, intervalCount), kind: "upgrade", upgradeCredit: null };
   }
-  return { start: activeEnd, end: addSubscriptionInterval(activeEnd, interval, intervalCount), kind: "extend" };
+  return { start: activeEnd, end: addSubscriptionInterval(activeEnd, interval, intervalCount), kind: "extend", upgradeCredit: null };
 }
 function readSubscriptionLevel(meta) {
   const raw = meta && typeof meta === "object" ? meta.level : void 0;
@@ -32397,7 +32508,7 @@ function readSubscriptionLevel(meta) {
   return Number.isFinite(level) ? level : null;
 }
 
-function parseMetaObject(value) {
+function parseMetaObject$1(value) {
   if (!value) return {};
   if (typeof value === "object" && !Array.isArray(value)) return value;
   if (typeof value === "string") {
@@ -32434,9 +32545,9 @@ async function isActiveThemeMultiSeat() {
   return Boolean(activeTheme && ((_b = themeHostConfigs[activeTheme]) == null ? void 0 : _b.multiSeatSubscriptions));
 }
 async function isMultiSeatSubscriptionProduct(productMetaRaw, orderMetaRaw) {
-  const meta = parseMetaObject(productMetaRaw);
+  const meta = parseMetaObject$1(productMetaRaw);
   if (meta.allow_multiple_subscriptions) return true;
-  const orderMeta = parseMetaObject(orderMetaRaw);
+  const orderMeta = parseMetaObject$1(orderMetaRaw);
   if (orderMeta.allow_multiple_subscriptions || orderMeta.subscription_mode || orderMeta.target_subscription_id || readSeatTargetStoreId(orderMeta)) {
     return true;
   }
@@ -32446,8 +32557,8 @@ async function isMultiSeatSubscriptionProduct(productMetaRaw, orderMetaRaw) {
   return false;
 }
 function matchesCheckoutSubscriptionTarget(existingMetaRaw, nextMetaRaw) {
-  const existing = parseMetaObject(existingMetaRaw);
-  const next = parseMetaObject(nextMetaRaw);
+  const existing = parseMetaObject$1(existingMetaRaw);
+  const next = parseMetaObject$1(nextMetaRaw);
   return readSeatTargetStoreId(existing) === readSeatTargetStoreId(next) && String(existing.target_subscription_id || "").trim() === String(next.target_subscription_id || "").trim() && String(existing.subscription_mode || "").trim() === String(next.subscription_mode || "").trim();
 }
 async function resolveCheckoutCurrentSubscriptionLevel(input) {
@@ -32457,7 +32568,7 @@ async function resolveCheckoutCurrentSubscriptionLevel(input) {
     const entitlement = await getSubscriptionEntitlement(Number(input.userId), now);
     return (_b = entitlement == null ? void 0 : entitlement.level) != null ? _b : 0;
   }
-  const orderMeta = parseMetaObject(input.orderMetaData);
+  const orderMeta = parseMetaObject$1(input.orderMetaData);
   const subscriptionMode = String(orderMeta.subscription_mode || "").trim();
   const targetSubId = String(orderMeta.target_subscription_id || "").trim();
   const targetStoreId = readSeatTargetStoreId(orderMeta);
@@ -32476,23 +32587,25 @@ async function resolveCheckoutCurrentSubscriptionLevel(input) {
   const matched = activeRows.find((row) => {
     if (targetSubId && row.id === targetSubId) return true;
     if (!targetSubId && targetStoreId) {
-      return readSeatTargetStoreId(parseMetaObject(row.subMeta)) === targetStoreId;
+      return readSeatTargetStoreId(parseMetaObject$1(row.subMeta)) === targetStoreId;
     }
     return false;
   });
   if (!matched) return 0;
-  return Number((_c = parseMetaObject(matched.productMeta).level) != null ? _c : 0) || 0;
+  return Number((_c = parseMetaObject$1(matched.productMeta).level) != null ? _c : 0) || 0;
 }
 async function resolveFulfillmentSubscriptionContext(input) {
   var _a;
   const now = (_a = input.now) != null ? _a : /* @__PURE__ */ new Date();
   const isMultiSeat = await isMultiSeatSubscriptionProduct(input.productMeta, input.orderMeta);
-  const orderMeta = parseMetaObject(input.orderMeta);
+  const orderMeta = parseMetaObject$1(input.orderMeta);
   const subscriptionMode = String(orderMeta.subscription_mode || "").trim();
   const requestedTargetSubId = String(orderMeta.target_subscription_id || "").trim();
   const requestedStoreId = readSeatTargetStoreId(orderMeta);
   let activeEnd = null;
   let activeLevel = null;
+  let activeSubscription = null;
+  let activeSubscriptionLevel = null;
   let maxWalletEnd = null;
   let maxWalletLevel = null;
   let resolvedSubId = String(input.orderSubscriptionId || "").trim();
@@ -32501,25 +32614,45 @@ async function resolveFulfillmentSubscriptionContext(input) {
   const activeRows = input.userId ? await db$1.select({
     id: subscriptions.id,
     productId: subscriptions.productId,
+    amount: subscriptions.amount,
+    currency: subscriptions.currency,
+    interval: subscriptions.interval,
+    intervalCount: subscriptions.intervalCount,
     currentPeriodEnd: subscriptions.currentPeriodEnd,
     subMeta: subscriptions.metaData,
-    productMeta: products.metaData
+    productMeta: products.metaData,
+    productName: products.name,
+    productPrice: products.price
   }).from(subscriptions).leftJoin(products, eq(subscriptions.productId, products.id)).where(and(
     eq(subscriptions.userId, input.userId),
     eq(subscriptions.status, "active")
   )) : [];
+  const toBillingSnapshot = (row, periodEnd) => {
+    var _a2, _b;
+    const storedAmount = Number((_a2 = row.amount) != null ? _a2 : 0);
+    const fallbackPrice = Number((_b = row.productPrice) != null ? _b : 0);
+    return {
+      id: row.id,
+      planName: row.productName ? String(row.productName) : void 0,
+      amount: Number.isFinite(storedAmount) && storedAmount > 0 ? storedAmount : Number.isFinite(fallbackPrice) && fallbackPrice > 0 ? fallbackPrice : 0,
+      currency: String(row.currency || "USD").trim().toUpperCase(),
+      interval: String(row.interval || "month").trim().toLowerCase(),
+      intervalCount: Math.max(1, Number(row.intervalCount || 1) || 1),
+      currentPeriodEnd: periodEnd
+    };
+  };
   if (isMultiSeat && !resolvedSubId && subscriptionMode !== "new_seat") {
     const matchedTarget = activeRows.find((row) => {
       const rowEnd = row.currentPeriodEnd ? new Date(row.currentPeriodEnd) : null;
       if (rowEnd && rowEnd.getTime() <= now.getTime()) return false;
       if (requestedTargetSubId && row.id === requestedTargetSubId) return true;
       if (!requestedTargetSubId && requestedStoreId) {
-        return readSeatTargetStoreId(parseMetaObject(row.subMeta)) === requestedStoreId;
+        return readSeatTargetStoreId(parseMetaObject$1(row.subMeta)) === requestedStoreId;
       }
       return false;
     });
     if (matchedTarget) {
-      const matchedStoreId = readSeatTargetStoreId(parseMetaObject(matchedTarget.subMeta));
+      const matchedStoreId = readSeatTargetStoreId(parseMetaObject$1(matchedTarget.subMeta));
       if (!inheritedStoreId && matchedStoreId) inheritedStoreId = matchedStoreId;
       if (Number(matchedTarget.productId) === Number(input.productId)) {
         resolvedSubId = matchedTarget.id;
@@ -32527,7 +32660,9 @@ async function resolveFulfillmentSubscriptionContext(input) {
         const oldEnd = matchedTarget.currentPeriodEnd ? new Date(matchedTarget.currentPeriodEnd) : null;
         if (oldEnd && oldEnd.getTime() > now.getTime()) {
           activeEnd = oldEnd;
-          activeLevel = readSubscriptionLevel(parseMetaObject(matchedTarget.productMeta));
+          activeLevel = readSubscriptionLevel(parseMetaObject$1(matchedTarget.productMeta));
+          activeSubscription = toBillingSnapshot(matchedTarget, oldEnd);
+          activeSubscriptionLevel = activeLevel;
         }
         oldSubs.push({ id: matchedTarget.id });
       }
@@ -32536,17 +32671,22 @@ async function resolveFulfillmentSubscriptionContext(input) {
   const subId = resolvedSubId || crypto$2.randomUUID();
   for (const old of activeRows) {
     const oldEnd = old.currentPeriodEnd ? new Date(old.currentPeriodEnd) : null;
-    const oldLevel = readSubscriptionLevel(parseMetaObject(old.productMeta));
+    const oldLevel = readSubscriptionLevel(parseMetaObject$1(old.productMeta));
     if (oldEnd && oldEnd.getTime() > now.getTime()) {
       if (!maxWalletEnd || oldEnd.getTime() > maxWalletEnd.getTime()) maxWalletEnd = oldEnd;
       if (oldLevel !== null) maxWalletLevel = maxWalletLevel === null ? oldLevel : Math.max(maxWalletLevel, oldLevel);
       if (!isMultiSeat || old.id === subId) {
         if (!activeEnd || oldEnd.getTime() > activeEnd.getTime()) activeEnd = oldEnd;
         if (oldLevel !== null) activeLevel = activeLevel === null ? oldLevel : Math.max(activeLevel, oldLevel);
+        const shouldPickBilling = !activeSubscription || oldLevel !== null && (activeSubscriptionLevel === null || oldLevel > activeSubscriptionLevel) || oldLevel === activeSubscriptionLevel && oldEnd.getTime() > activeSubscription.currentPeriodEnd.getTime();
+        if (shouldPickBilling) {
+          activeSubscription = toBillingSnapshot(old, oldEnd);
+          activeSubscriptionLevel = oldLevel;
+        }
       }
     }
     if (old.id === subId) {
-      const existingStoreId = readSeatTargetStoreId(parseMetaObject(old.subMeta));
+      const existingStoreId = readSeatTargetStoreId(parseMetaObject$1(old.subMeta));
       if (!inheritedStoreId && existingStoreId) inheritedStoreId = existingStoreId;
       continue;
     }
@@ -32559,6 +32699,7 @@ async function resolveFulfillmentSubscriptionContext(input) {
     subId,
     activeEnd,
     activeLevel,
+    activeSubscription,
     maxWalletEnd,
     maxWalletLevel,
     inheritedStoreId,
@@ -32567,14 +32708,22 @@ async function resolveFulfillmentSubscriptionContext(input) {
 }
 function mergeSubscriptionStoreMeta(existingMetaRaw, storeId) {
   const merged = {
-    ...parseMetaObject(existingMetaRaw),
+    ...parseMetaObject$1(existingMetaRaw),
     ...storeId ? { storeId, store_id: storeId } : {}
   };
   return Object.keys(merged).length > 0 ? merged : void 0;
 }
+function mergeSubscriptionFulfillmentMeta(existingMetaRaw, storeId, upgradeCredit) {
+  var _a;
+  const base = (_a = mergeSubscriptionStoreMeta(existingMetaRaw, storeId)) != null ? _a : {};
+  if (upgradeCredit && upgradeCredit.creditDays > 0) {
+    base.upgradeCredit = upgradeCredit;
+  }
+  return Object.keys(base).length > 0 ? base : void 0;
+}
 
 async function fulfillOrder(orderId) {
-  var _a, _b, _c, _d;
+  var _a, _b, _c, _d, _e;
   const orderRes = await db$1.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   if (!orderRes.length) return false;
   const order = orderRes[0];
@@ -32675,6 +32824,7 @@ async function fulfillOrder(orderId) {
         subId,
         activeEnd,
         activeLevel,
+        activeSubscription,
         maxWalletEnd,
         maxWalletLevel,
         inheritedStoreId,
@@ -32694,16 +32844,25 @@ async function fulfillOrder(orderId) {
         throw conflict();
       }
       const baseDate = previousEnd && previousEnd > (activeEnd != null ? activeEnd : now) ? previousEnd : activeEnd != null ? activeEnd : now;
-      const period = existingSub.length > 0 ? { start: baseDate, end: addSubscriptionInterval(baseDate, interval, intervalCount), kind: "extend" } : resolveNewSubscriptionPeriod({
+      const newPlanAccountingAmount = currencyAmounts.accountingAmount > 0 ? currencyAmounts.accountingAmount : Number(product.price || 0);
+      const period = existingSub.length > 0 ? { start: baseDate, end: addSubscriptionInterval(baseDate, interval, intervalCount), kind: "extend", upgradeCredit: null } : resolveNewSubscriptionPeriod({
         now,
         activeEnd,
         activeLevel,
         newLevel: readSubscriptionLevel(productMeta),
         interval,
         intervalCount,
-        restartOnUpgrade: usesExternalWallet()
+        restartOnUpgrade: usesExternalWallet(),
+        activeSubscription,
+        newAmount: newPlanAccountingAmount,
+        newCurrency: currencyAmounts.accountingCurrency
       });
       const endDate = period.end;
+      const upgradeCreditDays = ((_e = period.upgradeCredit) == null ? void 0 : _e.creditDays) || 0;
+      const upgradeCreditMeta = period.upgradeCredit && upgradeCreditDays > 0 ? { ...period.upgradeCredit, convertedAt: now.toISOString() } : null;
+      if (upgradeCreditDays > 0) {
+        deliveryInfo = `Subscription active. Duration: ${intervalCount} ${interval} (+${upgradeCreditDays} bonus days converted from remaining plan value)`;
+      }
       const keepCurrentPeriod = usesExternalWallet() && existingSub.length === 0 && period.kind === "extend";
       const subProductLevel = productMeta.level;
       let wallet = null;
@@ -32721,8 +32880,14 @@ async function fulfillOrder(orderId) {
         visitorId: order.visitorId,
         type: "subscription_activated",
         title: isZh ? "\u8BA2\u9605\u5DF2\u6FC0\u6D3B" : "Subscription Activated",
-        message: isZh ? `\u60A8\u5DF2\u6210\u529F\u8BA2\u9605 ${product.name}\uFF0C\u6709\u6548\u671F\u81F3 ${endDate.toISOString().split("T")[0]}\u3002` : `Your subscription to ${product.name} is now active until ${endDate.toISOString().split("T")[0]}.`,
-        data: { orderId, productId: product.id, subscriptionId: subId, targetPath: `/callback/${orderId}` }
+        message: isZh ? `\u60A8\u5DF2\u6210\u529F\u8BA2\u9605 ${product.name}\uFF0C\u6709\u6548\u671F\u81F3 ${endDate.toISOString().split("T")[0]}${upgradeCreditDays > 0 ? `\uFF08\u542B\u539F\u5957\u9910\u5269\u4F59\u4EF7\u503C\u6298\u7B97 +${upgradeCreditDays} \u5929\uFF09` : ""}\u3002` : `Your subscription to ${product.name} is now active until ${endDate.toISOString().split("T")[0]}${upgradeCreditDays > 0 ? ` (includes +${upgradeCreditDays} bonus days converted from your remaining plan value)` : ""}.`,
+        data: {
+          orderId,
+          productId: product.id,
+          subscriptionId: subId,
+          ...upgradeCreditDays > 0 ? { upgradeCreditDays } : {},
+          targetPath: `/callback/${orderId}`
+        }
       });
       const token = crypto.randomUUID();
       const ownsClaim = exists(db$1.select({ id: orders.id }).from(orders).where(and(
@@ -32787,7 +32952,7 @@ async function fulfillOrder(orderId) {
               currentPeriodStart: period.start,
               cancelAtPeriodEnd: false,
               createdAt: now,
-              metaData: mergeSubscriptionStoreMeta(null, inheritedStoreId)
+              metaData: mergeSubscriptionFulfillmentMeta(null, inheritedStoreId, upgradeCreditMeta)
             }, guard));
           }
           if (wallet) writes.push(writer.update(userWallets).set(wallet.values).where(and(eq(userWallets.id, wallet.id), guard)));
@@ -32934,6 +33099,192 @@ function createFreeOrderCompletionHandler(options = {}) {
   });
 }
 
+const FUNNEL_FRICTION_EVENT = "funnel_friction";
+const DROPOFF_FEEDBACK_EVENT = "dropoff_feedback";
+const FUNNEL_FRICTION_ACTIONS = [
+  "checkout_cancel",
+  "payment_failed",
+  "auth_failed",
+  "download_failed",
+  "pricing_hesitate"
+];
+const BLOCKING_FRICTION_ACTIONS = [
+  "payment_failed",
+  "download_failed",
+  "auth_failed"
+];
+const FUNNEL_FRICTION_SPIKE_EVENT = "funnel.friction_spike";
+const FUNNEL_FRICTION_ALERT_LOG_SOURCE = "funnel_friction_alert";
+const DROPOFF_FEEDBACK_REASONS = [
+  "price_or_plan",
+  "fit_uncertain",
+  "tech_or_pay_issue",
+  "just_browsing"
+];
+const DROPOFF_FEEDBACK_ESCALATION_ACTION = "support_handoff";
+const DROPOFF_PROMPT_SETTING_KEY = "dropoff_feedback_enabled";
+const FRICTION_ACTION_SET = new Set(FUNNEL_FRICTION_ACTIONS);
+const BLOCKING_FRICTION_ACTION_SET = new Set(BLOCKING_FRICTION_ACTIONS);
+const FEEDBACK_REASON_SET = new Set(DROPOFF_FEEDBACK_REASONS);
+const FEEDBACK_ACTION_SET = /* @__PURE__ */ new Set([
+  ...DROPOFF_FEEDBACK_REASONS,
+  DROPOFF_FEEDBACK_ESCALATION_ACTION
+]);
+const isFunnelFrictionAction = (value) => typeof value === "string" && FRICTION_ACTION_SET.has(value);
+const isBlockingFrictionAction = (value) => typeof value === "string" && BLOCKING_FRICTION_ACTION_SET.has(value);
+const isDropoffFeedbackReason = (value) => typeof value === "string" && FEEDBACK_REASON_SET.has(value);
+const isDropoffFeedbackAction = (value) => typeof value === "string" && FEEDBACK_ACTION_SET.has(value);
+const isDropoffPromptEnabledSetting = (raw) => {
+  if (raw === false) return false;
+  if (raw === true || raw === void 0 || raw === null || raw === "") return true;
+  const normalized = String(raw).trim().toLowerCase();
+  return normalized !== "false" && normalized !== "0" && normalized !== "off";
+};
+const shouldOfferSupportHandoffForReason = (reason) => reason === "tech_or_pay_issue" || reason === "fit_uncertain" || reason === "price_or_plan";
+
+const FRICTION_ALERT_WINDOW_MINUTES = 15;
+const FRICTION_ALERT_MIN_UNIQUE_VISITORS = 3;
+const FRICTION_ALERT_COOLDOWN_MINUTES = 60;
+const memoryCooldownUntil = /* @__PURE__ */ new Map();
+const ACTION_LABELS = {
+  payment_failed: "\u652F\u4ED8\u53D1\u8D77\u6216\u56DE\u8C03\u5931\u8D25 (payment_failed)",
+  download_failed: "\u5B89\u88C5\u5305\u4E0B\u8F7D\u53D7\u963B (download_failed)",
+  auth_failed: "\u767B\u5F55 / \u6CE8\u518C / \u8BD5\u7528\u53D7\u963B (auth_failed)"
+};
+const escapeHtml$3 = (input) => input.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const stripQuery = (raw) => {
+  if (!raw) return "/";
+  const trimmed = raw.trim();
+  if (!trimmed) return "/";
+  const idx = trimmed.indexOf("?");
+  return (idx >= 0 ? trimmed.slice(0, idx) : trimmed) || "/";
+};
+const buildAlertEmailHtml = (siteName, siteUrl, payload) => {
+  const safeSite = escapeHtml$3(siteName);
+  const safeAction = escapeHtml$3(ACTION_LABELS[payload.action] || payload.action);
+  const safePath = escapeHtml$3(payload.topPath);
+  const statsLink = siteUrl ? `${siteUrl.replace(/\/+$/, "")}/admin/stats` : "";
+  const linkBlock = statsLink ? `<p style="margin:16px 0 0;"><a href="${escapeHtml$3(statsLink)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#4f46e5;color:#fff;text-decoration:none;font-weight:600;">\u67E5\u770B\u540E\u53F0\u7EDF\u8BA1\u770B\u677F</a></p>` : "";
+  return `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111827;">
+  <h2 style="margin:0 0 12px;font-size:18px;">[${safeSite}] \u68C0\u6D4B\u5230\u8FDE\u7EED\u7528\u6237\u963B\u65AD\u6545\u969C</h2>
+  <p style="margin:0 0 16px;color:#4b5563;font-size:14px;line-height:1.6;">
+    \u8FC7\u53BB <strong>${payload.windowMinutes} \u5206\u949F</strong> \u5185\uFF0C\u6709 <strong>${payload.affectedVisitors} \u4F4D\u72EC\u7ACB\u8BBF\u5BA2</strong>\uFF08\u5171 ${payload.totalEvents} \u6B21\uFF09\u906D\u9047\u540C\u7C7B\u963B\u65AD\u95EE\u9898\uFF0C\u5EFA\u8BAE\u7ACB\u5373\u6838\u67E5\uFF1A
+  </p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;">
+    <tr><td style="padding:10px 12px;color:#6b7280;width:110px;">\u6545\u969C\u7C7B\u578B</td><td style="padding:10px 12px;font-weight:600;">${safeAction}</td></tr>
+    <tr><td style="padding:10px 12px;color:#6b7280;border-top:1px solid #e5e7eb;">\u96C6\u4E2D\u9875\u9762</td><td style="padding:10px 12px;font-family:monospace;border-top:1px solid #e5e7eb;">${safePath}</td></tr>
+    <tr><td style="padding:10px 12px;color:#6b7280;border-top:1px solid #e5e7eb;">\u89E6\u53D1\u65F6\u95F4 (UTC)</td><td style="padding:10px 12px;border-top:1px solid #e5e7eb;">${escapeHtml$3(payload.triggeredAt)}</td></tr>
+  </table>
+  ${linkBlock}
+  <p style="margin:18px 0 0;color:#9ca3af;font-size:12px;">\u540C\u7C7B\u6545\u969C ${FRICTION_ALERT_COOLDOWN_MINUTES} \u5206\u949F\u5185\u4EC5\u9884\u8B66\u4E00\u6B21\uFF0C\u907F\u514D\u91CD\u590D\u6253\u6270\u3002</p>
+</div>`;
+};
+const checkAndEmitFrictionSpikeAlert = async (input) => {
+  var _a;
+  const action = input.action.trim();
+  if (!isBlockingFrictionAction(action)) {
+    return { triggered: false, reason: "not_blocking" };
+  }
+  const now = input.now || /* @__PURE__ */ new Date();
+  const nowMs = now.getTime();
+  const memUntil = memoryCooldownUntil.get(action) || 0;
+  if (memUntil > nowMs) {
+    return { triggered: false, reason: "cooldown_memory" };
+  }
+  const windowStart = new Date(nowMs - FRICTION_ALERT_WINDOW_MINUTES * 6e4);
+  const cooldownStart = new Date(nowMs - FRICTION_ALERT_COOLDOWN_MINUTES * 6e4);
+  const recentRows = await db$1.select({
+    visitorId: visitorEvents.visitorId,
+    path: visitorEvents.path
+  }).from(visitorEvents).where(and(
+    eq(visitorEvents.eventName, FUNNEL_FRICTION_EVENT),
+    eq(visitorEvents.eventAction, action),
+    gte(visitorEvents.createdAt, windowStart)
+  )).limit(500);
+  const uniqueVisitors = /* @__PURE__ */ new Set();
+  const pathCounts = /* @__PURE__ */ new Map();
+  for (const row of recentRows) {
+    if (row.visitorId) uniqueVisitors.add(row.visitorId);
+    const normalized = stripQuery(row.path);
+    pathCounts.set(normalized, (pathCounts.get(normalized) || 0) + 1);
+  }
+  if (uniqueVisitors.size < FRICTION_ALERT_MIN_UNIQUE_VISITORS) {
+    return {
+      triggered: false,
+      reason: "below_threshold",
+      affectedVisitors: uniqueVisitors.size
+    };
+  }
+  const recentAlertLogs = await db$1.select({ details: logs.details }).from(logs).where(and(
+    eq(logs.source, FUNNEL_FRICTION_ALERT_LOG_SOURCE),
+    gte(logs.createdAt, cooldownStart)
+  )).orderBy(desc(logs.createdAt)).limit(20).catch(() => []);
+  const hasRecentDbAlert = recentAlertLogs.some((entry) => {
+    if (!entry.details) return false;
+    try {
+      const parsed = JSON.parse(String(entry.details));
+      return (parsed == null ? void 0 : parsed.action) === action;
+    } catch {
+      return String(entry.details).includes(`"action":"${action}"`);
+    }
+  });
+  if (hasRecentDbAlert) {
+    memoryCooldownUntil.set(action, nowMs + FRICTION_ALERT_COOLDOWN_MINUTES * 6e4);
+    return {
+      triggered: false,
+      reason: "cooldown_db",
+      affectedVisitors: uniqueVisitors.size
+    };
+  }
+  memoryCooldownUntil.set(action, nowMs + FRICTION_ALERT_COOLDOWN_MINUTES * 6e4);
+  const topPath = ((_a = [...pathCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]) == null ? void 0 : _a[0]) || stripQuery(input.path);
+  const payload = {
+    action,
+    affectedVisitors: uniqueVisitors.size,
+    totalEvents: recentRows.length,
+    topPath,
+    windowMinutes: FRICTION_ALERT_WINDOW_MINUTES,
+    triggeredAt: now.toISOString()
+  };
+  await logger.warn(
+    `[Friction Alert] ${action}: ${payload.affectedVisitors} visitors affected on ${payload.topPath} in ${payload.windowMinutes}m`,
+    {
+      source: FUNNEL_FRICTION_ALERT_LOG_SOURCE,
+      details: payload
+    }
+  );
+  try {
+    await emitEvent(FUNNEL_FRICTION_SPIKE_EVENT, {
+      id: `${action}:${nowMs}`,
+      ...payload
+    });
+  } catch (err) {
+    console.warn("[friction-alert] emitEvent failed:", err);
+  }
+  try {
+    const settingRows = await db$1.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, ["support_email", "company_email", "site_name", "site_url"]));
+    const map = Object.fromEntries(settingRows.map((row) => [row.key, String(row.value || "").trim()]));
+    const recipient = map.support_email || map.company_email || "";
+    if (recipient && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+      const siteName = map.site_name || "APay";
+      await deliverEmail({
+        to: recipient,
+        subject: `[${siteName}] \u963B\u65AD\u6545\u969C\u9884\u8B66\uFF1A${payload.affectedVisitors} \u4F4D\u8BBF\u5BA2\u9047\u5230 ${action}`,
+        html: buildAlertEmailHtml(siteName, map.site_url || "", payload),
+        templateCode: "funnel_friction_spike"
+      });
+    }
+  } catch (err) {
+    console.warn("[friction-alert] email delivery skipped:", err);
+  }
+  return {
+    triggered: true,
+    reason: "triggered",
+    affectedVisitors: payload.affectedVisitors,
+    payload
+  };
+};
+
 const themeImageProxyAllowedHosts = [];
 const themeImageProxyDirectHostIncludes = [];
 
@@ -32961,6 +33312,7 @@ const DEFAULT_ALLOWED_HOSTS = [
   "taobaocdn.com",
   "pinduoduo.com",
   "yangkeduo.com",
+  "pddpic.com",
   "aliyuncs.com"
 ];
 const REFERER_RULES = [
@@ -32971,7 +33323,8 @@ const REFERER_RULES = [
   { host: "tbcdn.cn", referer: "https://www.taobao.com/" },
   { host: "taobaocdn.com", referer: "https://www.taobao.com/" },
   { host: "pinduoduo.com", referer: "https://www.pinduoduo.com/" },
-  { host: "yangkeduo.com", referer: "https://www.pinduoduo.com/" }
+  { host: "yangkeduo.com", referer: "https://www.pinduoduo.com/" },
+  { host: "pddpic.com", referer: "https://www.pinduoduo.com/" }
 ];
 const normalizeAllowedHosts = () => {
   const fromEnv = String(process.env.APAY_IMAGE_PROXY_ALLOWED_HOSTS || "").split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
@@ -34377,12 +34730,35 @@ function verifyMcpAuthorizationCodeEnvelope(rawCode, secret = getMcpOAuthSigning
     codeHash: hashMcpOAuthSecret(rawCode.trim())
   };
 }
+const BASE_MCP_CORS_ALLOW_HEADERS = [
+  "Authorization",
+  "X-Api-Key",
+  "X-Agent-Token",
+  "X-Store-Id",
+  "Content-Type",
+  "Accept",
+  "Mcp-Session-Id",
+  "MCP-Protocol-Version",
+  "Last-Event-ID"
+];
+const SAFE_CORS_HEADER_NAME_RE = /^[A-Za-z0-9-]+$/;
 function applyMcpPublicCors(event) {
+  const requestedHeaders = String(getRequestHeader(event, "access-control-request-headers") || "").split(",").map((header) => header.trim()).filter((header) => header.length > 0 && header.length <= 64 && SAFE_CORS_HEADER_NAME_RE.test(header));
+  const allowHeaders = [...BASE_MCP_CORS_ALLOW_HEADERS];
+  const seen = new Set(allowHeaders.map((header) => header.toLowerCase()));
+  for (const header of requestedHeaders) {
+    const lower = header.toLowerCase();
+    if (!seen.has(lower)) {
+      seen.add(lower);
+      allowHeaders.push(header);
+    }
+  }
   setResponseHeaders(event, {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, X-Api-Key, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID",
-    "Access-Control-Expose-Headers": "WWW-Authenticate, Mcp-Session-Id"
+    "Access-Control-Allow-Headers": allowHeaders.join(", "),
+    "Access-Control-Expose-Headers": "WWW-Authenticate, Mcp-Session-Id",
+    ...event.method === "OPTIONS" ? { Vary: "Access-Control-Request-Headers" } : {}
   });
   if (event.method === "OPTIONS") {
     setResponseStatus(event, 204);
@@ -36843,6 +37219,7 @@ async function executeCreateScript(scriptCode, payload, configJson) {
       qrCodeText: r.qrCodeText ? String(r.qrCodeText) : void 0,
       tradeType: r.tradeType ? String(r.tradeType) : void 0,
       tradeNo: r.tradeNo ? String(r.tradeNo) : void 0,
+      qrPayMode: r.qrPayMode ? String(r.qrPayMode) : void 0,
       responseBody: r.responseBody,
       message: r.message ? String(r.message) : void 0
     };
@@ -37395,6 +37772,153 @@ function getPaymentAdapter(method, options = {}) {
   };
 }
 
+const QUERY_NOTIFY_WEBHOOK_METHODS = /* @__PURE__ */ new Set(["qixiangpay", "zpay"]);
+function normalizeMetaObject(metaData) {
+  if (!metaData) return {};
+  if (typeof metaData === "string") {
+    try {
+      const parsed = JSON.parse(metaData);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof metaData === "object" && !Array.isArray(metaData) ? metaData : {};
+}
+function normalizeMethodCode(code) {
+  const normalized = String(code || "").trim().toLowerCase();
+  return normalized && normalized !== "none" ? normalized : "";
+}
+function readInitiatedPayMethods(metaData) {
+  const meta = normalizeMetaObject(metaData);
+  const raw = meta.initiatedPayMethods;
+  if (!Array.isArray(raw)) return [];
+  const seen = /* @__PURE__ */ new Set();
+  const result = [];
+  for (const item of raw) {
+    const code = normalizeMethodCode(item);
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    result.push(code);
+  }
+  return result;
+}
+function appendInitiatedPayMethod(metaData, methodCode) {
+  const normalized = normalizeMethodCode(methodCode);
+  const existing = readInitiatedPayMethods(metaData);
+  if (!normalized) return existing;
+  return [...existing.filter((item) => item !== normalized), normalized];
+}
+function getHeaderCaseInsensitive(headers, name) {
+  if (!headers) return "";
+  const target = name.toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === target && value != null) {
+      return Array.isArray(value) ? String(value[0] || "").trim() : String(value).trim();
+    }
+  }
+  return "";
+}
+function parseFormSignal(rawBody, body) {
+  if (rawBody && rawBody.includes("=")) {
+    const out = {};
+    const params = new URLSearchParams(rawBody);
+    for (const [k, v] of params.entries()) out[k] = v;
+    return out;
+  }
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    const out = {};
+    for (const [k, v] of Object.entries(body)) {
+      if (v != null && typeof v !== "object") out[k] = String(v);
+    }
+    return out;
+  }
+  return {};
+}
+function inferWebhookMethodHints(payload) {
+  if (!payload) return [];
+  const hints = [];
+  const addHint = (code) => {
+    if (code && !hints.includes(code)) hints.push(code);
+  };
+  const headers = payload.headers;
+  const hasWechatSig = Boolean(getHeaderCaseInsensitive(headers, "wechatpay-signature"));
+  const hasWechatMeta = Boolean(
+    getHeaderCaseInsensitive(headers, "wechatpay-timestamp") || getHeaderCaseInsensitive(headers, "wechatpay-nonce")
+  );
+  if (hasWechatSig && hasWechatMeta) {
+    addHint("wechat");
+  }
+  if (getHeaderCaseInsensitive(headers, "stripe-signature")) {
+    addHint("stripe");
+  }
+  if (getHeaderCaseInsensitive(headers, "paypal-transmission-sig")) {
+    addHint("paypal");
+  }
+  const form = parseFormSignal(payload.rawBody, payload.body);
+  if (!hasWechatSig && form.sign && form.sign_type && (form.trade_status || form.notify_type || form.app_id)) {
+    addHint("alipay");
+  }
+  const query = payload.query;
+  if (isSignedQueryNotifyPayload(query)) {
+    addHint("zpay");
+    addHint("qixiangpay");
+  }
+  return hints;
+}
+function isSignedQueryNotifyPayload(query) {
+  if (!query || typeof query !== "object") return false;
+  const sign = String(query.sign || "").trim();
+  const outTradeNo = String(query.out_trade_no || "").trim();
+  const tradeNo = String(query.trade_no || "").trim();
+  return Boolean(sign && (outTradeNo || tradeNo));
+}
+function orderWebhookMethodCandidates(allMethods, options) {
+  const activeByCode = /* @__PURE__ */ new Map();
+  for (const method of allMethods) {
+    if (!(method == null ? void 0 : method.isActive)) continue;
+    const code = normalizeMethodCode(method.code);
+    if (!code) continue;
+    if (options.allowedCodes && !options.allowedCodes.has(code)) continue;
+    if (!activeByCode.has(code)) {
+      activeByCode.set(code, method);
+    }
+  }
+  const ordered = [];
+  const picked = /* @__PURE__ */ new Set();
+  const pushCode = (rawCode) => {
+    const code = normalizeMethodCode(rawCode);
+    if (!code || picked.has(code)) return;
+    const found = activeByCode.get(code);
+    if (!found) return;
+    picked.add(code);
+    ordered.push(found);
+  };
+  for (const hint of inferWebhookMethodHints(options.payload)) {
+    pushCode(hint);
+  }
+  pushCode(options.orderPayMethod);
+  for (const historical of [...readInitiatedPayMethods(options.orderMetaData)].reverse()) {
+    pushCode(historical);
+  }
+  return ordered;
+}
+function resolveReconcileMethodCodes(orderPayMethod, orderMetaData) {
+  const seen = /* @__PURE__ */ new Set();
+  const codes = [];
+  const push = (rawCode) => {
+    const code = normalizeMethodCode(rawCode);
+    if (!code || seen.has(code)) return;
+    seen.add(code);
+    codes.push(code);
+  };
+  push(orderPayMethod);
+  for (const historical of [...readInitiatedPayMethods(orderMetaData)].reverse()) {
+    push(historical);
+  }
+  return codes;
+}
+
 const reconcileOrder = async (orderId, source = "reconcile") => {
   try {
     const found = await db$1.select().from(orders).where(eq(orders.id, orderId)).limit(1);
@@ -37404,44 +37928,79 @@ const reconcileOrder = async (orderId, source = "reconcile") => {
       await markOrderPaid({ orderId, source });
       return { outcome: "already_paid" };
     }
-    const code = String(order.payMethod || "").trim();
-    if (!code || code === "none") return { outcome: "method_not_found" };
-    const methodRows = await db$1.select().from(paymentMethods).where(eq(paymentMethods.code, code)).limit(1);
-    if (methodRows.length === 0) return { outcome: "method_not_found" };
-    const method = methodRows[0];
-    const adapter = getPaymentAdapter(method, { configMode: "legacy-query" });
-    if (!adapter.supports.query) return { outcome: "unsupported" };
-    const result = await adapter.query({
-      order: {
-        id: order.id,
-        amount: order.amount,
-        currency: order.currency,
-        tradeNo: order.tradeNo
+    const candidateCodes = resolveReconcileMethodCodes(order.payMethod, order.metaData);
+    if (candidateCodes.length === 0) return { outcome: "method_not_found" };
+    const allMethods = await db$1.select().from(paymentMethods);
+    const methodByCode = /* @__PURE__ */ new Map();
+    for (const row of allMethods) {
+      const normalized = String(row.code || "").trim().toLowerCase();
+      if (normalized && !methodByCode.has(normalized)) methodByCode.set(normalized, row);
+    }
+    let fallbackResult = null;
+    const outcomeRank = {
+      paid: 9,
+      already_paid: 8,
+      amount_mismatch: 7,
+      unpaid: 6,
+      closed: 5,
+      error: 4,
+      unsupported: 3,
+      method_not_found: 2,
+      order_not_found: 1
+    };
+    const rememberOutcome = (next) => {
+      if (!fallbackResult || outcomeRank[next.outcome] > outcomeRank[fallbackResult.outcome]) {
+        fallbackResult = next;
       }
-    });
-    if (!result.ok) {
-      await logger.warn(`Order ${orderId} reconcile query failed`, {
-        source,
-        details: { method: code, message: result.message }
+    };
+    for (const candidateCode of candidateCodes) {
+      const method = methodByCode.get(candidateCode);
+      if (!method) {
+        rememberOutcome({ outcome: "method_not_found" });
+        continue;
+      }
+      const adapter = getPaymentAdapter(method, { configMode: "legacy-query" });
+      if (!adapter.supports.query) {
+        rememberOutcome({ outcome: "unsupported" });
+        continue;
+      }
+      const result = await adapter.query({
+        order: {
+          id: order.id,
+          amount: order.amount,
+          currency: order.currency,
+          tradeNo: order.tradeNo
+        }
       });
-      return { outcome: "error", message: result.message };
+      if (!result.ok) {
+        await logger.warn(`Order ${orderId} reconcile query failed`, {
+          source,
+          details: { method: method.code, message: result.message }
+        });
+        rememberOutcome({ outcome: "error", message: result.message });
+        continue;
+      }
+      if (result.status === "paid") {
+        const marked = await markOrderPaid({
+          orderId,
+          tradeNo: result.tradeNo,
+          amount: result.amount,
+          payMethod: method.code,
+          source
+        });
+        if (marked.outcome === "amount_mismatch") return { outcome: "amount_mismatch", tradeNo: result.tradeNo };
+        if (marked.outcome === "already_paid") return { outcome: "already_paid", tradeNo: result.tradeNo };
+        if (marked.outcome === "not_found") return { outcome: "order_not_found" };
+        if (marked.outcome === "invalid_status") return { outcome: "closed", tradeNo: result.tradeNo };
+        return { outcome: "paid", tradeNo: result.tradeNo };
+      }
+      if (result.status === "closed") {
+        rememberOutcome({ outcome: "closed" });
+      } else {
+        rememberOutcome({ outcome: "unpaid" });
+      }
     }
-    if (result.status === "paid") {
-      const marked = await markOrderPaid({
-        orderId,
-        tradeNo: result.tradeNo,
-        amount: result.amount,
-        payMethod: code,
-        source
-      });
-      if (marked.outcome === "amount_mismatch") return { outcome: "amount_mismatch", tradeNo: result.tradeNo };
-      if (marked.outcome === "already_paid") return { outcome: "already_paid", tradeNo: result.tradeNo };
-      if (marked.outcome === "not_found") return { outcome: "order_not_found" };
-      if (marked.outcome === "invalid_status") return { outcome: "closed", tradeNo: result.tradeNo };
-      return { outcome: "paid", tradeNo: result.tradeNo };
-    }
-    if (result.status === "closed") return { outcome: "closed" };
-    return { outcome: "unpaid" };
+    return fallbackResult || { outcome: "method_not_found" };
   } catch (error) {
     await logger.error(`Order ${orderId} reconcile threw`, {
       source,
@@ -37500,84 +38059,48 @@ const sweepPendingOrders = async (options = {}) => {
 
 const PASSWORD_MIN_LENGTH = 8;
 
-const CN_NATIVE_METHODS = /^(wechat|wxpay|alipay|epay|yipay|xorpay|hupijiao|payjs|lakala|unionpay)/i;
-const GLOBAL_CARD_WALLET_METHODS = /^(stripe|paypal|adyen|paddle|lemonsqueezy|braintree|checkout|airwallex|wise)/i;
-const CRYPTO_METHODS = /^(usdt|crypto|binance|coinbase|tron|erc20|trc20|epusdt|token)/i;
-const parseCountryList = (value) => {
-  if (!value) return [];
-  if (Array.isArray(value)) {
-    return value.map((item) => String(item || "").trim().toUpperCase()).filter(Boolean);
+const toDataUri = (svg) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+const builtinMetadata = {
+  alipay: {
+    name: "Alipay",
+    iconUrl: toDataUri(`<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="#1677FF"/><path d="M19 23.5H40.2C40.2 25.2 40 26.8 39.6 28.3H29.7V31.3H46.1C44.9 36.3 41.9 40.3 37.6 43.1C40.7 44.3 43.7 45.7 46.6 47.4L44.3 51C40.4 48.8 36.4 47 32.2 45.5C27.8 47.6 22.8 48.8 17.5 49V45.2C20.7 45 23.8 44.5 26.7 43.5C24.4 42.9 22.2 42.4 19.9 42L20.9 38.9C24 39.4 27.1 40.1 30.1 41C33.6 38.9 36.1 35.6 37.3 31.3H19V28.3H25.8V25.9H19V23.5ZM29.8 19H34V21.2H44.9V24.1H18.1V21.2H29.8V19Z" fill="white"/><path d="M18 16H27.8V18.4H18V16Z" fill="#9FCCFF"/></svg>`)
+  },
+  wechat: {
+    name: "WeChat Pay",
+    iconUrl: toDataUri(`<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="#07C160"/><path d="M24.2 20C15.8 20 9 25.4 9 32C9 35.8 11.3 39.1 15 41.3L13.3 46L18.8 43.2C20.5 43.6 22.3 43.9 24.2 43.9C32.6 43.9 39.4 38.5 39.4 32C39.4 25.4 32.6 20 24.2 20Z" fill="white"/><path d="M43.9 28.4C37.5 28.4 32.3 32.7 32.3 38C32.3 43.3 37.5 47.6 43.9 47.6C45.2 47.6 46.4 47.4 47.6 47L51.8 49.2L50.5 45.7C53.2 44 54.9 41.2 54.9 38C54.9 32.7 49.7 28.4 43.9 28.4Z" fill="#D9FFE8"/><circle cx="19.8" cy="30.1" r="2.2" fill="#07C160"/><circle cx="28.9" cy="30.1" r="2.2" fill="#07C160"/><circle cx="39.9" cy="37.4" r="1.9" fill="#07C160"/><circle cx="47.2" cy="37.4" r="1.9" fill="#07C160"/></svg>`)
+  },
+  zpay: {
+    name: "Z-Pay",
+    iconUrl: toDataUri(`<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="url(#zpay_gradient)"/><path d="M19 22H45L23 42H45" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="zpay_gradient" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#6366F1"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs></svg>`)
   }
-  if (typeof value === "string") {
-    return value.split(/[,\s]+/).map((item) => item.trim().toUpperCase()).filter(Boolean);
-  }
-  return [];
 };
-const computePaymentMethodGeoAffinity = (code, country, configObj) => {
-  var _a, _b;
-  const normalizedCountry = String(country || "").trim().toUpperCase();
-  const normalizedCode = String(code || "").trim().toLowerCase();
-  if (!normalizedCountry) return 0;
-  const preferredCountries = parseCountryList(
-    (_b = (_a = configObj == null ? void 0 : configObj.preferredCountries) != null ? _a : configObj == null ? void 0 : configObj.preferred_countries) != null ? _b : configObj == null ? void 0 : configObj.geoCountries
-  );
-  if (preferredCountries.length > 0 && preferredCountries.includes(normalizedCountry)) {
-    return 100;
+function getLocalPaymentPluginMeta(code) {
+  const normalized = String(code || "").toLowerCase();
+  if (!/^[a-z0-9_-]+$/.test(normalized)) return null;
+  let source;
+  try {
+    source = readFileSync(path$2.join(process.cwd(), "payments", normalized, "metadata.json"), "utf8");
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
+      return Object.hasOwn(builtinMetadata, normalized) ? builtinMetadata[normalized] : null;
+    }
+    throw error;
   }
-  if (normalizedCountry === "CN") {
-    if (CN_NATIVE_METHODS.test(normalizedCode)) return 80;
-    if (CRYPTO_METHODS.test(normalizedCode)) return 40;
-    if (GLOBAL_CARD_WALLET_METHODS.test(normalizedCode)) return 20;
-    return 30;
+  const value = JSON.parse(source);
+  if (!value || typeof value !== "object" || !("name" in value) || typeof value.name !== "string" || !value.name.trim()) {
+    throw new Error(`Invalid public payment metadata: ${normalized}`);
   }
-  if (["HK", "MO", "TW", "SG", "MY"].includes(normalizedCountry)) {
-    if (GLOBAL_CARD_WALLET_METHODS.test(normalizedCode)) return 75;
-    if (CN_NATIVE_METHODS.test(normalizedCode)) return 70;
-    if (CRYPTO_METHODS.test(normalizedCode)) return 55;
-    return 40;
-  }
-  if (GLOBAL_CARD_WALLET_METHODS.test(normalizedCode)) return 85;
-  if (CRYPTO_METHODS.test(normalizedCode)) return 65;
-  if (CN_NATIVE_METHODS.test(normalizedCode)) return 15;
-  return 45;
-};
-const sortPaymentMethodsByGeo = async (event, methods) => {
-  var _a, _b;
-  const geo = await resolveRequestGeo(event).catch(() => ({
-    ip: null,
-    country: null,
-    region: null,
-    city: null,
-    timezone: null
-  }));
-  const visitorCountry = geo.country ? String(geo.country).toUpperCase() : null;
-  if (!visitorCountry || methods.length <= 1) {
-    return {
-      methods: methods.map(({ configObj, ...rest }) => ({
-        ...rest,
-        recommendedByGeo: false
-      })),
-      visitorCountry
-    };
-  }
-  const scored = methods.map((method, index) => ({
-    method,
-    index,
-    score: computePaymentMethodGeoAffinity(method.code, visitorCountry, method.configObj)
-  }));
-  scored.sort((a, b) => b.score - a.score || a.index - b.index);
-  const topScore = (_b = (_a = scored[0]) == null ? void 0 : _a.score) != null ? _b : 0;
-  return {
-    methods: scored.map((entry, idx) => {
-      const { configObj, ...rest } = entry.method;
-      return {
-        ...rest,
-        recommendedByGeo: idx === 0 && topScore >= 50
-      };
-    }),
-    visitorCountry
-  };
-};
+  const iconUrl = "iconUrl" in value && typeof value.iconUrl === "string" ? value.iconUrl : "iconSvg" in value && typeof value.iconSvg === "string" ? toDataUri(value.iconSvg) : "";
+  return { name: value.name, iconUrl };
+}
+function applyLocalPaymentPluginDefaults(method) {
+  const code = String(method.code || "");
+  const meta = getLocalPaymentPluginMeta(code);
+  if (!meta) return method;
+  if (!method.name || method.name === code.charAt(0).toUpperCase() + code.slice(1)) method.name = meta.name;
+  if (!method.iconUrl) method.iconUrl = meta.iconUrl;
+  return method;
+}
 
 const FALLBACK_SUPPORTED_LOCALES = ["en", "zh"];
 const FALLBACK_DEFAULT_LOCALE = "en";
@@ -37690,48 +38213,301 @@ function isPaymentMethodAvailableForLocale(method, locale, config) {
   return allowedCanonical.includes(requestedCanonical);
 }
 
-const toDataUri = (svg) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-const builtinMetadata = {
-  alipay: {
-    name: "Alipay",
-    iconUrl: toDataUri(`<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="#1677FF"/><path d="M19 23.5H40.2C40.2 25.2 40 26.8 39.6 28.3H29.7V31.3H46.1C44.9 36.3 41.9 40.3 37.6 43.1C40.7 44.3 43.7 45.7 46.6 47.4L44.3 51C40.4 48.8 36.4 47 32.2 45.5C27.8 47.6 22.8 48.8 17.5 49V45.2C20.7 45 23.8 44.5 26.7 43.5C24.4 42.9 22.2 42.4 19.9 42L20.9 38.9C24 39.4 27.1 40.1 30.1 41C33.6 38.9 36.1 35.6 37.3 31.3H19V28.3H25.8V25.9H19V23.5ZM29.8 19H34V21.2H44.9V24.1H18.1V21.2H29.8V19Z" fill="white"/><path d="M18 16H27.8V18.4H18V16Z" fill="#9FCCFF"/></svg>`)
-  },
-  wechat: {
-    name: "WeChat Pay",
-    iconUrl: toDataUri(`<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="#07C160"/><path d="M24.2 20C15.8 20 9 25.4 9 32C9 35.8 11.3 39.1 15 41.3L13.3 46L18.8 43.2C20.5 43.6 22.3 43.9 24.2 43.9C32.6 43.9 39.4 38.5 39.4 32C39.4 25.4 32.6 20 24.2 20Z" fill="white"/><path d="M43.9 28.4C37.5 28.4 32.3 32.7 32.3 38C32.3 43.3 37.5 47.6 43.9 47.6C45.2 47.6 46.4 47.4 47.6 47L51.8 49.2L50.5 45.7C53.2 44 54.9 41.2 54.9 38C54.9 32.7 49.7 28.4 43.9 28.4Z" fill="#D9FFE8"/><circle cx="19.8" cy="30.1" r="2.2" fill="#07C160"/><circle cx="28.9" cy="30.1" r="2.2" fill="#07C160"/><circle cx="39.9" cy="37.4" r="1.9" fill="#07C160"/><circle cx="47.2" cy="37.4" r="1.9" fill="#07C160"/></svg>`)
-  },
-  zpay: {
-    name: "Z-Pay",
-    iconUrl: toDataUri(`<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="16" fill="url(#zpay_gradient)"/><path d="M19 22H45L23 42H45" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="zpay_gradient" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#6366F1"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs></svg>`)
+const TOPUP_CARRIER_SLUG = "quick-topup";
+const DEFAULT_TOPUP_RULES = {
+  enabled: true,
+  accountingCurrency: "USD",
+  options: {
+    USD: { min: 1, max: 1e4, presets: [10, 50, 100, 200], rate: 1 },
+    CNY: { min: 10, max: 5e4, presets: [50, 100, 500, 1e3], rate: 0.14 }
   }
 };
-function getLocalPaymentPluginMeta(code) {
-  const normalized = String(code || "").toLowerCase();
-  if (!/^[a-z0-9_-]+$/.test(normalized)) return null;
-  let source;
+const toFiniteNumber = (value, fallback) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+const roundMoney = (value) => Math.round(value * 100) / 100;
+const normalizeCurrencyCode = (value) => String(value || "").trim().toUpperCase();
+const normalizeOption = (raw, fallback) => {
+  const min = Math.max(0, toFiniteNumber(raw == null ? void 0 : raw.min, fallback.min));
+  const max = Math.max(min, toFiniteNumber(raw == null ? void 0 : raw.max, fallback.max));
+  const rate = toFiniteNumber(raw == null ? void 0 : raw.rate, fallback.rate);
+  const presets = Array.isArray(raw == null ? void 0 : raw.presets) ? raw.presets.map((item) => toFiniteNumber(item, 0)).filter((item) => item >= min && item <= max) : fallback.presets;
+  return { min, max, presets, rate: rate > 0 ? rate : fallback.rate };
+};
+const fallbackAccountingOnlyOptions = (accountingCurrency) => {
+  const base = DEFAULT_TOPUP_RULES.options[accountingCurrency] || DEFAULT_TOPUP_RULES.options.USD;
+  return { [accountingCurrency]: { ...base, rate: 1 } };
+};
+async function getTopupRules() {
+  var _a;
+  let stored = null;
+  let configuredTheme = "";
   try {
-    source = readFileSync(path$2.join(process.cwd(), "payments", normalized, "metadata.json"), "utf8");
-  } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-      return Object.hasOwn(builtinMetadata, normalized) ? builtinMetadata[normalized] : null;
+    const rows = await db$1.select().from(settings).where(inArray(settings.key, ["topup_rules", "active_theme"]));
+    for (const row of rows) {
+      if (row.key === "topup_rules" && row.value) {
+        stored = JSON.parse(row.value);
+      } else if (row.key === "active_theme" && row.value) {
+        configuredTheme = String(row.value).trim();
+      }
     }
-    throw error;
+  } catch (error) {
+    console.error("[Topup] Failed to read topup_rules setting, falling back to defaults:", error);
   }
-  const value = JSON.parse(source);
-  if (!value || typeof value !== "object" || !("name" in value) || typeof value.name !== "string" || !value.name.trim()) {
-    throw new Error(`Invalid public payment metadata: ${normalized}`);
+  const pub = typeof useRuntimeConfig === "function" ? useRuntimeConfig().public : void 0;
+  const activeTheme = resolveActiveTheme(
+    configuredTheme,
+    String((pub == null ? void 0 : pub.apayActiveTheme) || (pub == null ? void 0 : pub.devTheme) || process.env.APAY_ACTIVE_THEME || process.env.APAY_DEV_THEME || "").trim(),
+    storefrontThemes.length > 0 ? storefrontThemes : Object.keys(themeHostConfigs)
+  ) || (storefrontThemes.length === 1 ? storefrontThemes[0] : "");
+  const themeDisablesTopup = Boolean(activeTheme && ((_a = themeHostConfigs[activeTheme]) == null ? void 0 : _a.disableTopup));
+  if (!stored || typeof stored !== "object") {
+    return themeDisablesTopup ? { ...DEFAULT_TOPUP_RULES, enabled: false } : DEFAULT_TOPUP_RULES;
   }
-  const iconUrl = "iconUrl" in value && typeof value.iconUrl === "string" ? value.iconUrl : "iconSvg" in value && typeof value.iconSvg === "string" ? toDataUri(value.iconSvg) : "";
-  return { name: value.name, iconUrl };
+  const accountingCurrency = normalizeCurrencyCode(stored.accountingCurrency) || DEFAULT_TOPUP_RULES.accountingCurrency;
+  const defaultsMatchAccounting = accountingCurrency === DEFAULT_TOPUP_RULES.accountingCurrency;
+  const rawOptions = stored.options && typeof stored.options === "object" ? stored.options : {};
+  const options = {};
+  for (const [code, raw] of Object.entries(rawOptions)) {
+    const currency = normalizeCurrencyCode(code);
+    if (!currency) continue;
+    if (currency === accountingCurrency) {
+      const base = normalizeOption(raw, DEFAULT_TOPUP_RULES.options[currency] || DEFAULT_TOPUP_RULES.options.USD);
+      options[currency] = { ...base, rate: 1 };
+      continue;
+    }
+    const hasExplicitRate = toFiniteNumber(raw == null ? void 0 : raw.rate, 0) > 0;
+    if (!hasExplicitRate && !defaultsMatchAccounting) {
+      console.warn(`[Topup] currency ${currency} has no rate under accounting currency ${accountingCurrency}, skipped`);
+      continue;
+    }
+    options[currency] = normalizeOption(raw, DEFAULT_TOPUP_RULES.options[currency] || DEFAULT_TOPUP_RULES.options.USD);
+  }
+  return {
+    enabled: !themeDisablesTopup && stored.enabled !== false,
+    accountingCurrency,
+    // 配置里一个可用币种都没有时的兜底,避免误配置把充值入口整个锁死。
+    // 注意不能无脑回落 DEFAULT_TOPUP_RULES.options:那套汇率是按 USD 记账设计的,
+    // 在别的记账币种下会把上面刚堵住的错算又放回来。记账币种不同时,只保留
+    // 「用本币充值、1:1 到账」——这条无需任何汇率假设,永远是对的。
+    options: Object.keys(options).length > 0 ? options : defaultsMatchAccounting ? DEFAULT_TOPUP_RULES.options : fallbackAccountingOnlyOptions(accountingCurrency)
+  };
 }
-function applyLocalPaymentPluginDefaults(method) {
-  const code = String(method.code || "");
-  const meta = getLocalPaymentPluginMeta(code);
-  if (!meta) return method;
-  if (!method.name || method.name === code.charAt(0).toUpperCase() + code.slice(1)) method.name = meta.name;
-  if (!method.iconUrl) method.iconUrl = meta.iconUrl;
-  return method;
+class TopupValidationError extends Error {
 }
+function buildTopupQuote(rules, currencyInput, amountInput, locale = "en") {
+  const messages = locale === "zh" ? {
+    disabled: "\u5145\u503C\u529F\u80FD\u6682\u672A\u5F00\u542F",
+    unsupportedCurrency: (currency2) => `\u4E0D\u652F\u6301\u7684\u5145\u503C\u5E01\u79CD\uFF1A${currency2 || "(\u7A7A)"}`,
+    invalidAmount: "\u5145\u503C\u91D1\u989D\u5FC5\u987B\u4E3A\u6B63\u6570",
+    tooManyDecimals: "\u5145\u503C\u91D1\u989D\u6700\u591A\u652F\u6301 2 \u4F4D\u5C0F\u6570",
+    amountRange: (min, max, currency2) => `\u5145\u503C\u91D1\u989D\u5FC5\u987B\u5728 ${min} \u5230 ${max} ${currency2} \u4E4B\u95F4`,
+    invalidCreditAmount: "\u5230\u8D26\u989D\u5EA6\u65E0\u6548\uFF0C\u8BF7\u68C0\u67E5\u6C47\u7387\u8BBE\u7F6E"
+  } : {
+    disabled: "Top-up is currently disabled",
+    unsupportedCurrency: (currency2) => `Unsupported top-up currency: ${currency2 || "(empty)"}`,
+    invalidAmount: "Top-up amount must be a positive number",
+    tooManyDecimals: "Top-up amount supports at most 2 decimal places",
+    amountRange: (min, max, currency2) => `Top-up amount must be between ${min} and ${max} ${currency2}`,
+    invalidCreditAmount: "Resolved credit amount is invalid, please check the exchange rate setting"
+  };
+  if (!rules.enabled) {
+    throw new TopupValidationError(messages.disabled);
+  }
+  const currency = normalizeCurrencyCode(currencyInput);
+  const option = rules.options[currency];
+  if (!currency || !option) {
+    throw new TopupValidationError(messages.unsupportedCurrency(currency));
+  }
+  const amount = Number(amountInput);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new TopupValidationError(messages.invalidAmount);
+  }
+  const normalizedAmount = roundMoney(amount);
+  if (normalizedAmount !== amount) {
+    throw new TopupValidationError(messages.tooManyDecimals);
+  }
+  if (normalizedAmount < option.min || normalizedAmount > option.max) {
+    throw new TopupValidationError(messages.amountRange(option.min, option.max, currency));
+  }
+  const rechargeAmount = roundMoney(normalizedAmount * option.rate);
+  if (!(rechargeAmount > 0)) {
+    throw new TopupValidationError(messages.invalidCreditAmount);
+  }
+  return {
+    currency,
+    amount: normalizedAmount,
+    rechargeAmount,
+    accountingCurrency: rules.accountingCurrency
+  };
+}
+function resolvePaymentMethodCurrencies(configJson) {
+  if (!configJson || typeof configJson !== "object") return [];
+  return Array.from(new Set([
+    configJson.currency,
+    configJson.sourceCurrency,
+    configJson.priceCurrency,
+    configJson.settlementCurrency
+  ].map(normalizeCurrencyCode).filter(Boolean)));
+}
+function isPaymentMethodCurrencySupported(configJson, orderCurrency) {
+  const supportedCurrencies = resolvePaymentMethodCurrencies(configJson);
+  if (supportedCurrencies.length === 0) return true;
+  return supportedCurrencies.includes(normalizeCurrencyCode(orderCurrency));
+}
+async function ensureTopupCarrierProduct() {
+  const existing = await db$1.select().from(products).where(eq(products.slug, TOPUP_CARRIER_SLUG)).limit(1);
+  if (existing.length > 0) return existing[0];
+  const metaDataObj = {
+    system: true,
+    display_unit: "credits",
+    balance_type: "cash"
+  };
+  try {
+    const inserted = await db$1.insert(products).values({
+      slug: TOPUP_CARRIER_SLUG,
+      name: "Quick Top-up",
+      price: 0,
+      type: "topup",
+      description: "System carrier SKU for quick top-up. Amount is resolved per order.",
+      isActive: false,
+      // D1 需原生对象,本地 SQLite 需字符串(AGENTS §6.A)
+      metaData: process.env.NUXT_HUB_DATABASE ? metaDataObj : JSON.stringify(metaDataObj)
+    }).returning();
+    if (inserted.length > 0) return inserted[0];
+  } catch (error) {
+    console.warn("[Topup] Carrier product insert raced, re-reading:", error);
+  }
+  const reread = await db$1.select().from(products).where(eq(products.slug, TOPUP_CARRIER_SLUG)).limit(1);
+  if (!reread.length) {
+    throw new Error("Failed to provision top-up carrier product");
+  }
+  return reread[0];
+}
+
+async function listLocaleActivePaymentMethods(input) {
+  const localeConfig = input.localeConfig || await getSiteLocaleConfig();
+  const activeMethods = (await db$1.select().from(paymentMethods).where(eq(paymentMethods.isActive, true))).map((method) => applyLocalPaymentPluginDefaults({ ...method }));
+  return activeMethods.filter(
+    (method) => isPaymentMethodAvailableForLocale(method, input.locale, localeConfig)
+  );
+}
+async function checkPaymentMethodAvailability(input) {
+  const localeMethods = await listLocaleActivePaymentMethods(input);
+  if (localeMethods.length === 0) {
+    return { available: false, reason: "no_active_methods" };
+  }
+  const hasCurrencyMatch = localeMethods.some((method) => {
+    const configObj = resolvePaymentPluginConfig(method.code, method.configJson);
+    return isPaymentMethodCurrencySupported(configObj, input.currency);
+  });
+  if (!hasCurrencyMatch) {
+    return { available: false, reason: "currency_unsupported" };
+  }
+  return { available: true };
+}
+async function filterSupportedTopupCurrencies(currencies, input) {
+  const localeMethods = await listLocaleActivePaymentMethods(input);
+  if (localeMethods.length === 0) {
+    return { hasActiveMethods: false, supportedCurrencies: /* @__PURE__ */ new Set() };
+  }
+  const configs = localeMethods.map((method) => resolvePaymentPluginConfig(method.code, method.configJson));
+  const supported = /* @__PURE__ */ new Set();
+  for (const currency of currencies) {
+    if (configs.some((configObj) => isPaymentMethodCurrencySupported(configObj, currency))) {
+      supported.add(currency);
+    }
+  }
+  return { hasActiveMethods: true, supportedCurrencies: supported };
+}
+function formatPaymentUnavailableMessage(reason, currency, locale) {
+  const normalizedCurrency = String(currency || "USD").trim().toUpperCase();
+  const isZh = String(locale || "").toLowerCase().startsWith("zh");
+  if (reason === "currency_unsupported") {
+    return isZh ? `\u5F53\u524D\u6CA1\u6709\u652F\u6301 ${normalizedCurrency} \u7ED3\u7B97\u7684\u652F\u4ED8\u65B9\u5F0F` : `No payment method supports ${normalizedCurrency} settlement`;
+  }
+  return isZh ? "\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684\u652F\u4ED8\u65B9\u5F0F" : "No active payment methods available";
+}
+
+const CN_NATIVE_METHODS = /^(wechat|wxpay|alipay|epay|yipay|xorpay|hupijiao|payjs|lakala|unionpay)/i;
+const GLOBAL_CARD_WALLET_METHODS = /^(stripe|paypal|adyen|paddle|lemonsqueezy|braintree|checkout|airwallex|wise)/i;
+const CRYPTO_METHODS = /^(usdt|crypto|binance|coinbase|tron|erc20|trc20|epusdt|token)/i;
+const parseCountryList = (value) => {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item || "").trim().toUpperCase()).filter(Boolean);
+  }
+  if (typeof value === "string") {
+    return value.split(/[,\s]+/).map((item) => item.trim().toUpperCase()).filter(Boolean);
+  }
+  return [];
+};
+const computePaymentMethodGeoAffinity = (code, country, configObj) => {
+  var _a, _b;
+  const normalizedCountry = String(country || "").trim().toUpperCase();
+  const normalizedCode = String(code || "").trim().toLowerCase();
+  if (!normalizedCountry) return 0;
+  const preferredCountries = parseCountryList(
+    (_b = (_a = configObj == null ? void 0 : configObj.preferredCountries) != null ? _a : configObj == null ? void 0 : configObj.preferred_countries) != null ? _b : configObj == null ? void 0 : configObj.geoCountries
+  );
+  if (preferredCountries.length > 0 && preferredCountries.includes(normalizedCountry)) {
+    return 100;
+  }
+  if (normalizedCountry === "CN") {
+    if (CN_NATIVE_METHODS.test(normalizedCode)) return 80;
+    if (CRYPTO_METHODS.test(normalizedCode)) return 40;
+    if (GLOBAL_CARD_WALLET_METHODS.test(normalizedCode)) return 20;
+    return 30;
+  }
+  if (["HK", "MO", "TW", "SG", "MY"].includes(normalizedCountry)) {
+    if (GLOBAL_CARD_WALLET_METHODS.test(normalizedCode)) return 75;
+    if (CN_NATIVE_METHODS.test(normalizedCode)) return 70;
+    if (CRYPTO_METHODS.test(normalizedCode)) return 55;
+    return 40;
+  }
+  if (GLOBAL_CARD_WALLET_METHODS.test(normalizedCode)) return 85;
+  if (CRYPTO_METHODS.test(normalizedCode)) return 65;
+  if (CN_NATIVE_METHODS.test(normalizedCode)) return 15;
+  return 45;
+};
+const sortPaymentMethodsByGeo = async (event, methods) => {
+  var _a, _b;
+  const geo = await resolveRequestGeo(event).catch(() => ({
+    ip: null,
+    country: null,
+    region: null,
+    city: null,
+    timezone: null
+  }));
+  const visitorCountry = geo.country ? String(geo.country).toUpperCase() : null;
+  if (!visitorCountry || methods.length <= 1) {
+    return {
+      methods: methods.map(({ configObj, ...rest }) => ({
+        ...rest,
+        recommendedByGeo: false
+      })),
+      visitorCountry
+    };
+  }
+  const scored = methods.map((method, index) => ({
+    method,
+    index,
+    score: computePaymentMethodGeoAffinity(method.code, visitorCountry, method.configObj)
+  }));
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+  const topScore = (_b = (_a = scored[0]) == null ? void 0 : _a.score) != null ? _b : 0;
+  return {
+    methods: scored.map((entry, idx) => {
+      const { configObj, ...rest } = entry.method;
+      return {
+        ...rest,
+        recommendedByGeo: idx === 0 && topScore >= 50
+      };
+    }),
+    visitorCountry
+  };
+};
 
 async function loadBlogProjector(theme) {
   var _a;
@@ -40449,7 +41225,8 @@ async function recordShortLinkClick(event, link, incomingSearch) {
     const meta = extractShortLinkClickMeta(incomingSearch, rawReferer);
     const geo = await resolveRequestGeo(event);
     const rawVisitorId = ((_c = getCookie(event, VISITOR_ID_COOKIE)) == null ? void 0 : _c.trim()) || "";
-    const visitorId = rawVisitorId && VISITOR_ID_PATTERN.test(rawVisitorId) ? rawVisitorId : null;
+    const existingVisitorId = rawVisitorId && VISITOR_ID_PATTERN.test(rawVisitorId) ? rawVisitorId : null;
+    const visitorId = isBot ? existingVisitorId : issueVisitorCookies(event) || existingVisitorId;
     const ctxUser = (_d = event.context) == null ? void 0 : _d.user;
     const userId = ctxUser && typeof ctxUser.id === "number" ? ctxUser.id : null;
     const row = {
@@ -40668,8 +41445,12 @@ async function aggregateShortLinkClicks(params) {
 const CORE_PAGE_LABELS = {
   "/": { en: "Home", zh: "\u9996\u9875" },
   "/about": { en: "About", zh: "\u5173\u4E8E\u6211\u4EEC" },
+  "/features": { en: "Features", zh: "\u529F\u80FD\u7279\u6027" },
+  "/changelog": { en: "Changelog", zh: "\u66F4\u65B0\u65E5\u5FD7" },
+  "/licenses": { en: "Licenses", zh: "\u6388\u6743\u8BB8\u53EF" },
   "/privacy": { en: "Privacy Policy", zh: "\u9690\u79C1\u653F\u7B56" },
   "/terms": { en: "Terms of Service", zh: "\u670D\u52A1\u6761\u6B3E" },
+  "/refund": { en: "Refund Policy", zh: "\u552E\u540E\u4E0E\u9000\u6B3E\u653F\u7B56" },
   "/pricing": { en: "Pricing", zh: "\u5B9A\u4EF7\u65B9\u6848" },
   "/products": { en: "Products", zh: "\u5168\u90E8\u5546\u54C1" },
   "/blog": { en: "Blog", zh: "\u6280\u672F\u535A\u5BA2\u4E0E\u8D44\u8BAF" },
@@ -41774,6 +42555,2140 @@ async function sendTestSms(phone, override) {
   return await sendAliyunSms({ config: effectiveConfig, phone, code: testCode });
 }
 
+const cleanFilterValue = (value, maxLen = 200) => {
+  if (typeof value !== "string") return void 0;
+  const trimmed = value.trim();
+  if (!trimmed) return void 0;
+  return trimmed.slice(0, maxLen);
+};
+const stripPathQuery$1 = (value) => {
+  const idx = value.indexOf("?");
+  return (idx >= 0 ? value.slice(0, idx) : value).trim() || "/";
+};
+const parseStatsCrossFilter = (query) => {
+  var _a, _b;
+  const country = cleanFilterValue(query.country, 64);
+  const deviceType = (_a = cleanFilterValue(query.deviceType, 32)) == null ? void 0 : _a.toLowerCase();
+  const sourceType = (_b = cleanFilterValue(query.sourceType, 32)) == null ? void 0 : _b.toLowerCase();
+  const sourceKey = cleanFilterValue(query.sourceKey, 300);
+  const rawLanding = cleanFilterValue(query.landingPath, 300);
+  const landingPath = rawLanding ? stripPathQuery$1(rawLanding) : void 0;
+  if (!country && !deviceType && !sourceType && !sourceKey && !landingPath) {
+    return null;
+  }
+  return {
+    ...country ? { country } : {},
+    ...deviceType ? { deviceType } : {},
+    ...sourceType ? { sourceType } : {},
+    ...sourceKey ? { sourceKey } : {},
+    ...landingPath ? { landingPath } : {}
+  };
+};
+const isUnknownLabel = (value) => {
+  const normalized = value.trim().toLowerCase();
+  return normalized === "unknown" || normalized === "\u672A\u77E5";
+};
+const matchesCountryFilter = (rowCountry, filterCountry) => {
+  if (isUnknownLabel(filterCountry)) {
+    return !rowCountry || isUnknownLabel(rowCountry);
+  }
+  return String(rowCountry || "").trim().toLowerCase() === filterCountry.trim().toLowerCase();
+};
+const matchesDeviceFilter = (rowDevice, filterDevice) => {
+  if (isUnknownLabel(filterDevice)) {
+    return !rowDevice || isUnknownLabel(rowDevice);
+  }
+  return String(rowDevice || "").trim().toLowerCase() === filterDevice.trim().toLowerCase();
+};
+const matchesSourceTypeFilter = (input, filterSourceType) => {
+  const target = filterSourceType.trim().toLowerCase();
+  if (target === "external") return Boolean(input.external);
+  if (target === "tagged") return Boolean(input.tagged);
+  return String(input.lastSourceType || "direct").trim().toLowerCase() === target;
+};
+const matchesVisitorReportRowCrossFilter = (row, filter) => {
+  if (filter.country && !matchesCountryFilter(row.country, filter.country)) return false;
+  if (filter.deviceType && !matchesDeviceFilter(row.deviceType, filter.deviceType)) return false;
+  if (filter.sourceType && !matchesSourceTypeFilter({
+    lastSourceType: row.last.sourceType,
+    external: row.external,
+    tagged: row.tagged
+  }, filter.sourceType)) return false;
+  if (filter.sourceKey && row.lastSourceKey !== filter.sourceKey && row.firstSourceKey !== filter.sourceKey) return false;
+  if (filter.landingPath && stripPathQuery$1(row.landingPath || "/") !== filter.landingPath) return false;
+  return true;
+};
+const filterVisitorReportByCrossFilter = (report, filter) => {
+  const rows = report.rows.filter((row) => matchesVisitorReportRowCrossFilter(row, filter));
+  const matchedIds = new Set(rows.map((row) => row.visitorId));
+  return {
+    rows,
+    events: report.events.filter((ev) => matchedIds.has(ev.visitorId)),
+    orders: report.orders.filter((ord) => Boolean(ord.visitorId && matchedIds.has(ord.visitorId)))
+  };
+};
+const summarizeFilteredReportTraffic = (report) => ({
+  pageViews: report.rows.reduce((sum, row) => sum + row.pageViews, 0),
+  uniqueVisitors: report.rows.length,
+  uniqueIps: new Set(report.events.map((ev) => ev.ip)).size
+});
+
+const CONVERSION_GOAL_EVENT = "conversion_goal";
+const CONVERSION_GOAL_ACTIONS = [
+  "download_click",
+  "copy_command",
+  "pricing_view",
+  "cta_click",
+  "trial_start",
+  "lead_submit",
+  "outbound_click"
+];
+const CONVERSION_GOAL_ACTION_SET = new Set(CONVERSION_GOAL_ACTIONS);
+const isConversionGoalAction = (value) => typeof value === "string" && CONVERSION_GOAL_ACTION_SET.has(value);
+const STATS_DIGEST_EVENT = "stats.digest_ready";
+const STATS_DIGEST_LOG_SOURCE = "stats_digest";
+
+const MAX_IN_CHUNK = 400;
+const LIVE_PULSE_WINDOW_MINUTES = 15;
+const LIVE_ONLINE_WINDOW_MINUTES = 5;
+const COHORT_DAYS_COUNT = 7;
+const markIfCapped = (rows, limit, flag) => {
+  if (flag && rows.length >= limit) flag.hit = true;
+  return rows;
+};
+const buildSourceKeyTuple = (sourceType, source, medium, campaign) => JSON.stringify([
+  sourceType || "direct",
+  source || "direct",
+  medium || "",
+  campaign || ""
+]);
+const matchesVisitorOrderScope = (row, allowedVisitorIds, allowedUserIds) => {
+  if (!allowedVisitorIds && !allowedUserIds) return true;
+  if (row.visitorId && (allowedVisitorIds == null ? void 0 : allowedVisitorIds.has(row.visitorId))) return true;
+  if (typeof row.userId === "number" && row.userId > 0 && (allowedUserIds == null ? void 0 : allowedUserIds.has(row.userId))) return true;
+  return false;
+};
+const pct$1 = (value, total) => total > 0 ? Number((100 * value / total).toFixed(1)) : 0;
+const round2 = (value) => Number((Number.isFinite(value) ? value : 0).toFixed(2));
+const stripPathQuery = (value) => {
+  const raw = String(value || "/").trim();
+  if (!raw) return "/";
+  const idx = raw.indexOf("?");
+  const path = (idx >= 0 ? raw.slice(0, idx) : raw).trim();
+  return path || "/";
+};
+const safeRows = async (queryPromise) => {
+  try {
+    return await queryPromise;
+  } catch {
+    return [];
+  }
+};
+const chunked = (items, size = MAX_IN_CHUNK) => {
+  const result = [];
+  for (let i = 0; i < items.length; i += size) {
+    result.push(items.slice(i, i + size));
+  }
+  return result;
+};
+const addCurrencyAmount = (target, currency, amount) => {
+  if (!Number.isFinite(amount) || amount === 0) return;
+  const code = normalizeAccountingCurrency(currency);
+  target.set(code, round2((target.get(code) || 0) + amount));
+};
+const mapToCurrencyTotals = (map) => Array.from(map, ([currency, amount]) => ({ currency, amount: round2(amount) })).filter((item) => item.amount !== 0).sort((a, b) => a.currency.localeCompare(b.currency));
+const parseMetaObject = (value) => {
+  if (!value) return {};
+  if (typeof value === "object" && !Array.isArray(value)) return value;
+  try {
+    const parsed = JSON.parse(String(value));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+const toDateMs = (value) => {
+  if (value instanceof Date) return value.getTime();
+  const ms = Date.parse(toIsoTimestamp(value));
+  return Number.isFinite(ms) ? ms : 0;
+};
+const computeSubscriptionMonthlyAmount = (amount, interval, intervalCount) => {
+  const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 0;
+  if (safeAmount <= 0) return 0;
+  const count = Number.isFinite(Number(intervalCount)) && Number(intervalCount) > 0 ? Number(intervalCount) : 1;
+  const normalized = String(interval || "month").trim().toLowerCase();
+  if (normalized === "day" || normalized === "daily") return round2(safeAmount * 30 / count);
+  if (normalized === "week" || normalized === "weekly") return round2(safeAmount * (52 / 12) / count);
+  if (normalized === "year" || normalized === "yearly" || normalized === "annual") return round2(safeAmount / (12 * count));
+  return round2(safeAmount / count);
+};
+const loadLivePulse = async (options = {}) => {
+  const dbClient = options.dbClient || db$1;
+  const now = options.now || /* @__PURE__ */ new Date();
+  const since15m = new Date(now.getTime() - LIVE_PULSE_WINDOW_MINUTES * 6e4);
+  const since5mMs = now.getTime() - LIVE_ONLINE_WINDOW_MINUTES * 6e4;
+  const rows = await safeRows(
+    dbClient.select({
+      visitorId: visitorEvents.visitorId,
+      eventName: visitorEvents.eventName,
+      path: visitorEvents.path,
+      source: visitorEvents.source,
+      sourceType: visitorEvents.sourceType,
+      country: visitorEvents.country,
+      createdAt: visitorEvents.createdAt
+    }).from(visitorEvents).where(and(
+      gte(visitorEvents.createdAt, since15m),
+      lte(visitorEvents.createdAt, now),
+      inArray(visitorEvents.eventName, ["page_view", "product_view", "begin_checkout", "auth"])
+    )).orderBy(desc(visitorEvents.createdAt)).limit(5e3)
+  );
+  const active5m = /* @__PURE__ */ new Set();
+  const active15m = /* @__PURE__ */ new Set();
+  let active15mPageViews = 0;
+  const pageMap = /* @__PURE__ */ new Map();
+  const sourceMap = /* @__PURE__ */ new Map();
+  const countryMap = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    if (!row.visitorId) continue;
+    active15m.add(row.visitorId);
+    if (toDateMs(row.createdAt) >= since5mMs) active5m.add(row.visitorId);
+    if (row.eventName === "page_view" || row.eventName === "product_view") {
+      if (row.eventName === "page_view") active15mPageViews++;
+      const pagePath = stripPathQuery(row.path);
+      const pEntry = pageMap.get(pagePath) || { visitors: /* @__PURE__ */ new Set(), views: 0 };
+      pEntry.visitors.add(row.visitorId);
+      pEntry.views++;
+      pageMap.set(pagePath, pEntry);
+    }
+    const srcLabel = row.source && row.source !== "direct" ? row.source : row.sourceType || "direct";
+    const sEntry = sourceMap.get(srcLabel) || { visitors: /* @__PURE__ */ new Set(), views: 0 };
+    sEntry.visitors.add(row.visitorId);
+    sEntry.views++;
+    sourceMap.set(srcLabel, sEntry);
+    const country = row.country || "UNKNOWN";
+    const cEntry = countryMap.get(country) || { visitors: /* @__PURE__ */ new Set(), views: 0 };
+    cEntry.visitors.add(row.visitorId);
+    cEntry.views++;
+    countryMap.set(country, cEntry);
+  }
+  const rank = (map, limit) => [...map.entries()].map(([label, val]) => ({ label, visitors: val.visitors.size, views: val.views })).sort((a, b) => b.visitors - a.visitors || b.views - a.views || a.label.localeCompare(b.label)).slice(0, limit);
+  return {
+    active5mVisitors: active5m.size,
+    active15mVisitors: active15m.size,
+    active15mPageViews,
+    topPages: rank(pageMap, 6),
+    topSources: rank(sourceMap, 5),
+    topCountries: rank(countryMap, 5),
+    windowMinutes: LIVE_PULSE_WINDOW_MINUTES,
+    generatedAt: now.toISOString()
+  };
+};
+const matchesBehaviorCrossFilter = (b, filter) => {
+  if (!filter) return true;
+  if (filter.country && !matchesCountryFilter(b.country, filter.country)) return false;
+  if (filter.deviceType && !matchesDeviceFilter(b.deviceType, filter.deviceType)) return false;
+  if (filter.sourceType && !matchesSourceTypeFilter({
+    lastSourceType: b.lastSourceType,
+    external: b.external,
+    tagged: b.tagged
+  }, filter.sourceType)) return false;
+  if (filter.sourceKey && b.lastSourceKey !== filter.sourceKey && b.firstSourceKey !== filter.sourceKey) return false;
+  if (filter.landingPath && stripPathQuery(b.landingPath) !== filter.landingPath) return false;
+  return true;
+};
+const loadPeriodVisitorBehaviors = async (rangeStart, rangeEnd, timezone, paidOrderVisitorIds, paidOrderUserIds, dbClient, filter, truncation) => {
+  var _a, _b, _c, _d, _e, _f, _g;
+  const dateKeys = zonedDateKeysBetween(rangeStart, rangeEnd, timezone);
+  const sortedKeys = [...dateKeys].sort();
+  const visitorMap = /* @__PURE__ */ new Map();
+  const rollupDays = sortedKeys.length > 0 ? await safeRows(
+    dbClient.select({ statDate: visitorRollupDays.statDate }).from(visitorRollupDays).where(and(
+      gte(visitorRollupDays.statDate, sortedKeys[0]),
+      lte(visitorRollupDays.statDate, sortedKeys.at(-1))
+    ))
+  ) : [];
+  const useRollup = sortedKeys.length > 0 && rollupDays.length >= sortedKeys.length;
+  if (useRollup) {
+    const facts = markIfCapped(await safeRows(
+      dbClient.select({
+        visitorId: visitorDayFacts.visitorId,
+        userId: visitorDayFacts.userId,
+        pageViews: visitorDayFacts.pageViews,
+        productViews: visitorDayFacts.productViews,
+        checkouts: visitorDayFacts.checkouts,
+        authCount: visitorDayFacts.authCount,
+        registered: visitorDayFacts.registered,
+        loggedIn: visitorDayFacts.loggedIn,
+        external: visitorDayFacts.external,
+        tagged: visitorDayFacts.tagged,
+        firstSourceType: visitorDayFacts.firstSourceType,
+        firstSourceKey: visitorDayFacts.firstSourceKey,
+        lastSourceType: visitorDayFacts.lastSourceType,
+        lastSourceKey: visitorDayFacts.lastSourceKey,
+        country: visitorDayFacts.country,
+        deviceType: visitorDayFacts.deviceType,
+        activeHours: visitorDayFacts.activeHours,
+        hasOrders: visitorDayFacts.hasOrders,
+        landingPath: visitorDayFacts.landingPath,
+        lastPath: visitorDayFacts.lastPath,
+        firstSeenAt: visitorDayFacts.firstSeenAt,
+        lastSeenAt: visitorDayFacts.lastSeenAt
+      }).from(visitorDayFacts).innerJoin(
+        visitorRollupDays,
+        and(
+          eq(visitorRollupDays.statDate, visitorDayFacts.statDate),
+          eq(visitorRollupDays.runId, visitorDayFacts.runId)
+        )
+      ).where(and(
+        gte(visitorDayFacts.statDate, sortedKeys[0]),
+        lte(visitorDayFacts.statDate, sortedKeys.at(-1))
+      )).limit(5e4)
+    ), 5e4, truncation);
+    for (const fact of facts) {
+      if (!fact.visitorId) continue;
+      const firstMs = toDateMs(fact.firstSeenAt || fact.lastSeenAt);
+      const lastMs = toDateMs(fact.lastSeenAt);
+      const paid = paidOrderVisitorIds.has(fact.visitorId) || typeof fact.userId === "number" && paidOrderUserIds.has(fact.userId);
+      const verified = isVerifiedRollupFact({
+        userId: (_a = fact.userId) != null ? _a : null,
+        hasOrders: Boolean(fact.hasOrders),
+        productViews: Number(fact.productViews || 0),
+        checkouts: Number(fact.checkouts || 0),
+        authCount: Number(fact.authCount || 0),
+        loggedIn: Boolean(fact.loggedIn),
+        registered: Boolean(fact.registered),
+        external: Boolean(fact.external),
+        tagged: Boolean(fact.tagged),
+        firstSourceType: fact.firstSourceType || "direct",
+        lastSourceType: fact.lastSourceType || "direct",
+        pageViews: Number(fact.pageViews || 0),
+        activeHours: Number(fact.activeHours || 0)
+      }, paid);
+      const existing = visitorMap.get(fact.visitorId);
+      if (!existing) {
+        visitorMap.set(fact.visitorId, {
+          visitorId: fact.visitorId,
+          userId: (_b = fact.userId) != null ? _b : null,
+          verified,
+          pageViews: Number(fact.pageViews || 0),
+          productViews: Number(fact.productViews || 0),
+          checkouts: Number(fact.checkouts || 0),
+          authCount: Number(fact.authCount || 0),
+          paid,
+          landingPath: stripPathQuery(fact.landingPath),
+          lastPath: stripPathQuery(fact.lastPath || fact.landingPath),
+          country: fact.country || null,
+          deviceType: fact.deviceType || null,
+          lastSourceType: fact.lastSourceType || "direct",
+          lastSourceKey: fact.lastSourceKey || "",
+          firstSourceKey: fact.firstSourceKey || "",
+          external: Boolean(fact.external),
+          tagged: Boolean(fact.tagged),
+          firstSeenMs: firstMs,
+          lastSeenMs: lastMs
+        });
+      } else {
+        existing.userId = (_d = (_c = existing.userId) != null ? _c : fact.userId) != null ? _d : null;
+        existing.verified = existing.verified || verified;
+        existing.pageViews += Number(fact.pageViews || 0);
+        existing.productViews += Number(fact.productViews || 0);
+        existing.checkouts += Number(fact.checkouts || 0);
+        existing.authCount += Number(fact.authCount || 0);
+        existing.paid = existing.paid || paid;
+        existing.external = existing.external || Boolean(fact.external);
+        existing.tagged = existing.tagged || Boolean(fact.tagged);
+        if (firstMs > 0 && (existing.firstSeenMs === 0 || firstMs < existing.firstSeenMs)) {
+          existing.firstSeenMs = firstMs;
+          existing.landingPath = stripPathQuery(fact.landingPath);
+          if (fact.firstSourceKey) existing.firstSourceKey = fact.firstSourceKey;
+        }
+        if (lastMs >= existing.lastSeenMs) {
+          existing.lastSeenMs = lastMs;
+          existing.lastPath = stripPathQuery(fact.lastPath || fact.landingPath);
+          if (fact.country) existing.country = fact.country;
+          if (fact.deviceType) existing.deviceType = fact.deviceType;
+          if (fact.lastSourceType && fact.lastSourceType !== "direct") {
+            existing.lastSourceType = fact.lastSourceType;
+            existing.lastSourceKey = fact.lastSourceKey || existing.lastSourceKey;
+          }
+        }
+      }
+    }
+  } else {
+    const events = markIfCapped(await safeRows(
+      dbClient.select({
+        visitorId: visitorEvents.visitorId,
+        userId: visitorEvents.userId,
+        eventName: visitorEvents.eventName,
+        eventAction: visitorEvents.eventAction,
+        path: visitorEvents.path,
+        sourceType: visitorEvents.sourceType,
+        source: visitorEvents.source,
+        medium: visitorEvents.medium,
+        campaign: visitorEvents.campaign,
+        country: visitorEvents.country,
+        deviceType: visitorEvents.deviceType,
+        createdAt: visitorEvents.createdAt
+      }).from(visitorEvents).where(and(
+        gte(visitorEvents.createdAt, rangeStart),
+        lt(visitorEvents.createdAt, rangeEnd),
+        inArray(visitorEvents.eventName, ["page_view", "product_view", "begin_checkout", "auth"])
+      )).limit(8e4)
+    ), 8e4, truncation);
+    const buildEventSourceKey = (ev) => buildSourceKeyTuple(ev.sourceType, ev.source, ev.medium, ev.campaign);
+    for (const ev of events) {
+      if (!ev.visitorId) continue;
+      const ts = toDateMs(ev.createdAt);
+      const path = stripPathQuery(ev.path);
+      const paid = paidOrderVisitorIds.has(ev.visitorId) || typeof ev.userId === "number" && paidOrderUserIds.has(ev.userId);
+      const srcType = ev.sourceType || "direct";
+      const srcKey = buildEventSourceKey(ev);
+      const evExternal = srcType !== "direct";
+      const evTagged = Boolean(ev.campaign || srcType === "campaign" || srcType === "affiliate");
+      const evVerified = Boolean(
+        ev.userId || paid || ev.eventName === "product_view" || ev.eventName === "begin_checkout" || ev.eventName === "auth" || ev.eventName === "page_view" && ev.eventAction === "verified" || evExternal
+      );
+      const existing = visitorMap.get(ev.visitorId);
+      if (!existing) {
+        visitorMap.set(ev.visitorId, {
+          visitorId: ev.visitorId,
+          userId: (_e = ev.userId) != null ? _e : null,
+          verified: evVerified,
+          pageViews: ev.eventName === "page_view" ? 1 : 0,
+          productViews: ev.eventName === "product_view" ? 1 : 0,
+          checkouts: ev.eventName === "begin_checkout" ? 1 : 0,
+          authCount: ev.eventName === "auth" ? 1 : 0,
+          paid,
+          landingPath: path,
+          lastPath: path,
+          country: ev.country || null,
+          deviceType: ev.deviceType || null,
+          lastSourceType: srcType,
+          lastSourceKey: srcKey,
+          firstSourceKey: srcKey,
+          external: evExternal,
+          tagged: evTagged,
+          firstSeenMs: ts,
+          lastSeenMs: ts
+        });
+      } else {
+        existing.userId = (_g = (_f = existing.userId) != null ? _f : ev.userId) != null ? _g : null;
+        existing.verified = existing.verified || evVerified;
+        if (ev.eventName === "page_view") existing.pageViews++;
+        if (ev.eventName === "product_view") existing.productViews++;
+        if (ev.eventName === "begin_checkout") existing.checkouts++;
+        if (ev.eventName === "auth") existing.authCount++;
+        existing.paid = existing.paid || paid;
+        existing.external = existing.external || evExternal;
+        existing.tagged = existing.tagged || evTagged;
+        if (existing.pageViews >= 2) existing.verified = true;
+        if (ts > 0 && (existing.firstSeenMs === 0 || ts < existing.firstSeenMs)) {
+          existing.firstSeenMs = ts;
+          existing.landingPath = path;
+          if (srcType !== "direct") existing.firstSourceKey = srcKey;
+        }
+        if (ts >= existing.lastSeenMs) {
+          existing.lastSeenMs = ts;
+          if (ev.country) existing.country = ev.country;
+          if (ev.deviceType) existing.deviceType = ev.deviceType;
+          if (srcType !== "direct") {
+            existing.lastSourceType = srcType;
+            existing.lastSourceKey = srcKey;
+          }
+          if (ev.eventName === "page_view" || ev.eventName === "product_view") {
+            existing.lastPath = path;
+          }
+        }
+      }
+    }
+  }
+  for (const vid of paidOrderVisitorIds) {
+    const existing = visitorMap.get(vid);
+    if (existing) {
+      existing.paid = true;
+      existing.verified = true;
+    } else {
+      visitorMap.set(vid, {
+        visitorId: vid,
+        userId: null,
+        verified: true,
+        pageViews: 0,
+        productViews: 0,
+        checkouts: 0,
+        authCount: 0,
+        paid: true,
+        landingPath: "/",
+        lastPath: "/",
+        country: null,
+        deviceType: null,
+        lastSourceType: "direct",
+        lastSourceKey: JSON.stringify(["direct", "direct", "", ""]),
+        firstSourceKey: JSON.stringify(["direct", "direct", "", ""]),
+        external: false,
+        tagged: false,
+        firstSeenMs: 0,
+        lastSeenMs: 0
+      });
+    }
+  }
+  const all = [...visitorMap.values()];
+  return filter ? all.filter((row) => matchesBehaviorCrossFilter(row, filter)) : all;
+};
+const buildSequentialFunnel = (behaviors) => {
+  const total = behaviors.length;
+  const verified = behaviors.filter((v) => v.verified).length;
+  const authVisitors = behaviors.filter((v) => v.authCount > 0).length;
+  const productOnlyOrMore = behaviors.filter((v) => v.productViews > 0).length;
+  const checkoutOrPaid = behaviors.filter((v) => v.checkouts > 0 || v.paid).length;
+  const paid = behaviors.filter((v) => v.paid).length;
+  const directCheckoutVisitors = behaviors.filter((v) => (v.checkouts > 0 || v.paid) && v.productViews === 0).length;
+  const hasCommerce = productOnlyOrMore > 0 || checkoutOrPaid > 0 || paid > 0;
+  const buildSteps = (raw) => {
+    var _a;
+    const base = ((_a = raw[0]) == null ? void 0 : _a.visitors) || 0;
+    return raw.map((item, idx) => {
+      var _a2;
+      const prev = idx === 0 ? base : ((_a2 = raw[idx - 1]) == null ? void 0 : _a2.visitors) || 0;
+      const stepRate = idx === 0 ? base > 0 ? 100 : 0 : pct$1(item.visitors, prev);
+      return {
+        key: item.key,
+        visitors: item.visitors,
+        overallRate: pct$1(item.visitors, base),
+        stepRate,
+        dropoffRate: idx === 0 ? 0 : round2(Math.max(0, 100 - stepRate))
+      };
+    });
+  };
+  if (hasCommerce) {
+    const intentVisitors = behaviors.filter((v) => v.productViews > 0 || v.checkouts > 0 || v.paid).length;
+    const rawSteps = [
+      { key: "visited", visitors: total },
+      { key: "verified", visitors: verified }
+    ];
+    if (productOnlyOrMore > 0) {
+      rawSteps.push({ key: "product_intent", visitors: intentVisitors });
+    }
+    rawSteps.push(
+      { key: "checkout", visitors: checkoutOrPaid },
+      { key: "paid", visitors: paid }
+    );
+    return {
+      mode: "commerce",
+      steps: buildSteps(rawSteps),
+      authVisitors,
+      authRate: pct$1(authVisitors, total),
+      directCheckoutVisitors
+    };
+  }
+  const deepEngaged = behaviors.filter((v) => v.verified && (v.pageViews >= 2 || v.authCount > 0)).length;
+  const verifiedAuthed = behaviors.filter((v) => v.verified && v.authCount > 0).length;
+  return {
+    mode: "content",
+    steps: buildSteps([
+      { key: "visited", visitors: total },
+      { key: "verified", visitors: verified },
+      { key: "deep_browse", visitors: deepEngaged },
+      { key: "auth", visitors: verifiedAuthed }
+    ]),
+    authVisitors,
+    authRate: pct$1(authVisitors, total),
+    directCheckoutVisitors: 0
+  };
+};
+const loadCohortRetention = async (now, timezone, dbClient, filter, truncation) => {
+  const todayStart = zonedDayStartUtc(now, timezone);
+  const todayKey = toZonedDateKey(now, timezone);
+  const cohortStartUtc = shiftZonedDay(todayStart, -COHORT_DAYS_COUNT, timezone);
+  const cohortKeys = [];
+  for (let i = COHORT_DAYS_COUNT; i >= 1; i--) {
+    cohortKeys.push(toZonedDateKey(shiftZonedDay(todayStart, -i, timezone), timezone));
+  }
+  const cohortKeySet = new Set(cohortKeys);
+  const profileRows = markIfCapped(await safeRows(
+    dbClient.select({
+      visitorId: visitorProfiles.visitorId,
+      firstSeenAt: visitorProfiles.firstSeenAt,
+      country: visitorProfiles.country,
+      deviceType: visitorProfiles.deviceType,
+      landingPath: visitorProfiles.landingPath,
+      firstSourceType: visitorProfiles.firstSourceType,
+      lastSourceType: visitorProfiles.lastSourceType,
+      firstSource: visitorProfiles.firstSource,
+      lastSource: visitorProfiles.lastSource,
+      firstMedium: visitorProfiles.firstMedium,
+      lastMedium: visitorProfiles.lastMedium,
+      firstCampaign: visitorProfiles.firstCampaign,
+      lastCampaign: visitorProfiles.lastCampaign
+    }).from(visitorProfiles).where(and(
+      gte(visitorProfiles.lastSeenAt, cohortStartUtc),
+      gte(visitorProfiles.firstSeenAt, cohortStartUtc),
+      lt(visitorProfiles.firstSeenAt, todayStart)
+    )).limit(4e4)
+  ), 4e4, truncation);
+  const cohortMembers = /* @__PURE__ */ new Map();
+  const allCohortVisitors = /* @__PURE__ */ new Set();
+  for (const key of cohortKeys) cohortMembers.set(key, /* @__PURE__ */ new Set());
+  for (const row of profileRows) {
+    if (!row.visitorId) continue;
+    if (filter) {
+      if (filter.country && !matchesCountryFilter(row.country, filter.country)) continue;
+      if (filter.deviceType && !matchesDeviceFilter(row.deviceType, filter.deviceType)) continue;
+      const lastSourceType = row.lastSourceType || row.firstSourceType || "direct";
+      const firstSourceType = row.firstSourceType || "direct";
+      const external = lastSourceType !== "direct" || firstSourceType !== "direct";
+      const tagged = Boolean(
+        row.lastCampaign || row.firstCampaign || lastSourceType === "campaign" || lastSourceType === "affiliate" || firstSourceType === "campaign" || firstSourceType === "affiliate"
+      );
+      if (filter.sourceType && !matchesSourceTypeFilter({ lastSourceType, external, tagged }, filter.sourceType)) continue;
+      if (filter.sourceKey) {
+        const lastKey = buildSourceKeyTuple(row.lastSourceType, row.lastSource, row.lastMedium, row.lastCampaign);
+        const firstKey2 = buildSourceKeyTuple(row.firstSourceType, row.firstSource, row.firstMedium, row.firstCampaign);
+        if (lastKey !== filter.sourceKey && firstKey2 !== filter.sourceKey) continue;
+      }
+      if (filter.landingPath && stripPathQuery(row.landingPath) !== filter.landingPath) continue;
+    }
+    const firstKey = toZonedDateKey(row.firstSeenAt, timezone);
+    if (!cohortKeySet.has(firstKey)) continue;
+    cohortMembers.get(firstKey).add(row.visitorId);
+    allCohortVisitors.add(row.visitorId);
+  }
+  if (allCohortVisitors.size === 0) {
+    return cohortKeys.map((cohortDate) => ({
+      cohortDate,
+      cohortSize: 0,
+      d1Rate: null,
+      d3Rate: null,
+      d7Rate: null,
+      d1Visitors: null,
+      d3Visitors: null,
+      d7Visitors: null
+    }));
+  }
+  const activeDatesByVisitor = /* @__PURE__ */ new Map();
+  const markActive = (vid, dateKey) => {
+    if (!vid || !dateKey) return;
+    let set = activeDatesByVisitor.get(vid);
+    if (!set) {
+      set = /* @__PURE__ */ new Set();
+      activeDatesByVisitor.set(vid, set);
+    }
+    set.add(dateKey);
+  };
+  const allWindowKeys = [...cohortKeys, todayKey];
+  const coveredRollupRows = await safeRows(
+    dbClient.select({ statDate: visitorRollupDays.statDate }).from(visitorRollupDays).where(and(
+      gte(visitorRollupDays.statDate, cohortKeys[0]),
+      lte(visitorRollupDays.statDate, todayKey)
+    ))
+  );
+  const coveredDateSet = new Set(coveredRollupRows.map((r) => String(r.statDate || "")));
+  if (coveredDateSet.size > 0) {
+    const rollupActivity = await safeRows(
+      dbClient.select({
+        visitorId: visitorDayFacts.visitorId,
+        statDate: visitorDayFacts.statDate
+      }).from(visitorDayFacts).innerJoin(
+        visitorRollupDays,
+        and(
+          eq(visitorRollupDays.statDate, visitorDayFacts.statDate),
+          eq(visitorRollupDays.runId, visitorDayFacts.runId)
+        )
+      ).where(and(
+        gte(visitorDayFacts.statDate, cohortKeys[0]),
+        lte(visitorDayFacts.statDate, todayKey)
+      )).limit(8e4)
+    );
+    for (const row of rollupActivity) {
+      if (allCohortVisitors.has(row.visitorId)) {
+        markActive(row.visitorId, row.statDate);
+      }
+    }
+  }
+  const missingKeys = allWindowKeys.filter((key) => !coveredDateSet.has(key));
+  if (missingKeys.length > 0) {
+    const missingSet = new Set(missingKeys);
+    const rawStart = missingKeys.length === allWindowKeys.length ? cohortStartUtc : missingKeys[0] === todayKey ? todayStart : cohortStartUtc;
+    const rawEvents = await safeRows(
+      dbClient.select({
+        visitorId: visitorEvents.visitorId,
+        createdAt: visitorEvents.createdAt
+      }).from(visitorEvents).where(and(
+        gte(visitorEvents.createdAt, rawStart),
+        lte(visitorEvents.createdAt, now)
+      )).limit(8e4)
+    );
+    for (const ev of rawEvents) {
+      if (!allCohortVisitors.has(ev.visitorId)) continue;
+      const evDateKey = toZonedDateKey(ev.createdAt, timezone);
+      if (missingSet.has(evDateKey)) {
+        markActive(ev.visitorId, evDateKey);
+      }
+    }
+  }
+  return cohortKeys.map((cohortDate, idx) => {
+    const members = cohortMembers.get(cohortDate) || /* @__PURE__ */ new Set();
+    const cohortSize = members.size;
+    const cohortDayStart = shiftZonedDay(todayStart, -(COHORT_DAYS_COUNT - idx), timezone);
+    const calcHorizon = (offsetDays) => {
+      var _a;
+      const targetKey = toZonedDateKey(shiftZonedDay(cohortDayStart, offsetDays, timezone), timezone);
+      if (targetKey > todayKey) return { count: null, rate: null };
+      if (cohortSize === 0) return { count: 0, rate: 0 };
+      let retained = 0;
+      for (const vid of members) {
+        if ((_a = activeDatesByVisitor.get(vid)) == null ? void 0 : _a.has(targetKey)) retained++;
+      }
+      return { count: retained, rate: pct$1(retained, cohortSize) };
+    };
+    const d1 = calcHorizon(1);
+    const d3 = calcHorizon(3);
+    const d7 = calcHorizon(7);
+    return {
+      cohortDate,
+      cohortSize,
+      d1Rate: d1.rate,
+      d3Rate: d3.rate,
+      d7Rate: d7.rate,
+      d1Visitors: d1.count,
+      d3Visitors: d3.count,
+      d7Visitors: d7.count
+    };
+  });
+};
+const loadQualityAndRetention = async (behaviors, rangeStart, now, timezone, dbClient, filter, truncation) => {
+  var _a;
+  const firstSeenByVisitor = /* @__PURE__ */ new Map();
+  const visitorIds = behaviors.map((b) => b.visitorId);
+  const rangeStartMs = rangeStart.getTime();
+  for (const batch of chunked(visitorIds, MAX_IN_CHUNK)) {
+    if (batch.length === 0) continue;
+    const profiles = await safeRows(
+      dbClient.select({
+        visitorId: visitorProfiles.visitorId,
+        firstSeenAt: visitorProfiles.firstSeenAt
+      }).from(visitorProfiles).where(inArray(visitorProfiles.visitorId, batch))
+    );
+    for (const p of profiles) {
+      firstSeenByVisitor.set(p.visitorId, toDateMs(p.firstSeenAt));
+    }
+  }
+  let newTotal = 0;
+  let newDeep = 0;
+  let newPaid = 0;
+  let retTotal = 0;
+  let retDeep = 0;
+  let retPaid = 0;
+  let evaluatedVisitors = 0;
+  let bouncedVisitors = 0;
+  const landingMap = /* @__PURE__ */ new Map();
+  const exitMap = /* @__PURE__ */ new Map();
+  for (const b of behaviors) {
+    const profileFirstMs = (_a = firstSeenByVisitor.get(b.visitorId)) != null ? _a : b.firstSeenMs;
+    const isReturning = profileFirstMs > 0 && profileFirstMs < rangeStartMs;
+    const isDeep = b.pageViews >= 2 || b.productViews > 0 || b.checkouts > 0 || b.authCount > 0 || b.paid;
+    if (isReturning) {
+      retTotal++;
+      if (isDeep) retDeep++;
+      if (b.paid) retPaid++;
+    } else {
+      newTotal++;
+      if (isDeep) newDeep++;
+      if (b.paid) newPaid++;
+    }
+    if (b.pageViews > 0) {
+      evaluatedVisitors++;
+      const isBounce = b.pageViews === 1 && b.productViews === 0 && b.checkouts === 0 && b.authCount === 0 && !b.paid;
+      if (isBounce) bouncedVisitors++;
+      const lEntry = landingMap.get(b.landingPath) || { visitors: 0, bounces: 0, paidVisitors: 0 };
+      lEntry.visitors++;
+      if (isBounce) lEntry.bounces++;
+      if (b.paid) lEntry.paidVisitors++;
+      landingMap.set(b.landingPath, lEntry);
+      const eEntry = exitMap.get(b.lastPath) || { exits: 0, bounceExits: 0 };
+      eEntry.exits++;
+      if (isBounce) eEntry.bounceExits++;
+      exitMap.set(b.lastPath, eEntry);
+    }
+  }
+  const totalVisitors = behaviors.length;
+  const landingQuality = [...landingMap.entries()].map(([path, v]) => ({
+    path,
+    visitors: v.visitors,
+    bounces: v.bounces,
+    bounceRate: pct$1(v.bounces, v.visitors),
+    paidVisitors: v.paidVisitors,
+    conversionRate: pct$1(v.paidVisitors, v.visitors)
+  })).sort((a, b) => b.visitors - a.visitors || a.path.localeCompare(b.path)).slice(0, 10);
+  const exitPages = [...exitMap.entries()].map(([path, v]) => ({
+    path,
+    exits: v.exits,
+    exitRate: pct$1(v.exits, evaluatedVisitors),
+    bounceExits: v.bounceExits
+  })).sort((a, b) => b.exits - a.exits || a.path.localeCompare(b.path)).slice(0, 10);
+  const cohorts = await loadCohortRetention(now, timezone, dbClient, filter, truncation);
+  return {
+    bounceRate: pct$1(bouncedVisitors, evaluatedVisitors),
+    bouncedVisitors,
+    evaluatedVisitors,
+    newVisitors: {
+      visitors: newTotal,
+      percentage: pct$1(newTotal, totalVisitors),
+      deepBrowseRate: pct$1(newDeep, newTotal),
+      paidVisitors: newPaid,
+      conversionRate: pct$1(newPaid, newTotal)
+    },
+    returningVisitors: {
+      visitors: retTotal,
+      percentage: pct$1(retTotal, totalVisitors),
+      deepBrowseRate: pct$1(retDeep, retTotal),
+      paidVisitors: retPaid,
+      conversionRate: pct$1(retPaid, retTotal)
+    },
+    landingQuality,
+    exitPages,
+    cohorts
+  };
+};
+const resolveBuyerKey = (order) => {
+  if (typeof order.userId === "number" && order.userId > 0) return `u:${order.userId}`;
+  const email = String(order.contactEmail || "").trim().toLowerCase();
+  if (email) return `e:${email}`;
+  if (order.visitorId) return `v:${order.visitorId}`;
+  return `o:${order.id}`;
+};
+const resolveRefundAccountingAmount = (refund, order) => {
+  const rawAmount = Number(refund.amount || 0);
+  const rawCurrency = normalizeAccountingCurrency(refund.currency);
+  if (!order) return { amount: round2(rawAmount), currency: rawCurrency };
+  const resolved = resolveOrderCurrencyAmounts(order);
+  if (!resolved.hasSnapshot || resolved.paymentAmount <= 0) {
+    return { amount: round2(rawAmount), currency: rawCurrency };
+  }
+  const ratio = Math.min(1, Math.max(0, rawAmount / resolved.paymentAmount));
+  return {
+    amount: round2(resolved.accountingAmount * ratio),
+    currency: resolved.accountingCurrency
+  };
+};
+const loadCommerceInsights = async (input, currentPaidOrders, scope, dbClient, truncation) => {
+  const { rangeStart, rangeEnd, previousStart, previousEnd, baseCurrency } = input;
+  const now = input.now || /* @__PURE__ */ new Date();
+  const next7d = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1e3);
+  const [
+    periodCreatedOrdersRaw,
+    periodRefundsRaw,
+    periodCommissionsRaw,
+    periodFailuresRaw,
+    periodNewUsersRaw,
+    prevNewUsersRaw,
+    productRows,
+    gatewayRows,
+    subscriptionRows,
+    productEventRows
+  ] = await Promise.all([
+    safeRows(
+      dbClient.select({
+        id: orders.id,
+        amount: orders.amount,
+        currency: orders.currency,
+        metaData: orders.metaData,
+        payMethod: orders.payMethod,
+        payStatus: orders.payStatus,
+        visitorId: orders.visitorId,
+        userId: orders.userId
+      }).from(orders).where(and(
+        gte(orders.createdAt, rangeStart),
+        lt(orders.createdAt, rangeEnd)
+      ))
+    ),
+    safeRows(
+      dbClient.select({
+        id: refunds.id,
+        orderId: refunds.orderId,
+        amount: refunds.amount,
+        currency: refunds.currency,
+        reason: refunds.reason,
+        succeededAt: refunds.succeededAt,
+        updatedAt: refunds.updatedAt,
+        orderAmount: orders.amount,
+        orderCurrency: orders.currency,
+        orderMetaData: orders.metaData,
+        productId: orders.productId,
+        orderVisitorId: orders.visitorId,
+        orderUserId: orders.userId
+      }).from(refunds).innerJoin(orders, eq(orders.id, refunds.orderId)).where(and(
+        eq(refunds.status, "succeeded"),
+        or(
+          and(gte(refunds.succeededAt, rangeStart), lt(refunds.succeededAt, rangeEnd)),
+          and(isNull(refunds.succeededAt), gte(refunds.updatedAt, rangeStart), lt(refunds.updatedAt, rangeEnd))
+        )
+      ))
+    ),
+    safeRows(
+      dbClient.select({
+        id: promoCommissions.id,
+        amount: promoCommissions.amount,
+        metaData: promoCommissions.metaData,
+        status: promoCommissions.status,
+        orderVisitorId: orders.visitorId,
+        orderUserId: orders.userId
+      }).from(promoCommissions).innerJoin(orders, eq(orders.id, promoCommissions.orderId)).where(and(
+        ne(promoCommissions.status, "canceled"),
+        gte(promoCommissions.createdAt, rangeStart),
+        lt(promoCommissions.createdAt, rangeEnd)
+      ))
+    ),
+    safeRows(
+      dbClient.select({
+        orderId: paymentFailures.orderId,
+        visitorId: paymentFailures.visitorId,
+        payMethod: paymentFailures.payMethod,
+        reason: paymentFailures.reason
+      }).from(paymentFailures).where(and(
+        gte(paymentFailures.createdAt, rangeStart),
+        lt(paymentFailures.createdAt, rangeEnd)
+      )).limit(5e3)
+    ),
+    safeRows(
+      dbClient.select({ id: users.id }).from(users).where(and(gte(users.createdAt, rangeStart), lt(users.createdAt, rangeEnd)))
+    ),
+    safeRows(
+      dbClient.select({ id: users.id }).from(users).where(and(gte(users.createdAt, previousStart), lt(users.createdAt, previousEnd)))
+    ),
+    safeRows(
+      dbClient.select({
+        id: products.id,
+        name: products.name,
+        slug: products.slug,
+        type: products.type
+      }).from(products)
+    ),
+    safeRows(
+      dbClient.select({
+        code: paymentMethods.code,
+        name: paymentMethods.name
+      }).from(paymentMethods)
+    ),
+    safeRows(
+      dbClient.select({
+        id: subscriptions.id,
+        status: subscriptions.status,
+        interval: subscriptions.interval,
+        intervalCount: subscriptions.intervalCount,
+        amount: subscriptions.amount,
+        currency: subscriptions.currency,
+        currentPeriodEnd: subscriptions.currentPeriodEnd,
+        cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+        metaData: subscriptions.metaData,
+        createdAt: subscriptions.createdAt,
+        updatedAt: subscriptions.updatedAt
+      }).from(subscriptions)
+    ),
+    safeRows(
+      dbClient.select({
+        visitorId: visitorEvents.visitorId,
+        productId: visitorEvents.productId,
+        eventName: visitorEvents.eventName
+      }).from(visitorEvents).where(and(
+        gte(visitorEvents.createdAt, rangeStart),
+        lt(visitorEvents.createdAt, rangeEnd),
+        inArray(visitorEvents.eventName, ["product_view", "begin_checkout"])
+      )).limit(4e4)
+    )
+  ]);
+  markIfCapped(productEventRows, 4e4, truncation);
+  const scopedCreatedOrders = scope.isCrossFiltered ? periodCreatedOrdersRaw.filter((ord) => matchesVisitorOrderScope(ord, scope.allowedVisitorIds, scope.allowedUserIds)) : periodCreatedOrdersRaw;
+  const scopedCreatedOrderIds = new Set(scopedCreatedOrders.map((ord) => ord.id));
+  const scopedRefunds = scope.isCrossFiltered ? periodRefundsRaw.filter((r) => matchesVisitorOrderScope({ visitorId: r.orderVisitorId, userId: r.orderUserId }, scope.allowedVisitorIds, scope.allowedUserIds)) : periodRefundsRaw;
+  const scopedCommissions = scope.isCrossFiltered ? periodCommissionsRaw.filter((c) => matchesVisitorOrderScope({ visitorId: c.orderVisitorId, userId: c.orderUserId }, scope.allowedVisitorIds, scope.allowedUserIds)) : periodCommissionsRaw;
+  const scopedFailures = scope.isCrossFiltered ? periodFailuresRaw.filter(
+    (f) => {
+      var _a;
+      return f.visitorId && ((_a = scope.allowedVisitorIds) == null ? void 0 : _a.has(f.visitorId)) || f.orderId && scopedCreatedOrderIds.has(f.orderId);
+    }
+  ) : periodFailuresRaw;
+  const scopedNewUsers = scope.isCrossFiltered ? periodNewUsersRaw.filter((u) => {
+    var _a;
+    return Boolean((_a = scope.allowedUserIds) == null ? void 0 : _a.has(u.id));
+  }) : periodNewUsersRaw;
+  const scopedPrevNewUsers = scope.isCrossFiltered ? prevNewUsersRaw.filter((u) => {
+    var _a;
+    return Boolean((_a = scope.prevAllowedUserIds) == null ? void 0 : _a.has(u.id));
+  }) : prevNewUsersRaw;
+  const scopedProductEvents = scope.isCrossFiltered ? productEventRows.filter((ev) => {
+    var _a;
+    return Boolean(ev.visitorId && ((_a = scope.allowedVisitorIds) == null ? void 0 : _a.has(ev.visitorId)));
+  }) : productEventRows;
+  const positivePaid = currentPaidOrders.filter((o) => resolveOrderCurrencyAmounts(o).paymentAmount > 0);
+  const prevPositivePaid = scope.prevPaidOrders.filter((o) => resolveOrderCurrencyAmounts(o).paymentAmount > 0);
+  const grossRevenueByCurrency = aggregateOrderAccountingTotals(positivePaid);
+  const prevGrossRevenueByCurrency = aggregateOrderAccountingTotals(prevPositivePaid);
+  const grossRevenue = round2(getCurrencyTotal(grossRevenueByCurrency, baseCurrency));
+  const prevGrossRevenue = round2(getCurrencyTotal(prevGrossRevenueByCurrency, baseCurrency));
+  const curPaidVisitorSet = new Set(positivePaid.map((o) => resolveBuyerKey(o)));
+  const prevPaidVisitorSet = new Set(prevPositivePaid.map((o) => resolveBuyerKey(o)));
+  const curAov = positivePaid.length > 0 ? round2(grossRevenue / positivePaid.length) : 0;
+  const prevAov = prevPositivePaid.length > 0 ? round2(prevGrossRevenue / prevPositivePaid.length) : 0;
+  const refundCurrencyMap = /* @__PURE__ */ new Map();
+  const refundByProduct = /* @__PURE__ */ new Map();
+  const refundReasonMap = /* @__PURE__ */ new Map();
+  for (const r of scopedRefunds) {
+    const resolved = resolveRefundAccountingAmount(
+      { amount: Number(r.amount || 0), currency: r.currency },
+      { amount: r.orderAmount, currency: r.orderCurrency, metaData: r.orderMetaData }
+    );
+    addCurrencyAmount(refundCurrencyMap, resolved.currency, resolved.amount);
+    if (typeof r.productId === "number" && r.productId > 0) {
+      refundByProduct.set(r.productId, (refundByProduct.get(r.productId) || 0) + 1);
+    }
+    const reason = String(r.reason || "other").trim() || "other";
+    const entry = refundReasonMap.get(reason) || { count: 0, byCurrency: /* @__PURE__ */ new Map() };
+    entry.count++;
+    addCurrencyAmount(entry.byCurrency, resolved.currency, resolved.amount);
+    refundReasonMap.set(reason, entry);
+  }
+  const refundedByCurrency = mapToCurrencyTotals(refundCurrencyMap);
+  const refundedAmount = round2(getCurrencyTotal(refundedByCurrency, baseCurrency));
+  const refundCount = scopedRefunds.length;
+  const refundRate = pct$1(refundCount, positivePaid.length + refundCount);
+  const topRefundReasons = [...refundReasonMap.entries()].map(([reason, val]) => ({
+    reason,
+    count: val.count,
+    amountByCurrency: mapToCurrencyTotals(val.byCurrency)
+  })).sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason)).slice(0, 6);
+  const commissionCurrencyMap = /* @__PURE__ */ new Map();
+  for (const c of scopedCommissions) {
+    const meta = parseMetaObject(c.metaData);
+    const cur = normalizeAccountingCurrency(meta.currency, baseCurrency);
+    addCurrencyAmount(commissionCurrencyMap, cur, Number(c.amount || 0));
+  }
+  const commissionByCurrency = mapToCurrencyTotals(commissionCurrencyMap);
+  const commissionAmount = round2(getCurrencyTotal(commissionByCurrency, baseCurrency));
+  const netCurrencySet = /* @__PURE__ */ new Set([
+    ...grossRevenueByCurrency.map((c) => c.currency),
+    ...refundedByCurrency.map((c) => c.currency),
+    ...commissionByCurrency.map((c) => c.currency)
+  ]);
+  const netRevenueByCurrency = [...netCurrencySet].sort().map((currency) => {
+    const g = getCurrencyTotal(grossRevenueByCurrency, currency);
+    const r = getCurrencyTotal(refundedByCurrency, currency);
+    const cm = getCurrencyTotal(commissionByCurrency, currency);
+    return { currency, amount: round2(g - r - cm) };
+  });
+  const netRevenue = round2(getCurrencyTotal(netRevenueByCurrency, baseCurrency));
+  const productMetaMap = new Map(
+    productRows.map((p) => [
+      Number(p.id),
+      {
+        id: Number(p.id),
+        name: String(p.name || ""),
+        slug: p.slug ? String(p.slug) : null,
+        type: String(p.type || "standard")
+      }
+    ])
+  );
+  const productAgg = /* @__PURE__ */ new Map();
+  const ensureProd = (productId) => {
+    let entry = productAgg.get(productId);
+    if (!entry) {
+      entry = { views: /* @__PURE__ */ new Set(), checkouts: /* @__PURE__ */ new Set(), paidOrders: 0, paidVisitors: /* @__PURE__ */ new Set(), orders: [] };
+      productAgg.set(productId, entry);
+    }
+    return entry;
+  };
+  for (const ev of scopedProductEvents) {
+    if (typeof ev.productId !== "number" || ev.productId <= 0 || !ev.visitorId) continue;
+    const entry = ensureProd(ev.productId);
+    if (ev.eventName === "product_view") entry.views.add(ev.visitorId);
+    else if (ev.eventName === "begin_checkout") entry.checkouts.add(ev.visitorId);
+  }
+  for (const ord of positivePaid) {
+    if (typeof ord.productId !== "number" || ord.productId <= 0) continue;
+    const entry = ensureProd(ord.productId);
+    entry.paidOrders++;
+    entry.paidVisitors.add(resolveBuyerKey(ord));
+    entry.orders.push(ord);
+  }
+  for (const [productId] of refundByProduct) {
+    ensureProd(productId);
+  }
+  const productList = [...productAgg.entries()].map(([productId, agg]) => {
+    const catalog = productMetaMap.get(productId);
+    const revByCur = aggregateOrderAccountingTotals(agg.orders);
+    const revBase = round2(getCurrencyTotal(revByCur, baseCurrency));
+    const viewsCount = agg.views.size;
+    const checkoutsCount = agg.checkouts.size;
+    const paidVisitorsCount = agg.paidVisitors.size;
+    const refCount = refundByProduct.get(productId) || 0;
+    return {
+      productId,
+      name: (catalog == null ? void 0 : catalog.name) || `#${productId}`,
+      slug: (catalog == null ? void 0 : catalog.slug) || null,
+      type: (catalog == null ? void 0 : catalog.type) || "standard",
+      views: viewsCount,
+      checkouts: checkoutsCount,
+      paidOrders: agg.paidOrders,
+      paidVisitors: paidVisitorsCount,
+      refundCount: refCount,
+      viewToPayRate: pct$1(paidVisitorsCount, Math.max(viewsCount, paidVisitorsCount)),
+      checkoutToPayRate: pct$1(paidVisitorsCount, Math.max(checkoutsCount, paidVisitorsCount)),
+      refundRate: pct$1(refCount, agg.paidOrders + refCount),
+      revenue: revBase,
+      revenueByCurrency: revByCur
+    };
+  }).sort(
+    (a, b) => compareCurrencySpendTotals(a.revenueByCurrency, b.revenueByCurrency, baseCurrency) || b.paidOrders - a.paidOrders || b.views - a.views || a.productId - b.productId
+  ).slice(0, 12);
+  const gatewayNameMap = new Map(gatewayRows.map((g) => [String(g.code || "").toLowerCase(), g.name]));
+  const gatewayAgg = /* @__PURE__ */ new Map();
+  const ensureGateway = (rawCode) => {
+    const code = String(rawCode || "unspecified").trim().toLowerCase() || "unspecified";
+    let entry = gatewayAgg.get(code);
+    if (!entry) {
+      entry = { code, initiatedOrders: 0, paidOrders: 0, orders: [], failureCount: 0, reasons: /* @__PURE__ */ new Map() };
+      gatewayAgg.set(code, entry);
+    }
+    return entry;
+  };
+  for (const ord of scopedCreatedOrders) {
+    if (resolveOrderCurrencyAmounts(ord).paymentAmount <= 0) continue;
+    const entry = ensureGateway(ord.payMethod);
+    entry.initiatedOrders++;
+  }
+  for (const ord of positivePaid) {
+    const entry = ensureGateway(ord.payMethod);
+    entry.paidOrders++;
+    entry.orders.push(ord);
+  }
+  for (const fail of scopedFailures) {
+    const entry = ensureGateway(fail.payMethod);
+    entry.failureCount++;
+    const reason = String(fail.reason || "unknown").trim().slice(0, 80) || "unknown";
+    entry.reasons.set(reason, (entry.reasons.get(reason) || 0) + 1);
+  }
+  const gateways = [...gatewayAgg.values()].map((entry) => {
+    const revByCur = aggregateOrderAccountingTotals(entry.orders);
+    const denom = Math.max(entry.initiatedOrders, entry.paidOrders);
+    return {
+      code: entry.code,
+      name: gatewayNameMap.get(entry.code) || entry.code,
+      initiatedOrders: denom,
+      paidOrders: entry.paidOrders,
+      successRate: pct$1(entry.paidOrders, denom),
+      failureCount: entry.failureCount,
+      revenue: round2(getCurrencyTotal(revByCur, baseCurrency)),
+      revenueByCurrency: revByCur,
+      topFailureReasons: [...entry.reasons.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason)).slice(0, 3)
+    };
+  }).sort(
+    (a, b) => compareCurrencySpendTotals(a.revenueByCurrency, b.revenueByCurrency, baseCurrency) || b.paidOrders - a.paidOrders || b.failureCount - a.failureCount || a.code.localeCompare(b.code)
+  );
+  const mrrMap = /* @__PURE__ */ new Map();
+  const arrMap = /* @__PURE__ */ new Map();
+  let activeCount = 0;
+  let pastDueCount = 0;
+  let periodNewCount = 0;
+  let periodCanceledCount = 0;
+  let cancelAtPeriodEndCount = 0;
+  let expiringSoonCount = 0;
+  const nowMs = now.getTime();
+  const next7dMs = next7d.getTime();
+  const rangeStartMs = rangeStart.getTime();
+  const rangeEndMs = rangeEnd.getTime();
+  for (const sub of subscriptionRows) {
+    const createdMs = toDateMs(sub.createdAt);
+    const updatedMs = toDateMs(sub.updatedAt || sub.createdAt);
+    const endMs = sub.currentPeriodEnd ? toDateMs(sub.currentPeriodEnd) : 0;
+    if (createdMs >= rangeStartMs && createdMs < rangeEndMs) periodNewCount++;
+    if (sub.status === "past_due") pastDueCount++;
+    if ((sub.status === "canceled" || sub.status === "expired") && updatedMs >= rangeStartMs && updatedMs < rangeEndMs) {
+      periodCanceledCount++;
+    }
+    const isActive = sub.status === "active" && (!sub.currentPeriodEnd || endMs > nowMs);
+    if (isActive) {
+      activeCount++;
+      if (sub.cancelAtPeriodEnd) cancelAtPeriodEndCount++;
+      if (sub.currentPeriodEnd && endMs > nowMs && endMs <= next7dMs) expiringSoonCount++;
+      const resolved = resolveOrderCurrencyAmounts({
+        amount: sub.amount,
+        currency: sub.currency,
+        metaData: sub.metaData
+      });
+      const monthly = computeSubscriptionMonthlyAmount(resolved.accountingAmount, sub.interval, sub.intervalCount);
+      addCurrencyAmount(mrrMap, resolved.accountingCurrency, monthly);
+      addCurrencyAmount(arrMap, resolved.accountingCurrency, round2(monthly * 12));
+    }
+  }
+  const mrrByCurrency = mapToCurrencyTotals(mrrMap);
+  const arrByCurrency = mapToCurrencyTotals(arrMap);
+  const subscriptionReport = {
+    hasSubscriptions: subscriptionRows.length > 0,
+    activeCount,
+    pastDueCount,
+    periodNewCount,
+    periodCanceledCount,
+    cancelAtPeriodEndCount,
+    expiringSoonCount,
+    mrr: round2(getCurrencyTotal(mrrByCurrency, baseCurrency)),
+    arr: round2(getCurrencyTotal(arrByCurrency, baseCurrency)),
+    mrrByCurrency,
+    arrByCurrency
+  };
+  const buyerUserIds = [...new Set(positivePaid.map((o) => o.userId).filter((id) => typeof id === "number" && id > 0))];
+  const buyerEmails = [...new Set(positivePaid.map((o) => String(o.contactEmail || "").trim()).filter(Boolean))];
+  const buyerVisitorIds = [...new Set(positivePaid.map((o) => o.visitorId).filter((v) => Boolean(v)))];
+  const priorBuyers = /* @__PURE__ */ new Set();
+  if (positivePaid.length > 0) {
+    const queryPriorBatch = async (predicate) => {
+      const priorRows = await safeRows(
+        dbClient.select({
+          id: orders.id,
+          userId: orders.userId,
+          contactEmail: orders.contactEmail,
+          visitorId: orders.visitorId,
+          amount: orders.amount,
+          currency: orders.currency,
+          metaData: orders.metaData
+        }).from(orders).where(and(
+          eq(orders.payStatus, ORDER_PAY_STATUS.PAID),
+          lt(orders.paidAt, rangeStart),
+          predicate
+        ))
+      );
+      for (const row of priorRows) {
+        if (resolveOrderCurrencyAmounts(row).paymentAmount <= 0) continue;
+        priorBuyers.add(resolveBuyerKey(row));
+      }
+    };
+    const batchTasks = [];
+    for (const batch of chunked(buyerUserIds, MAX_IN_CHUNK)) batchTasks.push(queryPriorBatch(inArray(orders.userId, batch)));
+    for (const batch of chunked(buyerEmails, MAX_IN_CHUNK)) batchTasks.push(queryPriorBatch(inArray(orders.contactEmail, batch)));
+    for (const batch of chunked(buyerVisitorIds, MAX_IN_CHUNK)) batchTasks.push(queryPriorBatch(inArray(orders.visitorId, batch)));
+    if (batchTasks.length > 0) await Promise.all(batchTasks);
+  }
+  const seenInPeriod = /* @__PURE__ */ new Set();
+  const newBuyerSet = /* @__PURE__ */ new Set();
+  const repeatBuyerSet = /* @__PURE__ */ new Set();
+  const newOrdersList = [];
+  const repeatOrdersList = [];
+  const sortedPaid = [...positivePaid].sort((a, b) => toDateMs(a.paidAt) - toDateMs(b.paidAt) || a.id.localeCompare(b.id));
+  for (const ord of sortedPaid) {
+    const key = resolveBuyerKey(ord);
+    const isRepeat = priorBuyers.has(key) || seenInPeriod.has(key);
+    seenInPeriod.add(key);
+    if (isRepeat) {
+      repeatBuyerSet.add(key);
+      repeatOrdersList.push(ord);
+    } else {
+      newBuyerSet.add(key);
+      newOrdersList.push(ord);
+    }
+  }
+  const totalUniqueBuyers = (/* @__PURE__ */ new Set([...newBuyerSet, ...repeatBuyerSet])).size;
+  const repeatBuyers = {
+    newBuyers: newBuyerSet.size,
+    repeatBuyers: repeatBuyerSet.size,
+    repeatBuyerRate: pct$1(repeatBuyerSet.size, totalUniqueBuyers),
+    newOrders: newOrdersList.length,
+    repeatOrders: repeatOrdersList.length,
+    newRevenueByCurrency: aggregateOrderAccountingTotals(newOrdersList),
+    repeatRevenueByCurrency: aggregateOrderAccountingTotals(repeatOrdersList)
+  };
+  const hasCommerceData = positivePaid.length > 0 || prevPositivePaid.length > 0 || refundCount > 0 || scopedFailures.length > 0 || productList.length > 0 || subscriptionRows.length > 0;
+  return {
+    hasCommerceData,
+    isCrossFiltered: scope.isCrossFiltered,
+    currency: baseCurrency,
+    financials: {
+      grossRevenue,
+      grossRevenueByCurrency,
+      refundedAmount,
+      refundedByCurrency,
+      refundCount,
+      refundRate,
+      commissionAmount,
+      commissionByCurrency,
+      commissionCount: scopedCommissions.length,
+      netRevenue,
+      netRevenueByCurrency,
+      paidOrders: positivePaid.length,
+      paidVisitors: curPaidVisitorSet.size,
+      aov: curAov,
+      newUsers: scopedNewUsers.length,
+      comparisons: {
+        revenue: buildStatsMetricComparison(grossRevenue, prevGrossRevenue),
+        paidOrders: buildStatsMetricComparison(positivePaid.length, prevPositivePaid.length),
+        paidVisitors: buildStatsMetricComparison(curPaidVisitorSet.size, prevPaidVisitorSet.size),
+        aov: buildStatsMetricComparison(curAov, prevAov),
+        newUsers: buildStatsMetricComparison(scopedNewUsers.length, scopedPrevNewUsers.length)
+      }
+    },
+    topRefundReasons,
+    products: productList,
+    gateways,
+    subscriptions: subscriptionReport,
+    repeatBuyers
+  };
+};
+const loadTimelineAnnotations = async (rangeStart, rangeEnd, timezone, dbClient) => {
+  const [releaseRows, postRows] = await Promise.all([
+    safeRows(
+      dbClient.select({
+        appKey: releases.appKey,
+        version: releases.version,
+        name: releases.name,
+        releasedAt: releases.releasedAt
+      }).from(releases).where(and(
+        eq(releases.isActive, true),
+        isNull(releases.withdrawnAt),
+        gte(releases.releasedAt, rangeStart),
+        lt(releases.releasedAt, rangeEnd)
+      )).orderBy(desc(releases.releasedAt)).limit(20)
+    ),
+    safeRows(
+      dbClient.select({
+        title: posts.title,
+        slug: posts.slug,
+        type: posts.type,
+        createdAt: posts.createdAt
+      }).from(posts).where(and(
+        eq(posts.isActive, true),
+        gte(posts.createdAt, rangeStart),
+        lt(posts.createdAt, rangeEnd)
+      )).orderBy(desc(posts.createdAt)).limit(20)
+    )
+  ]);
+  const items = [];
+  for (const rel of releaseRows) {
+    const iso = toIsoTimestamp(rel.releasedAt);
+    const date = toZonedDateKey(rel.releasedAt, timezone);
+    if (!date) continue;
+    items.push({
+      date,
+      type: "release",
+      title: rel.name || `${rel.appKey} v${rel.version}`,
+      meta: `v${rel.version}`,
+      timestamp: iso
+    });
+  }
+  for (const post of postRows) {
+    const iso = toIsoTimestamp(post.createdAt);
+    const date = toZonedDateKey(post.createdAt, timezone);
+    if (!date) continue;
+    items.push({
+      date,
+      type: "post",
+      title: post.title || post.slug,
+      meta: post.type,
+      timestamp: iso
+    });
+  }
+  return items.sort((a, b) => a.timestamp.localeCompare(b.timestamp)).slice(0, 40);
+};
+const loadConversionGoals = async (rangeStart, rangeEnd, totalVisitors, paidVisitorIds, allowedVisitorIds, dbClient) => {
+  const rows = await safeRows(
+    dbClient.select({
+      visitorId: visitorEvents.visitorId,
+      eventAction: visitorEvents.eventAction,
+      path: visitorEvents.path
+    }).from(visitorEvents).where(and(
+      eq(visitorEvents.eventName, CONVERSION_GOAL_EVENT),
+      gte(visitorEvents.createdAt, rangeStart),
+      lt(visitorEvents.createdAt, rangeEnd)
+    )).limit(5e4)
+  );
+  const goalMap = /* @__PURE__ */ new Map();
+  for (const row of rows) {
+    const action = String(row.eventAction || "").trim();
+    if (!action || !row.visitorId) continue;
+    if (allowedVisitorIds && !allowedVisitorIds.has(row.visitorId)) continue;
+    let entry = goalMap.get(action);
+    if (!entry) {
+      entry = { events: 0, visitors: /* @__PURE__ */ new Set(), paidVisitors: /* @__PURE__ */ new Set(), pathCounts: /* @__PURE__ */ new Map() };
+      goalMap.set(action, entry);
+    }
+    entry.events++;
+    entry.visitors.add(row.visitorId);
+    if (paidVisitorIds.has(row.visitorId)) entry.paidVisitors.add(row.visitorId);
+    const cleanPath = stripPathQuery(row.path);
+    entry.pathCounts.set(cleanPath, (entry.pathCounts.get(cleanPath) || 0) + 1);
+  }
+  return [...goalMap.entries()].map(([action, agg]) => {
+    var _a;
+    const topPath = ((_a = [...agg.pathCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]) == null ? void 0 : _a[0]) || "/";
+    const visitors = agg.visitors.size;
+    const paidVisitors = agg.paidVisitors.size;
+    return {
+      action,
+      events: agg.events,
+      visitors,
+      conversionRate: pct$1(visitors, Math.max(totalVisitors, visitors)),
+      paidVisitors,
+      goalToPayRate: pct$1(paidVisitors, visitors),
+      topPath
+    };
+  }).sort((a, b) => b.visitors - a.visitors || b.events - a.events || a.action.localeCompare(b.action));
+};
+const loadShortLinksRoi = async (rangeStart, rangeEnd, baseCurrency, authedVisitorIds, ordersByVisitor, allowedVisitorIds, dbClient, truncation) => {
+  const clicks = markIfCapped(await safeRows(
+    dbClient.select({
+      linkId: shortLinkClicks.linkId,
+      slug: shortLinkClicks.slug,
+      visitorId: shortLinkClicks.visitorId,
+      createdAt: shortLinkClicks.createdAt,
+      title: shortLinks.title,
+      groupName: shortLinks.groupName
+    }).from(shortLinkClicks).innerJoin(shortLinks, eq(shortLinks.id, shortLinkClicks.linkId)).where(and(
+      eq(shortLinkClicks.isBot, false),
+      gte(shortLinkClicks.createdAt, rangeStart),
+      lt(shortLinkClicks.createdAt, rangeEnd)
+    )).limit(4e4)
+  ), 4e4, truncation);
+  if (clicks.length === 0) return [];
+  const linkMap = /* @__PURE__ */ new Map();
+  for (const row of clicks) {
+    if (allowedVisitorIds && (!row.visitorId || !allowedVisitorIds.has(row.visitorId))) continue;
+    let entry = linkMap.get(Number(row.linkId));
+    if (!entry) {
+      entry = {
+        linkId: Number(row.linkId),
+        slug: String(row.slug || ""),
+        title: String(row.title || row.slug || ""),
+        groupName: String(row.groupName || ""),
+        clicks: 0,
+        visitorFirstClickMs: /* @__PURE__ */ new Map()
+      };
+      linkMap.set(Number(row.linkId), entry);
+    }
+    entry.clicks++;
+    if (row.visitorId) {
+      const vid = String(row.visitorId);
+      const clickMs = toDateMs(row.createdAt);
+      const prevMs = entry.visitorFirstClickMs.get(vid);
+      if (prevMs === void 0 || clickMs > 0 && (prevMs === 0 || clickMs < prevMs)) {
+        entry.visitorFirstClickMs.set(vid, clickMs);
+      }
+    }
+  }
+  return [...linkMap.values()].map((entry) => {
+    let authVisitors = 0;
+    const paidVisitorSet = /* @__PURE__ */ new Set();
+    const seenOrders = /* @__PURE__ */ new Map();
+    for (const [vid, firstClickMs] of entry.visitorFirstClickMs) {
+      if (authedVisitorIds.has(vid)) authVisitors++;
+      const visitorOrders = ordersByVisitor.get(vid);
+      if (visitorOrders && visitorOrders.length > 0) {
+        for (const ord of visitorOrders) {
+          const paidMs = toDateMs(ord.paidAt || ord.createdAt);
+          if (paidMs > 0 && firstClickMs > 0 && firstClickMs > paidMs) continue;
+          paidVisitorSet.add(vid);
+          seenOrders.set(ord.id, ord);
+        }
+      }
+    }
+    const paidOrdersList = [...seenOrders.values()];
+    const revenueByCurrency = aggregateOrderAccountingTotals(paidOrdersList);
+    const uniqueVisitors = entry.visitorFirstClickMs.size;
+    return {
+      linkId: entry.linkId,
+      slug: entry.slug,
+      title: entry.title,
+      groupName: entry.groupName,
+      clicks: entry.clicks,
+      uniqueVisitors,
+      authVisitors,
+      paidVisitors: paidVisitorSet.size,
+      paidOrders: paidOrdersList.length,
+      conversionRate: pct$1(paidVisitorSet.size, Math.max(uniqueVisitors, paidVisitorSet.size)),
+      revenue: round2(getCurrencyTotal(revenueByCurrency, baseCurrency)),
+      revenueByCurrency
+    };
+  }).sort(
+    (a, b) => compareCurrencySpendTotals(a.revenueByCurrency, b.revenueByCurrency, baseCurrency) || b.paidVisitors - a.paidVisitors || b.clicks - a.clicks || a.slug.localeCompare(b.slug)
+  ).slice(0, 10);
+};
+const RESERVED_NON_CONTENT_PREFIXES = /* @__PURE__ */ new Set([
+  "admin",
+  "api",
+  "auth",
+  "checkout",
+  "orders",
+  "order",
+  "cart",
+  "account",
+  "profile",
+  "go",
+  "pay",
+  "payment",
+  "payments",
+  "user",
+  "users",
+  "dashboard",
+  "products",
+  "product",
+  "pricing",
+  "login",
+  "register",
+  "signup",
+  "signin",
+  "settings",
+  "tickets",
+  "subscriptions",
+  "promo",
+  "affiliate"
+]);
+const extractPostSlugFromPath = (rawPath, slugSet) => {
+  const clean = stripPathQuery(rawPath).replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/)/i, "").replace(/\/+$/, "");
+  if (!clean || clean === "/") return null;
+  const segments = clean.split("/").filter(Boolean);
+  if (segments.length === 0) return null;
+  if (RESERVED_NON_CONTENT_PREFIXES.has(segments[0].toLowerCase())) return null;
+  const joined = segments.join("/");
+  if (slugSet.has(joined)) return joined;
+  const last = segments.at(-1) || "";
+  if (slugSet.has(last)) return last;
+  return null;
+};
+const loadContentRoi = async (rangeStart, rangeEnd, baseCurrency, authedVisitorIds, ordersByVisitor, allowedVisitorIds, dbClient, truncation) => {
+  const postRows = await safeRows(
+    dbClient.select({
+      slug: posts.slug,
+      title: posts.title,
+      type: posts.type
+    }).from(posts).where(eq(posts.isActive, true)).limit(2e3)
+  );
+  if (postRows.length === 0) return [];
+  const postMap = /* @__PURE__ */ new Map();
+  for (const p of postRows) {
+    const slug = String(p.slug || "").trim();
+    if (!slug) continue;
+    postMap.set(slug, { slug, title: String(p.title || slug), type: String(p.type || "blog") });
+  }
+  const slugSet = new Set(postMap.keys());
+  if (slugSet.size === 0) return [];
+  const pageRows = markIfCapped(await safeRows(
+    dbClient.select({
+      visitorId: visitorEvents.visitorId,
+      path: visitorEvents.path,
+      createdAt: visitorEvents.createdAt
+    }).from(visitorEvents).where(and(
+      eq(visitorEvents.eventName, "page_view"),
+      gte(visitorEvents.createdAt, rangeStart),
+      lt(visitorEvents.createdAt, rangeEnd)
+    )).limit(6e4)
+  ), 6e4, truncation);
+  const contentAgg = /* @__PURE__ */ new Map();
+  for (const row of pageRows) {
+    if (!row.visitorId || !row.path) continue;
+    if (allowedVisitorIds && !allowedVisitorIds.has(row.visitorId)) continue;
+    const slug = extractPostSlugFromPath(String(row.path), slugSet);
+    if (!slug) continue;
+    let entry = contentAgg.get(slug);
+    if (!entry) {
+      entry = { views: 0, visitorFirstViewMs: /* @__PURE__ */ new Map() };
+      contentAgg.set(slug, entry);
+    }
+    entry.views++;
+    const viewMs = toDateMs(row.createdAt);
+    const prevMs = entry.visitorFirstViewMs.get(row.visitorId);
+    if (prevMs === void 0 || viewMs > 0 && (prevMs === 0 || viewMs < prevMs)) {
+      entry.visitorFirstViewMs.set(row.visitorId, viewMs);
+    }
+  }
+  return [...contentAgg.entries()].map(([slug, agg]) => {
+    const meta = postMap.get(slug);
+    let authVisitors = 0;
+    const paidVisitorSet = /* @__PURE__ */ new Set();
+    const seenOrders = /* @__PURE__ */ new Map();
+    for (const [vid, firstViewMs] of agg.visitorFirstViewMs) {
+      if (authedVisitorIds.has(vid)) authVisitors++;
+      const visitorOrders = ordersByVisitor.get(vid);
+      if (visitorOrders && visitorOrders.length > 0) {
+        for (const ord of visitorOrders) {
+          const paidMs = toDateMs(ord.paidAt || ord.createdAt);
+          if (paidMs > 0 && firstViewMs > 0 && firstViewMs > paidMs) continue;
+          paidVisitorSet.add(vid);
+          seenOrders.set(ord.id, ord);
+        }
+      }
+    }
+    const assistedOrders = [...seenOrders.values()];
+    const assistedRevenueByCurrency = aggregateOrderAccountingTotals(assistedOrders);
+    const visitors = agg.visitorFirstViewMs.size;
+    return {
+      slug,
+      title: meta.title,
+      type: meta.type,
+      views: agg.views,
+      visitors,
+      authVisitors,
+      paidVisitors: paidVisitorSet.size,
+      assistConversionRate: pct$1(paidVisitorSet.size, Math.max(visitors, paidVisitorSet.size)),
+      assistedRevenue: round2(getCurrencyTotal(assistedRevenueByCurrency, baseCurrency)),
+      assistedRevenueByCurrency
+    };
+  }).sort(
+    (a, b) => compareCurrencySpendTotals(a.assistedRevenueByCurrency, b.assistedRevenueByCurrency, baseCurrency) || b.paidVisitors - a.paidVisitors || b.authVisitors - a.authVisitors || b.visitors - a.visitors || a.slug.localeCompare(b.slug)
+  ).slice(0, 10);
+};
+const loadComparisonTrendSeries = async (input, compAllowedVisitorIds, dbClient, truncation) => {
+  var _a;
+  const { rangeStart, rangeEnd, previousStart, previousEnd, fullYesterdayStart, fullYesterdayEnd, timezone, filter } = input;
+  const currentKeys = zonedDateKeysBetween(rangeStart, rangeEnd, timezone);
+  const dayCount = input.days || currentKeys.length || 1;
+  if (dayCount === 1) {
+    const compStart = fullYesterdayStart || previousStart;
+    const compEnd = fullYesterdayEnd || previousEnd;
+    const hourlyVisitors = Array.from({ length: 24 }, () => /* @__PURE__ */ new Set());
+    const hourlyPageViews = new Array(24).fill(0);
+    const rawEvents = markIfCapped(await safeRows(
+      dbClient.select({
+        visitorId: visitorEvents.visitorId,
+        eventName: visitorEvents.eventName,
+        createdAt: visitorEvents.createdAt
+      }).from(visitorEvents).where(and(
+        gte(visitorEvents.createdAt, compStart),
+        lt(visitorEvents.createdAt, compEnd),
+        inArray(visitorEvents.eventName, ["page_view", "product_view", "begin_checkout", "auth"])
+      )).limit(6e4)
+    ), 6e4, truncation);
+    for (const ev of rawEvents) {
+      if (!ev.visitorId) continue;
+      if (compAllowedVisitorIds && !compAllowedVisitorIds.has(ev.visitorId)) continue;
+      const hour = toZonedHour(ev.createdAt, timezone);
+      hourlyVisitors[hour].add(ev.visitorId);
+      if (ev.eventName === "page_view") hourlyPageViews[hour] = (hourlyPageViews[hour] || 0) + 1;
+    }
+    return {
+      mode: "hourly",
+      label: toZonedDateKey(compStart, timezone),
+      uniqueVisitors: hourlyVisitors.map((set) => set.size),
+      pageViews: hourlyPageViews
+    };
+  }
+  const prevKeys = zonedDateKeysBetween(previousStart, previousEnd, timezone);
+  const expectedKeys = prevKeys.length >= dayCount ? prevKeys.slice(prevKeys.length - dayCount) : Array.from({ length: dayCount }, (_, i) => toZonedDateKey(shiftZonedDay(previousStart, i, timezone), timezone));
+  const uvByDate = /* @__PURE__ */ new Map();
+  const pvByDate = /* @__PURE__ */ new Map();
+  if (!filter && expectedKeys.length > 0) {
+    const sorted = [...expectedKeys].sort();
+    const rollupRows = await safeRows(
+      dbClient.select({
+        statDate: visitorDailyStats.statDate,
+        visitors: visitorDailyStats.visitors,
+        pageViews: visitorDailyStats.pageViews
+      }).from(visitorDailyStats).innerJoin(
+        visitorRollupDays,
+        and(
+          eq(visitorRollupDays.statDate, visitorDailyStats.statDate),
+          eq(visitorRollupDays.runId, visitorDailyStats.runId)
+        )
+      ).where(and(
+        eq(visitorDailyStats.dimension, "_overview"),
+        gte(visitorDailyStats.statDate, sorted[0]),
+        lte(visitorDailyStats.statDate, sorted.at(-1))
+      ))
+    );
+    for (const row of rollupRows) {
+      uvByDate.set(String(row.statDate), Number(row.visitors || 0));
+      pvByDate.set(String(row.statDate), Number(row.pageViews || 0));
+    }
+  }
+  if (uvByDate.size < expectedKeys.length) {
+    const rawVisitorsByDate = /* @__PURE__ */ new Map();
+    const rawPvByDate = /* @__PURE__ */ new Map();
+    const rawEvents = markIfCapped(await safeRows(
+      dbClient.select({
+        visitorId: visitorEvents.visitorId,
+        eventName: visitorEvents.eventName,
+        createdAt: visitorEvents.createdAt
+      }).from(visitorEvents).where(and(
+        gte(visitorEvents.createdAt, previousStart),
+        lt(visitorEvents.createdAt, previousEnd),
+        inArray(visitorEvents.eventName, ["page_view", "product_view", "begin_checkout", "auth"])
+      )).limit(8e4)
+    ), 8e4, truncation);
+    for (const ev of rawEvents) {
+      if (!ev.visitorId) continue;
+      if (compAllowedVisitorIds && !compAllowedVisitorIds.has(ev.visitorId)) continue;
+      const key = toZonedDateKey(ev.createdAt, timezone);
+      if (!key) continue;
+      let set = rawVisitorsByDate.get(key);
+      if (!set) {
+        set = /* @__PURE__ */ new Set();
+        rawVisitorsByDate.set(key, set);
+      }
+      set.add(ev.visitorId);
+      if (ev.eventName === "page_view") rawPvByDate.set(key, (rawPvByDate.get(key) || 0) + 1);
+    }
+    for (const key of expectedKeys) {
+      if (!uvByDate.has(key)) {
+        uvByDate.set(key, ((_a = rawVisitorsByDate.get(key)) == null ? void 0 : _a.size) || 0);
+        pvByDate.set(key, rawPvByDate.get(key) || 0);
+      }
+    }
+  }
+  return {
+    mode: "daily",
+    label: `${expectedKeys[0] || ""} ~ ${expectedKeys.at(-1) || ""}`,
+    uniqueVisitors: expectedKeys.map((key) => uvByDate.get(key) || 0),
+    pageViews: expectedKeys.map((key) => pvByDate.get(key) || 0)
+  };
+};
+const buildStatsInsights = async (input) => {
+  const dbClient = input.dbClient || db$1;
+  const now = input.now || /* @__PURE__ */ new Date();
+  const { rangeStart, rangeEnd, previousStart, previousEnd, fullYesterdayStart, fullYesterdayEnd, timezone, baseCurrency, filter = null } = input;
+  const truncation = { hit: false };
+  const [currentPaidOrders, rawPrevPaidOrders] = await Promise.all([
+    safeRows(
+      dbClient.select({
+        id: orders.id,
+        productId: orders.productId,
+        userId: orders.userId,
+        visitorId: orders.visitorId,
+        contactEmail: orders.contactEmail,
+        payMethod: orders.payMethod,
+        payStatus: orders.payStatus,
+        amount: orders.amount,
+        currency: orders.currency,
+        metaData: orders.metaData,
+        createdAt: orders.createdAt,
+        paidAt: orders.paidAt
+      }).from(orders).where(and(
+        eq(orders.payStatus, ORDER_PAY_STATUS.PAID),
+        gte(orders.paidAt, rangeStart),
+        lt(orders.paidAt, rangeEnd)
+      ))
+    ),
+    safeRows(
+      dbClient.select({
+        id: orders.id,
+        productId: orders.productId,
+        userId: orders.userId,
+        visitorId: orders.visitorId,
+        contactEmail: orders.contactEmail,
+        payMethod: orders.payMethod,
+        payStatus: orders.payStatus,
+        amount: orders.amount,
+        currency: orders.currency,
+        metaData: orders.metaData,
+        createdAt: orders.createdAt,
+        paidAt: orders.paidAt
+      }).from(orders).where(and(
+        eq(orders.payStatus, ORDER_PAY_STATUS.PAID),
+        gte(orders.paidAt, previousStart),
+        lt(orders.paidAt, previousEnd)
+      ))
+    )
+  ]);
+  const paidOrderVisitorIds = /* @__PURE__ */ new Set();
+  const paidOrderUserIds = /* @__PURE__ */ new Set();
+  for (const ord of currentPaidOrders) {
+    if (resolveOrderCurrencyAmounts(ord).paymentAmount <= 0) continue;
+    if (ord.visitorId) paidOrderVisitorIds.add(ord.visitorId);
+    if (typeof ord.userId === "number" && ord.userId > 0) paidOrderUserIds.add(ord.userId);
+  }
+  const prevPaidOrderVisitorIds = /* @__PURE__ */ new Set();
+  const prevPaidOrderUserIds = /* @__PURE__ */ new Set();
+  for (const ord of rawPrevPaidOrders) {
+    if (resolveOrderCurrencyAmounts(ord).paymentAmount <= 0) continue;
+    if (ord.visitorId) prevPaidOrderVisitorIds.add(ord.visitorId);
+    if (typeof ord.userId === "number" && ord.userId > 0) prevPaidOrderUserIds.add(ord.userId);
+  }
+  const currentKeys = zonedDateKeysBetween(rangeStart, rangeEnd, timezone);
+  const dayCount = input.days || currentKeys.length || 1;
+  const compStart = dayCount === 1 ? fullYesterdayStart || previousStart : previousStart;
+  const compEnd = dayCount === 1 ? fullYesterdayEnd || previousEnd : previousEnd;
+  const needsSeparateCompWindow = Boolean(
+    filter && (compStart.getTime() !== previousStart.getTime() || compEnd.getTime() !== previousEnd.getTime())
+  );
+  const [livePulse, behaviors, prevBehaviors, compBehaviors, annotations] = await Promise.all([
+    loadLivePulse({ now, dbClient }),
+    loadPeriodVisitorBehaviors(rangeStart, rangeEnd, timezone, paidOrderVisitorIds, paidOrderUserIds, dbClient, filter, truncation),
+    filter ? loadPeriodVisitorBehaviors(previousStart, previousEnd, timezone, prevPaidOrderVisitorIds, prevPaidOrderUserIds, dbClient, filter, truncation) : Promise.resolve(null),
+    needsSeparateCompWindow ? loadPeriodVisitorBehaviors(compStart, compEnd, timezone, prevPaidOrderVisitorIds, prevPaidOrderUserIds, dbClient, filter, truncation) : Promise.resolve(null),
+    loadTimelineAnnotations(rangeStart, rangeEnd, timezone, dbClient)
+  ]);
+  const allowedVisitorIds = filter ? new Set(behaviors.map((b) => b.visitorId)) : null;
+  const allowedUserIds = filter ? new Set(behaviors.map((b) => b.userId).filter((id) => typeof id === "number" && id > 0)) : null;
+  const prevAllowedVisitorIds = prevBehaviors ? new Set(prevBehaviors.map((b) => b.visitorId)) : null;
+  const prevAllowedUserIds = prevBehaviors ? new Set(prevBehaviors.map((b) => b.userId).filter((id) => typeof id === "number" && id > 0)) : null;
+  const compAllowedVisitorIds = filter ? new Set((compBehaviors || prevBehaviors || []).map((b) => b.visitorId)) : null;
+  const scopedPaidOrders = filter ? currentPaidOrders.filter((ord) => matchesVisitorOrderScope(ord, allowedVisitorIds, allowedUserIds)) : currentPaidOrders;
+  const scopedPrevPaidOrders = filter ? rawPrevPaidOrders.filter((ord) => matchesVisitorOrderScope(ord, prevAllowedVisitorIds, prevAllowedUserIds)) : rawPrevPaidOrders;
+  const authedVisitorIds = new Set(behaviors.filter((b) => b.authCount > 0 || b.userId).map((b) => b.visitorId));
+  const scopedPaidVisitorIds = new Set(behaviors.filter((b) => b.paid).map((b) => b.visitorId));
+  const ordersByVisitor = /* @__PURE__ */ new Map();
+  const userToVisitor = /* @__PURE__ */ new Map();
+  for (const b of behaviors) {
+    if (typeof b.userId === "number" && b.userId > 0) userToVisitor.set(b.userId, b.visitorId);
+  }
+  for (const ord of scopedPaidOrders) {
+    if (resolveOrderCurrencyAmounts(ord).paymentAmount <= 0) continue;
+    const vid = ord.visitorId || (typeof ord.userId === "number" ? userToVisitor.get(ord.userId) : void 0);
+    if (!vid) continue;
+    scopedPaidVisitorIds.add(vid);
+    const list = ordersByVisitor.get(vid) || [];
+    list.push(ord);
+    ordersByVisitor.set(vid, list);
+  }
+  const funnel = buildSequentialFunnel(behaviors);
+  const [comparisonSeries, quality, commerce, goals, shortLinksRoi, contentRoi] = await Promise.all([
+    loadComparisonTrendSeries(input, compAllowedVisitorIds, dbClient, truncation),
+    loadQualityAndRetention(behaviors, rangeStart, now, timezone, dbClient, filter, truncation),
+    loadCommerceInsights(
+      { ...input, now },
+      scopedPaidOrders,
+      {
+        isCrossFiltered: Boolean(filter),
+        allowedVisitorIds,
+        allowedUserIds,
+        prevAllowedUserIds,
+        prevPaidOrders: scopedPrevPaidOrders
+      },
+      dbClient,
+      truncation
+    ),
+    loadConversionGoals(rangeStart, rangeEnd, behaviors.length, scopedPaidVisitorIds, allowedVisitorIds, dbClient),
+    loadShortLinksRoi(rangeStart, rangeEnd, baseCurrency, authedVisitorIds, ordersByVisitor, allowedVisitorIds, dbClient, truncation),
+    loadContentRoi(rangeStart, rangeEnd, baseCurrency, authedVisitorIds, ordersByVisitor, allowedVisitorIds, dbClient, truncation)
+  ]);
+  return {
+    currency: baseCurrency,
+    timezone,
+    generatedAt: now.toISOString(),
+    activeFilters: filter,
+    truncated: truncation.hit,
+    livePulse,
+    funnel,
+    quality,
+    commerce,
+    goals,
+    shortLinksRoi,
+    contentRoi,
+    comparisonSeries,
+    annotations
+  };
+};
+
+const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const isValidDigestEmail = (value) => SIMPLE_EMAIL_RE.test(value.trim());
+const saveStatsDigestRecipientEmail = async (rawEmail, dbClient = db$1) => {
+  const trimmed = rawEmail.trim();
+  if (trimmed && !isValidDigestEmail(trimmed)) {
+    throw createError$1({ statusCode: 400, statusMessage: "Invalid email address" });
+  }
+  const existing = await dbClient.select({ key: settings.key }).from(settings).where(eq(settings.key, "stats_digest_email")).limit(1);
+  if (existing.length > 0) {
+    await dbClient.update(settings).set({ value: trimmed, updatedAt: /* @__PURE__ */ new Date() }).where(eq(settings.key, "stats_digest_email"));
+  } else {
+    await dbClient.insert(settings).values({ key: "stats_digest_email", value: trimmed, description: "Executive stats digest default recipient email" });
+  }
+  const rows = await dbClient.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, ["stats_digest_email", "contact_email", "support_email"]));
+  const map = new Map(rows.map((r) => [String(r.key), String(r.value || "").trim()]));
+  const configuredEmail = map.get("stats_digest_email") || null;
+  const effectiveEmail = configuredEmail || map.get("contact_email") || map.get("support_email") || null;
+  return { configuredEmail, effectiveEmail };
+};
+const escapeHtml$2 = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const formatTotalsText = (totals, fallbackCurrency) => {
+  if (!totals || totals.length === 0) return `0 ${fallbackCurrency}`;
+  return totals.map((item) => `${item.amount.toFixed(2)} ${item.currency}`).join(" / ");
+};
+const formatDeltaText = (deltaPercent, isZh) => {
+  if (deltaPercent === null) return isZh ? "\u65B0\u589E" : "New";
+  if (deltaPercent > 0) return `+${deltaPercent}%`;
+  if (deltaPercent < 0) return `${deltaPercent}%`;
+  return "0%";
+};
+const buildStatsDigest = async (input) => {
+  const dbClient = input.dbClient || db$1;
+  const now = input.now || /* @__PURE__ */ new Date();
+  const isZh = !input.locale || String(input.locale).toLowerCase().startsWith("zh");
+  const preset = input.period === "weekly" ? "7d" : "yesterday";
+  const {
+    days,
+    rangeStart,
+    rangeEnd,
+    previousStart,
+    previousEnd,
+    fullYesterdayStart,
+    fullYesterdayEnd
+  } = parseStatsRange({ preset }, input.timezone);
+  const currentKeys = zonedDateKeysBetween(rangeStart, rangeEnd, input.timezone);
+  const previousKeys = zonedDateKeysBetween(previousStart, previousEnd, input.timezone);
+  const [settingRows, enabledWebhookRules, currentRollupAgg, prevRollupAgg, insights] = await Promise.all([
+    Promise.resolve(
+      dbClient.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, ["site_name", "site_url", "stats_digest_email", "contact_email", "support_email"]))
+    ).catch(() => []),
+    Promise.resolve(
+      dbClient.select({ id: eventRules.id }).from(eventRules).where(and(eq(eventRules.event, STATS_DIGEST_EVENT), eq(eventRules.enabled, true)))
+    ).catch(() => []),
+    currentKeys.length > 0 ? loadRollupAggregates(currentKeys, { dbClient, hours: false, samples: false }).catch(() => null) : Promise.resolve(null),
+    previousKeys.length > 0 ? loadRollupAggregates(previousKeys, { dbClient, sets: ["visitors", "ips"], dimensions: false, samples: false }).catch(() => null) : Promise.resolve(null),
+    buildStatsInsights({
+      rangeStart,
+      rangeEnd,
+      previousStart,
+      previousEnd,
+      fullYesterdayStart,
+      fullYesterdayEnd,
+      days,
+      timezone: input.timezone,
+      baseCurrency: input.baseCurrency,
+      now,
+      dbClient
+    })
+  ]);
+  const useCurrentRollup = Boolean(currentRollupAgg && currentKeys.length > 0 && currentRollupAgg.coveredDays.size >= currentKeys.length);
+  const usePrevRollup = Boolean(prevRollupAgg && previousKeys.length > 0 && prevRollupAgg.coveredDays.size >= previousKeys.length);
+  let uniqueVisitors = 0;
+  let verifiedVisitors = 0;
+  let pageViews = 0;
+  let paidVisitors = 0;
+  let topSources = [];
+  if (useCurrentRollup && currentRollupAgg) {
+    const overlay = await loadRollupPaidOverlay(rangeStart, rangeEnd, currentKeys, input.timezone, dbClient);
+    const counts = buildRollupOverviewCounts(currentRollupAgg, overlay);
+    uniqueVisitors = counts.uniqueVisitors;
+    verifiedVisitors = counts.verifiedVisitors;
+    for (const metrics of currentRollupAgg.overviewByDay.values()) {
+      pageViews += metrics.views;
+    }
+    paidVisitors = counts.paidVisitors;
+    const lastTouch = buildRollupSourceMetrics(currentRollupAgg, overlay, "last", input.baseCurrency);
+    topSources = lastTouch.slice(0, 3).map((s) => ({
+      label: s.label,
+      visitors: s.visitors,
+      paidVisitors: s.paidVisitors
+    }));
+  } else {
+    const report = await loadVisitorReport(rangeStart, rangeEnd, input.host, { dbClient });
+    uniqueVisitors = report.rows.length;
+    verifiedVisitors = report.rows.filter((r) => r.verified).length;
+    pageViews = report.rows.reduce((sum, r) => sum + r.pageViews, 0);
+    paidVisitors = report.rows.filter((r) => r.paid > 0).length;
+    const lastTouchSources = buildVisitorSourceMetrics(report, "last", input.baseCurrency);
+    topSources = lastTouchSources.slice(0, 3).map((s) => ({
+      label: s.label,
+      visitors: s.visitors,
+      paidVisitors: s.paidVisitors
+    }));
+  }
+  const prevTraffic = usePrevRollup ? await loadRollupTrafficSummary(previousStart, previousEnd, previousKeys, input.timezone, dbClient).catch(() => ({ pageViews: 0, uniqueVisitors: 0, uniqueIps: 0 })) : await loadVisitorTrafficSummary(previousStart, previousEnd, { dbClient }).catch(() => ({ pageViews: 0, uniqueVisitors: 0, uniqueIps: 0 }));
+  const settingsMap = new Map(settingRows.map((r) => [String(r.key), String(r.value || "").trim()]));
+  const siteName = settingsMap.get("site_name") || "APay";
+  const siteUrl = settingsMap.get("site_url") || "";
+  const configuredEmail = settingsMap.get("stats_digest_email") || null;
+  const effectiveEmail = configuredEmail || settingsMap.get("contact_email") || settingsMap.get("support_email") || null;
+  const webhookRuleCount = enabledWebhookRules.length;
+  const conversionRate = uniqueVisitors > 0 ? Number((100 * paidVisitors / uniqueVisitors).toFixed(1)) : 0;
+  const uvComp = buildStatsMetricComparison(uniqueVisitors, prevTraffic.uniqueVisitors);
+  const pvComp = buildStatsMetricComparison(pageViews, prevTraffic.pageViews);
+  const topProducts = insights.commerce.products.slice(0, 3).map((p) => ({
+    name: p.name,
+    paidOrders: p.paidOrders,
+    revenue: formatTotalsText(p.revenueByCurrency, input.baseCurrency)
+  }));
+  const topGoals = insights.goals.slice(0, 3).map((g) => ({
+    action: g.action,
+    visitors: g.visitors,
+    events: g.events
+  }));
+  const gatewayFailures = insights.commerce.gateways.reduce((sum, g) => sum + g.failureCount, 0);
+  const startKey = toZonedDateKey(rangeStart, input.timezone);
+  const endKey = toZonedDateKey(new Date(rangeEnd.getTime() - 1), input.timezone);
+  const periodKey = input.period === "weekly" ? `weekly:${startKey}_${endKey}` : `daily:${startKey}`;
+  const rangeLabel = startKey === endKey ? startKey : `${startKey} ~ ${endKey}`;
+  const fin = insights.commerce.financials;
+  const subs = insights.commerce.subscriptions;
+  const grossText = formatTotalsText(fin.grossRevenueByCurrency, input.baseCurrency);
+  const refundText = formatTotalsText(fin.refundedByCurrency, input.baseCurrency);
+  const netText = formatTotalsText(fin.netRevenueByCurrency, input.baseCurrency);
+  const mrrText = formatTotalsText(subs.mrrByCurrency, input.baseCurrency);
+  const mdLines = [];
+  mdLines.push(`### [${siteName}] ${input.period === "weekly" ? isZh ? "\u6BCF\u5468\u7ECF\u8425\u7B80\u62A5" : "Weekly Executive Digest" : isZh ? "\u6BCF\u65E5\u7ECF\u8425\u7B80\u62A5" : "Daily Executive Digest"} (${rangeLabel})`);
+  mdLines.push("");
+  mdLines.push(isZh ? `- **\u6D41\u91CF\u4E0E\u8D28\u91CF**\uFF1A${uniqueVisitors} UV\uFF08\u771F\u4EBA ${verifiedVisitors}\uFF0C\u73AF\u6BD4 ${formatDeltaText(uvComp.deltaPercent, true)}\uFF09\xB7 ${pageViews} PV\uFF08\u73AF\u6BD4 ${formatDeltaText(pvComp.deltaPercent, true)}\uFF09\xB7 \u8DF3\u51FA\u7387 ${insights.quality.bounceRate}% \xB7 \u65B0\u6CE8\u518C ${fin.newUsers} \u4EBA` : `- **Traffic & Quality**: ${uniqueVisitors} UV (verified ${verifiedVisitors}, ${formatDeltaText(uvComp.deltaPercent, false)}) \xB7 ${pageViews} PV (${formatDeltaText(pvComp.deltaPercent, false)}) \xB7 Bounce ${insights.quality.bounceRate}% \xB7 New users ${fin.newUsers}`);
+  if (insights.commerce.hasCommerceData) {
+    mdLines.push(isZh ? `- **\u5546\u4E1A\u4E0E\u51C0\u6536**\uFF1A\u6BDB\u5B9E\u6536 ${grossText}\uFF08\u73AF\u6BD4 ${formatDeltaText(fin.comparisons.revenue.deltaPercent, true)}\uFF09\xB7 \u9000\u6B3E ${fin.refundCount} \u7B14 (${refundText}, ${fin.refundRate}%) \xB7 \u4F30\u7B97\u51C0\u6536 **${netText}**` : `- **Commerce & Net**: Gross ${grossText} (${formatDeltaText(fin.comparisons.revenue.deltaPercent, false)}) \xB7 Refunds ${fin.refundCount} (${refundText}, ${fin.refundRate}%) \xB7 Est. Net **${netText}**`);
+    mdLines.push(isZh ? `- **\u8BA2\u5355\u4E0E\u8F6C\u5316**\uFF1A${fin.paidOrders} \u7B14\u5B9E\u4ED8\u8BA2\u5355 \xB7 \u8F6C\u5316\u7387 ${conversionRate}% \xB7 \u5BA2\u5355\u4EF7 ${fin.aov.toFixed(2)} ${input.baseCurrency}${gatewayFailures > 0 ? ` \xB7 \u26A0\uFE0F \u652F\u4ED8\u5931\u8D25\u544A\u8B66 ${gatewayFailures} \u6B21` : ""}` : `- **Orders & Conversion**: ${fin.paidOrders} paid orders \xB7 Conv ${conversionRate}% \xB7 AOV ${fin.aov.toFixed(2)} ${input.baseCurrency}${gatewayFailures > 0 ? ` \xB7 \u26A0\uFE0F ${gatewayFailures} payment failures` : ""}`);
+  }
+  if (subs.hasSubscriptions) {
+    mdLines.push(isZh ? `- **\u8BA2\u9605 SaaS**\uFF1A\u751F\u6548 ${subs.activeCount} \u4E2A \xB7 MRR ${mrrText}${subs.cancelAtPeriodEndCount > 0 || subs.expiringSoonCount > 0 ? ` \xB7 \u9884\u8B66\uFF1A\u5230\u671F\u53D6\u6D88 ${subs.cancelAtPeriodEndCount} / 7\u65E5\u5185\u5230\u671F ${subs.expiringSoonCount}` : ""}` : `- **Subscriptions**: ${subs.activeCount} active \xB7 MRR ${mrrText}${subs.cancelAtPeriodEndCount > 0 || subs.expiringSoonCount > 0 ? ` \xB7 Alerts: cancel-at-end ${subs.cancelAtPeriodEndCount} / expiring \u22647d ${subs.expiringSoonCount}` : ""}`);
+  }
+  if (topSources.length > 0) {
+    mdLines.push(isZh ? `- **Top \u83B7\u5BA2\u6765\u6E90**\uFF1A${topSources.map((s) => `${s.label} (${s.visitors} UV${s.paidVisitors > 0 ? `/${s.paidVisitors} \u4ED8` : ""})`).join("\uFF0C")}` : `- **Top Sources**: ${topSources.map((s) => `${s.label} (${s.visitors} UV${s.paidVisitors > 0 ? `/${s.paidVisitors} paid` : ""})`).join(", ")}`);
+  }
+  if (topProducts.length > 0) {
+    mdLines.push(isZh ? `- **Top \u5546\u54C1**\uFF1A${topProducts.map((p) => `${p.name} (${p.paidOrders} \u5355 \xB7 ${p.revenue})`).join("\uFF0C")}` : `- **Top Products**: ${topProducts.map((p) => `${p.name} (${p.paidOrders} orders \xB7 ${p.revenue})`).join(", ")}`);
+  }
+  if (topGoals.length > 0) {
+    mdLines.push(isZh ? `- **\u6838\u5FC3\u76EE\u6807\u8F6C\u5316**\uFF1A${topGoals.map((g) => `${g.action} (${g.visitors} \u4EBA / ${g.events} \u6B21)`).join("\uFF0C")}` : `- **Top Goals**: ${topGoals.map((g) => `${g.action} (${g.visitors} visitors / ${g.events} events)`).join(", ")}`);
+  }
+  if (siteUrl) {
+    mdLines.push("");
+    mdLines.push(`[${isZh ? "\u6253\u5F00\u540E\u53F0\u7EDF\u8BA1\u770B\u677F" : "Open Admin Analytics"}](${siteUrl.replace(/\/+$/, "")}/admin/stats)`);
+  }
+  const statsLink = siteUrl ? `${siteUrl.replace(/\/+$/, "")}/admin/stats` : "";
+  const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#111827;">
+  <h2 style="margin:0 0 8px;font-size:18px;">[${escapeHtml$2(siteName)}] ${input.period === "weekly" ? isZh ? "\u6BCF\u5468\u7ECF\u8425\u7B80\u62A5" : "Weekly Executive Digest" : isZh ? "\u6BCF\u65E5\u7ECF\u8425\u7B80\u62A5" : "Daily Executive Digest"}</h2>
+  <p style="margin:0 0 16px;color:#6b7280;font-size:13px;">${escapeHtml$2(rangeLabel)} \xB7 ${escapeHtml$2(input.timezone)}</p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;">
+    <tr><td style="padding:10px 12px;color:#6b7280;width:130px;">${isZh ? "\u6D41\u91CF UV / PV" : "Traffic UV / PV"}</td><td style="padding:10px 12px;font-weight:600;">${uniqueVisitors} UV (${escapeHtml$2(formatDeltaText(uvComp.deltaPercent, isZh))}) \xB7 ${pageViews} PV \xB7 ${isZh ? "\u8DF3\u51FA\u7387" : "Bounce"} ${insights.quality.bounceRate}%</td></tr>
+    ${insights.commerce.hasCommerceData ? `<tr><td style="padding:10px 12px;color:#6b7280;border-top:1px solid #e5e7eb;">${isZh ? "\u8425\u6536\u4E0E\u51C0\u6536" : "Revenue & Net"}</td><td style="padding:10px 12px;font-weight:600;border-top:1px solid #e5e7eb;">${isZh ? "\u6BDB\u5B9E\u6536" : "Gross"} ${escapeHtml$2(grossText)} (${escapeHtml$2(formatDeltaText(fin.comparisons.revenue.deltaPercent, isZh))}) \xB7 ${isZh ? "\u51C0\u6536" : "Net"} ${escapeHtml$2(netText)} \xB7 ${fin.paidOrders} ${isZh ? "\u5355" : "orders"}</td></tr>` : ""}
+    ${subs.hasSubscriptions ? `<tr><td style="padding:10px 12px;color:#6b7280;border-top:1px solid #e5e7eb;">${isZh ? "\u8BA2\u9605 MRR" : "Subscriptions MRR"}</td><td style="padding:10px 12px;border-top:1px solid #e5e7eb;">${subs.activeCount} ${isZh ? "\u751F\u6548" : "active"} \xB7 MRR ${escapeHtml$2(mrrText)}</td></tr>` : ""}
+    ${topSources.length > 0 ? `<tr><td style="padding:10px 12px;color:#6b7280;border-top:1px solid #e5e7eb;">${isZh ? "Top \u6765\u6E90" : "Top Sources"}</td><td style="padding:10px 12px;border-top:1px solid #e5e7eb;">${escapeHtml$2(topSources.map((s) => `${s.label} (${s.visitors})`).join(" \xB7 "))}</td></tr>` : ""}
+  </table>
+  ${statsLink ? `<p style="margin:18px 0 0;"><a href="${escapeHtml$2(statsLink)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#7c3aed;color:#fff;text-decoration:none;font-weight:600;">${isZh ? "\u67E5\u770B\u5B8C\u6574\u7EDF\u8BA1\u770B\u677F" : "Open Analytics Dashboard"}</a></p>` : ""}
+</div>`;
+  return {
+    period: input.period,
+    periodKey,
+    rangeLabel,
+    siteName,
+    siteUrl,
+    timezone: input.timezone,
+    currency: input.baseCurrency,
+    generatedAt: now.toISOString(),
+    traffic: {
+      pageViews,
+      uniqueVisitors,
+      verifiedVisitors,
+      bounceRate: insights.quality.bounceRate,
+      newUsers: fin.newUsers,
+      visitorsDeltaPercent: uvComp.deltaPercent,
+      pageViewsDeltaPercent: pvComp.deltaPercent
+    },
+    commerce: {
+      hasCommerceData: insights.commerce.hasCommerceData,
+      paidOrders: fin.paidOrders,
+      paidVisitors,
+      conversionRate,
+      aov: fin.aov,
+      grossRevenueByCurrency: fin.grossRevenueByCurrency,
+      refundedByCurrency: fin.refundedByCurrency,
+      netRevenueByCurrency: fin.netRevenueByCurrency,
+      refundCount: fin.refundCount,
+      refundRate: fin.refundRate,
+      revenueDeltaPercent: fin.comparisons.revenue.deltaPercent,
+      gatewayFailures,
+      activeSubscriptions: subs.activeCount,
+      mrrByCurrency: subs.mrrByCurrency,
+      cancelAtPeriodEndSubs: subs.cancelAtPeriodEndCount,
+      expiringSoonSubs: subs.expiringSoonCount
+    },
+    topSources,
+    topProducts,
+    topGoals,
+    deliveryConfig: {
+      configuredEmail,
+      effectiveEmail,
+      webhookRuleCount
+    },
+    markdown: mdLines.join("\n"),
+    html
+  };
+};
+const dispatchStatsDigest = async (input) => {
+  var _a;
+  const dbClient = input.dbClient || db$1;
+  const isZh = !input.locale || String(input.locale).toLowerCase().startsWith("zh");
+  const digest = await buildStatsDigest(input);
+  if (!input.force) {
+    const since48h = new Date((input.now || /* @__PURE__ */ new Date()).getTime() - 48 * 36e5);
+    const recentLogs = await Promise.resolve(
+      dbClient.select({ details: logs.details }).from(logs).where(and(
+        eq(logs.source, STATS_DIGEST_LOG_SOURCE),
+        gte(logs.createdAt, since48h)
+      )).orderBy(desc(logs.createdAt)).limit(30)
+    ).catch(() => []);
+    const alreadySent = recentLogs.some((row) => {
+      if (!row.details) return false;
+      try {
+        const parsed = JSON.parse(String(row.details));
+        return (parsed == null ? void 0 : parsed.periodKey) === digest.periodKey && (parsed.emailDelivered === true || parsed.webhookEmitted === true);
+      } catch {
+        return String(row.details).includes(digest.periodKey);
+      }
+    });
+    if (alreadySent) {
+      return {
+        sent: false,
+        skippedDuplicate: true,
+        periodKey: digest.periodKey,
+        emailDelivered: false,
+        emailRecipient: null,
+        webhookEmitted: false,
+        webhookRulesMatched: digest.deliveryConfig.webhookRuleCount,
+        digest
+      };
+    }
+  }
+  const webhookRulesMatched = digest.deliveryConfig.webhookRuleCount;
+  let webhookEmitted = false;
+  if (input.emitWebhook !== false && webhookRulesMatched > 0) {
+    try {
+      await emitEvent(STATS_DIGEST_EVENT, {
+        period: digest.period,
+        periodKey: digest.periodKey,
+        rangeLabel: digest.rangeLabel,
+        siteName: digest.siteName,
+        traffic: digest.traffic,
+        commerce: digest.commerce,
+        topSources: digest.topSources,
+        topProducts: digest.topProducts,
+        topGoals: digest.topGoals,
+        markdown: digest.markdown
+      }, { waitForAsync: true });
+      webhookEmitted = true;
+    } catch {
+      webhookEmitted = false;
+    }
+  }
+  const emailRecipient = ((_a = input.recipientEmail) == null ? void 0 : _a.trim()) || (input.sendEmail !== false ? digest.deliveryConfig.effectiveEmail : null);
+  let emailDelivered = false;
+  if (input.sendEmail !== false && emailRecipient) {
+    try {
+      const subject = `[${digest.siteName}] ${digest.period === "weekly" ? isZh ? "\u6BCF\u5468\u7ECF\u8425\u7B80\u62A5" : "Weekly Executive Digest" : isZh ? "\u6BCF\u65E5\u7ECF\u8425\u7B80\u62A5" : "Daily Executive Digest"} (${digest.rangeLabel})`;
+      const res = await deliverEmail({
+        to: emailRecipient,
+        subject,
+        html: digest.html,
+        templateCode: "stats_digest"
+      });
+      emailDelivered = Boolean(res == null ? void 0 : res.ok);
+    } catch {
+      emailDelivered = false;
+    }
+  }
+  const deliveredAny = emailDelivered || webhookEmitted;
+  if (deliveredAny) {
+    await logger.info(`[Stats Digest] ${digest.periodKey} dispatched (email=${emailDelivered}, webhook=${webhookEmitted})`, {
+      source: STATS_DIGEST_LOG_SOURCE,
+      details: {
+        period: digest.period,
+        periodKey: digest.periodKey,
+        rangeLabel: digest.rangeLabel,
+        emailDelivered,
+        webhookEmitted
+      }
+    }).catch(() => {
+    });
+  }
+  return {
+    sent: deliveredAny,
+    skippedDuplicate: false,
+    periodKey: digest.periodKey,
+    emailDelivered,
+    emailRecipient,
+    webhookEmitted,
+    webhookRulesMatched,
+    digest
+  };
+};
+
 const RENEWAL_LEAD_DAYS = 3;
 const renewalOrderId = (subscriptionId, periodEnd) => `RN${Math.floor(periodEnd.getTime() / 1e3)}${subscriptionId.replace(/-/g, "").slice(0, 12)}`.toUpperCase();
 const MAX_PER_RUN = 200;
@@ -42620,179 +45535,6 @@ async function uploadTicketAttachment(event, owner) {
   return { url: `/${pathname}` };
 }
 
-const TOPUP_CARRIER_SLUG = "quick-topup";
-const DEFAULT_TOPUP_RULES = {
-  enabled: true,
-  accountingCurrency: "USD",
-  options: {
-    USD: { min: 1, max: 1e4, presets: [10, 50, 100, 200], rate: 1 },
-    CNY: { min: 10, max: 5e4, presets: [50, 100, 500, 1e3], rate: 0.14 }
-  }
-};
-const toFiniteNumber = (value, fallback) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
-const roundMoney = (value) => Math.round(value * 100) / 100;
-const normalizeCurrencyCode = (value) => String(value || "").trim().toUpperCase();
-const normalizeOption = (raw, fallback) => {
-  const min = Math.max(0, toFiniteNumber(raw == null ? void 0 : raw.min, fallback.min));
-  const max = Math.max(min, toFiniteNumber(raw == null ? void 0 : raw.max, fallback.max));
-  const rate = toFiniteNumber(raw == null ? void 0 : raw.rate, fallback.rate);
-  const presets = Array.isArray(raw == null ? void 0 : raw.presets) ? raw.presets.map((item) => toFiniteNumber(item, 0)).filter((item) => item >= min && item <= max) : fallback.presets;
-  return { min, max, presets, rate: rate > 0 ? rate : fallback.rate };
-};
-const fallbackAccountingOnlyOptions = (accountingCurrency) => {
-  const base = DEFAULT_TOPUP_RULES.options[accountingCurrency] || DEFAULT_TOPUP_RULES.options.USD;
-  return { [accountingCurrency]: { ...base, rate: 1 } };
-};
-async function getTopupRules() {
-  var _a;
-  let stored = null;
-  let configuredTheme = "";
-  try {
-    const rows = await db$1.select().from(settings).where(inArray(settings.key, ["topup_rules", "active_theme"]));
-    for (const row of rows) {
-      if (row.key === "topup_rules" && row.value) {
-        stored = JSON.parse(row.value);
-      } else if (row.key === "active_theme" && row.value) {
-        configuredTheme = String(row.value).trim();
-      }
-    }
-  } catch (error) {
-    console.error("[Topup] Failed to read topup_rules setting, falling back to defaults:", error);
-  }
-  const pub = typeof useRuntimeConfig === "function" ? useRuntimeConfig().public : void 0;
-  const activeTheme = resolveActiveTheme(
-    configuredTheme,
-    String((pub == null ? void 0 : pub.apayActiveTheme) || (pub == null ? void 0 : pub.devTheme) || process.env.APAY_ACTIVE_THEME || process.env.APAY_DEV_THEME || "").trim(),
-    storefrontThemes.length > 0 ? storefrontThemes : Object.keys(themeHostConfigs)
-  ) || (storefrontThemes.length === 1 ? storefrontThemes[0] : "");
-  const themeDisablesTopup = Boolean(activeTheme && ((_a = themeHostConfigs[activeTheme]) == null ? void 0 : _a.disableTopup));
-  if (!stored || typeof stored !== "object") {
-    return themeDisablesTopup ? { ...DEFAULT_TOPUP_RULES, enabled: false } : DEFAULT_TOPUP_RULES;
-  }
-  const accountingCurrency = normalizeCurrencyCode(stored.accountingCurrency) || DEFAULT_TOPUP_RULES.accountingCurrency;
-  const defaultsMatchAccounting = accountingCurrency === DEFAULT_TOPUP_RULES.accountingCurrency;
-  const rawOptions = stored.options && typeof stored.options === "object" ? stored.options : {};
-  const options = {};
-  for (const [code, raw] of Object.entries(rawOptions)) {
-    const currency = normalizeCurrencyCode(code);
-    if (!currency) continue;
-    if (currency === accountingCurrency) {
-      const base = normalizeOption(raw, DEFAULT_TOPUP_RULES.options[currency] || DEFAULT_TOPUP_RULES.options.USD);
-      options[currency] = { ...base, rate: 1 };
-      continue;
-    }
-    const hasExplicitRate = toFiniteNumber(raw == null ? void 0 : raw.rate, 0) > 0;
-    if (!hasExplicitRate && !defaultsMatchAccounting) {
-      console.warn(`[Topup] currency ${currency} has no rate under accounting currency ${accountingCurrency}, skipped`);
-      continue;
-    }
-    options[currency] = normalizeOption(raw, DEFAULT_TOPUP_RULES.options[currency] || DEFAULT_TOPUP_RULES.options.USD);
-  }
-  return {
-    enabled: !themeDisablesTopup && stored.enabled !== false,
-    accountingCurrency,
-    // 配置里一个可用币种都没有时的兜底,避免误配置把充值入口整个锁死。
-    // 注意不能无脑回落 DEFAULT_TOPUP_RULES.options:那套汇率是按 USD 记账设计的,
-    // 在别的记账币种下会把上面刚堵住的错算又放回来。记账币种不同时,只保留
-    // 「用本币充值、1:1 到账」——这条无需任何汇率假设,永远是对的。
-    options: Object.keys(options).length > 0 ? options : defaultsMatchAccounting ? DEFAULT_TOPUP_RULES.options : fallbackAccountingOnlyOptions(accountingCurrency)
-  };
-}
-class TopupValidationError extends Error {
-}
-function buildTopupQuote(rules, currencyInput, amountInput, locale = "en") {
-  const messages = locale === "zh" ? {
-    disabled: "\u5145\u503C\u529F\u80FD\u6682\u672A\u5F00\u542F",
-    unsupportedCurrency: (currency2) => `\u4E0D\u652F\u6301\u7684\u5145\u503C\u5E01\u79CD\uFF1A${currency2 || "(\u7A7A)"}`,
-    invalidAmount: "\u5145\u503C\u91D1\u989D\u5FC5\u987B\u4E3A\u6B63\u6570",
-    tooManyDecimals: "\u5145\u503C\u91D1\u989D\u6700\u591A\u652F\u6301 2 \u4F4D\u5C0F\u6570",
-    amountRange: (min, max, currency2) => `\u5145\u503C\u91D1\u989D\u5FC5\u987B\u5728 ${min} \u5230 ${max} ${currency2} \u4E4B\u95F4`,
-    invalidCreditAmount: "\u5230\u8D26\u989D\u5EA6\u65E0\u6548\uFF0C\u8BF7\u68C0\u67E5\u6C47\u7387\u8BBE\u7F6E"
-  } : {
-    disabled: "Top-up is currently disabled",
-    unsupportedCurrency: (currency2) => `Unsupported top-up currency: ${currency2 || "(empty)"}`,
-    invalidAmount: "Top-up amount must be a positive number",
-    tooManyDecimals: "Top-up amount supports at most 2 decimal places",
-    amountRange: (min, max, currency2) => `Top-up amount must be between ${min} and ${max} ${currency2}`,
-    invalidCreditAmount: "Resolved credit amount is invalid, please check the exchange rate setting"
-  };
-  if (!rules.enabled) {
-    throw new TopupValidationError(messages.disabled);
-  }
-  const currency = normalizeCurrencyCode(currencyInput);
-  const option = rules.options[currency];
-  if (!currency || !option) {
-    throw new TopupValidationError(messages.unsupportedCurrency(currency));
-  }
-  const amount = Number(amountInput);
-  if (!Number.isFinite(amount) || amount <= 0) {
-    throw new TopupValidationError(messages.invalidAmount);
-  }
-  const normalizedAmount = roundMoney(amount);
-  if (normalizedAmount !== amount) {
-    throw new TopupValidationError(messages.tooManyDecimals);
-  }
-  if (normalizedAmount < option.min || normalizedAmount > option.max) {
-    throw new TopupValidationError(messages.amountRange(option.min, option.max, currency));
-  }
-  const rechargeAmount = roundMoney(normalizedAmount * option.rate);
-  if (!(rechargeAmount > 0)) {
-    throw new TopupValidationError(messages.invalidCreditAmount);
-  }
-  return {
-    currency,
-    amount: normalizedAmount,
-    rechargeAmount,
-    accountingCurrency: rules.accountingCurrency
-  };
-}
-function resolvePaymentMethodCurrencies(configJson) {
-  if (!configJson || typeof configJson !== "object") return [];
-  return Array.from(new Set([
-    configJson.currency,
-    configJson.sourceCurrency,
-    configJson.priceCurrency,
-    configJson.settlementCurrency
-  ].map(normalizeCurrencyCode).filter(Boolean)));
-}
-function isPaymentMethodCurrencySupported(configJson, orderCurrency) {
-  const supportedCurrencies = resolvePaymentMethodCurrencies(configJson);
-  if (supportedCurrencies.length === 0) return true;
-  return supportedCurrencies.includes(normalizeCurrencyCode(orderCurrency));
-}
-async function ensureTopupCarrierProduct() {
-  const existing = await db$1.select().from(products).where(eq(products.slug, TOPUP_CARRIER_SLUG)).limit(1);
-  if (existing.length > 0) return existing[0];
-  const metaDataObj = {
-    system: true,
-    display_unit: "credits",
-    balance_type: "cash"
-  };
-  try {
-    const inserted = await db$1.insert(products).values({
-      slug: TOPUP_CARRIER_SLUG,
-      name: "Quick Top-up",
-      price: 0,
-      type: "topup",
-      description: "System carrier SKU for quick top-up. Amount is resolved per order.",
-      isActive: false,
-      // D1 需原生对象,本地 SQLite 需字符串(AGENTS §6.A)
-      metaData: process.env.NUXT_HUB_DATABASE ? metaDataObj : JSON.stringify(metaDataObj)
-    }).returning();
-    if (inserted.length > 0) return inserted[0];
-  } catch (error) {
-    console.warn("[Topup] Carrier product insert raced, re-reading:", error);
-  }
-  const reread = await db$1.select().from(products).where(eq(products.slug, TOPUP_CARRIER_SLUG)).limit(1);
-  if (!reread.length) {
-    throw new Error("Failed to provision top-up carrier product");
-  }
-  return reread[0];
-}
-
 function getTopupArchiveVersion(row) {
   var _a, _b;
   return createHash("sha256").update(JSON.stringify([
@@ -43089,6 +45831,126 @@ function getUsernameErrorMessage(errorKey, locale) {
       return isZh ? "\u7528\u6237\u540D\u9700\u4E3A 3\u201332 \u4F4D\u5C0F\u5199\u5B57\u6BCD\u3001\u6570\u5B57\u6216\u5355\u4E2A\u8FDE\u5B57\u7B26\uFF08\u4E0D\u80FD\u4EE5\u8FDE\u5B57\u7B26\u5F00\u5934\u6216\u7ED3\u5C3E\uFF09" : "Username must be 3-32 lowercase letters, digits, or single hyphens without leading/trailing hyphens";
   }
 }
+
+const normalizePathWithoutQuery = (raw) => {
+  if (!raw) return "/";
+  const trimmed = raw.trim();
+  if (!trimmed) return "/";
+  const qIndex = trimmed.indexOf("?");
+  const base = qIndex >= 0 ? trimmed.slice(0, qIndex) : trimmed;
+  return base || "/";
+};
+const toPercent = (value, total) => total > 0 ? Number((100 * value / total).toFixed(1)) : 0;
+const toEpochMs = (value) => {
+  if (value instanceof Date) return value.getTime();
+  return new Date(toIsoTimestamp(value)).getTime();
+};
+const buildDropoffFeedbackReport = (rows) => {
+  var _a;
+  const frictionVisitorIds = /* @__PURE__ */ new Set();
+  const feedbackVisitorIds = /* @__PURE__ */ new Set();
+  const handoffVisitorIds = /* @__PURE__ */ new Set();
+  const frictionActionMap = /* @__PURE__ */ new Map();
+  const frictionPathMap = /* @__PURE__ */ new Map();
+  const reasonMap = /* @__PURE__ */ new Map();
+  let frictionEvents = 0;
+  let feedbackSubmissions = 0;
+  let supportHandoffs = 0;
+  const validRecent = [];
+  for (const row of rows) {
+    const action = ((_a = row.eventAction) == null ? void 0 : _a.trim()) || "";
+    if (!action) continue;
+    if (row.eventName === FUNNEL_FRICTION_EVENT && isFunnelFrictionAction(action)) {
+      frictionEvents += 1;
+      frictionVisitorIds.add(row.visitorId);
+      validRecent.push(row);
+      let actionBucket = frictionActionMap.get(action);
+      if (!actionBucket) {
+        actionBucket = { events: 0, visitors: /* @__PURE__ */ new Set() };
+        frictionActionMap.set(action, actionBucket);
+      }
+      actionBucket.events += 1;
+      actionBucket.visitors.add(row.visitorId);
+      const normalizedPath = normalizePathWithoutQuery(row.path);
+      let pathBucket = frictionPathMap.get(normalizedPath);
+      if (!pathBucket) {
+        pathBucket = { events: 0, visitors: /* @__PURE__ */ new Set(), actions: /* @__PURE__ */ new Map() };
+        frictionPathMap.set(normalizedPath, pathBucket);
+      }
+      pathBucket.events += 1;
+      pathBucket.visitors.add(row.visitorId);
+      pathBucket.actions.set(action, (pathBucket.actions.get(action) || 0) + 1);
+      continue;
+    }
+    if (row.eventName === DROPOFF_FEEDBACK_EVENT) {
+      if (action === DROPOFF_FEEDBACK_ESCALATION_ACTION) {
+        supportHandoffs += 1;
+        handoffVisitorIds.add(row.visitorId);
+        validRecent.push(row);
+        continue;
+      }
+      if (isDropoffFeedbackReason(action)) {
+        feedbackSubmissions += 1;
+        feedbackVisitorIds.add(row.visitorId);
+        validRecent.push(row);
+        let reasonBucket = reasonMap.get(action);
+        if (!reasonBucket) {
+          reasonBucket = { count: 0, visitors: /* @__PURE__ */ new Set() };
+          reasonMap.set(action, reasonBucket);
+        }
+        reasonBucket.count += 1;
+        reasonBucket.visitors.add(row.visitorId);
+      }
+    }
+  }
+  const frictionsByAction = [...frictionActionMap.entries()].map(([action, item]) => ({
+    action,
+    events: item.events,
+    visitors: item.visitors.size
+  })).sort((a, b) => b.events - a.events || b.visitors - a.visitors || a.action.localeCompare(b.action));
+  const frictionsByPath = [...frictionPathMap.entries()].map(([path, item]) => {
+    var _a2;
+    const topAction = ((_a2 = [...item.actions.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]) == null ? void 0 : _a2[0]) || "";
+    return {
+      path,
+      events: item.events,
+      visitors: item.visitors.size,
+      topAction
+    };
+  }).sort((a, b) => b.events - a.events || b.visitors - a.visitors || a.path.localeCompare(b.path)).slice(0, 10);
+  const reasons = [...reasonMap.entries()].map(([reason, item]) => ({
+    reason,
+    count: item.count,
+    visitors: item.visitors.size,
+    percentage: toPercent(item.count, feedbackSubmissions)
+  })).sort((a, b) => b.count - a.count || b.visitors - a.visitors || a.reason.localeCompare(b.reason));
+  const recent = [...validRecent].sort((a, b) => toEpochMs(b.createdAt) - toEpochMs(a.createdAt) || b.id - a.id).slice(0, 12).map((row) => ({
+    id: row.id,
+    eventName: row.eventName,
+    action: row.eventAction || "",
+    path: normalizePathWithoutQuery(row.path),
+    visitorId: row.visitorId,
+    userId: row.userId,
+    deviceType: row.deviceType,
+    country: row.country,
+    createdAt: toIsoTimestamp(row.createdAt)
+  }));
+  return {
+    summary: {
+      frictionEvents,
+      frictionVisitors: frictionVisitorIds.size,
+      feedbackSubmissions,
+      feedbackVisitors: feedbackVisitorIds.size,
+      supportHandoffs,
+      supportHandoffVisitors: handoffVisitorIds.size,
+      responseRate: toPercent(feedbackVisitorIds.size, frictionVisitorIds.size)
+    },
+    frictionsByAction,
+    frictionsByPath,
+    reasons,
+    recent
+  };
+};
 
 const listColumns = {
   id: visitorDayFacts.id,
@@ -45324,6 +48186,7 @@ const writeRecord = (record) => {
   return task;
 };
 const isPageNotFound = (statusCode, path) => statusCode === 404 && Boolean(path) && !path.startsWith("/api/");
+const isUnauthenticatedAdminSessionProbe = (statusCode, method, path) => statusCode === 401 && method === "GET" && path === "/api/admin/session";
 const _fHVcAIYVyz3lqdAeDAb6MyFq56VRk_3EaTK9x1lY4 = defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook("request", (event) => {
     event.context.requestId = crypto.randomUUID();
@@ -45338,9 +48201,10 @@ const _fHVcAIYVyz3lqdAeDAb6MyFq56VRk_3EaTK9x1lY4 = defineNitroPlugin((nitroApp) 
     if (path && SKIPPED_PREFIXES.some((prefix) => path.startsWith(prefix))) return;
     const fields = errorRecord(error);
     const statusCode = Number((fields == null ? void 0 : fields.statusCode) || (fields == null ? void 0 : fields.status) || 500);
-    if (isPageNotFound(statusCode, path)) return;
-    const requestId = String((event == null ? void 0 : event.context.requestId) || crypto.randomUUID());
     const method = event ? getMethod(event).toUpperCase() : null;
+    if (isPageNotFound(statusCode, path)) return;
+    if (isUnauthenticatedAdminSessionProbe(statusCode, method, path)) return;
+    const requestId = String((event == null ? void 0 : event.context.requestId) || crypto.randomUUID());
     const record = {
       at: (/* @__PURE__ */ new Date()).toISOString(),
       requestId,
@@ -45539,7 +48403,7 @@ const assets = {
     "type": "text/plain; charset=utf-8",
     "encoding": null,
     "etag": "\"1804-sOMjHyBLL6jBmKsCgJ1iAsrtHds\"",
-    "mtime": "2026-12-20T10:26:01.503Z",
+    "mtime": "2026-12-23T06:18:22.624Z",
     "size": 6148,
     "path": "../public/.DS_Store"
   },
@@ -45547,7 +48411,7 @@ const assets = {
     "type": "text/plain; charset=utf-8",
     "encoding": "br",
     "etag": "\"b6-day/H31ZPBKIW+ESgCv32u5e3J4\"",
-    "mtime": "2026-12-20T10:26:01.522Z",
+    "mtime": "2026-12-23T06:18:22.644Z",
     "size": 182,
     "path": "../public/.DS_Store.br"
   },
@@ -45555,99 +48419,75 @@ const assets = {
     "type": "text/plain; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"e5-CZo+jrc0Uech2PhUE9r/m9jOrUA\"",
-    "mtime": "2026-12-20T10:26:01.522Z",
+    "mtime": "2026-12-23T06:18:22.644Z",
     "size": 229,
     "path": "../public/.DS_Store.gz"
-  },
-  "/favicon.svg": {
-    "type": "image/svg+xml",
-    "etag": "\"217-4Q9KHDlA1Qqh0lkBjTdABfOO6eI\"",
-    "mtime": "2026-12-20T10:26:01.503Z",
-    "size": 535,
-    "path": "../public/favicon.svg"
   },
   "/logo.svg": {
     "type": "image/svg+xml",
     "etag": "\"217-4Q9KHDlA1Qqh0lkBjTdABfOO6eI\"",
-    "mtime": "2026-12-20T10:26:01.503Z",
+    "mtime": "2026-12-23T06:18:22.624Z",
     "size": 535,
     "path": "../public/logo.svg"
   },
-  "/_nuxt/-BrVZ5fJ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1de3-XKZw/F5ADzmITlVOl2iCNkEw5xg\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
-    "size": 7651,
-    "path": "../public/_nuxt/-BrVZ5fJ.js"
+  "/favicon.svg": {
+    "type": "image/svg+xml",
+    "etag": "\"217-4Q9KHDlA1Qqh0lkBjTdABfOO6eI\"",
+    "mtime": "2026-12-23T06:18:22.624Z",
+    "size": 535,
+    "path": "../public/favicon.svg"
   },
-  "/_nuxt/-BrVZ5fJ.js.br": {
+  "/_nuxt/0IPiV5n2.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"c3-yocUhbTHCCCvtjdfpt5KQPORAvI\"",
+    "mtime": "2026-12-23T06:18:22.609Z",
+    "size": 195,
+    "path": "../public/_nuxt/0IPiV5n2.js"
+  },
+  "/_nuxt/3Hz-Fa2V.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"244-ojZPvIaBwIWym5zRn/YF3HY2gzg\"",
+    "mtime": "2026-12-23T06:18:22.609Z",
+    "size": 580,
+    "path": "../public/_nuxt/3Hz-Fa2V.js"
+  },
+  "/_nuxt/41eSZoaB.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"a63-1YHpcEIyhrsN+4D1GSTJO2/Exco\"",
-    "mtime": "2026-12-20T10:26:01.528Z",
-    "size": 2659,
-    "path": "../public/_nuxt/-BrVZ5fJ.js.br"
+    "etag": "\"21da-CFlLxovJUC4SK1ujamTOYEzxGUw\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 8666,
+    "path": "../public/_nuxt/41eSZoaB.js.br"
   },
-  "/_nuxt/-BrVZ5fJ.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"bcc-TEF9fZVCYw1QFSpKTQgvnOlv6sw\"",
-    "mtime": "2026-12-20T10:26:01.522Z",
-    "size": 3020,
-    "path": "../public/_nuxt/-BrVZ5fJ.js.gz"
-  },
-  "/_nuxt/0aIb2HVp.js": {
+  "/_nuxt/41eSZoaB.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"a0b-7K3eVHagLgG7s9YaA3ljhsIkaxc\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 2571,
-    "path": "../public/_nuxt/0aIb2HVp.js"
-  },
-  "/_nuxt/0aIb2HVp.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"3f8-4dARxxKYhtXReGKqJqDb0GglnUI\"",
-    "mtime": "2026-12-20T10:26:01.525Z",
-    "size": 1016,
-    "path": "../public/_nuxt/0aIb2HVp.js.br"
-  },
-  "/_nuxt/0aIb2HVp.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"476-j4QqyvXAMRDIh2GdhjHkZ6cZyys\"",
-    "mtime": "2026-12-20T10:26:01.522Z",
-    "size": 1142,
-    "path": "../public/_nuxt/0aIb2HVp.js.gz"
-  },
-  "/_nuxt/1Tjc-ePR.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"296-IbQ6XBqEUrp7Qh7T27SOfzsxDF4\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 662,
-    "path": "../public/_nuxt/1Tjc-ePR.js"
+    "etag": "\"8505-vopp/ltPxdpHB+nUT2xTCO6LJcU\"",
+    "mtime": "2026-12-23T06:18:22.609Z",
+    "size": 34053,
+    "path": "../public/_nuxt/41eSZoaB.js"
   },
   "/_nuxt/5LAR6v8l.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"c19-zpkCzT8trflCoj7HYtSx6UMKhTw\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
+    "mtime": "2026-12-23T06:18:22.609Z",
     "size": 3097,
     "path": "../public/_nuxt/5LAR6v8l.js"
   },
-  "/_nuxt/1Oa7wolp.js": {
+  "/_nuxt/41eSZoaB.js.gz": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"361-kCCoiXkGu8pp4raME9Y5dcN9A3A\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 865,
-    "path": "../public/_nuxt/1Oa7wolp.js"
+    "encoding": "gzip",
+    "etag": "\"270a-EAN8UiNz/sPHT78Ns/ZFioIeaUk\"",
+    "mtime": "2026-12-23T06:18:22.645Z",
+    "size": 9994,
+    "path": "../public/_nuxt/41eSZoaB.js.gz"
   },
   "/_nuxt/5LAR6v8l.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"356-/eAB6ovLzz9n59Xb31ZuBp7ubQk\"",
-    "mtime": "2026-12-20T10:26:01.525Z",
+    "mtime": "2026-12-23T06:18:22.666Z",
     "size": 854,
     "path": "../public/_nuxt/5LAR6v8l.js.br"
   },
@@ -45655,15 +48495,23 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"3ad-ay3vPeaVci3iTI2i7YOjdlD/SWI\"",
-    "mtime": "2026-12-20T10:26:01.522Z",
+    "mtime": "2026-12-23T06:18:22.644Z",
     "size": 941,
     "path": "../public/_nuxt/5LAR6v8l.js.gz"
+  },
+  "/_nuxt/5sKH0RGn.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"848-2ZhpxnYPE5hUyVg6GGAufewhSJc\"",
+    "mtime": "2026-12-23T06:18:22.609Z",
+    "size": 2120,
+    "path": "../public/_nuxt/5sKH0RGn.js"
   },
   "/_nuxt/5sKH0RGn.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"352-Zg/BrnEBbVkghE7KAbxuxukZVQc\"",
-    "mtime": "2026-12-20T10:26:01.522Z",
+    "mtime": "2026-12-23T06:18:22.666Z",
     "size": 850,
     "path": "../public/_nuxt/5sKH0RGn.js.br"
   },
@@ -45671,356 +48519,537 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"3d7-F+OcZwL85bXSEH4OiIof41lzwP4\"",
-    "mtime": "2026-12-20T10:26:01.522Z",
+    "mtime": "2026-12-23T06:18:22.644Z",
     "size": 983,
     "path": "../public/_nuxt/5sKH0RGn.js.gz"
   },
-  "/_nuxt/9daozjMr.js": {
+  "/_nuxt/5tLkNAtm.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"29d-lmFLtYoSCXq1Y5xOVhPbKCFyOOQ\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 669,
-    "path": "../public/_nuxt/9daozjMr.js"
+    "etag": "\"2e8-AK4h0ZJ4Kaefapuz3rYWCZU9ag0\"",
+    "mtime": "2026-12-23T06:18:22.609Z",
+    "size": 744,
+    "path": "../public/_nuxt/5tLkNAtm.js"
   },
-  "/_nuxt/B3tGUTpb.js.br": {
+  "/_nuxt/61dFCEe0.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"ad6-ruZBIgmeHkLJ64inGgOg1hGXkug\"",
-    "mtime": "2026-12-20T10:26:01.538Z",
-    "size": 2774,
-    "path": "../public/_nuxt/B3tGUTpb.js.br"
+    "etag": "\"296-QP79FjEMmRBlrR5JXFJzzfX719M\"",
+    "mtime": "2026-12-23T06:18:22.609Z",
+    "size": 662,
+    "path": "../public/_nuxt/61dFCEe0.js"
   },
-  "/_nuxt/B3tGUTpb.js": {
+  "/_nuxt/B-5BDzCZ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"207c-QhlQqqztFeAzE9vg1mhAxkO3VsA\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 8316,
-    "path": "../public/_nuxt/B3tGUTpb.js"
+    "etag": "\"1778-kuBn/ZY49QGk38W1/ezomin4n8M\"",
+    "mtime": "2026-12-23T06:18:22.609Z",
+    "size": 6008,
+    "path": "../public/_nuxt/B-5BDzCZ.js"
   },
-  "/_nuxt/B3tGUTpb.js.gz": {
+  "/_nuxt/B-5BDzCZ.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"c21-UoyHLB14WOjpM8kbRR0mI41WTmc\"",
-    "mtime": "2026-12-20T10:26:01.525Z",
-    "size": 3105,
-    "path": "../public/_nuxt/B3tGUTpb.js.gz"
+    "etag": "\"68b-C+Qcg4tGRio4ZbULm/jYduiKlTg\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 1675,
+    "path": "../public/_nuxt/B-5BDzCZ.js.gz"
   },
-  "/_nuxt/5sKH0RGn.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"848-2ZhpxnYPE5hUyVg6GGAufewhSJc\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 2120,
-    "path": "../public/_nuxt/5sKH0RGn.js"
-  },
-  "/_nuxt/B4U6dtU_.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"275-ELMvcgJirUSMUEeQkl4HDxuydvE\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 629,
-    "path": "../public/_nuxt/B4U6dtU_.js"
-  },
-  "/_nuxt/B6stUW7k.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"d01-u31RW9QcXO1gZNAKzrlP9A3OPbE\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 3329,
-    "path": "../public/_nuxt/B6stUW7k.js"
-  },
-  "/_nuxt/B6stUW7k.js.br": {
+  "/_nuxt/B-5BDzCZ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"46f-+almdBq/iDH3mOczfclSMOi3gJ4\"",
-    "mtime": "2026-12-20T10:26:01.525Z",
-    "size": 1135,
-    "path": "../public/_nuxt/B6stUW7k.js.br"
+    "etag": "\"593-vXElUBwyR1ir6hwEKV9herHRF6g\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 1427,
+    "path": "../public/_nuxt/B-5BDzCZ.js.br"
   },
-  "/_nuxt/B6stUW7k.js.gz": {
+  "/_nuxt/B-5zI_Ko.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"14fc-RPpXdOwL3NsAoZKB1WUlNG3X2Ok\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 5372,
+    "path": "../public/_nuxt/B-5zI_Ko.js"
+  },
+  "/_nuxt/B-5zI_Ko.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6e8-51eV5b1zqEiHJJyxqM6thCurMCA\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 1768,
+    "path": "../public/_nuxt/B-5zI_Ko.js.br"
+  },
+  "/_nuxt/B-5zI_Ko.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"51b-C+D6dFUuu8L8MAXaGCeippHKF3c\"",
-    "mtime": "2026-12-20T10:26:01.525Z",
-    "size": 1307,
-    "path": "../public/_nuxt/B6stUW7k.js.gz"
+    "etag": "\"7a5-k9ErAaGBHdnKntsk1ucEKCZ5SC0\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 1957,
+    "path": "../public/_nuxt/B-5zI_Ko.js.gz"
+  },
+  "/_nuxt/B-bhRhuU.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"88a9-hdbYSAGOVZY9HiyEoo9lL0CvlIQ\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 34985,
+    "path": "../public/_nuxt/B-bhRhuU.js"
+  },
+  "/_nuxt/B-bhRhuU.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"26c0-ZuM5g07mT4rpKwzHAuZ4wCO9gvA\"",
+    "mtime": "2026-12-23T06:18:22.669Z",
+    "size": 9920,
+    "path": "../public/_nuxt/B-bhRhuU.js.br"
+  },
+  "/_nuxt/B-bhRhuU.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2f5d-iPW8+GcFO1TIZCRO1Px4DnAS4B8\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 12125,
+    "path": "../public/_nuxt/B-bhRhuU.js.gz"
+  },
+  "/_nuxt/B3mOGzmJ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"64e-X0i3BT2t1K5sgfCBUUEAjmOa5Gs\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 1614,
+    "path": "../public/_nuxt/B3mOGzmJ.js"
+  },
+  "/_nuxt/B3mOGzmJ.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2fb-J/WK3IHFnjp69tCMB6fgA5KDZGU\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 763,
+    "path": "../public/_nuxt/B3mOGzmJ.js.br"
+  },
+  "/_nuxt/B3mOGzmJ.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"366-AihEXI2jXyUlp0PEqXkE+8pzWbw\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 870,
+    "path": "../public/_nuxt/B3mOGzmJ.js.gz"
+  },
+  "/_nuxt/B3nl6iN7.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"8d38-bYRl4JF60Ym9INJgozQTXnDGtpQ\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 36152,
+    "path": "../public/_nuxt/B3nl6iN7.js"
+  },
+  "/_nuxt/B3nl6iN7.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1c65-4IlsvtdBPwehLYMmYs+ZER12PLQ\"",
+    "mtime": "2026-12-23T06:18:22.678Z",
+    "size": 7269,
+    "path": "../public/_nuxt/B3nl6iN7.js.br"
+  },
+  "/_nuxt/B3nl6iN7.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2112-RHVhHa3soLN5Mtun9AFRHMruvqg\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 8466,
+    "path": "../public/_nuxt/B3nl6iN7.js.gz"
+  },
+  "/_nuxt/B55K_OSB.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"10566-y5vvv7vbsMhvLtGiTXCSLdS3rik\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 66918,
+    "path": "../public/_nuxt/B55K_OSB.js"
+  },
+  "/_nuxt/B55K_OSB.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"36a9-hPOc/01KuVnaJJRP71k9J3CTiYk\"",
+    "mtime": "2026-12-23T06:18:22.697Z",
+    "size": 13993,
+    "path": "../public/_nuxt/B55K_OSB.js.br"
+  },
+  "/_nuxt/B55K_OSB.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3f30-HSqkGC7xu8goFTgdKwZR9T3m46s\"",
+    "mtime": "2026-12-23T06:18:22.666Z",
+    "size": 16176,
+    "path": "../public/_nuxt/B55K_OSB.js.gz"
+  },
+  "/_nuxt/B6qNyMW-.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"4fe3-B5G6vLM4rWth3UE80sfH9LgS0cw\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 20451,
+    "path": "../public/_nuxt/B6qNyMW-.js"
+  },
+  "/_nuxt/B6qNyMW-.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"16ef-HeJXJUeuWWt2L+TgBjwt60WJB1I\"",
+    "mtime": "2026-12-23T06:18:22.681Z",
+    "size": 5871,
+    "path": "../public/_nuxt/B6qNyMW-.js.br"
+  },
+  "/_nuxt/B6qNyMW-.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1b31-ZeLxVV2rtmukPgJ8Uh418zf6y24\"",
+    "mtime": "2026-12-23T06:18:22.669Z",
+    "size": 6961,
+    "path": "../public/_nuxt/B6qNyMW-.js.gz"
+  },
+  "/_nuxt/B8eBbBj0.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"149-vx2NH+BihhysBWZrga9C18jstL4\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 329,
+    "path": "../public/_nuxt/B8eBbBj0.js"
   },
   "/_nuxt/B9YiPGaX.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"1de-wOvU4uit/xF76RZUA5Q56vND9kU\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
+    "mtime": "2026-12-23T06:18:22.610Z",
     "size": 478,
     "path": "../public/_nuxt/B9YiPGaX.js"
   },
-  "/_nuxt/BAElRdqz.js": {
+  "/_nuxt/B9xMkj5E.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"5414-qaKkmur5VvyGc/PPPJHy2e6RkSc\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 21524,
-    "path": "../public/_nuxt/BAElRdqz.js"
+    "etag": "\"1984-mQHzxTfPYLb6DB2g/X/eTo8i3mg\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 6532,
+    "path": "../public/_nuxt/B9xMkj5E.js"
   },
-  "/_nuxt/BAElRdqz.js.br": {
+  "/_nuxt/B9xMkj5E.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"146f-fL3uLeWgwjx3DA9HR7Ih6FQFLCA\"",
-    "mtime": "2026-12-20T10:26:01.538Z",
-    "size": 5231,
-    "path": "../public/_nuxt/BAElRdqz.js.br"
+    "etag": "\"7f0-zKIvXo4K4evpt+VIJKdC6ZP3tJY\"",
+    "mtime": "2026-12-23T06:18:22.678Z",
+    "size": 2032,
+    "path": "../public/_nuxt/B9xMkj5E.js.br"
   },
-  "/_nuxt/BAElRdqz.js.gz": {
+  "/_nuxt/B9xMkj5E.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"175f-eSjMGUkiWhBgpta6QBuHiIyvDJQ\"",
-    "mtime": "2026-12-20T10:26:01.525Z",
-    "size": 5983,
-    "path": "../public/_nuxt/BAElRdqz.js.gz"
+    "etag": "\"925-qat8O0dvVyE7rCSf0+FF2M17fXc\"",
+    "mtime": "2026-12-23T06:18:22.678Z",
+    "size": 2341,
+    "path": "../public/_nuxt/B9xMkj5E.js.gz"
   },
-  "/_nuxt/BAI4DCkU.js": {
+  "/_nuxt/BBZUjyFV.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1a0-0OKd4AQmuuAbhZVeNOmyEnN4+1o\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 416,
+    "path": "../public/_nuxt/BBZUjyFV.js"
+  },
+  "/_nuxt/BC0TIN4i.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"6410-vNf3MspbhBs3SHY6hTIa5brT42Y\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 25616,
-    "path": "../public/_nuxt/BAI4DCkU.js"
+    "etag": "\"1ea6-idycOXq49VXbB/fbD2A4XlKjED4\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 7846,
+    "path": "../public/_nuxt/BC0TIN4i.js"
   },
-  "/_nuxt/BAI4DCkU.js.br": {
+  "/_nuxt/BC0TIN4i.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"17b1-/KJsmvrLwNb6bYMDCBPrMj6sjpY\"",
-    "mtime": "2026-12-20T10:26:01.546Z",
-    "size": 6065,
-    "path": "../public/_nuxt/BAI4DCkU.js.br"
+    "etag": "\"69a-2Fjp8ZKmzCrzPsiJx9wwXmiML/8\"",
+    "mtime": "2026-12-23T06:18:22.678Z",
+    "size": 1690,
+    "path": "../public/_nuxt/BC0TIN4i.js.br"
   },
-  "/_nuxt/BAI4DCkU.js.gz": {
+  "/_nuxt/BC0TIN4i.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1b37-uzMMZctXHCK6LmLOskMagV2K5zQ\"",
-    "mtime": "2026-12-20T10:26:01.538Z",
-    "size": 6967,
-    "path": "../public/_nuxt/BAI4DCkU.js.gz"
+    "etag": "\"8d0-r+tCknh6d0eu+xkgyZtLzRdYTGc\"",
+    "mtime": "2026-12-23T06:18:22.678Z",
+    "size": 2256,
+    "path": "../public/_nuxt/BC0TIN4i.js.gz"
   },
-  "/_nuxt/BBHC47zn.js": {
+  "/_nuxt/BDuvc1Md.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"17cc-82c8pbsuoqHPofH2xSzFNg6nMis\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 6092,
-    "path": "../public/_nuxt/BBHC47zn.js"
-  },
-  "/_nuxt/BBHC47zn.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"9a7-vV/HAbXMznCDj5DKBusv/Lyvx9c\"",
-    "mtime": "2026-12-20T10:26:01.538Z",
-    "size": 2471,
-    "path": "../public/_nuxt/BBHC47zn.js.gz"
-  },
-  "/_nuxt/BCNl_01Z.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"4027-m1hye1XG5/fnoFB7PeY17v5viKE\"",
-    "mtime": "2026-12-20T10:26:01.482Z",
-    "size": 16423,
-    "path": "../public/_nuxt/BCNl_01Z.js"
-  },
-  "/_nuxt/BCNl_01Z.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"e53-oz4Uom7DMJvuLXWsGzRg2wm1TBU\"",
-    "mtime": "2026-12-20T10:26:01.546Z",
-    "size": 3667,
-    "path": "../public/_nuxt/BCNl_01Z.js.br"
-  },
-  "/_nuxt/BCNl_01Z.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"108b-yU15Uz3wWyuVejC4Z0/FmyHJqf8\"",
-    "mtime": "2026-12-20T10:26:01.538Z",
-    "size": 4235,
-    "path": "../public/_nuxt/BCNl_01Z.js.gz"
-  },
-  "/_nuxt/BBHC47zn.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8ab-1sEO2ImB+UfM/fHTXz26LFoUF/A\"",
-    "mtime": "2026-12-20T10:26:01.538Z",
-    "size": 2219,
-    "path": "../public/_nuxt/BBHC47zn.js.br"
-  },
-  "/_nuxt/BIvlE8-G.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"c5b7-m8n5Hzor9mXDz3bEB4qvvwaB6Tk\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 50615,
-    "path": "../public/_nuxt/BIvlE8-G.js"
-  },
-  "/_nuxt/BIvlE8-G.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2673-rF/qc3I7F9g0H5hCA0+AGdsjb6o\"",
-    "mtime": "2026-12-20T10:26:01.565Z",
-    "size": 9843,
-    "path": "../public/_nuxt/BIvlE8-G.js.br"
-  },
-  "/_nuxt/BIvlE8-G.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2b0c-XYbr/qwDQyg7UJOds23oBqw8iMc\"",
-    "mtime": "2026-12-20T10:26:01.538Z",
-    "size": 11020,
-    "path": "../public/_nuxt/BIvlE8-G.js.gz"
-  },
-  "/_nuxt/BJr7bZHX.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"64e-5TxOkDDC1T7wyuGr6jtn6OnrMks\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 1614,
-    "path": "../public/_nuxt/BJr7bZHX.js"
-  },
-  "/_nuxt/BJr7bZHX.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2fc-QRn/wPzgGTihL3SQt7/zTdEz3yI\"",
-    "mtime": "2026-12-20T10:26:01.543Z",
-    "size": 764,
-    "path": "../public/_nuxt/BJr7bZHX.js.br"
-  },
-  "/_nuxt/BJr7bZHX.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"366-Z0iuqjnf9MfNwe7AluZL1CBWbFI\"",
-    "mtime": "2026-12-20T10:26:01.543Z",
-    "size": 870,
-    "path": "../public/_nuxt/BJr7bZHX.js.gz"
-  },
-  "/_nuxt/BLWLx29Q.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2891-l2pCyO64R8sT0UceAlLWXgcjPxQ\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
+    "etag": "\"2891-SwjfvH3nSW+Ot7JgXxIxTYH3hys\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
     "size": 10385,
-    "path": "../public/_nuxt/BLWLx29Q.js"
+    "path": "../public/_nuxt/BDuvc1Md.js"
   },
-  "/_nuxt/BLWLx29Q.js.br": {
+  "/_nuxt/BDuvc1Md.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"9bd-8Yx3ImpmE0MHGKEK0s5zfBV91ME\"",
-    "mtime": "2026-12-20T10:26:01.550Z",
-    "size": 2493,
-    "path": "../public/_nuxt/BLWLx29Q.js.br"
+    "etag": "\"9b5-L4lImwnqhKzXrAw0P/egzdxGooQ\"",
+    "mtime": "2026-12-23T06:18:22.683Z",
+    "size": 2485,
+    "path": "../public/_nuxt/BDuvc1Md.js.br"
   },
-  "/_nuxt/BLWLx29Q.js.gz": {
+  "/_nuxt/BDuvc1Md.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"ae9-Go7XyKbNM03nl5m96euwIkv+tCE\"",
-    "mtime": "2026-12-20T10:26:01.545Z",
-    "size": 2793,
-    "path": "../public/_nuxt/BLWLx29Q.js.gz"
+    "etag": "\"aeb-ggEaF830vUxYgXYqil88nwFbHwc\"",
+    "mtime": "2026-12-23T06:18:22.678Z",
+    "size": 2795,
+    "path": "../public/_nuxt/BDuvc1Md.js.gz"
   },
-  "/_nuxt/BPVO78B3.js": {
+  "/_nuxt/BFBFDjGG.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"312a-py3w+IG/JvVHJpJot5FVbfs3ltg\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 12586,
-    "path": "../public/_nuxt/BPVO78B3.js"
+    "etag": "\"17d1-bzHdoU7Zv9vPZ5nEYmQfxR3VHOQ\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 6097,
+    "path": "../public/_nuxt/BFBFDjGG.js"
   },
-  "/_nuxt/BPVO78B3.js.br": {
+  "/_nuxt/BFBFDjGG.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"109f-vQDAOuXFHLwj7jLoU5f5itU8C3c\"",
-    "mtime": "2026-12-20T10:26:01.554Z",
-    "size": 4255,
-    "path": "../public/_nuxt/BPVO78B3.js.br"
+    "etag": "\"8ae-+9NKSAFWMriIdOcTpUtPRb8yfbk\"",
+    "mtime": "2026-12-23T06:18:22.684Z",
+    "size": 2222,
+    "path": "../public/_nuxt/BFBFDjGG.js.br"
   },
-  "/_nuxt/BPVO78B3.js.gz": {
+  "/_nuxt/BFmnfqvt.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"201-H2zBb2ivpJDJCUwZrJiw8rsaEeE\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 513,
+    "path": "../public/_nuxt/BFmnfqvt.js"
+  },
+  "/_nuxt/BFBFDjGG.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"123e-wY6vTzD4GhapK2VVhCSgOMuQIlg\"",
-    "mtime": "2026-12-20T10:26:01.546Z",
-    "size": 4670,
-    "path": "../public/_nuxt/BPVO78B3.js.gz"
+    "etag": "\"9aa-EFrgpufnallcHegxgNwJTsOx/Nc\"",
+    "mtime": "2026-12-23T06:18:22.681Z",
+    "size": 2474,
+    "path": "../public/_nuxt/BFBFDjGG.js.gz"
   },
-  "/_nuxt/BSbXHtRd.js": {
+  "/_nuxt/BGqI365k.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1c115-69T8FlXRbsx8nuH1r/jHni79Ir8\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 114965,
-    "path": "../public/_nuxt/BSbXHtRd.js"
+    "etag": "\"2e88-jSvkgBMEPQ8iWKQbRlc7RiN5iwc\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 11912,
+    "path": "../public/_nuxt/BGqI365k.js"
   },
-  "/_nuxt/BSbXHtRd.js.br": {
+  "/_nuxt/BGqI365k.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"610c-BEDfKeg94duNb6+LnfZoqkNRO70\"",
-    "mtime": "2026-12-20T10:26:01.629Z",
-    "size": 24844,
-    "path": "../public/_nuxt/BSbXHtRd.js.br"
+    "etag": "\"c8e-fyPAIDUTlPMtUus5I7AlARiw+Zg\"",
+    "mtime": "2026-12-23T06:18:22.697Z",
+    "size": 3214,
+    "path": "../public/_nuxt/BGqI365k.js.br"
   },
-  "/_nuxt/BSbXHtRd.js.gz": {
+  "/_nuxt/BGqI365k.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"7790-ADQ9GRgED26oo1E+oHECAebWI0E\"",
-    "mtime": "2026-12-20T10:26:01.554Z",
-    "size": 30608,
-    "path": "../public/_nuxt/BSbXHtRd.js.gz"
+    "etag": "\"e05-ovwOfze1PLtRaX5otWhdZAq5QpA\"",
+    "mtime": "2026-12-23T06:18:22.683Z",
+    "size": 3589,
+    "path": "../public/_nuxt/BGqI365k.js.gz"
   },
-  "/_nuxt/BSsSaAKr.js.br": {
+  "/_nuxt/BHNHqMVQ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"7ad-/h+ZT69KjmGXva0URgrw3bMJS5M\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 1965,
+    "path": "../public/_nuxt/BHNHqMVQ.js"
+  },
+  "/_nuxt/BHNHqMVQ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"51e-XN4Rj6APSF4WLMJCGFwnp3TK66w\"",
-    "mtime": "2026-12-20T10:26:01.554Z",
-    "size": 1310,
-    "path": "../public/_nuxt/BSsSaAKr.js.br"
+    "etag": "\"1d8-2vxrq1ehmuOKuBtihbJmUxUI82Q\"",
+    "mtime": "2026-12-23T06:18:22.683Z",
+    "size": 472,
+    "path": "../public/_nuxt/BHNHqMVQ.js.br"
+  },
+  "/_nuxt/BHNHqMVQ.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"214-wNgEd2IpncVYK52CdcpgcalfqjY\"",
+    "mtime": "2026-12-23T06:18:22.683Z",
+    "size": 532,
+    "path": "../public/_nuxt/BHNHqMVQ.js.gz"
+  },
+  "/_nuxt/BNN6Hdoc.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"c5b1-N34+6mPqsD6Ed6hMRAuCGfa0j6I\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 50609,
+    "path": "../public/_nuxt/BNN6Hdoc.js"
+  },
+  "/_nuxt/BNN6Hdoc.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2657-hL2ggsUZ4ByR43AaWcXUvfK9A2E\"",
+    "mtime": "2026-12-23T06:18:22.719Z",
+    "size": 9815,
+    "path": "../public/_nuxt/BNN6Hdoc.js.br"
+  },
+  "/_nuxt/BNN6Hdoc.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2b06-U3NnRXU2eE9WWKlOeymDNYYo8QY\"",
+    "mtime": "2026-12-23T06:18:22.697Z",
+    "size": 11014,
+    "path": "../public/_nuxt/BNN6Hdoc.js.gz"
+  },
+  "/_nuxt/BO8p2Xta.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"a0b-Uw5s1DDSnvKS02OpFlYIgduPTTI\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 2571,
+    "path": "../public/_nuxt/BO8p2Xta.js"
+  },
+  "/_nuxt/BO8p2Xta.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"3fc-9RdDiysbXysomOq86dhzLgSmbt4\"",
+    "mtime": "2026-12-23T06:18:22.697Z",
+    "size": 1020,
+    "path": "../public/_nuxt/BO8p2Xta.js.br"
+  },
+  "/_nuxt/BO8p2Xta.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"478-AJzAxJ6wHYB0k0lKYzO/EwhOkDs\"",
+    "mtime": "2026-12-23T06:18:22.697Z",
+    "size": 1144,
+    "path": "../public/_nuxt/BO8p2Xta.js.gz"
+  },
+  "/_nuxt/BOyoGfXE.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"432b-TDGJP034fAdq3kk/agjOFcno5Vg\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 17195,
+    "path": "../public/_nuxt/BOyoGfXE.js"
+  },
+  "/_nuxt/BOyoGfXE.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"13cb-fY/hGiO5Yy67F8ifF5B5kJrjSwg\"",
+    "mtime": "2026-12-23T06:18:22.704Z",
+    "size": 5067,
+    "path": "../public/_nuxt/BOyoGfXE.js.br"
+  },
+  "/_nuxt/BOyoGfXE.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"182f-YfMiRyVpKWrLyDD2OCh6VhMFyR8\"",
+    "mtime": "2026-12-23T06:18:22.697Z",
+    "size": 6191,
+    "path": "../public/_nuxt/BOyoGfXE.js.gz"
+  },
+  "/_nuxt/BPDOGAkA.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"81c5-oUlgbHblTF8rgLkDNYZqDUbXWvY\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 33221,
+    "path": "../public/_nuxt/BPDOGAkA.js"
+  },
+  "/_nuxt/BPDOGAkA.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"228b-zq3WtG0GfSDGLJj+TS70hLv7NEo\"",
+    "mtime": "2026-12-23T06:18:22.711Z",
+    "size": 8843,
+    "path": "../public/_nuxt/BPDOGAkA.js.br"
+  },
+  "/_nuxt/BPDOGAkA.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"27fa-sSpZ05Z42qXm2SkZC9VrLuwE3jM\"",
+    "mtime": "2026-12-23T06:18:22.697Z",
+    "size": 10234,
+    "path": "../public/_nuxt/BPDOGAkA.js.gz"
+  },
+  "/_nuxt/BRnWAmo7.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1ebf-9nMP1ifL0yB5qCrq51EGzXRhQkQ\"",
+    "mtime": "2026-12-23T06:18:22.610Z",
+    "size": 7871,
+    "path": "../public/_nuxt/BRnWAmo7.js"
+  },
+  "/_nuxt/BRnWAmo7.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"aa3-9lh2K9rAvahQRI53p/tzVdLCRZ8\"",
+    "mtime": "2026-12-23T06:18:22.706Z",
+    "size": 2723,
+    "path": "../public/_nuxt/BRnWAmo7.js.br"
+  },
+  "/_nuxt/BRnWAmo7.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"c03-BHUoP/CN9RhRMdekShaqMp4mBHw\"",
+    "mtime": "2026-12-23T06:18:22.704Z",
+    "size": 3075,
+    "path": "../public/_nuxt/BRnWAmo7.js.gz"
+  },
+  "/_nuxt/BSe3m7ML.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2ce1-567f//aJaf8bwLcHZUCaP6nfuWQ\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 11489,
+    "path": "../public/_nuxt/BSe3m7ML.js"
+  },
+  "/_nuxt/BSe3m7ML.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"d85-eYH60ZHuj22S7tKnD4sKEgL8hNI\"",
+    "mtime": "2026-12-23T06:18:22.707Z",
+    "size": 3461,
+    "path": "../public/_nuxt/BSe3m7ML.js.br"
+  },
+  "/_nuxt/BSe3m7ML.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"fc9-hmOUS7q/qVIEIUkopc75Wv68NNo\"",
+    "mtime": "2026-12-23T06:18:22.706Z",
+    "size": 4041,
+    "path": "../public/_nuxt/BSe3m7ML.js.gz"
   },
   "/_nuxt/BSsSaAKr.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"b83-fSSh01Wthur+CaASlGoar2996Ow\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
+    "mtime": "2026-12-23T06:18:22.611Z",
     "size": 2947,
     "path": "../public/_nuxt/BSsSaAKr.js"
   },
-  "/_nuxt/BTXoKy0I.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1868-BrBTl1xZkFeW12UVHuOknBcsgEw\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 6248,
-    "path": "../public/_nuxt/BTXoKy0I.js"
-  },
-  "/_nuxt/BTXoKy0I.js.br": {
+  "/_nuxt/BSsSaAKr.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"891-8RuwsvUSJEmI+Tdii+6sJnds/zc\"",
-    "mtime": "2026-12-20T10:26:01.554Z",
-    "size": 2193,
-    "path": "../public/_nuxt/BTXoKy0I.js.br"
+    "etag": "\"51e-XN4Rj6APSF4WLMJCGFwnp3TK66w\"",
+    "mtime": "2026-12-23T06:18:22.707Z",
+    "size": 1310,
+    "path": "../public/_nuxt/BSsSaAKr.js.br"
   },
   "/_nuxt/BSsSaAKr.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"5d3-DwkFsBKsp9J84NfOcWiTi/O9ErY\"",
-    "mtime": "2026-12-20T10:26:01.554Z",
+    "mtime": "2026-12-23T06:18:22.706Z",
     "size": 1491,
     "path": "../public/_nuxt/BSsSaAKr.js.gz"
-  },
-  "/_nuxt/BTXoKy0I.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"9b9-Xwvvpcmik5+HSNf0cuuvYBtMz+4\"",
-    "mtime": "2026-12-20T10:26:01.554Z",
-    "size": 2489,
-    "path": "../public/_nuxt/BTXoKy0I.js.gz"
   },
   "/_nuxt/BTnbbQWZ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"fcf7-yUvoHrQvL3mcnKl9+Ne2So3UASs\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
+    "mtime": "2026-12-23T06:18:22.611Z",
     "size": 64759,
     "path": "../public/_nuxt/BTnbbQWZ.js"
   },
@@ -46028,7 +49057,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"4c71-G3wAW8m6cnZRLCRg8p130eEJGWA\"",
-    "mtime": "2026-12-20T10:26:01.603Z",
+    "mtime": "2026-12-23T06:18:22.753Z",
     "size": 19569,
     "path": "../public/_nuxt/BTnbbQWZ.js.br"
   },
@@ -46036,425 +49065,424 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"5c6a-aKKrhlBz76iZITPfjpps+pACetY\"",
-    "mtime": "2026-12-20T10:26:01.555Z",
+    "mtime": "2026-12-23T06:18:22.711Z",
     "size": 23658,
     "path": "../public/_nuxt/BTnbbQWZ.js.gz"
   },
-  "/_nuxt/BUfRqbqf.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"f1-3UTmnmDlvbQvJYSju78DGSEyN2A\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 241,
-    "path": "../public/_nuxt/BUfRqbqf.js"
-  },
-  "/_nuxt/BVGIqT94.js": {
+  "/_nuxt/BTy8fV4o.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1245-tclmqPgdjOeHanQFx1RVkoq9A+M\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 4677,
-    "path": "../public/_nuxt/BVGIqT94.js"
-  },
-  "/_nuxt/BVGIqT94.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"6f6-Bi1dqT8QhsOkdRYF1V3kr7CPBrY\"",
-    "mtime": "2026-12-20T10:26:01.559Z",
-    "size": 1782,
-    "path": "../public/_nuxt/BVGIqT94.js.br"
-  },
-  "/_nuxt/BVGIqT94.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7e4-vilMNdZ7spt4nQfY17Xz7EHcf5E\"",
-    "mtime": "2026-12-20T10:26:01.559Z",
-    "size": 2020,
-    "path": "../public/_nuxt/BVGIqT94.js.gz"
-  },
-  "/_nuxt/BXIA0n2p.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"484-wAjl0QLa8ThuOL2oZOlDr1+sLmg\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 1156,
-    "path": "../public/_nuxt/BXIA0n2p.js"
-  },
-  "/_nuxt/BXIA0n2p.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1fa-1ApZqaOSHdWBZdv2ZhMFsLpzebE\"",
-    "mtime": "2026-12-20T10:26:01.559Z",
-    "size": 506,
-    "path": "../public/_nuxt/BXIA0n2p.js.br"
-  },
-  "/_nuxt/BXIA0n2p.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"254-+g4VWRyY26cmCV1gT5MoDIHHVps\"",
-    "mtime": "2026-12-20T10:26:01.559Z",
-    "size": 596,
-    "path": "../public/_nuxt/BXIA0n2p.js.gz"
-  },
-  "/_nuxt/BYTHjWzo.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"12a-+V2tkzbJiEvf3CnAP5o+U9cbCfk\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 298,
-    "path": "../public/_nuxt/BYTHjWzo.js"
-  },
-  "/_nuxt/BaNetIS2.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"19e-XLPAxENk87OtgdI9M7LShCx+4bc\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 414,
-    "path": "../public/_nuxt/BaNetIS2.js"
-  },
-  "/_nuxt/BaU3trC6.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"204d-aHGN/GlV7W5Ks0/nO0n5os1wpmI\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 8269,
-    "path": "../public/_nuxt/BaU3trC6.js"
-  },
-  "/_nuxt/BaU3trC6.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8fb-rFrjArr/Pm5r+WwfylC0snYQC3o\"",
-    "mtime": "2026-12-20T10:26:01.571Z",
-    "size": 2299,
-    "path": "../public/_nuxt/BaU3trC6.js.br"
-  },
-  "/_nuxt/BaU3trC6.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"a14-FHYxeR+DR8yFUDpHcWNyHvAFZCk\"",
-    "mtime": "2026-12-20T10:26:01.565Z",
-    "size": 2580,
-    "path": "../public/_nuxt/BaU3trC6.js.gz"
-  },
-  "/_nuxt/BcQggvQK.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"699-dNsm0u8s8b46jR4vmpV9Pf1YdJc\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 1689,
-    "path": "../public/_nuxt/BcQggvQK.js"
-  },
-  "/_nuxt/BcQggvQK.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3b5-+rUbshBG0dzTRvitgGyOCruObaU\"",
-    "mtime": "2026-12-20T10:26:01.571Z",
-    "size": 949,
-    "path": "../public/_nuxt/BcQggvQK.js.gz"
-  },
-  "/_nuxt/BcQggvQK.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"34d-Ew9s5X/fn0fnxL83Tlq16SUaRgw\"",
-    "mtime": "2026-12-20T10:26:01.571Z",
-    "size": 845,
-    "path": "../public/_nuxt/BcQggvQK.js.br"
-  },
-  "/_nuxt/BcXrDT6r.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"4fe3-2a+po9Of6Ep9ZYurqgFcATNnrLo\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 20451,
-    "path": "../public/_nuxt/BcXrDT6r.js"
-  },
-  "/_nuxt/BcXrDT6r.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"16f0-eYKk6R/F1J2mgRSroo/oVWjYFBY\"",
-    "mtime": "2026-12-20T10:26:01.578Z",
-    "size": 5872,
-    "path": "../public/_nuxt/BcXrDT6r.js.br"
-  },
-  "/_nuxt/BcXrDT6r.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1b2f-SCooZvssI8KzMHL84k+QndHAaBo\"",
-    "mtime": "2026-12-20T10:26:01.571Z",
-    "size": 6959,
-    "path": "../public/_nuxt/BcXrDT6r.js.gz"
-  },
-  "/_nuxt/Bd8O8CrT.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1a22-TkImX407GylhalGgJ0djS/lXU0I\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 6690,
-    "path": "../public/_nuxt/Bd8O8CrT.js"
-  },
-  "/_nuxt/Bd8O8CrT.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"5d5-1twtCkKv3Co2JCU+Xok4TJuF70M\"",
-    "mtime": "2026-12-20T10:26:01.572Z",
-    "size": 1493,
-    "path": "../public/_nuxt/Bd8O8CrT.js.br"
-  },
-  "/_nuxt/Bd8O8CrT.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"773-16Ng91AgugpZY0jO5Gi5bz8YNt4\"",
-    "mtime": "2026-12-20T10:26:01.572Z",
-    "size": 1907,
-    "path": "../public/_nuxt/Bd8O8CrT.js.gz"
-  },
-  "/_nuxt/Be-ZbKwR.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"53e-QMsdrPtPJqPxx0IhC6gYWm01SgA\"",
-    "mtime": "2026-12-20T10:26:01.483Z",
-    "size": 1342,
-    "path": "../public/_nuxt/Be-ZbKwR.js"
-  },
-  "/_nuxt/Be-ZbKwR.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2c3-+gSCEKlF4RcPfSWIOXMayJ8NfcU\"",
-    "mtime": "2026-12-20T10:26:01.572Z",
-    "size": 707,
-    "path": "../public/_nuxt/Be-ZbKwR.js.br"
-  },
-  "/_nuxt/BgBjjxgZ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"87ed-Mk8PSqGkRCBfhpZgGCdrVGYXTaI\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 34797,
-    "path": "../public/_nuxt/BgBjjxgZ.js"
-  },
-  "/_nuxt/Be-ZbKwR.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"300-4oBzbePKY5DA8Ma81xIPLXsCRd0\"",
-    "mtime": "2026-12-20T10:26:01.572Z",
-    "size": 768,
-    "path": "../public/_nuxt/Be-ZbKwR.js.gz"
-  },
-  "/_nuxt/BgBjjxgZ.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"28c7-2yeKCF+45l157xYgq6+qJ2GF1Mg\"",
-    "mtime": "2026-12-20T10:26:01.578Z",
-    "size": 10439,
-    "path": "../public/_nuxt/BgBjjxgZ.js.gz"
-  },
-  "/_nuxt/Bk6iBSv7.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"770-poqgFxF27B+ix1amGOKLdGbTeYk\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 1904,
-    "path": "../public/_nuxt/Bk6iBSv7.js"
-  },
-  "/_nuxt/Bk6iBSv7.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"34a-E1rbdsbHz0oIFIV4IzK35hprc7c\"",
-    "mtime": "2026-12-20T10:26:01.578Z",
-    "size": 842,
-    "path": "../public/_nuxt/Bk6iBSv7.js.br"
-  },
-  "/_nuxt/Bk6iBSv7.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3ab-fIF25oVUkV1CDGxn0QCor2H6F/Q\"",
-    "mtime": "2026-12-20T10:26:01.578Z",
-    "size": 939,
-    "path": "../public/_nuxt/Bk6iBSv7.js.gz"
-  },
-  "/_nuxt/Bl6VERiY.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"63-Vy5RsQ86+bM8dqeY0Fh2iJG0RV4\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 99,
-    "path": "../public/_nuxt/Bl6VERiY.js"
-  },
-  "/_nuxt/BlmpwFkD.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8203-4dX5aWgqg5vxYt/Q4UWyc4N8+SI\"",
-    "mtime": "2026-12-20T10:26:01.707Z",
-    "size": 33283,
-    "path": "../public/_nuxt/BlmpwFkD.js.br"
-  },
-  "/_nuxt/BlmpwFkD.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"28389-WLizZzpTspHI0VS3Fq2LyOCX5II\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 164745,
-    "path": "../public/_nuxt/BlmpwFkD.js"
-  },
-  "/_nuxt/BlmpwFkD.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"a19f-LG6j1HblxY80bgikV0X9k/NDLQU\"",
-    "mtime": "2026-12-20T10:26:01.606Z",
-    "size": 41375,
-    "path": "../public/_nuxt/BlmpwFkD.js.gz"
-  },
-  "/_nuxt/BgBjjxgZ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2335-/lR76j3+sqtEi39a77Xi9PInIdQ\"",
-    "mtime": "2026-12-20T10:26:01.599Z",
-    "size": 9013,
-    "path": "../public/_nuxt/BgBjjxgZ.js.br"
-  },
-  "/_nuxt/BmrPVgLr.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"20e-foejg2qetRJodzdUWugJ6iU8dqg\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 526,
-    "path": "../public/_nuxt/BmrPVgLr.js"
-  },
-  "/_nuxt/Bo6bEyqm.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1304-WUWN9y3GrIIgugF1BTUH5iEh38c\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 4868,
-    "path": "../public/_nuxt/Bo6bEyqm.js"
-  },
-  "/_nuxt/Bo6bEyqm.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"718-g4BsgoAcYGK3IvggPakGVlY21gw\"",
-    "mtime": "2026-12-20T10:26:01.604Z",
-    "size": 1816,
-    "path": "../public/_nuxt/Bo6bEyqm.js.br"
-  },
-  "/_nuxt/Bo6bEyqm.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7d6-u5oGShskgQniSge6kO1l6NC3NYg\"",
-    "mtime": "2026-12-20T10:26:01.604Z",
-    "size": 2006,
-    "path": "../public/_nuxt/Bo6bEyqm.js.gz"
-  },
-  "/_nuxt/Bpi3EuYJ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2a6dc-gN+mBAZ2p6N/cjJkWsUJOmePjVo\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 173788,
-    "path": "../public/_nuxt/Bpi3EuYJ.js"
-  },
-  "/_nuxt/Bpi3EuYJ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"b2da-xhyIIpe71wojRMKGGvqO6udX+u8\"",
-    "mtime": "2026-12-20T10:26:01.883Z",
-    "size": 45786,
-    "path": "../public/_nuxt/Bpi3EuYJ.js.br"
-  },
-  "/_nuxt/BsQGDgP_.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"14fc-DeoysjII+s8+IVRY+KmgLR+FWl4\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 5372,
-    "path": "../public/_nuxt/BsQGDgP_.js"
-  },
-  "/_nuxt/BsQGDgP_.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"6dd-SNT1Xs/eOlrcxafjOe/NYDA+gRA\"",
-    "mtime": "2026-12-20T10:26:01.629Z",
-    "size": 1757,
-    "path": "../public/_nuxt/BsQGDgP_.js.br"
-  },
-  "/_nuxt/Bpi3EuYJ.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"cf90-mIbfy1vsM5FasVFecgUjMpbj2Uo\"",
-    "mtime": "2026-12-20T10:26:01.629Z",
-    "size": 53136,
-    "path": "../public/_nuxt/Bpi3EuYJ.js.gz"
-  },
-  "/_nuxt/BsQGDgP_.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7a0-ZkPtd1p4RjSWIgJwSpX7Wt7xDyA\"",
-    "mtime": "2026-12-20T10:26:01.629Z",
-    "size": 1952,
-    "path": "../public/_nuxt/BsQGDgP_.js.gz"
-  },
-  "/_nuxt/Btsd_q_l.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"9dd-xZRhN85IoQa6kVQCizqOjdY854U\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
+    "etag": "\"9dd-y9oMpsIrjoNdDZq+G6iMt7kbtJA\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
     "size": 2525,
-    "path": "../public/_nuxt/Btsd_q_l.js"
+    "path": "../public/_nuxt/BTy8fV4o.js"
   },
-  "/_nuxt/Btsd_q_l.js.br": {
+  "/_nuxt/BTy8fV4o.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"456-/zpKdgV+rLDHtUoUNmTxgYq+OdQ\"",
-    "mtime": "2026-12-20T10:26:01.629Z",
-    "size": 1110,
-    "path": "../public/_nuxt/Btsd_q_l.js.br"
+    "etag": "\"458-0W0wid7RXyIoJejTQZxkDq8Mrc4\"",
+    "mtime": "2026-12-23T06:18:22.711Z",
+    "size": 1112,
+    "path": "../public/_nuxt/BTy8fV4o.js.br"
   },
-  "/_nuxt/BwLIoiKX.js.br": {
+  "/_nuxt/BTy8fV4o.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"4d2-MbNNpDP/op7IURY655rf0LLKiIw\"",
+    "mtime": "2026-12-23T06:18:22.711Z",
+    "size": 1234,
+    "path": "../public/_nuxt/BTy8fV4o.js.gz"
+  },
+  "/_nuxt/BV795MFe.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"35c3-FFccq4Z/U1lPhdY7u/JyIfrLEFU\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 13763,
+    "path": "../public/_nuxt/BV795MFe.js"
+  },
+  "/_nuxt/BVFssVky.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"195-fDWyNHP+AeZPnm1CKroO7cez3r8\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 405,
+    "path": "../public/_nuxt/BVFssVky.js"
+  },
+  "/_nuxt/BV795MFe.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2fa6-KQ8fv4fJUjNdE7HAOAoVg7m8zYI\"",
-    "mtime": "2026-12-20T10:26:01.644Z",
-    "size": 12198,
-    "path": "../public/_nuxt/BwLIoiKX.js.br"
+    "etag": "\"105b-NwW0OiDykxpZGxL7oO7gm1DMNyw\"",
+    "mtime": "2026-12-23T06:18:22.721Z",
+    "size": 4187,
+    "path": "../public/_nuxt/BV795MFe.js.br"
   },
-  "/_nuxt/BwLIoiKX.js": {
+  "/_nuxt/BW5RcBNA.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"ae93-oL9+SMIZStX2NR4dXjt8OIOw3gQ\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 44691,
-    "path": "../public/_nuxt/BwLIoiKX.js"
+    "etag": "\"212-iwqJEKHO1O3GwKVWKfUDYkbdY3s\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 530,
+    "path": "../public/_nuxt/BW5RcBNA.js"
   },
-  "/_nuxt/Btsd_q_l.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"4cf-Kp8l2N7Yq8liRrl6Ae/6OsYyLWs\"",
-    "mtime": "2026-12-20T10:26:01.629Z",
-    "size": 1231,
-    "path": "../public/_nuxt/Btsd_q_l.js.gz"
-  },
-  "/_nuxt/Bwe-xZEM.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"20e-umtNsB4WMMqWW0zBdegf/YsvqF4\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 526,
-    "path": "../public/_nuxt/Bwe-xZEM.js"
-  },
-  "/_nuxt/BwLIoiKX.js.gz": {
+  "/_nuxt/BV795MFe.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"38d9-HvBXV8XAep1kliZ+H6fdaK540UY\"",
-    "mtime": "2026-12-20T10:26:01.629Z",
-    "size": 14553,
-    "path": "../public/_nuxt/BwLIoiKX.js.gz"
+    "etag": "\"131f-5kC8VOjco1SQmd8AadKOJ0vr/bM\"",
+    "mtime": "2026-12-23T06:18:22.711Z",
+    "size": 4895,
+    "path": "../public/_nuxt/BV795MFe.js.gz"
   },
-  "/_nuxt/Bxc3PCbM.js": {
+  "/_nuxt/BW6nYXS0.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1e16-pwrI7mSvMxR/BpQVFqpBVcuWxic\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 7702,
-    "path": "../public/_nuxt/Bxc3PCbM.js"
+    "etag": "\"11dd-Fj2SDRMHRPW0tQJvMlTGO8DcI0s\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 4573,
+    "path": "../public/_nuxt/BW6nYXS0.js"
+  },
+  "/_nuxt/BYCc9H7L.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2380-jGEG1pF5HnwRoe3Tn/4AJB7iJe4\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 9088,
+    "path": "../public/_nuxt/BYCc9H7L.js"
+  },
+  "/_nuxt/BW6nYXS0.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"7ce-Bd+vfS8OjCmiwbGTEhCxbVw3JGo\"",
+    "mtime": "2026-12-23T06:18:22.719Z",
+    "size": 1998,
+    "path": "../public/_nuxt/BW6nYXS0.js.gz"
+  },
+  "/_nuxt/BW6nYXS0.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6eb-EDPFCtqEVLCmE0PjEokQfU2Y83c\"",
+    "mtime": "2026-12-23T06:18:22.719Z",
+    "size": 1771,
+    "path": "../public/_nuxt/BW6nYXS0.js.br"
+  },
+  "/_nuxt/BYCc9H7L.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"803-VvRwiFa47bl0wwK4xJO7N60aqQU\"",
+    "mtime": "2026-12-23T06:18:22.723Z",
+    "size": 2051,
+    "path": "../public/_nuxt/BYCc9H7L.js.br"
+  },
+  "/_nuxt/BYCc9H7L.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"98b-0ZJzlLj8TrRTo3LAeu/02s3oMrg\"",
+    "mtime": "2026-12-23T06:18:22.719Z",
+    "size": 2443,
+    "path": "../public/_nuxt/BYCc9H7L.js.gz"
+  },
+  "/_nuxt/BcITWb1X.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"d33-P/t/Lwpgj1Px26Zh+RQdq9pQue4\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 3379,
+    "path": "../public/_nuxt/BcITWb1X.js"
+  },
+  "/_nuxt/BcITWb1X.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4b7-A10TgGEiwilw3BQVVxI0o5faTDk\"",
+    "mtime": "2026-12-23T06:18:22.719Z",
+    "size": 1207,
+    "path": "../public/_nuxt/BcITWb1X.js.br"
+  },
+  "/_nuxt/BcITWb1X.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"537-HiXbPAuvkSsQGJVwrtoLvDrfF1E\"",
+    "mtime": "2026-12-23T06:18:22.719Z",
+    "size": 1335,
+    "path": "../public/_nuxt/BcITWb1X.js.gz"
+  },
+  "/_nuxt/BeGTo00s.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3ba-rldL7i82YeYm3X4oSAOYgUgP1yk\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 954,
+    "path": "../public/_nuxt/BeGTo00s.js"
+  },
+  "/_nuxt/Bd7mKMCP.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"21c-lUf6FOOssiWOT2qEbRigW2ELVbQ\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 540,
+    "path": "../public/_nuxt/Bd7mKMCP.js"
+  },
+  "/_nuxt/BfT7JGOU.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1dd-OnppvCQrYx1h3icmPRoZ7o6aSCg\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 477,
+    "path": "../public/_nuxt/BfT7JGOU.js"
+  },
+  "/_nuxt/BfvqL-ap.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"bbf-Iwt2ew8flWH8ZLB4pAXHfo3tsDI\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 3007,
+    "path": "../public/_nuxt/BfvqL-ap.js"
+  },
+  "/_nuxt/BfvqL-ap.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4fe-nSlCTg3xgdf/9Xh3PIZhYldWreg\"",
+    "mtime": "2026-12-23T06:18:22.722Z",
+    "size": 1278,
+    "path": "../public/_nuxt/BfvqL-ap.js.br"
+  },
+  "/_nuxt/BfvqL-ap.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"591-6prQlvgLpNDQLMtWagTZg24Op1I\"",
+    "mtime": "2026-12-23T06:18:22.721Z",
+    "size": 1425,
+    "path": "../public/_nuxt/BfvqL-ap.js.gz"
+  },
+  "/_nuxt/BiHYRppV.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"7c6-XhMPlz5cIqNi89NJUf2UxBhPtWU\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 1990,
+    "path": "../public/_nuxt/BiHYRppV.js"
+  },
+  "/_nuxt/BiHYRppV.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"384-gPZgHHwxyT792zir/3u8f3n45DA\"",
+    "mtime": "2026-12-23T06:18:22.721Z",
+    "size": 900,
+    "path": "../public/_nuxt/BiHYRppV.js.br"
+  },
+  "/_nuxt/BjGY5oc2.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"5d0-xh+6LeLtNQqYP8rmKW/gb03gumU\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 1488,
+    "path": "../public/_nuxt/BjGY5oc2.js"
+  },
+  "/_nuxt/BiHYRppV.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"3e7-ydtCBHNEN+ZlCMmBCwaXI+lCCE4\"",
+    "mtime": "2026-12-23T06:18:22.721Z",
+    "size": 999,
+    "path": "../public/_nuxt/BiHYRppV.js.gz"
+  },
+  "/_nuxt/BjGY5oc2.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"304-Ua+DZj0ttHEPHiePeMgtf/AuSms\"",
+    "mtime": "2026-12-23T06:18:22.723Z",
+    "size": 772,
+    "path": "../public/_nuxt/BjGY5oc2.js.br"
+  },
+  "/_nuxt/BjGY5oc2.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"343-NhoDVUFBVMitqFRDae/umbVzh9U\"",
+    "mtime": "2026-12-23T06:18:22.722Z",
+    "size": 835,
+    "path": "../public/_nuxt/BjGY5oc2.js.gz"
+  },
+  "/_nuxt/BlP-0Blu.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6ee-QSf6iJBHAwvTSNXnSMLGxlTUBxY\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 1774,
+    "path": "../public/_nuxt/BlP-0Blu.js.br"
+  },
+  "/_nuxt/BlP-0Blu.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1eca-Ikpvyd9koGvrlFrGqRPKssDdm38\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 7882,
+    "path": "../public/_nuxt/BlP-0Blu.js"
+  },
+  "/_nuxt/BlP-0Blu.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"8c5-xF7lK2VOwE5Bg1dWgjiBTH7RJms\"",
+    "mtime": "2026-12-23T06:18:22.723Z",
+    "size": 2245,
+    "path": "../public/_nuxt/BlP-0Blu.js.gz"
+  },
+  "/_nuxt/BmITiH14.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"e0d-2Kz4E3jpGKe45z0ghNVwbM3Guxg\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 3597,
+    "path": "../public/_nuxt/BmITiH14.js"
+  },
+  "/_nuxt/BmITiH14.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"62c-V115F7k4llUQ5f0zlmWjVFFWJQ0\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 1580,
+    "path": "../public/_nuxt/BmITiH14.js.br"
+  },
+  "/_nuxt/BmITiH14.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"6be-O/XJBgSnC4RjvZ+I/fDqNBOzB80\"",
+    "mtime": "2026-12-23T06:18:22.723Z",
+    "size": 1726,
+    "path": "../public/_nuxt/BmITiH14.js.gz"
+  },
+  "/_nuxt/Bq_LrUdE.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"13a-ez8OWunPnxFAVKwYDix/kG3JFwc\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 314,
+    "path": "../public/_nuxt/Bq_LrUdE.js"
+  },
+  "/_nuxt/Br6abqao.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"47b-5w60LWp/vExMOsiJyRZDR+jd1kE\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 1147,
+    "path": "../public/_nuxt/Br6abqao.js"
+  },
+  "/_nuxt/Bmu7W44N.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3d3-FjObK3oQYC6vdaKihtbfAvEvwQI\"",
+    "mtime": "2026-12-23T06:18:22.611Z",
+    "size": 979,
+    "path": "../public/_nuxt/Bmu7W44N.js"
+  },
+  "/_nuxt/Br6abqao.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"209-LGZ5GGSo8xG7M9VP1BRQeABwjgU\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 521,
+    "path": "../public/_nuxt/Br6abqao.js.br"
+  },
+  "/_nuxt/Br6abqao.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"23e-phIJSX6L0wSRr9J3YprRhk3uszM\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 574,
+    "path": "../public/_nuxt/Br6abqao.js.gz"
+  },
+  "/_nuxt/Bu2xC3ie.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"312a-wZys+sFkNKrdA3PCS/NpmtMNvvE\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 12586,
+    "path": "../public/_nuxt/Bu2xC3ie.js"
+  },
+  "/_nuxt/Bu2xC3ie.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"10a1-aHv5eCyemPAqCbIjyw/i/HsyTSo\"",
+    "mtime": "2026-12-23T06:18:22.733Z",
+    "size": 4257,
+    "path": "../public/_nuxt/Bu2xC3ie.js.br"
+  },
+  "/_nuxt/Bu2xC3ie.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"123c-QLg1h4e2kBNdIWwnhXa4gUl1QqA\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 4668,
+    "path": "../public/_nuxt/Bu2xC3ie.js.gz"
+  },
+  "/_nuxt/BuUKmGI3.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"188f-U5t+eYMFtTenPtefJvE2qCZkdIw\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 6287,
+    "path": "../public/_nuxt/BuUKmGI3.js"
+  },
+  "/_nuxt/BuUKmGI3.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"965-NJbIjPVY9ijWbbf3aXDEDZFu2yQ\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 2405,
+    "path": "../public/_nuxt/BuUKmGI3.js.br"
+  },
+  "/_nuxt/BuUKmGI3.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"ab5-osSfHA5hJBXooshAaF8sM9TNsBM\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 2741,
+    "path": "../public/_nuxt/BuUKmGI3.js.gz"
+  },
+  "/_nuxt/BuegkSlS.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6ef-o1nCb1psqA1oWQJRSvBcfnNLvag\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 1775,
+    "path": "../public/_nuxt/BuegkSlS.js"
+  },
+  "/_nuxt/BuegkSlS.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"324-dMoQDn8k38FTy5/booNBRCm47EA\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 804,
+    "path": "../public/_nuxt/BuegkSlS.js.br"
+  },
+  "/_nuxt/BuegkSlS.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"37f-Q/HFIiYEbu1VUSxIx8IbfRiaK+g\"",
+    "mtime": "2026-12-23T06:18:22.729Z",
+    "size": 895,
+    "path": "../public/_nuxt/BuegkSlS.js.gz"
+  },
+  "/_nuxt/BxJr6_9H.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1184-8DJBniZ/HFy2B8Wi+4Mra6EhzMc\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 4484,
+    "path": "../public/_nuxt/BxJr6_9H.js"
+  },
+  "/_nuxt/BxJr6_9H.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6ed-J5iMYPk3ufFUKsq3HzL97Otyq9M\"",
+    "mtime": "2026-12-23T06:18:22.733Z",
+    "size": 1773,
+    "path": "../public/_nuxt/BxJr6_9H.js.br"
+  },
+  "/_nuxt/BxJr6_9H.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"7b0-s40Pb674ztnu/krJJJq6I/M/urk\"",
+    "mtime": "2026-12-23T06:18:22.733Z",
+    "size": 1968,
+    "path": "../public/_nuxt/BxJr6_9H.js.gz"
   },
   "/_nuxt/Bxc3PCbM.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"b06-Lpdw3VU7Vdgr1RWAgxr4/7vPf5M\"",
-    "mtime": "2026-12-20T10:26:01.636Z",
+    "mtime": "2026-12-23T06:18:22.738Z",
     "size": 2822,
     "path": "../public/_nuxt/Bxc3PCbM.js.br"
   },
@@ -46462,718 +49490,777 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"c31-PlVwSJiKGAhACxfzk5cuftT5mb0\"",
-    "mtime": "2026-12-20T10:26:01.636Z",
+    "mtime": "2026-12-23T06:18:22.733Z",
     "size": 3121,
     "path": "../public/_nuxt/Bxc3PCbM.js.gz"
   },
-  "/_nuxt/BxfFMVjR.js": {
+  "/_nuxt/Bxc3PCbM.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"370f-UlrqLAcfSTdUzDOmXlZscdwU2Pw\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 14095,
-    "path": "../public/_nuxt/BxfFMVjR.js"
+    "etag": "\"1e16-pwrI7mSvMxR/BpQVFqpBVcuWxic\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 7702,
+    "path": "../public/_nuxt/Bxc3PCbM.js"
   },
-  "/_nuxt/BxfFMVjR.js.br": {
+  "/_nuxt/ByPGFrnK.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"10a1-q4aatFVXLgfc0rvRVFNVQyBC+jM\"",
-    "mtime": "2026-12-20T10:26:01.646Z",
-    "size": 4257,
-    "path": "../public/_nuxt/BxfFMVjR.js.br"
+    "etag": "\"63-Ly6+SLB4AZtXkGyHafLYcMSOuRc\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 99,
+    "path": "../public/_nuxt/ByPGFrnK.js"
   },
-  "/_nuxt/BxfFMVjR.js.gz": {
+  "/_nuxt/BvCG5uZX.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1360-5p/Yd2xt0Jfqvxsou6UmLZlAUV4\"",
-    "mtime": "2026-12-20T10:26:01.644Z",
-    "size": 4960,
-    "path": "../public/_nuxt/BxfFMVjR.js.gz"
-  },
-  "/_nuxt/BxvB980J.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3a3-7xJzStACdjrsqLLSGlP/aKex0Yk\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 931,
-    "path": "../public/_nuxt/BxvB980J.js"
-  },
-  "/_nuxt/C0NbVfBa.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"4ac2-B5mFAfGRbESYQPGNe4SUkcutRFo\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 19138,
-    "path": "../public/_nuxt/C0NbVfBa.js"
-  },
-  "/_nuxt/C0NbVfBa.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"19e5-ocKzev3J87yAoiUOrNBuVwwcYoA\"",
-    "mtime": "2026-12-20T10:26:01.649Z",
-    "size": 6629,
-    "path": "../public/_nuxt/C0NbVfBa.js.br"
-  },
-  "/_nuxt/C0NbVfBa.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1d77-mwfs/KL1OfeX6gIMEnV9sENBu94\"",
-    "mtime": "2026-12-20T10:26:01.646Z",
-    "size": 7543,
-    "path": "../public/_nuxt/C0NbVfBa.js.gz"
-  },
-  "/_nuxt/C36xKBrc.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"4a0-s1GoQ+6ZE5CrEEBjP+CX9HGpWdw\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 1184,
-    "path": "../public/_nuxt/C36xKBrc.js"
-  },
-  "/_nuxt/C36xKBrc.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"248-wU9lLMZPMJqgbV7bLzK6YamNqms\"",
-    "mtime": "2026-12-20T10:26:01.649Z",
-    "size": 584,
-    "path": "../public/_nuxt/C36xKBrc.js.br"
-  },
-  "/_nuxt/C36xKBrc.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2ab-RCbeXRGyku97zt2PuVbgikE0ff8\"",
-    "mtime": "2026-12-20T10:26:01.649Z",
-    "size": 683,
-    "path": "../public/_nuxt/C36xKBrc.js.gz"
-  },
-  "/_nuxt/C4zeGB2H.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"20d1-YCAjRrJ5aZtDy+ne0Bf8AjHQPvs\"",
-    "mtime": "2026-12-20T10:26:01.484Z",
-    "size": 8401,
-    "path": "../public/_nuxt/C4zeGB2H.js"
-  },
-  "/_nuxt/C4zeGB2H.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"9da-JuOIko/iyXxcywm544o/kqnHedQ\"",
-    "mtime": "2026-12-20T10:26:01.675Z",
-    "size": 2522,
-    "path": "../public/_nuxt/C4zeGB2H.js.br"
-  },
-  "/_nuxt/C4zeGB2H.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"afb-C7x6xcGHXRJ9n5RuEXEc13Ptj1Y\"",
-    "mtime": "2026-12-20T10:26:01.649Z",
-    "size": 2811,
-    "path": "../public/_nuxt/C4zeGB2H.js.gz"
-  },
-  "/_nuxt/C6x6XfaR.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"200-KMn4EaIuFVLPMfVZwByi5DGKsec\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
+    "etag": "\"200-m9fsEn05f8mkPti8FMtia6L0FPY\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
     "size": 512,
-    "path": "../public/_nuxt/C6x6XfaR.js"
+    "path": "../public/_nuxt/BvCG5uZX.js"
   },
-  "/_nuxt/C88jPmJ_.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2e8-rC1g4pmRXpjkhUojGZA4r7kkiKU\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 744,
-    "path": "../public/_nuxt/C88jPmJ_.js"
-  },
-  "/_nuxt/C9e4CEWB.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"6b1-cv2bERIMV287qUwWGjCzaIaSlS8\"",
-    "mtime": "2026-12-20T10:26:01.686Z",
-    "size": 1713,
-    "path": "../public/_nuxt/C9e4CEWB.js.br"
-  },
-  "/_nuxt/C9e4CEWB.js": {
+  "/_nuxt/C1RrNRwW.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"136c-m8aWpQ09rTZhQogB/jAfRFzoiwk\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 4972,
-    "path": "../public/_nuxt/C9e4CEWB.js"
+    "etag": "\"1a3c-aBnMom0X01eWKXQh8wUlo70MMuQ\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 6716,
+    "path": "../public/_nuxt/C1RrNRwW.js"
   },
-  "/_nuxt/C9e4CEWB.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7a6-dKAmV1ZWWA6YvES+ibLjM4F8Kok\"",
-    "mtime": "2026-12-20T10:26:01.675Z",
-    "size": 1958,
-    "path": "../public/_nuxt/C9e4CEWB.js.gz"
-  },
-  "/_nuxt/CIR7E7gj.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"201-u8kE9KMyUA4pe9ol2LoLScT2w18\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 513,
-    "path": "../public/_nuxt/CIR7E7gj.js"
-  },
-  "/_nuxt/CJ0E2-JP.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"7de5-aPj/OLcY2Dz/z9zWdMMbgZGC/0I\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 32229,
-    "path": "../public/_nuxt/CJ0E2-JP.js"
-  },
-  "/_nuxt/CJt0p5s-.js.br": {
+  "/_nuxt/C1RrNRwW.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"4e8b-VBzdbEfMU6P8ayttjsZCZ/PdsH0\"",
-    "mtime": "2026-12-20T10:26:01.701Z",
-    "size": 20107,
-    "path": "../public/_nuxt/CJt0p5s-.js.br"
+    "etag": "\"7fb-CaHrjy0WKYYHS2NNtzI9E7Sgc54\"",
+    "mtime": "2026-12-23T06:18:22.738Z",
+    "size": 2043,
+    "path": "../public/_nuxt/C1RrNRwW.js.br"
   },
-  "/_nuxt/CJ0E2-JP.js.gz": {
+  "/_nuxt/C1RrNRwW.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"216b-ADuR2UPSeu2pwsSMM9KK0QX1mgE\"",
-    "mtime": "2026-12-20T10:26:01.686Z",
-    "size": 8555,
-    "path": "../public/_nuxt/CJ0E2-JP.js.gz"
+    "etag": "\"907-+WekR7Tq1fuKDg6cG/6TRQYTwB4\"",
+    "mtime": "2026-12-23T06:18:22.736Z",
+    "size": 2311,
+    "path": "../public/_nuxt/C1RrNRwW.js.gz"
   },
-  "/_nuxt/CJ0E2-JP.js.br": {
+  "/_nuxt/C2Y9lN4p.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"12a-yYrVgEMNUUqx6PwVfueYQUqIrh8\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 298,
+    "path": "../public/_nuxt/C2Y9lN4p.js"
+  },
+  "/_nuxt/C30XXBQ1.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1d59-95JpgODxJWxMZTqT8ZSDQlWMKa4\"",
-    "mtime": "2026-12-20T10:26:01.687Z",
-    "size": 7513,
-    "path": "../public/_nuxt/CJ0E2-JP.js.br"
+    "etag": "\"2ce-xucCw3tGuIfhXTN5QbsdK27zg0A\"",
+    "mtime": "2026-12-23T06:18:22.738Z",
+    "size": 718,
+    "path": "../public/_nuxt/C30XXBQ1.js.br"
   },
-  "/_nuxt/CJt0p5s-.js.gz": {
+  "/_nuxt/C30XXBQ1.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"5e26-eIwEjjMF6BR45QSGvHRHBqyFWZE\"",
-    "mtime": "2026-12-20T10:26:01.687Z",
-    "size": 24102,
-    "path": "../public/_nuxt/CJt0p5s-.js.gz"
+    "etag": "\"31a-vDDmeIQBLBQvaoPyjCrlW/Jlt2E\"",
+    "mtime": "2026-12-23T06:18:22.738Z",
+    "size": 794,
+    "path": "../public/_nuxt/C30XXBQ1.js.gz"
   },
-  "/_nuxt/CK775vNT.js.br": {
+  "/_nuxt/C30XXBQ1.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6d8-AhXnPDTfoDV5VIypRupXtOA9Iic\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 1752,
+    "path": "../public/_nuxt/C30XXBQ1.js"
+  },
+  "/_nuxt/C3EORTJ0.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"25dff-gZwc48n9YN9Sgoia57xDljS7zEM\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 155135,
+    "path": "../public/_nuxt/C3EORTJ0.js"
+  },
+  "/_nuxt/C3EORTJ0.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"109f-KPSzM738DYMxhHtTYH6lgzhcRxI\"",
-    "mtime": "2026-12-20T10:26:01.687Z",
-    "size": 4255,
-    "path": "../public/_nuxt/CK775vNT.js.br"
+    "etag": "\"7f7d-/PidCpE88KBXGN73nwR4wcaRA2g\"",
+    "mtime": "2026-12-23T06:18:22.870Z",
+    "size": 32637,
+    "path": "../public/_nuxt/C3EORTJ0.js.br"
   },
-  "/_nuxt/CK775vNT.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"43fc-PTY1iKgnydN0kY6/It5CzUZRX/A\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 17404,
-    "path": "../public/_nuxt/CK775vNT.js"
-  },
-  "/_nuxt/CL1pKF0Y.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2a2-UhbN4WRbra/CN8pm1yvgDF8ByhU\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 674,
-    "path": "../public/_nuxt/CL1pKF0Y.js"
-  },
-  "/_nuxt/COAsAZDY.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"dfc-+zhI3NmrVpqh/6O7yT9MPlmKxLI\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 3580,
-    "path": "../public/_nuxt/COAsAZDY.js"
-  },
-  "/_nuxt/CK775vNT.js.gz": {
+  "/_nuxt/C3EORTJ0.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"1469-5gcdOWfQCMv7Uw7JxpWA680hQSY\"",
-    "mtime": "2026-12-20T10:26:01.687Z",
-    "size": 5225,
-    "path": "../public/_nuxt/CK775vNT.js.gz"
+    "etag": "\"9a92-QYF/bst3AheYQd0m4HIR18v7eqs\"",
+    "mtime": "2026-12-23T06:18:22.743Z",
+    "size": 39570,
+    "path": "../public/_nuxt/C3EORTJ0.js.gz"
+  },
+  "/_nuxt/C4GfIJE9.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"f1-3v9DSUSYA/0QqsrO2gl5RCrARvU\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 241,
+    "path": "../public/_nuxt/C4GfIJE9.js"
+  },
+  "/_nuxt/C6SiGVJx.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"b89-8WO6P+ZnDTUTZiPWRteKUX0J1oI\"",
+    "mtime": "2026-12-23T06:18:22.752Z",
+    "size": 2953,
+    "path": "../public/_nuxt/C6SiGVJx.js.br"
+  },
+  "/_nuxt/C6SiGVJx.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"26e7-RL5Lm3IO2gGzk7w/6jZtHhiplRc\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 9959,
+    "path": "../public/_nuxt/C6SiGVJx.js"
+  },
+  "/_nuxt/C6SiGVJx.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"cba-T6iLVc/L92mdswlTdmqskTvUhgA\"",
+    "mtime": "2026-12-23T06:18:22.738Z",
+    "size": 3258,
+    "path": "../public/_nuxt/C6SiGVJx.js.gz"
+  },
+  "/_nuxt/C6eOrxNR.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"15dc-qBv3wQ3T5lqsjjKUegqtF7pER1Y\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 5596,
+    "path": "../public/_nuxt/C6eOrxNR.js"
+  },
+  "/_nuxt/C6eOrxNR.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6de-xdqIvSNynl09+IB/Zi5BlCoMJq4\"",
+    "mtime": "2026-12-23T06:18:22.752Z",
+    "size": 1758,
+    "path": "../public/_nuxt/C6eOrxNR.js.br"
+  },
+  "/_nuxt/C6eOrxNR.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"7a9-zoo65+P61S4M78QNP3mfa97/318\"",
+    "mtime": "2026-12-23T06:18:22.752Z",
+    "size": 1961,
+    "path": "../public/_nuxt/C6eOrxNR.js.gz"
+  },
+  "/_nuxt/C79HBXmB.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"204d-MQucA5xqT9OXBCCst55eGAs1UBw\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 8269,
+    "path": "../public/_nuxt/C79HBXmB.js"
+  },
+  "/_nuxt/C79HBXmB.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"8fe-bjYSO+6k6trxvJ2F32HXUw+kp6U\"",
+    "mtime": "2026-12-23T06:18:22.752Z",
+    "size": 2302,
+    "path": "../public/_nuxt/C79HBXmB.js.br"
+  },
+  "/_nuxt/C79HBXmB.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"a17-jKHiSXAmlH8P0P+VAqKvuygiq4E\"",
+    "mtime": "2026-12-23T06:18:22.752Z",
+    "size": 2583,
+    "path": "../public/_nuxt/C79HBXmB.js.gz"
+  },
+  "/_nuxt/C9BZm2E9.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"7b8d-Uu8g7IOmyllotiYrMXolbK0Dkdg\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 31629,
+    "path": "../public/_nuxt/C9BZm2E9.js"
+  },
+  "/_nuxt/C9BZm2E9.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1f26-hIj6B2x9OAIeJH6JqL0uon8K96A\"",
+    "mtime": "2026-12-23T06:18:22.765Z",
+    "size": 7974,
+    "path": "../public/_nuxt/C9BZm2E9.js.br"
+  },
+  "/_nuxt/C9BZm2E9.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"257b-Jb8d3u2SscSPKWGgjgNOmz1iErE\"",
+    "mtime": "2026-12-23T06:18:22.752Z",
+    "size": 9595,
+    "path": "../public/_nuxt/C9BZm2E9.js.gz"
+  },
+  "/_nuxt/CBPXaguw.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"61d9-NIVtjUvyZyx2Gw7K82f6RJNquQA\"",
+    "mtime": "2026-12-23T06:18:22.612Z",
+    "size": 25049,
+    "path": "../public/_nuxt/CBPXaguw.js"
+  },
+  "/_nuxt/CBPXaguw.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"173f-0HFqSu7GW8cgUHMJ88ajsJe6enc\"",
+    "mtime": "2026-12-23T06:18:22.765Z",
+    "size": 5951,
+    "path": "../public/_nuxt/CBPXaguw.js.br"
+  },
+  "/_nuxt/CBPXaguw.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1ac1-M1J4xwDSjyVxNyvIPW4QO7Vjilc\"",
+    "mtime": "2026-12-23T06:18:22.752Z",
+    "size": 6849,
+    "path": "../public/_nuxt/CBPXaguw.js.gz"
+  },
+  "/_nuxt/CImwLZP3.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"62f-1lcOF8NoCuhs3fVtPkuaDDOTseM\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 1583,
+    "path": "../public/_nuxt/CImwLZP3.js"
+  },
+  "/_nuxt/CImwLZP3.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"291-6Hlf6xmiOHtuN0Uo5F/D7gO+8Ck\"",
+    "mtime": "2026-12-23T06:18:22.765Z",
+    "size": 657,
+    "path": "../public/_nuxt/CImwLZP3.js.br"
+  },
+  "/_nuxt/CImwLZP3.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2d8-YUIQkGteBpsAqsj/ynxp62KQDGk\"",
+    "mtime": "2026-12-23T06:18:22.765Z",
+    "size": 728,
+    "path": "../public/_nuxt/CImwLZP3.js.gz"
   },
   "/_nuxt/CJt0p5s-.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"fe19-JzImiV8Kq30ZOz1AmO372NogbVY\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
+    "mtime": "2026-12-23T06:18:22.613Z",
     "size": 65049,
     "path": "../public/_nuxt/CJt0p5s-.js"
   },
-  "/_nuxt/COAsAZDY.js.br": {
+  "/_nuxt/CJt0p5s-.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"4c6-i7OSnrHFJwkBpwzUSZ7T3cA9ibM\"",
-    "mtime": "2026-12-20T10:26:01.690Z",
-    "size": 1222,
-    "path": "../public/_nuxt/COAsAZDY.js.br"
+    "etag": "\"4e8b-VBzdbEfMU6P8ayttjsZCZ/PdsH0\"",
+    "mtime": "2026-12-23T06:18:22.824Z",
+    "size": 20107,
+    "path": "../public/_nuxt/CJt0p5s-.js.br"
   },
-  "/_nuxt/COAsAZDY.js.gz": {
+  "/_nuxt/CJt0p5s-.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"572-/CQHU3S11wzXkNg7q68sVYhJiIU\"",
-    "mtime": "2026-12-20T10:26:01.690Z",
-    "size": 1394,
-    "path": "../public/_nuxt/COAsAZDY.js.gz"
+    "etag": "\"5e26-eIwEjjMF6BR45QSGvHRHBqyFWZE\"",
+    "mtime": "2026-12-23T06:18:22.765Z",
+    "size": 24102,
+    "path": "../public/_nuxt/CJt0p5s-.js.gz"
   },
-  "/_nuxt/CP7HMD99.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"155-6SYbW3ZagqsLT5g0BXfScKmvFhA\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 341,
-    "path": "../public/_nuxt/CP7HMD99.js"
-  },
-  "/_nuxt/CQQlqU24.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"abe-qkzfz+2C0dj8y7/78ix16iH9yL0\"",
-    "mtime": "2026-12-20T10:26:01.695Z",
-    "size": 2750,
-    "path": "../public/_nuxt/CQQlqU24.js.br"
-  },
-  "/_nuxt/CQQlqU24.js": {
+  "/_nuxt/CK775vNT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1a3a-vvZm+LEzEbN/z+lHwypwRv+bLz0\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 6714,
-    "path": "../public/_nuxt/CQQlqU24.js"
+    "etag": "\"43fc-PTY1iKgnydN0kY6/It5CzUZRX/A\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 17404,
+    "path": "../public/_nuxt/CK775vNT.js"
   },
-  "/_nuxt/CQQlqU24.js.gz": {
+  "/_nuxt/CK775vNT.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"bce-6AM31NBpZZaQqJoDcmdcIHSw+zw\"",
-    "mtime": "2026-12-20T10:26:01.695Z",
-    "size": 3022,
-    "path": "../public/_nuxt/CQQlqU24.js.gz"
+    "etag": "\"1469-5gcdOWfQCMv7Uw7JxpWA680hQSY\"",
+    "mtime": "2026-12-23T06:18:22.765Z",
+    "size": 5225,
+    "path": "../public/_nuxt/CK775vNT.js.gz"
   },
-  "/_nuxt/CRANwud1.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"197-eO5Kb6REWB9IQqnAuOGdh36oB2w\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 407,
-    "path": "../public/_nuxt/CRANwud1.js"
-  },
-  "/_nuxt/CTTch6IO.js": {
+  "/_nuxt/CM7YhWYZ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"23bf9-AlC87EDbD8ulnEOFxUc2rLBp/3c\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 146425,
-    "path": "../public/_nuxt/CTTch6IO.js"
+    "etag": "\"54a-3yXnhN0pmrttACudMM0diQuURWs\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 1354,
+    "path": "../public/_nuxt/CM7YhWYZ.js"
   },
-  "/_nuxt/CTTch6IO.js.br": {
+  "/_nuxt/CM7YhWYZ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"c565-ExL+fuBvfREo5gtoC2gcSqbaJJg\"",
-    "mtime": "2026-12-20T10:26:01.888Z",
-    "size": 50533,
-    "path": "../public/_nuxt/CTTch6IO.js.br"
+    "etag": "\"2a0-AHXRbXQ6VHx9UkS1QbYaPCult7Q\"",
+    "mtime": "2026-12-23T06:18:22.768Z",
+    "size": 672,
+    "path": "../public/_nuxt/CM7YhWYZ.js.br"
+  },
+  "/_nuxt/CM7YhWYZ.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2f2-6SV1tmp5BqLh6NL3LOO5+DVERiY\"",
+    "mtime": "2026-12-23T06:18:22.768Z",
+    "size": 754,
+    "path": "../public/_nuxt/CM7YhWYZ.js.gz"
+  },
+  "/_nuxt/CM9F4xoE.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"15b-BkVGff8X8o657+UCaYAaaTjqy5I\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 347,
+    "path": "../public/_nuxt/CM9F4xoE.js"
+  },
+  "/_nuxt/CQZG5apd.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"20e-F3pWkcJzQKgRWbeHVSiCNl/LOCw\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 526,
+    "path": "../public/_nuxt/CQZG5apd.js"
+  },
+  "/_nuxt/CK775vNT.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"109f-KPSzM738DYMxhHtTYH6lgzhcRxI\"",
+    "mtime": "2026-12-23T06:18:22.777Z",
+    "size": 4255,
+    "path": "../public/_nuxt/CK775vNT.js.br"
+  },
+  "/_nuxt/CR4ZM2hO.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"60c3-emBpwexUV4+Fkd8yCGxCTeulvIk\"",
+    "mtime": "2026-12-23T06:18:22.853Z",
+    "size": 24771,
+    "path": "../public/_nuxt/CR4ZM2hO.js.br"
+  },
+  "/_nuxt/CR4ZM2hO.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"7707-/QoIgzbT5eMKL0vXjwS9JPRMIys\"",
+    "mtime": "2026-12-23T06:18:22.802Z",
+    "size": 30471,
+    "path": "../public/_nuxt/CR4ZM2hO.js.gz"
+  },
+  "/_nuxt/CR4ZM2hO.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1be4e-6HEV5PcEPJgJHAxIgnfuWKw1U5s\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 114254,
+    "path": "../public/_nuxt/CR4ZM2hO.js"
+  },
+  "/_nuxt/CRSMmwt3.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2c6-TadfIAouIVm4Uf/z0NUogtUXwd0\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 710,
+    "path": "../public/_nuxt/CRSMmwt3.js"
+  },
+  "/_nuxt/CRTHSB9V.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"81b-jSScnmMG6c9fhdifBNaU8B6gERo\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 2075,
+    "path": "../public/_nuxt/CRTHSB9V.js"
+  },
+  "/_nuxt/CRTHSB9V.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"264-+mGJ6jfPfszgKNq5qiwe4MqJSzU\"",
+    "mtime": "2026-12-23T06:18:22.818Z",
+    "size": 612,
+    "path": "../public/_nuxt/CRTHSB9V.js.br"
+  },
+  "/_nuxt/CRTHSB9V.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2d0-yK0IM0SS4l3Y0recjPUe6+VPeMU\"",
+    "mtime": "2026-12-23T06:18:22.818Z",
+    "size": 720,
+    "path": "../public/_nuxt/CRTHSB9V.js.gz"
+  },
+  "/_nuxt/CRYwtOzp.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"9f4-LVO6ep77q8tKo1RLEaT3ZtiKewA\"",
+    "mtime": "2026-12-23T06:18:22.818Z",
+    "size": 2548,
+    "path": "../public/_nuxt/CRYwtOzp.js.br"
+  },
+  "/_nuxt/CRYwtOzp.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"2c25-/kbRmqn5/WU4vkv0w5g6wxT3m3s\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 11301,
+    "path": "../public/_nuxt/CRYwtOzp.js"
+  },
+  "/_nuxt/CRYwtOzp.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"b91-wDtZqte49irEDuLS6KWAE1yQcYI\"",
+    "mtime": "2026-12-23T06:18:22.818Z",
+    "size": 2961,
+    "path": "../public/_nuxt/CRYwtOzp.js.gz"
   },
   "/_nuxt/CTTch6IO.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"dd67-5NgBgghbBtcFbbM8yO8bOfg2luE\"",
-    "mtime": "2026-12-20T10:26:01.707Z",
+    "mtime": "2026-12-23T06:18:22.849Z",
     "size": 56679,
     "path": "../public/_nuxt/CTTch6IO.js.gz"
   },
-  "/_nuxt/CUdqB7bs.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"1a0-AYdZe5UCz9fNZPqC4Q/vauZ4sCY\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 416,
-    "path": "../public/_nuxt/CUdqB7bs.js"
-  },
-  "/_nuxt/CRAADuQb.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"13a-U94EHVEMq/7UPA9YyFpT1T4WkIA\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 314,
-    "path": "../public/_nuxt/CRAADuQb.js"
-  },
-  "/_nuxt/CUsICOnS.js": {
+  "/_nuxt/CTTch6IO.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"16e1-h8CRALBOOh1m0EZKazUGNNAhBtc\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 5857,
-    "path": "../public/_nuxt/CUsICOnS.js"
+    "etag": "\"23bf9-AlC87EDbD8ulnEOFxUc2rLBp/3c\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 146425,
+    "path": "../public/_nuxt/CTTch6IO.js"
   },
-  "/_nuxt/CUsICOnS.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"8aa-DCdjtSDz8I4EqN46USOLxaxTP6w\"",
-    "mtime": "2026-12-20T10:26:01.707Z",
-    "size": 2218,
-    "path": "../public/_nuxt/CUsICOnS.js.br"
-  },
-  "/_nuxt/CUsICOnS.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"9e9-/K7b1hc7Ak2ppR2gy1s9s9N0RAM\"",
-    "mtime": "2026-12-20T10:26:01.703Z",
-    "size": 2537,
-    "path": "../public/_nuxt/CUsICOnS.js.gz"
-  },
-  "/_nuxt/CUxopjn8.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3ba-amTM1w28LmkRYSGuRvLQWCWX5KI\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 954,
-    "path": "../public/_nuxt/CUxopjn8.js"
-  },
-  "/_nuxt/CUy7WxLp.js": {
+  "/_nuxt/CUNC8fqb.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"26e7-ehS6q1iUoizAveuILYYfbYjTBac\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 9959,
-    "path": "../public/_nuxt/CUy7WxLp.js"
+    "etag": "\"5882-384rmcWzWcra2MCidMuC+M/KPwc\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 22658,
+    "path": "../public/_nuxt/CUNC8fqb.js"
   },
-  "/_nuxt/CUy7WxLp.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"cba-/QLKq9itdSZcZtFT5fDoGw89rKo\"",
-    "mtime": "2026-12-20T10:26:01.707Z",
-    "size": 3258,
-    "path": "../public/_nuxt/CUy7WxLp.js.gz"
-  },
-  "/_nuxt/CUy7WxLp.js.br": {
+  "/_nuxt/CUNC8fqb.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"b85-UamQRbmuhgzDOclEUvj+7mUsM1M\"",
-    "mtime": "2026-12-20T10:26:01.709Z",
-    "size": 2949,
-    "path": "../public/_nuxt/CUy7WxLp.js.br"
+    "etag": "\"1546-HfWfAtNLTN6YYr713lDxtx/0A+A\"",
+    "mtime": "2026-12-23T06:18:22.824Z",
+    "size": 5446,
+    "path": "../public/_nuxt/CUNC8fqb.js.br"
   },
-  "/_nuxt/CVWd2Vql.js": {
+  "/_nuxt/CUNC8fqb.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"18f2-sSbqiClN5yN9Uh1HgshTYiynXgA\"",
+    "mtime": "2026-12-23T06:18:22.824Z",
+    "size": 6386,
+    "path": "../public/_nuxt/CUNC8fqb.js.gz"
+  },
+  "/_nuxt/CTTch6IO.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"c565-ExL+fuBvfREo5gtoC2gcSqbaJJg\"",
+    "mtime": "2026-12-23T06:18:22.923Z",
+    "size": 50533,
+    "path": "../public/_nuxt/CTTch6IO.js.br"
+  },
+  "/_nuxt/CWwDMJZ2.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"81b-n64sthv0sCx/sp+fll2eS29wR58\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 2075,
-    "path": "../public/_nuxt/CVWd2Vql.js"
+    "etag": "\"21b6-gKu5A9hwi+7VOdw0gAmHT05QfqM\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 8630,
+    "path": "../public/_nuxt/CWwDMJZ2.js"
   },
-  "/_nuxt/CVWd2Vql.js.br": {
+  "/_nuxt/CWwDMJZ2.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"26e-BdL1qse3Z+bRW2RVxik5N/IGqLM\"",
-    "mtime": "2026-12-20T10:26:01.707Z",
-    "size": 622,
-    "path": "../public/_nuxt/CVWd2Vql.js.br"
+    "etag": "\"96e-CEbqcVvOGHHoCSjFMEW09VfvsGw\"",
+    "mtime": "2026-12-23T06:18:22.849Z",
+    "size": 2414,
+    "path": "../public/_nuxt/CWwDMJZ2.js.br"
   },
-  "/_nuxt/CWz6s0nj.js": {
+  "/_nuxt/CWwDMJZ2.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"a77-p6PsKSrxjLNodI6zNMrRCqaSVes\"",
+    "mtime": "2026-12-23T06:18:22.849Z",
+    "size": 2679,
+    "path": "../public/_nuxt/CWwDMJZ2.js.gz"
+  },
+  "/_nuxt/C_IKMlfr.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"62f-RdJDEY4G741XOm5iGLu891xliLg\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 1583,
-    "path": "../public/_nuxt/CWz6s0nj.js"
+    "etag": "\"ad71-/PUSlMspUQ47ZaSgOEJlYHqyUlA\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 44401,
+    "path": "../public/_nuxt/C_IKMlfr.js"
   },
-  "/_nuxt/CWz6s0nj.js.br": {
+  "/_nuxt/C_IKMlfr.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"28d-ZUnQ60Mt577K9lE5tziS52dfOhc\"",
-    "mtime": "2026-12-20T10:26:01.708Z",
-    "size": 653,
-    "path": "../public/_nuxt/CWz6s0nj.js.br"
+    "etag": "\"2fa1-smH5+zMnoFrFNEgDo1vK2kawpr0\"",
+    "mtime": "2026-12-23T06:18:22.863Z",
+    "size": 12193,
+    "path": "../public/_nuxt/C_IKMlfr.js.br"
   },
-  "/_nuxt/CVWd2Vql.js.gz": {
+  "/_nuxt/C_IKMlfr.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"2d0-/l3Ov4qirk8fpey1uPtOZlWumig\"",
-    "mtime": "2026-12-20T10:26:01.707Z",
-    "size": 720,
-    "path": "../public/_nuxt/CVWd2Vql.js.gz"
+    "etag": "\"38e6-jWPbSivhamjC+yddw8smW11nOYI\"",
+    "mtime": "2026-12-23T06:18:22.849Z",
+    "size": 14566,
+    "path": "../public/_nuxt/C_IKMlfr.js.gz"
   },
-  "/_nuxt/CWz6s0nj.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2d7-Rxu4NsBjZQwB2srtFT5tKixytiA\"",
-    "mtime": "2026-12-20T10:26:01.708Z",
-    "size": 727,
-    "path": "../public/_nuxt/CWz6s0nj.js.gz"
-  },
-  "/_nuxt/CXjiVlBk.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"244-HaJ7TSX4QiA8mwVG9mG0ACCpJIg\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 580,
-    "path": "../public/_nuxt/CXjiVlBk.js"
-  },
-  "/_nuxt/CYR4jfgo.js": {
+  "/_nuxt/Cb1NW-hB.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"6750e-v3PIGJJ1k+3x3A+f+sBWipf1bUU\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 423182,
-    "path": "../public/_nuxt/CYR4jfgo.js"
+    "etag": "\"16b3-BNQwbk4bKlIsvV+4VzgN1j/MJ64\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 5811,
+    "path": "../public/_nuxt/Cb1NW-hB.js"
   },
-  "/_nuxt/CYR4jfgo.js.br": {
+  "/_nuxt/Cb1NW-hB.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1c138-TyPF7sXvwZwVpg7qUjGEThUDK5E\"",
-    "mtime": "2026-12-20T10:26:02.090Z",
-    "size": 115000,
-    "path": "../public/_nuxt/CYR4jfgo.js.br"
+    "etag": "\"79c-FBhMwZSKWI4bJJc88qT6wm9NDU4\"",
+    "mtime": "2026-12-23T06:18:22.854Z",
+    "size": 1948,
+    "path": "../public/_nuxt/Cb1NW-hB.js.br"
   },
-  "/_nuxt/Cbzib75y.js.gz": {
+  "/_nuxt/Cb1NW-hB.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"56973-eopUhDoA41RgOfL1IC3uzJ8w2rg\"",
-    "mtime": "2026-12-20T10:26:01.963Z",
-    "size": 354675,
-    "path": "../public/_nuxt/Cbzib75y.js.gz"
+    "etag": "\"874-ZwLYQZehf/0/fByy88NOhJF8VGM\"",
+    "mtime": "2026-12-23T06:18:22.854Z",
+    "size": 2164,
+    "path": "../public/_nuxt/Cb1NW-hB.js.gz"
   },
-  "/_nuxt/CYR4jfgo.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"26e9f-4srOblH2+U2Xxy7EPqIjXwPeHbQ\"",
-    "mtime": "2026-12-20T10:26:01.888Z",
-    "size": 159391,
-    "path": "../public/_nuxt/CYR4jfgo.js.gz"
-  },
-  "/_nuxt/CdHNDxk4.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"234-ph6WaZsSgzhT4EMOKal8bmNzI/U\"",
-    "mtime": "2026-12-20T10:26:01.485Z",
-    "size": 564,
-    "path": "../public/_nuxt/CdHNDxk4.js"
-  },
-  "/_nuxt/CdUCPf7j.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3ce-IsrfPZkV0rElsvX6KnBfkvXLr4o\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 974,
-    "path": "../public/_nuxt/CdUCPf7j.js"
-  },
-  "/_nuxt/Cbzib75y.js.br": {
+  "/_nuxt/Cd2Carl6.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"431a5-/qJ9fZCn9Jrku5W80Mw/CeFzA50\"",
-    "mtime": "2026-12-20T10:26:02.967Z",
-    "size": 274853,
-    "path": "../public/_nuxt/Cbzib75y.js.br"
+    "etag": "\"d72-k3k2v9IfY4xky8RRAI8d2as5rmw\"",
+    "mtime": "2026-12-23T06:18:22.870Z",
+    "size": 3442,
+    "path": "../public/_nuxt/Cd2Carl6.js.br"
+  },
+  "/_nuxt/Cb93WuOt.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2a2-AuM9xS5VVn5Rfe2z+B9QoEgi9OM\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 674,
+    "path": "../public/_nuxt/Cb93WuOt.js"
+  },
+  "/_nuxt/Cd2Carl6.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"38df-7oJVkxVCB+RhMMNEyzw3t0CtEdg\"",
+    "mtime": "2026-12-23T06:18:22.613Z",
+    "size": 14559,
+    "path": "../public/_nuxt/Cd2Carl6.js"
+  },
+  "/_nuxt/Cd2Carl6.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"f34-zNm2dDO+VWPpNDld0SoaUHcCpaI\"",
+    "mtime": "2026-12-23T06:18:22.863Z",
+    "size": 3892,
+    "path": "../public/_nuxt/Cd2Carl6.js.gz"
   },
   "/_nuxt/CeZtB4Ty.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"e069-ickp532atKfe49upeGK26EhIo5A\"",
-    "mtime": "2026-12-20T10:26:01.972Z",
+    "mtime": "2026-12-23T06:18:23.061Z",
     "size": 57449,
     "path": "../public/_nuxt/CeZtB4Ty.js.br"
-  },
-  "/_nuxt/CeZtB4Ty.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"34c1b-rCykSBnhS398BHHH0iWBo5dWSLw\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 216091,
-    "path": "../public/_nuxt/CeZtB4Ty.js"
-  },
-  "/_nuxt/CeZtB4Ty.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1235c-OK7ADkdopClFIfFSmZ8z3pjCaO4\"",
-    "mtime": "2026-12-20T10:26:01.888Z",
-    "size": 74588,
-    "path": "../public/_nuxt/CeZtB4Ty.js.gz"
-  },
-  "/_nuxt/Cf7Pw3RZ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"3443-YypAMgaScB5EO8ygVM+YKQ/bqRQ\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 13379,
-    "path": "../public/_nuxt/Cf7Pw3RZ.js"
-  },
-  "/_nuxt/CfYFMnge.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"cafc-6glbFNdkx2TnW0jbFvrPBgV/CwY\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 51964,
-    "path": "../public/_nuxt/CfYFMnge.js"
-  },
-  "/_nuxt/Cf7Pw3RZ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"f1e-0nnFwzD96ewq7mXkb6S1VdkDklA\"",
-    "mtime": "2026-12-20T10:26:01.877Z",
-    "size": 3870,
-    "path": "../public/_nuxt/Cf7Pw3RZ.js.br"
   },
   "/_nuxt/CfYFMnge.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"3049-yosPVpmCPdUBFMCgzeGn3xpCmOM\"",
-    "mtime": "2026-12-20T10:26:01.887Z",
+    "mtime": "2026-12-23T06:18:22.890Z",
     "size": 12361,
     "path": "../public/_nuxt/CfYFMnge.js.br"
   },
-  "/_nuxt/CjIS9JQe.js": {
+  "/_nuxt/CfYFMnge.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"1c1-sbSgBAvgwXovejfR2465T/ZH9bw\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 449,
-    "path": "../public/_nuxt/CjIS9JQe.js"
+    "encoding": null,
+    "etag": "\"cafc-6glbFNdkx2TnW0jbFvrPBgV/CwY\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 51964,
+    "path": "../public/_nuxt/CfYFMnge.js"
+  },
+  "/_nuxt/CeZtB4Ty.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1235c-OK7ADkdopClFIfFSmZ8z3pjCaO4\"",
+    "mtime": "2026-12-23T06:18:22.875Z",
+    "size": 74588,
+    "path": "../public/_nuxt/CeZtB4Ty.js.gz"
   },
   "/_nuxt/CfYFMnge.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"357f-OjfARjsRrQ7x7B1z1frSW+XTVsk\"",
-    "mtime": "2026-12-20T10:26:01.883Z",
+    "mtime": "2026-12-23T06:18:22.870Z",
     "size": 13695,
     "path": "../public/_nuxt/CfYFMnge.js.gz"
   },
-  "/_nuxt/ClX7t06c.js": {
+  "/_nuxt/CfvPcYV7.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1bd6-ERzCLEzy117DUJz2QHe8DpMo9fE\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 7126,
-    "path": "../public/_nuxt/ClX7t06c.js"
+    "etag": "\"20d1-Dfg7SkPIqJCm/kYQgUtSCQitkEQ\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 8401,
+    "path": "../public/_nuxt/CfvPcYV7.js"
   },
-  "/_nuxt/ClX7t06c.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"aef-2VGzfJLwsh/x0PXjJmenhxmo0aA\"",
-    "mtime": "2026-12-20T10:26:01.887Z",
-    "size": 2799,
-    "path": "../public/_nuxt/ClX7t06c.js.gz"
-  },
-  "/_nuxt/ClrkCssX.js": {
+  "/_nuxt/CeZtB4Ty.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"a05-XojU3h9aLblDOOa+DXIytRJRYQE\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 2565,
-    "path": "../public/_nuxt/ClrkCssX.js"
+    "etag": "\"34c1b-rCykSBnhS398BHHH0iWBo5dWSLw\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 216091,
+    "path": "../public/_nuxt/CeZtB4Ty.js"
   },
-  "/_nuxt/ClrkCssX.js.br": {
+  "/_nuxt/CfvPcYV7.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"3f7-A3uIe7lUlQlylOpxo+EgpfLI9dA\"",
-    "mtime": "2026-12-20T10:26:01.888Z",
-    "size": 1015,
-    "path": "../public/_nuxt/ClrkCssX.js.br"
+    "etag": "\"9d2-wj0xZGjuw9he+eAlixsGTvmNYHA\"",
+    "mtime": "2026-12-23T06:18:22.875Z",
+    "size": 2514,
+    "path": "../public/_nuxt/CfvPcYV7.js.br"
   },
-  "/_nuxt/Cf7Pw3RZ.js.gz": {
+  "/_nuxt/CfvPcYV7.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"10c8-Wdu04yzSWfsdakmXZd+J/OcA3Hw\"",
-    "mtime": "2026-12-20T10:26:01.877Z",
-    "size": 4296,
-    "path": "../public/_nuxt/Cf7Pw3RZ.js.gz"
+    "etag": "\"afd-5O4SvBKem+F0Ai94ywVD/YwwYDg\"",
+    "mtime": "2026-12-23T06:18:22.875Z",
+    "size": 2813,
+    "path": "../public/_nuxt/CfvPcYV7.js.gz"
   },
-  "/_nuxt/ClrkCssX.js.gz": {
+  "/_nuxt/CgQskNE4.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"476-qcpsabq0Qdxm2r7LVF11ODVGpsE\"",
-    "mtime": "2026-12-20T10:26:01.888Z",
-    "size": 1142,
-    "path": "../public/_nuxt/ClrkCssX.js.gz"
+    "etag": "\"275-lSmMRZmsJ+fr7oOu+GNt10W1qlU\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 629,
+    "path": "../public/_nuxt/CgQskNE4.js"
   },
-  "/_nuxt/Cn5OcZMC.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"198-u0wmI9QFdtLuoDyXbYyNtiw+WKU\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 408,
-    "path": "../public/_nuxt/Cn5OcZMC.js"
-  },
-  "/_nuxt/Co6xmWFZ.js": {
+  "/_nuxt/CiUNqzvE.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"aab-GR5C9U8hlcS5HsoQPSxhjh72gjU\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 2731,
-    "path": "../public/_nuxt/Co6xmWFZ.js"
+    "etag": "\"1868-5O3wwZgd0osa6QDtjzl1PR0E8AM\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 6248,
+    "path": "../public/_nuxt/CiUNqzvE.js"
   },
-  "/_nuxt/ClX7t06c.js.br": {
+  "/_nuxt/CiUNqzvE.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"9cd-NiQbIXw8qYB5UOYz8hmuZuDdw5o\"",
-    "mtime": "2026-12-20T10:26:01.887Z",
-    "size": 2509,
-    "path": "../public/_nuxt/ClX7t06c.js.br"
+    "etag": "\"890-3ECz8281EekHOroYSDZesBLabxc\"",
+    "mtime": "2026-12-23T06:18:22.875Z",
+    "size": 2192,
+    "path": "../public/_nuxt/CiUNqzvE.js.br"
   },
-  "/_nuxt/Cbzib75y.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"11c050-xYQ00wcR5fs1EuSLCF7zWuvQaJ0\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 1163344,
-    "path": "../public/_nuxt/Cbzib75y.js"
-  },
-  "/_nuxt/Co6xmWFZ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"43a-ZNmyImsRjeow/gMdxilFvTlCVzE\"",
-    "mtime": "2026-12-20T10:26:01.896Z",
-    "size": 1082,
-    "path": "../public/_nuxt/Co6xmWFZ.js.br"
-  },
-  "/_nuxt/Co6xmWFZ.js.gz": {
+  "/_nuxt/CiUNqzvE.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"4b5-SEx0llmO4NhCxU0ysl84T4K2o6Q\"",
-    "mtime": "2026-12-20T10:26:01.896Z",
-    "size": 1205,
-    "path": "../public/_nuxt/Co6xmWFZ.js.gz"
+    "etag": "\"9ba-dxQkfY2PZqpZblXE4nkQ3ENpZ/E\"",
+    "mtime": "2026-12-23T06:18:22.875Z",
+    "size": 2490,
+    "path": "../public/_nuxt/CiUNqzvE.js.gz"
   },
-  "/_nuxt/CoKmE65B.js": {
+  "/_nuxt/CiYEoNQp.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"15b-mdqgOPMT+cIgcTu3IITzq6grf5I\"",
-    "mtime": "2026-12-20T10:26:01.486Z",
-    "size": 347,
-    "path": "../public/_nuxt/CoKmE65B.js"
+    "etag": "\"29d-Yqv6rhSuozkKvVvzsB4jjMMsr5s\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 669,
+    "path": "../public/_nuxt/CiYEoNQp.js"
   },
-  "/_nuxt/Cr4E1pyC.js": {
+  "/_nuxt/CjQEP3ci.js": {
     "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"875-RTT1Oi1/wEGToQ+lqXgUQrrrISY\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 2165,
-    "path": "../public/_nuxt/Cr4E1pyC.js"
+    "etag": "\"12a-AI3Do3bmwUf8MbdiNP/u1tiBjtw\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 298,
+    "path": "../public/_nuxt/CjQEP3ci.js"
   },
-  "/_nuxt/Cr4E1pyC.js.br": {
+  "/_nuxt/ClV_B7hZ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"3b4-c/OZXaIhaVTdrwNblWC6tvCKOqk\"",
-    "mtime": "2026-12-20T10:26:01.899Z",
-    "size": 948,
-    "path": "../public/_nuxt/Cr4E1pyC.js.br"
+    "etag": "\"3c34-RircvOcvtsYe2uIbkQ+zjsoHdfE\"",
+    "mtime": "2026-12-23T06:18:22.928Z",
+    "size": 15412,
+    "path": "../public/_nuxt/ClV_B7hZ.js.br"
   },
-  "/_nuxt/Cr4E1pyC.js.gz": {
+  "/_nuxt/ClV_B7hZ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"11f09-60WyAbNp2EbXQRIsLtjuKki9gTA\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 73481,
+    "path": "../public/_nuxt/ClV_B7hZ.js"
+  },
+  "/_nuxt/ClV_B7hZ.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"426-tKodGjCPnR0s+yn24i++FOV+gLI\"",
-    "mtime": "2026-12-20T10:26:01.899Z",
-    "size": 1062,
-    "path": "../public/_nuxt/Cr4E1pyC.js.gz"
+    "etag": "\"4808-5zkrZZrbF80kJGqNidDZWxlGBJ0\"",
+    "mtime": "2026-12-23T06:18:22.894Z",
+    "size": 18440,
+    "path": "../public/_nuxt/ClV_B7hZ.js.gz"
   },
-  "/_nuxt/CrQTQix3.js": {
+  "/_nuxt/CmABA9_s.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"1dd-Jy5birEy5pMUcvwwl9umurL2TbI\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 477,
-    "path": "../public/_nuxt/CrQTQix3.js"
+    "etag": "\"20a-bgUm58DhgQzgXT7cTTcb0Qvmt5k\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 522,
+    "path": "../public/_nuxt/CmABA9_s.js"
+  },
+  "/_nuxt/CsPcEvl3.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"226-C7X3ro/XHxbMifhwWzFrB3FAcRI\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 550,
+    "path": "../public/_nuxt/CsPcEvl3.js"
+  },
+  "/_nuxt/Cu404exx.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"4a0-FTziAhY2q1cBDlIoiZa38fhwUis\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 1184,
+    "path": "../public/_nuxt/Cu404exx.js"
+  },
+  "/_nuxt/Cu404exx.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"246-7NZpTurTRYWg4zCn+EVApKfUjz8\"",
+    "mtime": "2026-12-23T06:18:22.895Z",
+    "size": 582,
+    "path": "../public/_nuxt/Cu404exx.js.br"
+  },
+  "/_nuxt/Cu404exx.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2ae-gs/4MvEQqxyLlZ+OZ7nBDwuJviw\"",
+    "mtime": "2026-12-23T06:18:22.895Z",
+    "size": 686,
+    "path": "../public/_nuxt/Cu404exx.js.gz"
   },
   "/_nuxt/Cujkkhla.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"d0e-1yQJhA8MCqm7KY4+VsUbteETM9w\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
+    "mtime": "2026-12-23T06:18:22.614Z",
     "size": 3342,
     "path": "../public/_nuxt/Cujkkhla.js"
+  },
+  "/_nuxt/CmLZRyEn.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"234-rHmsjIO2e652UpZmbZYgejn55eU\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 564,
+    "path": "../public/_nuxt/CmLZRyEn.js"
   },
   "/_nuxt/Cujkkhla.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"498-ON1vt7Q1zVVxGXDur9SFzp3qHH4\"",
-    "mtime": "2026-12-20T10:26:01.900Z",
+    "mtime": "2026-12-23T06:18:22.895Z",
     "size": 1176,
     "path": "../public/_nuxt/Cujkkhla.js.br"
   },
@@ -47181,60 +50268,124 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"532-JDwFn94s3/hky2CvREI+1jeubiM\"",
-    "mtime": "2026-12-20T10:26:01.900Z",
+    "mtime": "2026-12-23T06:18:22.895Z",
     "size": 1330,
     "path": "../public/_nuxt/Cujkkhla.js.gz"
   },
-  "/_nuxt/CvFuXi9y.js": {
+  "/_nuxt/CvQYG5_N.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"195-Yv2tFLJ0Op+TNY+8bUBDlPWeS/o\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 405,
-    "path": "../public/_nuxt/CvFuXi9y.js"
+    "etag": "\"2ad-tW1Ds7AS+7qqjk5s33BgQKPtnCE\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 685,
+    "path": "../public/_nuxt/CvQYG5_N.js"
   },
-  "/_nuxt/Cw5GhPdG.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"159-QqguzU7mlOVUeBUjzpVT5Yk1iHI\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 345,
-    "path": "../public/_nuxt/Cw5GhPdG.js"
-  },
-  "/_nuxt/CwhJ1PJp.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"226-xU0FfZ4aWr7oNoFOq1TACCSMo7U\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 550,
-    "path": "../public/_nuxt/CwhJ1PJp.js"
-  },
-  "/_nuxt/D-5RiFLY.js": {
+  "/_nuxt/CvrIXK5J.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"bbf-PJZ4FG8/6/WKH3rBruyzRbBjz2Y\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 3007,
-    "path": "../public/_nuxt/D-5RiFLY.js"
+    "etag": "\"16d6-T7ZrWxcCrRH/zd+1zThr5QpQ5W8\"",
+    "mtime": "2026-12-23T06:18:22.614Z",
+    "size": 5846,
+    "path": "../public/_nuxt/CvrIXK5J.js"
   },
-  "/_nuxt/D-5RiFLY.js.br": {
+  "/_nuxt/CvrIXK5J.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"505-HUHhSfxO04AkOLBb/le3eIgxhJA\"",
-    "mtime": "2026-12-20T10:26:01.907Z",
-    "size": 1285,
-    "path": "../public/_nuxt/D-5RiFLY.js.br"
+    "etag": "\"7d0-xyuk81XWalCDNC8Mw9rVmUM3ZR0\"",
+    "mtime": "2026-12-23T06:18:22.923Z",
+    "size": 2000,
+    "path": "../public/_nuxt/CvrIXK5J.js.br"
   },
-  "/_nuxt/D-5RiFLY.js.gz": {
+  "/_nuxt/CvrIXK5J.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"594-gktgH/D6T3Rr2bCFLxw0G13KR3A\"",
-    "mtime": "2026-12-20T10:26:01.907Z",
-    "size": 1428,
-    "path": "../public/_nuxt/D-5RiFLY.js.gz"
+    "etag": "\"8e1-BV1dmenFix4KW3IlW9FvA55q3EY\"",
+    "mtime": "2026-12-23T06:18:22.923Z",
+    "size": 2273,
+    "path": "../public/_nuxt/CvrIXK5J.js.gz"
+  },
+  "/_nuxt/CwwiA-IF.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"91ae-oMxh3O7vRsfz49dcvL/McXgKj2U\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 37294,
+    "path": "../public/_nuxt/CwwiA-IF.js"
+  },
+  "/_nuxt/CwwiA-IF.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"22a7-8Vx6xK4X98Qqu9DyWVFeOnTz6Pw\"",
+    "mtime": "2026-12-23T06:18:22.923Z",
+    "size": 8871,
+    "path": "../public/_nuxt/CwwiA-IF.js.br"
+  },
+  "/_nuxt/CwwiA-IF.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"26e1-VV685cP9eXmCeUYbdAbqG1f5SEY\"",
+    "mtime": "2026-12-23T06:18:22.923Z",
+    "size": 9953,
+    "path": "../public/_nuxt/CwwiA-IF.js.gz"
+  },
+  "/_nuxt/CzrG1d-W.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"cde5-y0fLROtDxoCxpT0wzWT4n+7dpvk\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 52709,
+    "path": "../public/_nuxt/CzrG1d-W.js"
+  },
+  "/_nuxt/CzrG1d-W.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2ce1-Q1/afcMt0kCyuaDvSmURKfQDqhQ\"",
+    "mtime": "2026-12-23T06:18:22.923Z",
+    "size": 11489,
+    "path": "../public/_nuxt/CzrG1d-W.js.gz"
+  },
+  "/_nuxt/CzrG1d-W.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"2731-GGL4hcMPcFOVGB2+2vwRbzCXzaw\"",
+    "mtime": "2026-12-23T06:18:22.968Z",
+    "size": 10033,
+    "path": "../public/_nuxt/CzrG1d-W.js.br"
+  },
+  "/_nuxt/D-DEoZEc.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"1c1-4ZnPf+CHUyShTODp0yjfuy5uP18\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 449,
+    "path": "../public/_nuxt/D-DEoZEc.js"
+  },
+  "/_nuxt/D-PBKhdj.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"19e-w5x47ly64Kyt15Q4ds0HQYylALY\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 414,
+    "path": "../public/_nuxt/D-PBKhdj.js"
+  },
+  "/_nuxt/D-f9-u11.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1bd6-vzPsAzq3hiGYnN7PIfjEjYEBmpA\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 7126,
+    "path": "../public/_nuxt/D-f9-u11.js"
+  },
+  "/_nuxt/D-f9-u11.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"af1-ytisqrPpdZbCKJDKT5sOD6N8LBA\"",
+    "mtime": "2026-12-23T06:18:22.928Z",
+    "size": 2801,
+    "path": "../public/_nuxt/D-f9-u11.js.gz"
   },
   "/_nuxt/D-pctMGk.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"412-inEFlcCql3bPPdHGI/Nq8giKjX8\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
+    "mtime": "2026-12-23T06:18:22.615Z",
     "size": 1042,
     "path": "../public/_nuxt/D-pctMGk.js"
   },
@@ -47242,7 +50393,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"20c-vWDGzzbCCYRsBpBNHCu2oSEFT0c\"",
-    "mtime": "2026-12-20T10:26:01.911Z",
+    "mtime": "2026-12-23T06:18:22.928Z",
     "size": 524,
     "path": "../public/_nuxt/D-pctMGk.js.br"
   },
@@ -47250,615 +50401,516 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"262-k3/DKAZFqzgnMNNuEbtYpUVDYaE\"",
-    "mtime": "2026-12-20T10:26:01.911Z",
+    "mtime": "2026-12-23T06:18:22.928Z",
     "size": 610,
     "path": "../public/_nuxt/D-pctMGk.js.gz"
   },
-  "/_nuxt/D0BHPh4z.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2b1-Bnz/Pq7JoFdE7ffzLNoEWw7l4Js\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 689,
-    "path": "../public/_nuxt/D0BHPh4z.js"
-  },
-  "/_nuxt/D2por3js.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1778-db8NrF6gtNa8vg819QXwRRN72Wk\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 6008,
-    "path": "../public/_nuxt/D2por3js.js"
-  },
-  "/_nuxt/D2por3js.js.br": {
+  "/_nuxt/D-f9-u11.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"596-uoJG7+q0pacvLRq54mZ7CzzNZSQ\"",
-    "mtime": "2026-12-20T10:26:01.959Z",
-    "size": 1430,
-    "path": "../public/_nuxt/D2por3js.js.br"
+    "etag": "\"9cc-SbAMI82gL1WFIz4zbWVe66QZsRI\"",
+    "mtime": "2026-12-23T06:18:22.931Z",
+    "size": 2508,
+    "path": "../public/_nuxt/D-f9-u11.js.br"
   },
-  "/_nuxt/D2yXSpB7.js": {
+  "/_nuxt/D0X1lQbq.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"197-Z/mx1uAqsM8FRg0XsNnbGYlb+lc\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 407,
+    "path": "../public/_nuxt/D0X1lQbq.js"
+  },
+  "/_nuxt/D0l0AYjf.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"5c8a-ihTDrOPSy23LQwNzQs7c7xxKPvs\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 23690,
-    "path": "../public/_nuxt/D2yXSpB7.js"
+    "etag": "\"3443-L/r0Ubku6uaz4KKx8h+PjyvU+Ao\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 13379,
+    "path": "../public/_nuxt/D0l0AYjf.js"
   },
-  "/_nuxt/D2por3js.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"68b-g4zwaYvnrbfZNH49pDcjVRwB2XE\"",
-    "mtime": "2026-12-20T10:26:01.959Z",
-    "size": 1675,
-    "path": "../public/_nuxt/D2por3js.js.gz"
-  },
-  "/_nuxt/D2yXSpB7.js.br": {
+  "/_nuxt/D0l0AYjf.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"15d1-c7r+55TR3E+RVGJZtLSzSiFrEio\"",
-    "mtime": "2026-12-20T10:26:01.959Z",
-    "size": 5585,
-    "path": "../public/_nuxt/D2yXSpB7.js.br"
+    "etag": "\"f14-jh+O0OH4lNOnUFRL4kGC5I/n4f8\"",
+    "mtime": "2026-12-23T06:18:22.935Z",
+    "size": 3860,
+    "path": "../public/_nuxt/D0l0AYjf.js.br"
   },
-  "/_nuxt/D3GCnpU8.js": {
+  "/_nuxt/D0l0AYjf.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"10c4-9EfBdR+KoLNLXWrbFmU3TL625Es\"",
+    "mtime": "2026-12-23T06:18:22.931Z",
+    "size": 4292,
+    "path": "../public/_nuxt/D0l0AYjf.js.gz"
+  },
+  "/_nuxt/D2F36Rtw.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"122c7-nd/xLQrxc2v6cwZ5w9nbBT+GGWs\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 74439,
-    "path": "../public/_nuxt/D3GCnpU8.js"
+    "etag": "\"9ff-/SUkNn0XjSEFs7ZtTqUsLPeOu8Y\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 2559,
+    "path": "../public/_nuxt/D2F36Rtw.js"
   },
-  "/_nuxt/D3GCnpU8.js.br": {
+  "/_nuxt/D2F36Rtw.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"3c44-beJ92Qnftpo93KI4FpUyjXishno\"",
-    "mtime": "2026-12-20T10:26:02.014Z",
-    "size": 15428,
-    "path": "../public/_nuxt/D3GCnpU8.js.br"
+    "etag": "\"3f7-8cuJR05bXr8OjpVvRGJG7OWHAlQ\"",
+    "mtime": "2026-12-23T06:18:22.931Z",
+    "size": 1015,
+    "path": "../public/_nuxt/D2F36Rtw.js.br"
   },
-  "/_nuxt/D4TEztbS.js": {
+  "/_nuxt/D2F36Rtw.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"477-tOR1x4kolnli85GMjDnMUW77sXA\"",
+    "mtime": "2026-12-23T06:18:22.931Z",
+    "size": 1143,
+    "path": "../public/_nuxt/D2F36Rtw.js.gz"
+  },
+  "/_nuxt/D2n55Xrh.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"361-16Qm9iJyuZBxPyEmpld5GkWk8hw\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 865,
+    "path": "../public/_nuxt/D2n55Xrh.js"
+  },
+  "/_nuxt/D488-PTJ.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1420-kmc7sPLXEWbXQy+pc2Yj4zWAhCA\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 5152,
-    "path": "../public/_nuxt/D4TEztbS.js"
-  },
-  "/_nuxt/D4TEztbS.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"71c-0IVBFNDDam8nUVQMZ3dLDHr970c\"",
-    "mtime": "2026-12-20T10:26:01.963Z",
-    "size": 1820,
-    "path": "../public/_nuxt/D4TEztbS.js.br"
-  },
-  "/_nuxt/D2yXSpB7.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1995-MQ8whsMHdizRgLdYQJ0PtiYP6sA\"",
-    "mtime": "2026-12-20T10:26:01.959Z",
-    "size": 6549,
-    "path": "../public/_nuxt/D2yXSpB7.js.gz"
-  },
-  "/_nuxt/D4TEztbS.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7e8-gRAaIR686rt/FXOo8CL9iMVkJVM\"",
-    "mtime": "2026-12-20T10:26:01.963Z",
-    "size": 2024,
-    "path": "../public/_nuxt/D4TEztbS.js.gz"
-  },
-  "/_nuxt/D3GCnpU8.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"484d-1KLDz6L3P6VtADglTjOEDP/4Hd4\"",
-    "mtime": "2026-12-20T10:26:01.963Z",
-    "size": 18509,
-    "path": "../public/_nuxt/D3GCnpU8.js.gz"
-  },
-  "/_nuxt/D8ssbo4d.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3f0-VgkgYO7UOQ//2ppI25v/mhnyqf4\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 1008,
-    "path": "../public/_nuxt/D8ssbo4d.js"
-  },
-  "/_nuxt/D92yC1Le.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2c25-ozpE2N6XOyGwq4LS9stnRFCGDtw\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 11301,
-    "path": "../public/_nuxt/D92yC1Le.js"
-  },
-  "/_nuxt/D92yC1Le.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"9eb-p1urp650q1CxkSDtR2jSuIiZ3j4\"",
-    "mtime": "2026-12-20T10:26:01.981Z",
-    "size": 2539,
-    "path": "../public/_nuxt/D92yC1Le.js.br"
-  },
-  "/_nuxt/D92yC1Le.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"b8e-2pi/9NOM6wSAsi1Gg8hY+ihDMEw\"",
-    "mtime": "2026-12-20T10:26:01.981Z",
-    "size": 2958,
-    "path": "../public/_nuxt/D92yC1Le.js.gz"
-  },
-  "/_nuxt/DF9I3bS0.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"64e-2A28HzzNUs4tFtXrnvfT8S4c6bQ\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
+    "etag": "\"64e-/kUS4NC8uKbBWfYDVYNkT50HxS0\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
     "size": 1614,
-    "path": "../public/_nuxt/DF9I3bS0.js"
+    "path": "../public/_nuxt/D488-PTJ.js"
   },
-  "/_nuxt/DF9I3bS0.js.br": {
+  "/_nuxt/D488-PTJ.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2fd-ZnWrE4hsZqtU3SLtWItqV8z+Cug\"",
-    "mtime": "2026-12-20T10:26:02.001Z",
-    "size": 765,
-    "path": "../public/_nuxt/DF9I3bS0.js.br"
+    "etag": "\"2fe-wY/VDEPnDC7nkmGnUiGlOfj/7s8\"",
+    "mtime": "2026-12-23T06:18:22.935Z",
+    "size": 766,
+    "path": "../public/_nuxt/D488-PTJ.js.br"
   },
-  "/_nuxt/DF9I3bS0.js.gz": {
+  "/_nuxt/D488-PTJ.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"367-0uFADmgJxRRZL5mg3NowjbsNcU8\"",
-    "mtime": "2026-12-20T10:26:02.001Z",
+    "etag": "\"367-J3ellsTV+KD+cH6v0dPJUazPpMU\"",
+    "mtime": "2026-12-23T06:18:22.935Z",
     "size": 871,
-    "path": "../public/_nuxt/DF9I3bS0.js.gz"
+    "path": "../public/_nuxt/D488-PTJ.js.gz"
   },
-  "/_nuxt/DFluVJK-.js": {
+  "/_nuxt/D6dHLJj1.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"2031-Lwi5pzmX2VNH2TgV6r5za54/H9g\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
-    "size": 8241,
-    "path": "../public/_nuxt/DFluVJK-.js"
+    "etag": "\"fe2-DrD+awysUZeFxEealLmUc91NPa4\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 4066,
+    "path": "../public/_nuxt/D6dHLJj1.js"
   },
-  "/_nuxt/DFluVJK-.js.br": {
+  "/_nuxt/D6dHLJj1.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"7a9-QXAFso1xbdDlXUwOBYmCMRV1LwU\"",
-    "mtime": "2026-12-20T10:26:02.001Z",
-    "size": 1961,
-    "path": "../public/_nuxt/DFluVJK-.js.br"
+    "etag": "\"497-oW+H55oNTZZdxxqDonsIht335Zg\"",
+    "mtime": "2026-12-23T06:18:22.936Z",
+    "size": 1175,
+    "path": "../public/_nuxt/D6dHLJj1.js.br"
   },
-  "/_nuxt/DFluVJK-.js.gz": {
+  "/_nuxt/D6dHLJj1.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"8ad-7M9fySwp8E43m7/TE/uvEqj23j8\"",
-    "mtime": "2026-12-20T10:26:02.001Z",
-    "size": 2221,
-    "path": "../public/_nuxt/DFluVJK-.js.gz"
+    "etag": "\"549-C8z6NJJ8aT7pNIm2ZhO2AFCjWLI\"",
+    "mtime": "2026-12-23T06:18:22.935Z",
+    "size": 1353,
+    "path": "../public/_nuxt/D6dHLJj1.js.gz"
   },
-  "/_nuxt/DGhKvUeR.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2aa1-flxTnQ1aGmcFPRxsJ/S9RdX+P7U\"",
-    "mtime": "2026-12-20T10:26:02.023Z",
-    "size": 10913,
-    "path": "../public/_nuxt/DGhKvUeR.js.br"
-  },
-  "/_nuxt/DGhKvUeR.js": {
+  "/_nuxt/D7tNDnwV.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"bdc2-YUkJJMNTTwYt3MXaE2YTFkrq7y8\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 48578,
-    "path": "../public/_nuxt/DGhKvUeR.js"
+    "etag": "\"207c-jGZ+v0MNUc6dMiwWk5lNQJYnsto\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 8316,
+    "path": "../public/_nuxt/D7tNDnwV.js"
   },
-  "/_nuxt/DGhKvUeR.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3232-2JNmzwnu7hRmkrmF8ImOutGv/IE\"",
-    "mtime": "2026-12-20T10:26:02.014Z",
-    "size": 12850,
-    "path": "../public/_nuxt/DGhKvUeR.js.gz"
-  },
-  "/_nuxt/DGmfF0zg.js.br": {
+  "/_nuxt/D7tNDnwV.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1020-AFVR4nNXo5jNXyU8HeeWN1YD7SQ\"",
-    "mtime": "2026-12-20T10:26:02.014Z",
-    "size": 4128,
-    "path": "../public/_nuxt/DGmfF0zg.js.br"
+    "etag": "\"ad5-O4zL68H0SOYHH/UJnebr2boxqR8\"",
+    "mtime": "2026-12-23T06:18:22.961Z",
+    "size": 2773,
+    "path": "../public/_nuxt/D7tNDnwV.js.br"
+  },
+  "/_nuxt/D7tNDnwV.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"c22-QpLJJ1Cn+6n2a0dUlDWAS6+y8c0\"",
+    "mtime": "2026-12-23T06:18:22.936Z",
+    "size": 3106,
+    "path": "../public/_nuxt/D7tNDnwV.js.gz"
+  },
+  "/_nuxt/D8lng-OE.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"23f-YwC/fvb1DlDk9Wx+vJBhZg6AM/E\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 575,
+    "path": "../public/_nuxt/D8lng-OE.js"
+  },
+  "/_nuxt/D8zMXpZb.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"255-wJSpt8seT6P0LnRvCFhmlGwnEks\"",
+    "mtime": "2026-12-23T06:18:22.615Z",
+    "size": 597,
+    "path": "../public/_nuxt/D8zMXpZb.js"
+  },
+  "/_nuxt/DCkgC6Tc.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"8408-ltzA/Vck0WxfCKiiCo4oQgXj3CU\"",
+    "mtime": "2026-12-23T06:18:23.065Z",
+    "size": 33800,
+    "path": "../public/_nuxt/DCkgC6Tc.js.br"
+  },
+  "/_nuxt/DCkgC6Tc.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"a450-Ohe2xDjJ7hqbVW83rjLZTiwMIXI\"",
+    "mtime": "2026-12-23T06:18:22.969Z",
+    "size": 42064,
+    "path": "../public/_nuxt/DCkgC6Tc.js.gz"
+  },
+  "/_nuxt/DFiJ3kE1.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"26b8-bay8A2U4VtEj3F03qXOyil7jC/U\"",
+    "mtime": "2026-12-23T06:18:22.969Z",
+    "size": 9912,
+    "path": "../public/_nuxt/DFiJ3kE1.js.br"
+  },
+  "/_nuxt/DFiJ3kE1.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"a0e7-LDH1QWQQXhS/fl8oVCR7MC+2qqw\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 41191,
+    "path": "../public/_nuxt/DFiJ3kE1.js"
+  },
+  "/_nuxt/DFiJ3kE1.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"2e48-zm4dOc1E5krzuIeFcx5HChsAXds\"",
+    "mtime": "2026-12-23T06:18:22.968Z",
+    "size": 11848,
+    "path": "../public/_nuxt/DFiJ3kE1.js.gz"
+  },
+  "/_nuxt/DG29dP0v.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"60c-LKcdaydUdkO2+GSHI7i9/n41CVY\"",
+    "mtime": "2026-12-23T06:18:22.969Z",
+    "size": 1548,
+    "path": "../public/_nuxt/DG29dP0v.js.br"
+  },
+  "/_nuxt/DCkgC6Tc.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"281ee-qTtislDg8uYHHx7kaUYNPFcDAxM\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 164334,
+    "path": "../public/_nuxt/DCkgC6Tc.js"
+  },
+  "/_nuxt/DG29dP0v.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1e8b-oyIUTIuKbPcL0rBNGhBv6nF8lIw\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 7819,
+    "path": "../public/_nuxt/DG29dP0v.js"
   },
   "/_nuxt/DGmfF0zg.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"43a2-L8mMjv3uSn32id5sFB3TtwxCNKI\"",
-    "mtime": "2026-12-20T10:26:01.487Z",
+    "mtime": "2026-12-23T06:18:22.616Z",
     "size": 17314,
     "path": "../public/_nuxt/DGmfF0zg.js"
+  },
+  "/_nuxt/DGmfF0zg.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1020-AFVR4nNXo5jNXyU8HeeWN1YD7SQ\"",
+    "mtime": "2026-12-23T06:18:22.977Z",
+    "size": 4128,
+    "path": "../public/_nuxt/DGmfF0zg.js.br"
+  },
+  "/_nuxt/DG29dP0v.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"73a-lKSX7uqCx/faxob7tLneOtgl6Pc\"",
+    "mtime": "2026-12-23T06:18:22.969Z",
+    "size": 1850,
+    "path": "../public/_nuxt/DG29dP0v.js.gz"
+  },
+  "/_nuxt/DGt93qPa.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"d0-Ick1F4vd/koZGiicKBcbUpZvn5U\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 208,
+    "path": "../public/_nuxt/DGt93qPa.js"
   },
   "/_nuxt/DGmfF0zg.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"1459-CsLQLWxyfMtd5QMxI4p4waYIE70\"",
-    "mtime": "2026-12-20T10:26:02.014Z",
+    "mtime": "2026-12-23T06:18:22.969Z",
     "size": 5209,
     "path": "../public/_nuxt/DGmfF0zg.js.gz"
   },
-  "/_nuxt/DIj65EOS.js": {
+  "/_nuxt/DILJMuE7.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"245-O1nYwKWTH0N3vwuVM28CgM69PHI\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 581,
+    "path": "../public/_nuxt/DILJMuE7.js"
+  },
+  "/_nuxt/DKIwr2Q-.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1084f-YqRQq3u+ZPWUTnttMfL87MSGM0A\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 67663,
-    "path": "../public/_nuxt/DIj65EOS.js"
+    "etag": "\"285d-bi+P4UYKk6ZdnnPuZ11+T3JEk3I\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 10333,
+    "path": "../public/_nuxt/DKIwr2Q-.js"
   },
-  "/_nuxt/DIj65EOS.js.br": {
+  "/_nuxt/DKIwr2Q-.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"36a5-XGmyjyQZaYflnbQpKHrwSkAio0g\"",
-    "mtime": "2026-12-20T10:26:02.065Z",
-    "size": 13989,
-    "path": "../public/_nuxt/DIj65EOS.js.br"
+    "etag": "\"b7e-sFGP2lFwNOZ+1+yBAEvxXTNMzEY\"",
+    "mtime": "2026-12-23T06:18:22.976Z",
+    "size": 2942,
+    "path": "../public/_nuxt/DKIwr2Q-.js.br"
   },
-  "/_nuxt/DIj65EOS.js.gz": {
+  "/_nuxt/DKIwr2Q-.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3f3c-wp5jDxYQjbyRl45S/5kdf1NdShI\"",
-    "mtime": "2026-12-20T10:26:02.023Z",
-    "size": 16188,
-    "path": "../public/_nuxt/DIj65EOS.js.gz"
+    "etag": "\"d8c-SNeEZqpmeOSunKmB5HfdO6yVpUk\"",
+    "mtime": "2026-12-23T06:18:22.976Z",
+    "size": 3468,
+    "path": "../public/_nuxt/DKIwr2Q-.js.gz"
   },
-  "/_nuxt/DIqsPpJ0.js": {
+  "/_nuxt/DKXHdwQA.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"198-q0ltbyNQKh7AoRsO2lfdnO9JKN0\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 408,
+    "path": "../public/_nuxt/DKXHdwQA.js"
+  },
+  "/_nuxt/DMac2rdG.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"19f7-UzMvop+6YdGKa1ULZpwziNsjY4A\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 6647,
-    "path": "../public/_nuxt/DIqsPpJ0.js"
-  },
-  "/_nuxt/DIqsPpJ0.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"514-2Zpf90bcSWaXaMdde8t9bIJaHes\"",
-    "mtime": "2026-12-20T10:26:02.024Z",
-    "size": 1300,
-    "path": "../public/_nuxt/DIqsPpJ0.js.br"
-  },
-  "/_nuxt/DIxXlU_O.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"149-Ba12fXMEzyjO/SCI/Xaluugq1hw\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 329,
-    "path": "../public/_nuxt/DIxXlU_O.js"
-  },
-  "/_nuxt/DIqsPpJ0.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"612-Zqd0766hcuAUDFNx1QazTYorTIA\"",
-    "mtime": "2026-12-20T10:26:02.024Z",
-    "size": 1554,
-    "path": "../public/_nuxt/DIqsPpJ0.js.gz"
-  },
-  "/_nuxt/DJxeoMk2.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"a208-cgOS/zspYWzbh0uznsf/fsB175k\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 41480,
-    "path": "../public/_nuxt/DJxeoMk2.js"
-  },
-  "/_nuxt/DJxeoMk2.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"26be-K+3Jwseposksps6mgPleRE40x2o\"",
-    "mtime": "2026-12-20T10:26:02.062Z",
-    "size": 9918,
-    "path": "../public/_nuxt/DJxeoMk2.js.br"
-  },
-  "/_nuxt/DJxeoMk2.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2e4b-sMWDHjmYPTygRmxNva8WrSByHJs\"",
-    "mtime": "2026-12-20T10:26:02.062Z",
-    "size": 11851,
-    "path": "../public/_nuxt/DJxeoMk2.js.gz"
-  },
-  "/_nuxt/DOOt-YQg.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1dd8-jJiqRnFpRyKd8JCkDCRQ2I5rCAM\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 7640,
-    "path": "../public/_nuxt/DOOt-YQg.js"
-  },
-  "/_nuxt/DOOt-YQg.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"6d8-uXywjlMM9TPJprP5qZzdfGjuqCA\"",
-    "mtime": "2026-12-20T10:26:02.062Z",
-    "size": 1752,
-    "path": "../public/_nuxt/DOOt-YQg.js.br"
-  },
-  "/_nuxt/DOOt-YQg.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"83a-ot9p6yrjcUOpoLVL+DtTwF3OtxQ\"",
-    "mtime": "2026-12-20T10:26:02.062Z",
-    "size": 2106,
-    "path": "../public/_nuxt/DOOt-YQg.js.gz"
-  },
-  "/_nuxt/DPP_lLVh.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"37c4-jpAJdNvTwArxOwEN72ap77Cao1I\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
+    "etag": "\"37c4-kM0GDRkbMWigTw4pec4Nxi2pRTA\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
     "size": 14276,
-    "path": "../public/_nuxt/DPP_lLVh.js"
+    "path": "../public/_nuxt/DMac2rdG.js"
   },
-  "/_nuxt/DPP_lLVh.js.br": {
+  "/_nuxt/DMac2rdG.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"12b2-40nUKcfRGi288mPC8UnFwRGvX0k\"",
-    "mtime": "2026-12-20T10:26:02.070Z",
-    "size": 4786,
-    "path": "../public/_nuxt/DPP_lLVh.js.br"
+    "etag": "\"12ad-BFGer0YXitm6UE22rcwN7tICSNw\"",
+    "mtime": "2026-12-23T06:18:22.993Z",
+    "size": 4781,
+    "path": "../public/_nuxt/DMac2rdG.js.br"
   },
-  "/_nuxt/DQZA73JJ.js": {
+  "/_nuxt/DMac2rdG.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"14f4-nONrd0cEL3Nw9fltij9OsCKM9TU\"",
+    "mtime": "2026-12-23T06:18:22.977Z",
+    "size": 5364,
+    "path": "../public/_nuxt/DMac2rdG.js.gz"
+  },
+  "/_nuxt/DO8WSS6S.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"20e-swc+DDCEe0YdIzGgPs3vUZKqhcI\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 526,
+    "path": "../public/_nuxt/DO8WSS6S.js"
+  },
+  "/_nuxt/DOgid4fD.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"155-stt+FxcYwv7NVKzvSDHzxdEpBRA\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 341,
+    "path": "../public/_nuxt/DOgid4fD.js"
+  },
+  "/_nuxt/DOioILXR.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1c31a-61BOHIiT3S0FHg+XH56A79FVa0A\"",
+    "mtime": "2026-12-23T06:18:23.639Z",
+    "size": 115482,
+    "path": "../public/_nuxt/DOioILXR.js.br"
+  },
+  "/_nuxt/DOioILXR.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"e24a-KP+sm2gG5fBxbds3PMa4wcHxp9E\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 57930,
-    "path": "../public/_nuxt/DQZA73JJ.js"
+    "etag": "\"68028-6hy/DZv/lRlz2UVv69cGfKR84H4\"",
+    "mtime": "2026-12-23T06:18:22.617Z",
+    "size": 426024,
+    "path": "../public/_nuxt/DOioILXR.js"
   },
-  "/_nuxt/DQZA73JJ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"314e-qYQZ0XAOWLynwX+flJqLFpiAmkM\"",
-    "mtime": "2026-12-20T10:26:02.139Z",
-    "size": 12622,
-    "path": "../public/_nuxt/DQZA73JJ.js.br"
-  },
-  "/_nuxt/DQZA73JJ.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3915-k2XTFXVokgMCXKE2g/nngGMnkfc\"",
-    "mtime": "2026-12-20T10:26:02.065Z",
-    "size": 14613,
-    "path": "../public/_nuxt/DQZA73JJ.js.gz"
-  },
-  "/_nuxt/DUXNBNET.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3f2-VJr2kb6iCMA+h14AQcJinrlMtq4\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 1010,
-    "path": "../public/_nuxt/DUXNBNET.js"
-  },
-  "/_nuxt/DPP_lLVh.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"14f3-1eWBncraLLU98OvLrClYSk2Dy3s\"",
-    "mtime": "2026-12-20T10:26:02.065Z",
-    "size": 5363,
-    "path": "../public/_nuxt/DPP_lLVh.js.gz"
-  },
-  "/_nuxt/DVvu6o8p.js": {
+  "/_nuxt/DQMBiZjl.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"6dd-gX8FM0KS1Qkt8f//7HJRom8TIhk\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 1757,
-    "path": "../public/_nuxt/DVvu6o8p.js"
+    "etag": "\"a05-heRF7+s32xs4/xyfk8fNifnNeR4\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 2565,
+    "path": "../public/_nuxt/DQMBiZjl.js"
   },
-  "/_nuxt/DVvu6o8p.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2d6-sXJjTlFs+Vqi788P1nwdlIDeTfQ\"",
-    "mtime": "2026-12-20T10:26:02.068Z",
-    "size": 726,
-    "path": "../public/_nuxt/DVvu6o8p.js.br"
-  },
-  "/_nuxt/DVvu6o8p.js.gz": {
+  "/_nuxt/DOioILXR.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"31d-Em8/uMwmjQKURmNjyRg7S68Bxxk\"",
-    "mtime": "2026-12-20T10:26:02.068Z",
-    "size": 797,
-    "path": "../public/_nuxt/DVvu6o8p.js.gz"
+    "etag": "\"27150-uQcIg0D7taLuTUkvEpTBN52aaT0\"",
+    "mtime": "2026-12-23T06:18:23.059Z",
+    "size": 160080,
+    "path": "../public/_nuxt/DOioILXR.js.gz"
   },
-  "/_nuxt/DWhSTrvp.js": {
+  "/_nuxt/DQMBiZjl.js.br": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"2c6-farXv3UPXhmaWGX6a8gG+llPu3g\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 710,
-    "path": "../public/_nuxt/DWhSTrvp.js"
+    "encoding": "br",
+    "etag": "\"3fa-XC4UQGul4uVcfY44UKzl+Qn6VMY\"",
+    "mtime": "2026-12-23T06:18:23.017Z",
+    "size": 1018,
+    "path": "../public/_nuxt/DQMBiZjl.js.br"
   },
-  "/_nuxt/DWmTvxD6.js": {
+  "/_nuxt/DQMBiZjl.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"477-UzndCESqLIW/LkwMF/PjXztTPyA\"",
+    "mtime": "2026-12-23T06:18:23.017Z",
+    "size": 1143,
+    "path": "../public/_nuxt/DQMBiZjl.js.gz"
+  },
+  "/_nuxt/DWuLUVm8.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"7d22-QyWkVzOCoA/Yp9UEXkGf9gTHqw8\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 32034,
-    "path": "../public/_nuxt/DWmTvxD6.js"
+    "etag": "\"1e62-j3Sa1kVK6IxGIR8oiZbKeWHQyvg\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 7778,
+    "path": "../public/_nuxt/DWuLUVm8.js"
   },
-  "/_nuxt/DWmTvxD6.js.br": {
+  "/_nuxt/DWuLUVm8.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1f0e-ngPwvHo2361noh3khAZg6ERQ3jY\"",
-    "mtime": "2026-12-20T10:26:02.092Z",
-    "size": 7950,
-    "path": "../public/_nuxt/DWmTvxD6.js.br"
+    "etag": "\"9ed-pqZEcUfkD6f8NKCmzRclhPMUeHU\"",
+    "mtime": "2026-12-23T06:18:23.017Z",
+    "size": 2541,
+    "path": "../public/_nuxt/DWuLUVm8.js.br"
   },
-  "/_nuxt/DWmTvxD6.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2579-5jh83B9Gx5pKvLLAwhe587qsK80\"",
-    "mtime": "2026-12-20T10:26:02.070Z",
-    "size": 9593,
-    "path": "../public/_nuxt/DWmTvxD6.js.gz"
-  },
-  "/_nuxt/DX_42ZVp.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"3d3-SAP4+PaxTcpFtVDu3AjCSnrQQic\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 979,
-    "path": "../public/_nuxt/DX_42ZVp.js"
-  },
-  "/_nuxt/DXfb5Eb4.js": {
+  "/_nuxt/DY7MO58J.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"53d-z5vz1ph4V9lNXqJziA62jZM8twY\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 1341,
-    "path": "../public/_nuxt/DXfb5Eb4.js"
+    "etag": "\"7de5-WSh7dW1U7Fk3LVGzL9+DSfDgtS0\"",
+    "mtime": "2026-12-23T06:18:22.616Z",
+    "size": 32229,
+    "path": "../public/_nuxt/DY7MO58J.js"
   },
-  "/_nuxt/DXfb5Eb4.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"2ee-+6Moddp+twJE3XzJB45lb3aPGds\"",
-    "mtime": "2026-12-20T10:26:02.090Z",
-    "size": 750,
-    "path": "../public/_nuxt/DXfb5Eb4.js.gz"
-  },
-  "/_nuxt/DYDO68lU.js.br": {
+  "/_nuxt/DY7MO58J.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"1108-HRQ3XeOZ4xzufcUzyczU2zC/G5U\"",
-    "mtime": "2026-12-20T10:26:02.091Z",
-    "size": 4360,
-    "path": "../public/_nuxt/DYDO68lU.js.br"
+    "etag": "\"1d61-kSU/cvi2gdYZB1JX0jshM4oslb8\"",
+    "mtime": "2026-12-23T06:18:23.035Z",
+    "size": 7521,
+    "path": "../public/_nuxt/DY7MO58J.js.br"
   },
-  "/_nuxt/DYDO68lU.js": {
+  "/_nuxt/DWuLUVm8.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"b29-7VSh0JY+B/mZXHqXXaKFkErgI3E\"",
+    "mtime": "2026-12-23T06:18:23.017Z",
+    "size": 2857,
+    "path": "../public/_nuxt/DWuLUVm8.js.gz"
+  },
+  "/_nuxt/DbmFRVwM.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"159-QeUWazFyv4QJQCfoEDW3hKHBTs0\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 345,
+    "path": "../public/_nuxt/DbmFRVwM.js"
+  },
+  "/_nuxt/DY7MO58J.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"216b-sg+aPNsD30WSleP429V/UJz1hRo\"",
+    "mtime": "2026-12-23T06:18:23.035Z",
+    "size": 8555,
+    "path": "../public/_nuxt/DY7MO58J.js.gz"
+  },
+  "/_nuxt/DbuqW7iM.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1966-prLGi5lyF6ASI8PT+5a/L4MteSg\"",
+    "mtime": "2026-12-23T06:18:23.036Z",
+    "size": 6502,
+    "path": "../public/_nuxt/DbuqW7iM.js.br"
+  },
+  "/_nuxt/DbuqW7iM.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1e79-rLUaIvYrESDalFXGF8HECvUZyQk\"",
+    "mtime": "2026-12-23T06:18:23.035Z",
+    "size": 7801,
+    "path": "../public/_nuxt/DbuqW7iM.js.gz"
+  },
+  "/_nuxt/DbuqW7iM.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"48e1-UHu4X7YKJvkH6fo4HeV4T/30ALU\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 18657,
-    "path": "../public/_nuxt/DYDO68lU.js"
-  },
-  "/_nuxt/DZo5em8F.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"4f83-VdbI6kXmmJsmiMzPQv441FbI8pM\"",
-    "mtime": "2026-12-20T10:26:02.149Z",
-    "size": 20355,
-    "path": "../public/_nuxt/DZo5em8F.js.br"
-  },
-  "/_nuxt/DZo5em8F.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"12247-HrX+aDnfTkNKQk3RWWaebDAnayw\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 74311,
-    "path": "../public/_nuxt/DZo5em8F.js"
-  },
-  "/_nuxt/DXfb5Eb4.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"29c-QEUOqzT1kvebJ8pxmKlIFzh/hNc\"",
-    "mtime": "2026-12-20T10:26:02.090Z",
-    "size": 668,
-    "path": "../public/_nuxt/DXfb5Eb4.js.br"
-  },
-  "/_nuxt/DYDO68lU.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1335-+CgmfeOrF/KpQ8KSmZ4q6shC9mQ\"",
-    "mtime": "2026-12-20T10:26:02.091Z",
-    "size": 4917,
-    "path": "../public/_nuxt/DYDO68lU.js.gz"
-  },
-  "/_nuxt/DZo5em8F.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"5c34-FW8ued0UMxrDNT3YBawPeUrFjxg\"",
-    "mtime": "2026-12-20T10:26:02.095Z",
-    "size": 23604,
-    "path": "../public/_nuxt/DZo5em8F.js.gz"
-  },
-  "/_nuxt/D_KEZpiR.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"47b-JSJhUMID69uuLZDeyz8HOgd1cL0\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 1147,
-    "path": "../public/_nuxt/D_KEZpiR.js"
-  },
-  "/_nuxt/D_KEZpiR.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"209-/vIkRRcSTwjEQ37DxNoJ1CG5eU0\"",
-    "mtime": "2026-12-20T10:26:02.096Z",
-    "size": 521,
-    "path": "../public/_nuxt/D_KEZpiR.js.br"
-  },
-  "/_nuxt/D_KEZpiR.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"23c-bydiTuzwgGdObfudH4PalXgbIqI\"",
-    "mtime": "2026-12-20T10:26:02.096Z",
-    "size": 572,
-    "path": "../public/_nuxt/D_KEZpiR.js.gz"
-  },
-  "/_nuxt/D_MySyXQ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6eb-DtG8HzC/8cHBeQcQQKrvkFRqtGs\"",
-    "mtime": "2026-12-20T10:26:01.488Z",
-    "size": 1771,
-    "path": "../public/_nuxt/D_MySyXQ.js"
-  },
-  "/_nuxt/D_MySyXQ.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"34b-EGHD/XVMUZG1TZggx8kEAjqlYG0\"",
-    "mtime": "2026-12-20T10:26:02.096Z",
-    "size": 843,
-    "path": "../public/_nuxt/D_MySyXQ.js.br"
-  },
-  "/_nuxt/D_MySyXQ.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3d3-QvhcNB5Faueb1Gz7GpU+w8nVjc0\"",
-    "mtime": "2026-12-20T10:26:02.096Z",
-    "size": 979,
-    "path": "../public/_nuxt/D_MySyXQ.js.gz"
-  },
-  "/_nuxt/DdJ9j_fv.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"dd9-dkvkC7ojQnplSIBMs9AYgebPz24\"",
-    "mtime": "2026-12-20T10:26:02.138Z",
-    "size": 3545,
-    "path": "../public/_nuxt/DdJ9j_fv.js.gz"
-  },
-  "/_nuxt/DdJ9j_fv.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"c5f-JQxsZkGcD8u2ThxWR2CvzRBgOy0\"",
-    "mtime": "2026-12-20T10:26:02.138Z",
-    "size": 3167,
-    "path": "../public/_nuxt/DdJ9j_fv.js.br"
+    "etag": "\"62ec-dmW2udJUraJvAftyCWFaXyiHLcQ\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 25324,
+    "path": "../public/_nuxt/DbuqW7iM.js"
   },
   "/_nuxt/Ddyvc1_j.js": {
     "type": "text/javascript; charset=utf-8",
     "etag": "\"27e-aqzSgGJEtNFfsMqWSz8/NYcn5T8\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
+    "mtime": "2026-12-23T06:18:22.618Z",
     "size": 638,
     "path": "../public/_nuxt/Ddyvc1_j.js"
   },
-  "/_nuxt/Db3CA6z4.js": {
+  "/_nuxt/DftcekxX.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"29a-Tup7lDysGAktfA3qkxRmg9hs//c\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 666,
-    "path": "../public/_nuxt/Db3CA6z4.js"
+    "encoding": null,
+    "etag": "\"18fb-9grPJsKlFY69u2C6TltzYzUovHg\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 6395,
+    "path": "../public/_nuxt/DftcekxX.js"
+  },
+  "/_nuxt/DftcekxX.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"857-v9um46KVT/SzZeSrThATrKQp+U0\"",
+    "mtime": "2026-12-23T06:18:23.053Z",
+    "size": 2135,
+    "path": "../public/_nuxt/DftcekxX.js.br"
+  },
+  "/_nuxt/DftcekxX.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"96a-8W1ew6dEYHbrKBnCYh/0j42G/js\"",
+    "mtime": "2026-12-23T06:18:23.053Z",
+    "size": 2410,
+    "path": "../public/_nuxt/DftcekxX.js.gz"
+  },
+  "/_nuxt/DhmSR7aP.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"1688-YQN7NPqfdbQo1WKbjEb2anm44Oc\"",
+    "mtime": "2026-12-23T06:18:23.057Z",
+    "size": 5768,
+    "path": "../public/_nuxt/DhmSR7aP.js.gz"
   },
   "/_nuxt/DhmSR7aP.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"5427-0JVZAmvXutM9Os9fpsMq/VLUrN8\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
+    "mtime": "2026-12-23T06:18:22.618Z",
     "size": 21543,
     "path": "../public/_nuxt/DhmSR7aP.js"
   },
@@ -47866,134 +50918,156 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"1367-xpWAK0O3D4ixPMgr1Ta1enahmco\"",
-    "mtime": "2026-12-20T10:26:02.139Z",
+    "mtime": "2026-12-23T06:18:23.059Z",
     "size": 4967,
     "path": "../public/_nuxt/DhmSR7aP.js.br"
   },
-  "/_nuxt/DhmSR7aP.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1688-YQN7NPqfdbQo1WKbjEb2anm44Oc\"",
-    "mtime": "2026-12-20T10:26:02.139Z",
-    "size": 5768,
-    "path": "../public/_nuxt/DhmSR7aP.js.gz"
-  },
-  "/_nuxt/DdJ9j_fv.js": {
+  "/_nuxt/DhtoloM0.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"2dcf-TkRIoXjO8CNG06qcSx0I6vFILRA\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 11727,
-    "path": "../public/_nuxt/DdJ9j_fv.js"
+    "etag": "\"f3b-hlBAMKLM6f3nhUW4nzvNdb2JKOw\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 3899,
+    "path": "../public/_nuxt/DhtoloM0.js"
   },
-  "/_nuxt/DhtUlbvD.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1a37-9i/G2vkT4XWa43OnHGHmD5RPXV0\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 6711,
-    "path": "../public/_nuxt/DhtUlbvD.js"
-  },
-  "/_nuxt/DhtUlbvD.js.br": {
+  "/_nuxt/DhtoloM0.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"7fb-ZLiW2mNHs3b1m4et0XjeaDJQnWQ\"",
-    "mtime": "2026-12-20T10:26:02.139Z",
-    "size": 2043,
-    "path": "../public/_nuxt/DhtUlbvD.js.br"
+    "etag": "\"652-iILYb5shunvmkQ1gbu9oclK5IPw\"",
+    "mtime": "2026-12-23T06:18:23.059Z",
+    "size": 1618,
+    "path": "../public/_nuxt/DhtoloM0.js.br"
   },
-  "/_nuxt/DhtUlbvD.js.gz": {
+  "/_nuxt/DhtoloM0.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"902-iZE+5ItVzxFZSmqFtqFi612nUOU\"",
-    "mtime": "2026-12-20T10:26:02.139Z",
-    "size": 2306,
-    "path": "../public/_nuxt/DhtUlbvD.js.gz"
+    "etag": "\"7a4-4nYMHNOArc7/Zjz7+bAAWgaTkao\"",
+    "mtime": "2026-12-23T06:18:23.059Z",
+    "size": 1956,
+    "path": "../public/_nuxt/DhtoloM0.js.gz"
   },
-  "/_nuxt/Dkq69uIl.js": {
+  "/_nuxt/Di_SrocY.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3a3-IFwRQ5Ili9UAmo6+N7f5Qg0q7uM\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 931,
+    "path": "../public/_nuxt/Di_SrocY.js"
+  },
+  "/_nuxt/DicJ6mTa.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"214-sfGAKf4VUrP4zGdT/wJhjPeLpBk\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 532,
+    "path": "../public/_nuxt/DicJ6mTa.js"
+  },
+  "/_nuxt/Dl9Q1bCm.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"5f125-FfvQTkYcpbB6zhhrAmuBRTC5oSE\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 389413,
-    "path": "../public/_nuxt/Dkq69uIl.js"
+    "etag": "\"1227-e4K8zp6yOuQO1PYj8kAX5xSUze0\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 4647,
+    "path": "../public/_nuxt/Dl9Q1bCm.js"
   },
   "/_nuxt/Dkq69uIl.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"1984c-8DGdr44YocKD9pEmMYyKvHGrzJI\"",
-    "mtime": "2026-12-20T10:26:02.603Z",
+    "mtime": "2026-12-23T06:18:23.639Z",
     "size": 104524,
     "path": "../public/_nuxt/Dkq69uIl.js.br"
+  },
+  "/_nuxt/Dl9Q1bCm.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6ce-aQA9PK1NIT6tysZayqy4CHFwPBo\"",
+    "mtime": "2026-12-23T06:18:23.064Z",
+    "size": 1742,
+    "path": "../public/_nuxt/Dl9Q1bCm.js.br"
   },
   "/_nuxt/Dkq69uIl.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"1dd8a-TBGdabT5Pesr2WvehyX69O3u/Zc\"",
-    "mtime": "2026-12-20T10:26:02.166Z",
+    "mtime": "2026-12-23T06:18:23.070Z",
     "size": 122250,
     "path": "../public/_nuxt/Dkq69uIl.js.gz"
   },
-  "/_nuxt/Dm5ygxiE.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"ba8-EHB6OTBmLcpvt7UapjaPvxY+7sE\"",
-    "mtime": "2026-12-20T10:26:02.149Z",
-    "size": 2984,
-    "path": "../public/_nuxt/Dm5ygxiE.js.br"
-  },
-  "/_nuxt/Dm5ygxiE.js.gz": {
+  "/_nuxt/Dl9Q1bCm.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"dc7-2jBePUEtYsRSlhtGeER3zoqrtu4\"",
-    "mtime": "2026-12-20T10:26:02.149Z",
-    "size": 3527,
-    "path": "../public/_nuxt/Dm5ygxiE.js.gz"
+    "etag": "\"78a-Zvce4+x++V5ikOuyYglP+pAsIKY\"",
+    "mtime": "2026-12-23T06:18:23.063Z",
+    "size": 1930,
+    "path": "../public/_nuxt/Dl9Q1bCm.js.gz"
   },
-  "/_nuxt/DmbFhA5C.js": {
+  "/_nuxt/Dm0ew6s5.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"16d6-H/XYwgPJsMvZk/tOBiA5QoK9Q58\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 5846,
-    "path": "../public/_nuxt/DmbFhA5C.js"
+    "etag": "\"25fa-mWQDYEchFNZRzLYmGOOnrCTWF2g\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 9722,
+    "path": "../public/_nuxt/Dm0ew6s5.js"
   },
-  "/_nuxt/Dm5ygxiE.js": {
+  "/_nuxt/Dkq69uIl.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"2906-0dG2ifC2jLGqtPP2gy1TlexV34M\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 10502,
-    "path": "../public/_nuxt/Dm5ygxiE.js"
+    "etag": "\"5f125-FfvQTkYcpbB6zhhrAmuBRTC5oSE\"",
+    "mtime": "2026-12-23T06:18:22.619Z",
+    "size": 389413,
+    "path": "../public/_nuxt/Dkq69uIl.js"
   },
-  "/_nuxt/DmbFhA5C.js.br": {
+  "/_nuxt/Dm0ew6s5.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"7cb-x1gZ1KFERoLnPzNVyYrYt5W7AKY\"",
-    "mtime": "2026-12-20T10:26:02.164Z",
-    "size": 1995,
-    "path": "../public/_nuxt/DmbFhA5C.js.br"
+    "etag": "\"9e2-94U+L+dLd9W09wM8BC66n5fREJ0\"",
+    "mtime": "2026-12-23T06:18:23.070Z",
+    "size": 2530,
+    "path": "../public/_nuxt/Dm0ew6s5.js.br"
   },
-  "/_nuxt/DnDn7xrL.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"20a-myMHHiUqx0fbF+S2hEFVPWd1kuc\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 522,
-    "path": "../public/_nuxt/DnDn7xrL.js"
-  },
-  "/_nuxt/DmbFhA5C.js.gz": {
+  "/_nuxt/Dm0ew6s5.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"8df-NTmLprzNXwMsfY0XR4dpeCBJvPo\"",
-    "mtime": "2026-12-20T10:26:02.149Z",
-    "size": 2271,
-    "path": "../public/_nuxt/DmbFhA5C.js.gz"
+    "etag": "\"b1d-Q09/SGdgbFu931UjgG20IMAVcLk\"",
+    "mtime": "2026-12-23T06:18:23.064Z",
+    "size": 2845,
+    "path": "../public/_nuxt/Dm0ew6s5.js.gz"
+  },
+  "/_nuxt/DokcFDTT.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"484-V5okA8qvwL93AW4LeFAYruwV454\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 1156,
+    "path": "../public/_nuxt/DokcFDTT.js"
+  },
+  "/_nuxt/DokcFDTT.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"254-XwnVIJf280BXbw7ZNwx9bnw6BGM\"",
+    "mtime": "2026-12-23T06:18:23.066Z",
+    "size": 596,
+    "path": "../public/_nuxt/DokcFDTT.js.gz"
+  },
+  "/_nuxt/DnneJnWN.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3ce-aV9nfY6QWzKH525GmP+O2XuQPMQ\"",
+    "mtime": "2026-12-23T06:18:22.618Z",
+    "size": 974,
+    "path": "../public/_nuxt/DnneJnWN.js"
+  },
+  "/_nuxt/DokcFDTT.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"1fa-ZPQ60TuNs8c2ldG1RFGJyBfHVFc\"",
+    "mtime": "2026-12-23T06:18:23.066Z",
+    "size": 506,
+    "path": "../public/_nuxt/DokcFDTT.js.br"
   },
   "/_nuxt/DpSqjn9J.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"e93-71E9Ds7u3c4rwdBvzrr1iR/fBl0\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
+    "mtime": "2026-12-23T06:18:22.619Z",
     "size": 3731,
     "path": "../public/_nuxt/DpSqjn9J.js"
   },
@@ -48001,7 +51075,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"5a9-1bSYLV8UHJgbvMszuXiqlynBlUU\"",
-    "mtime": "2026-12-20T10:26:02.166Z",
+    "mtime": "2026-12-23T06:18:23.072Z",
     "size": 1449,
     "path": "../public/_nuxt/DpSqjn9J.js.br"
   },
@@ -48009,87 +51083,15 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"664-akzFbRKnFABZdIh8gd9lB0yHP1c\"",
-    "mtime": "2026-12-20T10:26:02.164Z",
+    "mtime": "2026-12-23T06:18:23.070Z",
     "size": 1636,
     "path": "../public/_nuxt/DpSqjn9J.js.gz"
-  },
-  "/_nuxt/Dqgnv5tI.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"4914-9Ght9jZt/t0WRBdQPok+lcYjbAw\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 18708,
-    "path": "../public/_nuxt/Dqgnv5tI.js"
-  },
-  "/_nuxt/Dqgnv5tI.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"15d3-1OJhBczHN/OC1Pa/lWPYSEga+pM\"",
-    "mtime": "2026-12-20T10:26:02.167Z",
-    "size": 5587,
-    "path": "../public/_nuxt/Dqgnv5tI.js.br"
-  },
-  "/_nuxt/Dqgnv5tI.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1be5-B+wQ0Gc3Q8pFiEmvNc4dTAg+zUI\"",
-    "mtime": "2026-12-20T10:26:02.166Z",
-    "size": 7141,
-    "path": "../public/_nuxt/Dqgnv5tI.js.gz"
-  },
-  "/_nuxt/Dr3kWetr.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"38df-IPGz3OAUzzt4Jx1+6T1Q3FszYn8\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 14559,
-    "path": "../public/_nuxt/Dr3kWetr.js"
-  },
-  "/_nuxt/Dr3kWetr.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"d66-6M6gOI6PBy/bJAhoMlOHgoGU6fs\"",
-    "mtime": "2026-12-20T10:26:02.167Z",
-    "size": 3430,
-    "path": "../public/_nuxt/Dr3kWetr.js.br"
-  },
-  "/_nuxt/Dr8Wm00M.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"fdb-Bi2qm84Evz5HCB2R42GSJ5lSpMw\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
-    "size": 4059,
-    "path": "../public/_nuxt/Dr8Wm00M.js"
-  },
-  "/_nuxt/Dr8Wm00M.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"4dc-W2r2hxcH4jrD4OBahC64OIgD9g8\"",
-    "mtime": "2026-12-20T10:26:02.168Z",
-    "size": 1244,
-    "path": "../public/_nuxt/Dr8Wm00M.js.br"
-  },
-  "/_nuxt/Dr3kWetr.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"f33-2r2UmGugYOYeXfoJQOy5+9EgnP8\"",
-    "mtime": "2026-12-20T10:26:02.167Z",
-    "size": 3891,
-    "path": "../public/_nuxt/Dr3kWetr.js.gz"
-  },
-  "/_nuxt/Dr8Wm00M.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"579-YQUGKojm6dgWC59KudvrW1sSds0\"",
-    "mtime": "2026-12-20T10:26:02.167Z",
-    "size": 1401,
-    "path": "../public/_nuxt/Dr8Wm00M.js.gz"
   },
   "/_nuxt/Dtrtw0zj.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"8ec-t/8yON9u9zlH31H2vzAFCzU+lvo\"",
-    "mtime": "2026-12-20T10:26:01.489Z",
+    "mtime": "2026-12-23T06:18:22.619Z",
     "size": 2284,
     "path": "../public/_nuxt/Dtrtw0zj.js"
   },
@@ -48097,7 +51099,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"387-AScbTNuNpMswOBV6e5UZF0lDcYg\"",
-    "mtime": "2026-12-20T10:26:02.167Z",
+    "mtime": "2026-12-23T06:18:23.072Z",
     "size": 903,
     "path": "../public/_nuxt/Dtrtw0zj.js.br"
   },
@@ -48105,393 +51107,325 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"3f5-KKkRhANAOwhjYXFyh/i13F5noVE\"",
-    "mtime": "2026-12-20T10:26:02.167Z",
+    "mtime": "2026-12-23T06:18:23.072Z",
     "size": 1013,
     "path": "../public/_nuxt/Dtrtw0zj.js.gz"
-  },
-  "/_nuxt/DuVkxDbu.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"18514-RFhVyOMjetTp+RCd2sQrZSli64g\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 99604,
-    "path": "../public/_nuxt/DuVkxDbu.js"
   },
   "/_nuxt/DuVkxDbu.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"5759-Hx1vw2yTeGsTGj9xyL1WnmKFF5Q\"",
-    "mtime": "2026-12-20T10:26:02.248Z",
+    "mtime": "2026-12-23T06:18:23.171Z",
     "size": 22361,
     "path": "../public/_nuxt/DuVkxDbu.js.br"
-  },
-  "/_nuxt/DuoaA-mp.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1184-/htv6xTeMjkeN6rsJ+etL/2MBXk\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 4484,
-    "path": "../public/_nuxt/DuoaA-mp.js"
   },
   "/_nuxt/DuVkxDbu.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"6926-bE9m6hitlcPUi5+6uW3d/salvKY\"",
-    "mtime": "2026-12-20T10:26:02.172Z",
+    "mtime": "2026-12-23T06:18:23.073Z",
     "size": 26918,
     "path": "../public/_nuxt/DuVkxDbu.js.gz"
   },
-  "/_nuxt/DuoaA-mp.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"7ae-6D/eagwexUBtb2lHBx+sELL1wcQ\"",
-    "mtime": "2026-12-20T10:26:02.172Z",
-    "size": 1966,
-    "path": "../public/_nuxt/DuoaA-mp.js.gz"
-  },
-  "/_nuxt/DuoaA-mp.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"6f0-Z8/sAmJ6oLC2QjwCFThYZY37HLw\"",
-    "mtime": "2026-12-20T10:26:02.172Z",
-    "size": 1776,
-    "path": "../public/_nuxt/DuoaA-mp.js.br"
-  },
-  "/_nuxt/Durot5E0.js": {
+  "/_nuxt/DuVkxDbu.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"47e6-TzTxYRKmBz4w13I3LSJ+QSI2yBM\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 18406,
-    "path": "../public/_nuxt/Durot5E0.js"
+    "etag": "\"18514-RFhVyOMjetTp+RCd2sQrZSli64g\"",
+    "mtime": "2026-12-23T06:18:22.619Z",
+    "size": 99604,
+    "path": "../public/_nuxt/DuVkxDbu.js"
+  },
+  "/_nuxt/DuXtTvBI.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"a66-4eAcBcS3/wJLeYPhBq/MoRFhmLM\"",
+    "mtime": "2026-12-23T06:18:22.619Z",
+    "size": 2662,
+    "path": "../public/_nuxt/DuXtTvBI.js"
+  },
+  "/_nuxt/DuXtTvBI.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"404-zz/tKpGvKZPQedMjXJp4Yo/xLYU\"",
+    "mtime": "2026-12-23T06:18:23.073Z",
+    "size": 1028,
+    "path": "../public/_nuxt/DuXtTvBI.js.br"
+  },
+  "/_nuxt/DuXtTvBI.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"484-mBpuSuKiSz/Er8AhpPLT12dnIxU\"",
+    "mtime": "2026-12-23T06:18:23.073Z",
+    "size": 1156,
+    "path": "../public/_nuxt/DuXtTvBI.js.gz"
   },
   "/_nuxt/Durot5E0.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"fd0-TJeTmB4g358daQvZF/5n5a1ge2A\"",
-    "mtime": "2026-12-20T10:26:02.216Z",
+    "mtime": "2026-12-23T06:18:23.123Z",
     "size": 4048,
     "path": "../public/_nuxt/Durot5E0.js.br"
+  },
+  "/_nuxt/Durot5E0.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"47e6-TzTxYRKmBz4w13I3LSJ+QSI2yBM\"",
+    "mtime": "2026-12-23T06:18:22.619Z",
+    "size": 18406,
+    "path": "../public/_nuxt/Durot5E0.js"
   },
   "/_nuxt/Durot5E0.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"12fc-sVfonyBaZ+oggbIb52LkqsSEKWE\"",
-    "mtime": "2026-12-20T10:26:02.216Z",
+    "mtime": "2026-12-23T06:18:23.123Z",
     "size": 4860,
     "path": "../public/_nuxt/Durot5E0.js.gz"
   },
-  "/_nuxt/EC4WC6bQ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"c3-nWI/ihv8fBzU+sE9SehCM97WSSg\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 195,
-    "path": "../public/_nuxt/EC4WC6bQ.js"
-  },
-  "/_nuxt/F0CcidLD.js": {
+  "/_nuxt/DwdQQobT.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"91ae-N31eigEh/31VTIqNvWaq9Bre59A\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 37294,
-    "path": "../public/_nuxt/F0CcidLD.js"
+    "etag": "\"d426-Zbb53PeUHqku82ipkjDdCNusEtY\"",
+    "mtime": "2026-12-23T06:18:22.619Z",
+    "size": 54310,
+    "path": "../public/_nuxt/DwdQQobT.js"
   },
-  "/_nuxt/F0CcidLD.js.br": {
+  "/_nuxt/DwdQQobT.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"22c7-2rw5mmEhZUdFolpZ20kzqdIqavc\"",
-    "mtime": "2026-12-20T10:26:02.240Z",
-    "size": 8903,
-    "path": "../public/_nuxt/F0CcidLD.js.br"
+    "etag": "\"2db6-QuIXlIYoVCwkoqEuo7JHQCa7Jxs\"",
+    "mtime": "2026-12-23T06:18:23.130Z",
+    "size": 11702,
+    "path": "../public/_nuxt/DwdQQobT.js.br"
   },
-  "/_nuxt/F0CcidLD.js.gz": {
+  "/_nuxt/DzPF0CDO.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"19d6-xzvfCQ5WKU9dcVTUNSQLY6fOgIU\"",
+    "mtime": "2026-12-23T06:18:23.143Z",
+    "size": 6614,
+    "path": "../public/_nuxt/DzPF0CDO.js.br"
+  },
+  "/_nuxt/DwdQQobT.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"26e0-MjBLxTnWLfA+SbWfE1kbUpL24Ho\"",
-    "mtime": "2026-12-20T10:26:02.240Z",
-    "size": 9952,
-    "path": "../public/_nuxt/F0CcidLD.js.gz"
+    "etag": "\"35db-/QigV6PIIQIFcAJvVh33xAH4n8M\"",
+    "mtime": "2026-12-23T06:18:23.130Z",
+    "size": 13787,
+    "path": "../public/_nuxt/DwdQQobT.js.gz"
   },
-  "/_nuxt/FXIUEVqK.js": {
+  "/_nuxt/DzPF0CDO.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"d42-gJAWMm9aqprZj95LTpj7le382HY\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 3394,
-    "path": "../public/_nuxt/FXIUEVqK.js"
+    "etag": "\"4ac2-W2uwZpURh/0WXPI8yudYZfnxyQk\"",
+    "mtime": "2026-12-23T06:18:22.619Z",
+    "size": 19138,
+    "path": "../public/_nuxt/DzPF0CDO.js"
   },
-  "/_nuxt/FXIUEVqK.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"363-St3So2nWcsU4bkVCK+m9nIakz5k\"",
-    "mtime": "2026-12-20T10:26:02.240Z",
-    "size": 867,
-    "path": "../public/_nuxt/FXIUEVqK.js.br"
-  },
-  "/_nuxt/FXIUEVqK.js.gz": {
+  "/_nuxt/DzPF0CDO.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3ac-52fzgy25FBHkTSX6QvNKatjSrUg\"",
-    "mtime": "2026-12-20T10:26:02.240Z",
-    "size": 940,
-    "path": "../public/_nuxt/FXIUEVqK.js.gz"
+    "etag": "\"1d79-J55dcILDVFMEnFwR3yAWGWsfuIA\"",
+    "mtime": "2026-12-23T06:18:23.137Z",
+    "size": 7545,
+    "path": "../public/_nuxt/DzPF0CDO.js.gz"
   },
-  "/_nuxt/HCxsBkFs.js": {
+  "/_nuxt/GeuuarCn.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"37e6-Wwm+9E1uLqHLjN1LD8GARV2LFHc\"",
+    "mtime": "2026-12-23T06:18:23.182Z",
+    "size": 14310,
+    "path": "../public/_nuxt/GeuuarCn.js.br"
+  },
+  "/_nuxt/GeuuarCn.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"857e-8UoseUOjS5zFszOL5SaUuIoHH74\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 34174,
-    "path": "../public/_nuxt/HCxsBkFs.js"
+    "etag": "\"f086-VBto1JYUigcwnE6INp0XKdLu9AI\"",
+    "mtime": "2026-12-23T06:18:22.619Z",
+    "size": 61574,
+    "path": "../public/_nuxt/GeuuarCn.js"
   },
-  "/_nuxt/HCxsBkFs.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"21c6-beoh9rvl2QHnMBcoqxEJx587q7c\"",
-    "mtime": "2026-12-20T10:26:02.240Z",
-    "size": 8646,
-    "path": "../public/_nuxt/HCxsBkFs.js.br"
-  },
-  "/_nuxt/HCxsBkFs.js.gz": {
+  "/_nuxt/GeuuarCn.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"26fd-IHHaZKQF5WbO/lqHckZxytk6f/A\"",
-    "mtime": "2026-12-20T10:26:02.240Z",
-    "size": 9981,
-    "path": "../public/_nuxt/HCxsBkFs.js.gz"
+    "etag": "\"4407-RZQnKWi+YEZ822XPMDB8lcX+RzQ\"",
+    "mtime": "2026-12-23T06:18:23.171Z",
+    "size": 17415,
+    "path": "../public/_nuxt/GeuuarCn.js.gz"
   },
-  "/_nuxt/HotxJkZi.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"212-1OSL2cgHIup3aImYkDLfkvqwaEY\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 530,
-    "path": "../public/_nuxt/HotxJkZi.js"
-  },
-  "/_nuxt/Inu43ZjY.js": {
+  "/_nuxt/Ix4KKDG_.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"d33-JvxYsEef/DpP9xn5YXX0aNIyD3Q\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 3379,
-    "path": "../public/_nuxt/Inu43ZjY.js"
+    "etag": "\"875-dTDrCGSQorodB/Sz6ESZ1pGyH1I\"",
+    "mtime": "2026-12-23T06:18:22.619Z",
+    "size": 2165,
+    "path": "../public/_nuxt/Ix4KKDG_.js"
   },
-  "/_nuxt/Inu43ZjY.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"4b6-a4ap5S+9jBvmhgNxsmwD8x/9xPc\"",
-    "mtime": "2026-12-20T10:26:02.246Z",
-    "size": 1206,
-    "path": "../public/_nuxt/Inu43ZjY.js.br"
-  },
-  "/_nuxt/Inu43ZjY.js.gz": {
+  "/_nuxt/Ix4KKDG_.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"537-C7U+2yPYUKr/BwNLil8gm3bzn+U\"",
-    "mtime": "2026-12-20T10:26:02.246Z",
-    "size": 1335,
-    "path": "../public/_nuxt/Inu43ZjY.js.gz"
+    "etag": "\"426-WPRTK12RzMaM31WjgSBtfJSvGWg\"",
+    "mtime": "2026-12-23T06:18:23.171Z",
+    "size": 1062,
+    "path": "../public/_nuxt/Ix4KKDG_.js.gz"
   },
-  "/_nuxt/J5b7rhvv.js": {
+  "/_nuxt/Ix4KKDG_.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"3b6-RElToLHC1EBExFPrg5D4CL6qhr0\"",
+    "mtime": "2026-12-23T06:18:23.171Z",
+    "size": 950,
+    "path": "../public/_nuxt/Ix4KKDG_.js.br"
+  },
+  "/_nuxt/JP_WPd-q.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1a16-b+B3e57swF2zX+/K9ke3HDe55co\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 6678,
-    "path": "../public/_nuxt/J5b7rhvv.js"
+    "etag": "\"9a36-yRt5/qwZ5GInzM35ApsnvfOgaRI\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 39478,
+    "path": "../public/_nuxt/JP_WPd-q.js"
   },
-  "/_nuxt/J5b7rhvv.js.br": {
+  "/_nuxt/JP_WPd-q.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"594-gpCvwx3ul71v2aRzW/C+5hpGCMI\"",
-    "mtime": "2026-12-20T10:26:02.250Z",
-    "size": 1428,
-    "path": "../public/_nuxt/J5b7rhvv.js.br"
+    "etag": "\"2f64-0U0NFV0KDC7DC5OgG9u21TyPZDc\"",
+    "mtime": "2026-12-23T06:18:23.171Z",
+    "size": 12132,
+    "path": "../public/_nuxt/JP_WPd-q.js.br"
   },
-  "/_nuxt/J5b7rhvv.js.gz": {
+  "/_nuxt/JP_WPd-q.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"77d-RIJJDbPNvdk/RpHxAgRBL0T6D3U\"",
-    "mtime": "2026-12-20T10:26:02.248Z",
-    "size": 1917,
-    "path": "../public/_nuxt/J5b7rhvv.js.gz"
-  },
-  "/_nuxt/LLNCfhmH.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"9ee-fQwHYCpSaRgu3Ad4ERPjsgkJiz0\"",
-    "mtime": "2026-12-20T10:26:02.252Z",
-    "size": 2542,
-    "path": "../public/_nuxt/LLNCfhmH.js.br"
-  },
-  "/_nuxt/LLNCfhmH.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"b29-+YYL/jSYyz0S7E4g4UIckqjB7y4\"",
-    "mtime": "2026-12-20T10:26:02.250Z",
-    "size": 2857,
-    "path": "../public/_nuxt/LLNCfhmH.js.gz"
-  },
-  "/_nuxt/LLNCfhmH.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1e62-a9pjNN44WHfydRr79Jc6lG3o+Fc\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 7778,
-    "path": "../public/_nuxt/LLNCfhmH.js"
+    "etag": "\"3407-PfWF9RF1qXPPBJcXL+YV1oi0Z/U\"",
+    "mtime": "2026-12-23T06:18:23.171Z",
+    "size": 13319,
+    "path": "../public/_nuxt/JP_WPd-q.js.gz"
   },
   "/_nuxt/LVG_eY9u.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"948-QG26pf/JC91P4klg7Q49eOHG5Bc\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
+    "mtime": "2026-12-23T06:18:22.619Z",
     "size": 2376,
     "path": "../public/_nuxt/LVG_eY9u.js"
-  },
-  "/_nuxt/LVG_eY9u.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"463-FowHLYMAYpWofCAednDKD7Dy/sg\"",
-    "mtime": "2026-12-20T10:26:02.252Z",
-    "size": 1123,
-    "path": "../public/_nuxt/LVG_eY9u.js.gz"
-  },
-  "/_nuxt/MpOx2W3b.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"440a-brSdSnTpkNfI/r74/8QkmbVmrw0\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 17418,
-    "path": "../public/_nuxt/MpOx2W3b.js"
-  },
-  "/_nuxt/MpOx2W3b.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"13f1-DWo9D903uYIkG7GCLKAOml67d9A\"",
-    "mtime": "2026-12-20T10:26:02.262Z",
-    "size": 5105,
-    "path": "../public/_nuxt/MpOx2W3b.js.br"
-  },
-  "/_nuxt/MpOx2W3b.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1840-WatYh4PSomwxlm0a5Q/YjXqf1CY\"",
-    "mtime": "2026-12-20T10:26:02.252Z",
-    "size": 6208,
-    "path": "../public/_nuxt/MpOx2W3b.js.gz"
   },
   "/_nuxt/LVG_eY9u.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"3f5-66YP/yRhRrOr4FQ7a6zfJeVzOuI\"",
-    "mtime": "2026-12-20T10:26:02.252Z",
+    "mtime": "2026-12-23T06:18:23.171Z",
     "size": 1013,
     "path": "../public/_nuxt/LVG_eY9u.js.br"
   },
-  "/_nuxt/Nav.i2QDemxK.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"9a-Iw6vkapJneP10fcSvbSmE2Oa1sI\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 154,
-    "path": "../public/_nuxt/Nav.i2QDemxK.css"
-  },
-  "/_nuxt/NxJ_9s4P.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"d0-2poo4eKjjHGb6o6isutDZq1ITD0\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 208,
-    "path": "../public/_nuxt/NxJ_9s4P.js"
-  },
-  "/_nuxt/PHgbennk.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"f3b-02+8M02KvvDb6ISau4MqtZmsVmQ\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 3899,
-    "path": "../public/_nuxt/PHgbennk.js"
-  },
-  "/_nuxt/PHgbennk.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"652-auRwcRfBVVs78AAXnS4F3C5Fw8U\"",
-    "mtime": "2026-12-20T10:26:02.256Z",
-    "size": 1618,
-    "path": "../public/_nuxt/PHgbennk.js.br"
-  },
-  "/_nuxt/PHgbennk.js.gz": {
+  "/_nuxt/LVG_eY9u.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"7a2-/vpfhlFhtI0ub2UTXh46H9iNw3A\"",
-    "mtime": "2026-12-20T10:26:02.256Z",
-    "size": 1954,
-    "path": "../public/_nuxt/PHgbennk.js.gz"
+    "etag": "\"463-FowHLYMAYpWofCAednDKD7Dy/sg\"",
+    "mtime": "2026-12-23T06:18:23.171Z",
+    "size": 1123,
+    "path": "../public/_nuxt/LVG_eY9u.js.gz"
+  },
+  "/_nuxt/M3upFY2x.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"136c-D9iAIdkZz8y237x4LF6hUYRqEjE\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 4972,
+    "path": "../public/_nuxt/M3upFY2x.js"
+  },
+  "/_nuxt/M3upFY2x.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"7a7-Y8z/pPAdwLCC7g7VCXQpz+fk6Yg\"",
+    "mtime": "2026-12-23T06:18:23.175Z",
+    "size": 1959,
+    "path": "../public/_nuxt/M3upFY2x.js.gz"
+  },
+  "/_nuxt/M3upFY2x.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"6b3-u+Ax0mn9k2BZg1tPrXJEaxFJJkQ\"",
+    "mtime": "2026-12-23T06:18:23.175Z",
+    "size": 1715,
+    "path": "../public/_nuxt/M3upFY2x.js.br"
+  },
+  "/_nuxt/Nav.DFZ-nUfy.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"9a-tBmHeedjVYSldSAyuV0A6nKPWLY\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 154,
+    "path": "../public/_nuxt/Nav.DFZ-nUfy.css"
+  },
+  "/_nuxt/RLVlGzUu.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"dfc-CNy0/O21XEPboDc3OkAgXqHloAs\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 3580,
+    "path": "../public/_nuxt/RLVlGzUu.js"
+  },
+  "/_nuxt/RLVlGzUu.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4c4-N7MVhwhuEropXmh/L6Zh5PLDeDw\"",
+    "mtime": "2026-12-23T06:18:23.182Z",
+    "size": 1220,
+    "path": "../public/_nuxt/RLVlGzUu.js.br"
   },
   "/_nuxt/RichEditor.CAjjQC0A.css": {
     "type": "text/css; charset=utf-8",
     "encoding": null,
     "etag": "\"790-U+C3txmyoC5Z3UB+thY148e+S20\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
+    "mtime": "2026-12-23T06:18:22.620Z",
     "size": 1936,
     "path": "../public/_nuxt/RichEditor.CAjjQC0A.css"
+  },
+  "/_nuxt/PUwbRBNK.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"29a-nevyUImCHWBryMy72h0wIAkqae0\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 666,
+    "path": "../public/_nuxt/PUwbRBNK.js"
+  },
+  "/_nuxt/RLVlGzUu.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"572-tAy2szTxZewNYCTI6yVv1HfCycE\"",
+    "mtime": "2026-12-23T06:18:23.182Z",
+    "size": 1394,
+    "path": "../public/_nuxt/RLVlGzUu.js.gz"
   },
   "/_nuxt/RichEditor.CAjjQC0A.css.br": {
     "type": "text/css; charset=utf-8",
     "encoding": "br",
     "etag": "\"1cc-EEFhETXCQSu9bIgiNQZSxTsaBDU\"",
-    "mtime": "2026-12-20T10:26:02.261Z",
+    "mtime": "2026-12-23T06:18:23.184Z",
     "size": 460,
     "path": "../public/_nuxt/RichEditor.CAjjQC0A.css.br"
   },
-  "/_nuxt/RichEditor.CAjjQC0A.css.gz": {
-    "type": "text/css; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"238-aG/aqfcaD9Ytmd5t5CiclXzlKYg\"",
-    "mtime": "2026-12-20T10:26:02.261Z",
-    "size": 568,
-    "path": "../public/_nuxt/RichEditor.CAjjQC0A.css.gz"
-  },
-  "/_nuxt/T0pLw-ZQ.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"21c-to0WEFxU1X4W3Pwx+pFO60rhve0\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 540,
-    "path": "../public/_nuxt/T0pLw-ZQ.js"
-  },
-  "/_nuxt/UL5sxu89.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"23f-rJxQeXMwhU5EDOvMoTIVLFW2V9M\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 575,
-    "path": "../public/_nuxt/UL5sxu89.js"
-  },
-  "/_nuxt/VjIN3lSL.js": {
+  "/_nuxt/UlpqcN2I.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1703-Mq7rGCGOV/calA2JV3xXJ5YQePI\"",
-    "mtime": "2026-12-20T10:26:01.490Z",
-    "size": 5891,
-    "path": "../public/_nuxt/VjIN3lSL.js"
+    "etag": "\"d42-ubFtjwdQZIWTZkMKZnxf0RzBbnE\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 3394,
+    "path": "../public/_nuxt/UlpqcN2I.js"
   },
-  "/_nuxt/VjIN3lSL.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"71e-ruy1t3/GIZBJOs25dg/erZpH9fA\"",
-    "mtime": "2026-12-20T10:26:02.262Z",
-    "size": 1822,
-    "path": "../public/_nuxt/VjIN3lSL.js.br"
-  },
-  "/_nuxt/VjIN3lSL.js.gz": {
+  "/_nuxt/UlpqcN2I.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"80a-qoC9SvHpy0M02JshqvG5abzM+A0\"",
-    "mtime": "2026-12-20T10:26:02.262Z",
-    "size": 2058,
-    "path": "../public/_nuxt/VjIN3lSL.js.gz"
+    "etag": "\"3ad-yx9jXtDlL9e0PP2ZsOdKPjyI8wM\"",
+    "mtime": "2026-12-23T06:18:23.184Z",
+    "size": 941,
+    "path": "../public/_nuxt/UlpqcN2I.js.gz"
   },
   "/_nuxt/WX4GIWjP.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"102a5-1REW+QF9qdZ3pwGAZOGya4QXm50\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
+    "mtime": "2026-12-23T06:18:22.620Z",
     "size": 66213,
     "path": "../public/_nuxt/WX4GIWjP.js"
   },
@@ -48499,377 +51433,276 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"46a4-R4yrFfWiq9Vjimsku3Yw4AxMxR0\"",
-    "mtime": "2026-12-20T10:26:02.331Z",
+    "mtime": "2026-12-23T06:18:23.517Z",
     "size": 18084,
     "path": "../public/_nuxt/WX4GIWjP.js.br"
   },
-  "/_nuxt/WrONxO5y.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"214-y8m/yi8i9DGml5ldRXA8h+NZpLY\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 532,
-    "path": "../public/_nuxt/WrONxO5y.js"
-  },
-  "/_nuxt/WvRuzxqX.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"12a-v+V5R3PqqXFIjMYhedcTO6BRqEI\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 298,
-    "path": "../public/_nuxt/WvRuzxqX.js"
-  },
-  "/_nuxt/XSZtKZJA.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"255-lz8nAMR3puGw4NC833vI5bU6HYg\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 597,
-    "path": "../public/_nuxt/XSZtKZJA.js"
-  },
-  "/_nuxt/_R8yLKep.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1984-/zzQOXr+uyRWWR2eA5RThcn+d9Q\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 6532,
-    "path": "../public/_nuxt/_R8yLKep.js"
-  },
-  "/_nuxt/_R8yLKep.js.br": {
+  "/_nuxt/UlpqcN2I.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"7fa-AQkWZHKgBv0LC6pBwdvD4fwoyjE\"",
-    "mtime": "2026-12-20T10:26:02.277Z",
-    "size": 2042,
-    "path": "../public/_nuxt/_R8yLKep.js.br"
+    "etag": "\"367-8t1QIkFe+vcB7VmWdCSktn0Iwqc\"",
+    "mtime": "2026-12-23T06:18:23.184Z",
+    "size": 871,
+    "path": "../public/_nuxt/UlpqcN2I.js.br"
   },
-  "/_nuxt/_R8yLKep.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"921-eUJ/7t4lLmQPFooCo7oxwI4D+Po\"",
-    "mtime": "2026-12-20T10:26:02.277Z",
-    "size": 2337,
-    "path": "../public/_nuxt/_R8yLKep.js.gz"
-  },
-  "/_nuxt/_slug_.EaAcW3Ss.css": {
-    "type": "text/css; charset=utf-8",
-    "encoding": null,
-    "etag": "\"4b2-YZvVepWdlw88jduQLx9uBNOo+BA\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 1202,
-    "path": "../public/_nuxt/_slug_.EaAcW3Ss.css"
-  },
-  "/_nuxt/_slug_.EaAcW3Ss.css.gz": {
+  "/_nuxt/RichEditor.CAjjQC0A.css.gz": {
     "type": "text/css; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"199-Pf9Jw+TBDoZPk2HX1s75Bc4WGWU\"",
-    "mtime": "2026-12-20T10:26:02.296Z",
-    "size": 409,
-    "path": "../public/_nuxt/_slug_.EaAcW3Ss.css.gz"
-  },
-  "/_nuxt/_slug_.EaAcW3Ss.css.br": {
-    "type": "text/css; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"13b-XObqP6o2i7yKzdICs+rQdcCNrnU\"",
-    "mtime": "2026-12-20T10:26:02.296Z",
-    "size": 315,
-    "path": "../public/_nuxt/_slug_.EaAcW3Ss.css.br"
-  },
-  "/_nuxt/admin.DuGxMKaJ.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"29a-f8cBY4ic+ZI14xDVMYnlSSNPOLY\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 666,
-    "path": "../public/_nuxt/admin.DuGxMKaJ.css"
-  },
-  "/_nuxt/ccqBbQwq.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"9ff-dsqx5SWaE4pIIidWNbsNwJe+obg\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 2559,
-    "path": "../public/_nuxt/ccqBbQwq.js"
-  },
-  "/_nuxt/ccqBbQwq.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"475-hObVNWnaeBJiI29TNcHecBkCnsY\"",
-    "mtime": "2026-12-20T10:26:02.296Z",
-    "size": 1141,
-    "path": "../public/_nuxt/ccqBbQwq.js.gz"
-  },
-  "/_nuxt/dFNP_6VL.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"1cb4-udUSXhRc8ydvlcJSdHjnRJnuiQU\"",
-    "mtime": "2026-12-20T10:26:02.310Z",
-    "size": 7348,
-    "path": "../public/_nuxt/dFNP_6VL.js.br"
-  },
-  "/_nuxt/ccqBbQwq.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"3f8-8FP2jNZsh6ytdpXFir9oMcw90ws\"",
-    "mtime": "2026-12-20T10:26:02.296Z",
-    "size": 1016,
-    "path": "../public/_nuxt/ccqBbQwq.js.br"
-  },
-  "/_nuxt/dFNP_6VL.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"9140-CSJuVCz9bap6BygSu5TCR+tF+/4\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 37184,
-    "path": "../public/_nuxt/dFNP_6VL.js"
+    "etag": "\"238-aG/aqfcaD9Ytmd5t5CiclXzlKYg\"",
+    "mtime": "2026-12-23T06:18:23.182Z",
+    "size": 568,
+    "path": "../public/_nuxt/RichEditor.CAjjQC0A.css.gz"
   },
   "/_nuxt/WX4GIWjP.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"533c-SJmFKy1YmYXI8L4DA20Lf6GUvCo\"",
-    "mtime": "2026-12-20T10:26:02.262Z",
+    "mtime": "2026-12-23T06:18:23.214Z",
     "size": 21308,
     "path": "../public/_nuxt/WX4GIWjP.js.gz"
   },
-  "/_nuxt/dFNP_6VL.js.gz": {
+  "/_nuxt/_Aw7LGfM.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"6a1-WEtlJFOrUN3d5LAiBudh2V7/zf4\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 1697,
+    "path": "../public/_nuxt/_Aw7LGfM.js"
+  },
+  "/_nuxt/_Aw7LGfM.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"32d-TF7fbsYJ3uAGesQf8igzj9nuRVI\"",
+    "mtime": "2026-12-23T06:18:23.271Z",
+    "size": 813,
+    "path": "../public/_nuxt/_Aw7LGfM.js.br"
+  },
+  "/_nuxt/_Aw7LGfM.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"216d-JmQV1bssZdUcn09UIP2/Uxc8fyc\"",
-    "mtime": "2026-12-20T10:26:02.296Z",
-    "size": 8557,
-    "path": "../public/_nuxt/dFNP_6VL.js.gz"
+    "etag": "\"3b1-rhLULh6G58iunItp9xaswp64kBM\"",
+    "mtime": "2026-12-23T06:18:23.261Z",
+    "size": 945,
+    "path": "../public/_nuxt/_Aw7LGfM.js.gz"
   },
-  "/_nuxt/dashboard.PAwA8xaz.css": {
+  "/_nuxt/_slug_.EaAcW3Ss.css": {
     "type": "text/css; charset=utf-8",
-    "etag": "\"152-eh5AU3OJf8cJAkgghwKRPC22up8\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
+    "encoding": null,
+    "etag": "\"4b2-YZvVepWdlw88jduQLx9uBNOo+BA\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 1202,
+    "path": "../public/_nuxt/_slug_.EaAcW3Ss.css"
+  },
+  "/_nuxt/_slug_.EaAcW3Ss.css.br": {
+    "type": "text/css; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"13b-XObqP6o2i7yKzdICs+rQdcCNrnU\"",
+    "mtime": "2026-12-23T06:18:23.471Z",
+    "size": 315,
+    "path": "../public/_nuxt/_slug_.EaAcW3Ss.css.br"
+  },
+  "/_nuxt/admin.C9mxN_2O.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"260-HH1u971txoQe3Y8T1LNfetBm7PE\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
+    "size": 608,
+    "path": "../public/_nuxt/admin.C9mxN_2O.css"
+  },
+  "/_nuxt/dashboard.EOpYUzsY.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"152-VgjZTehcnjxSxsv5K9faG8gReeQ\"",
+    "mtime": "2026-12-23T06:18:22.620Z",
     "size": 338,
-    "path": "../public/_nuxt/dashboard.PAwA8xaz.css"
+    "path": "../public/_nuxt/dashboard.EOpYUzsY.css"
   },
-  "/_nuxt/entry.JAmOqfXT.css.br": {
+  "/_nuxt/YYde5HzL.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"4524b-V7lB0hGo5UMeIMjqtxHCTudQnmM\"",
+    "mtime": "2026-12-23T06:18:24.442Z",
+    "size": 283211,
+    "path": "../public/_nuxt/YYde5HzL.js.br"
+  },
+  "/_nuxt/_slug_.EaAcW3Ss.css.gz": {
+    "type": "text/css; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"199-Pf9Jw+TBDoZPk2HX1s75Bc4WGWU\"",
+    "mtime": "2026-12-23T06:18:23.450Z",
+    "size": 409,
+    "path": "../public/_nuxt/_slug_.EaAcW3Ss.css.gz"
+  },
+  "/_nuxt/YYde5HzL.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"59673-FiVXJZ7dcGZmzrxoESAI4uCgB4Q\"",
+    "mtime": "2026-12-23T06:18:23.809Z",
+    "size": 366195,
+    "path": "../public/_nuxt/YYde5HzL.js.gz"
+  },
+  "/_nuxt/YYde5HzL.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1243a4-e04JT9FSlSKlglVlSS4DCKQAR+I\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 1196964,
+    "path": "../public/_nuxt/YYde5HzL.js"
+  },
+  "/_nuxt/entry.Bi_hFx_G.css.br": {
     "type": "text/css; charset=utf-8",
     "encoding": "br",
-    "etag": "\"9aef-idxA382LC8o4PRtapaaYxGnrmK8\"",
-    "mtime": "2026-12-20T10:26:02.742Z",
-    "size": 39663,
-    "path": "../public/_nuxt/entry.JAmOqfXT.css.br"
+    "etag": "\"a4b1-6+thNbr1/jvxNZjrfWK5TtNcQfU\"",
+    "mtime": "2026-12-23T06:18:24.035Z",
+    "size": 42161,
+    "path": "../public/_nuxt/entry.Bi_hFx_G.css.br"
   },
-  "/_nuxt/entry.JAmOqfXT.css.gz": {
+  "/_nuxt/f0rQI3vQ.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"3f0-q03F0R8fMxSIDlXoa7Zj2s7va4w\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 1008,
+    "path": "../public/_nuxt/f0rQI3vQ.js"
+  },
+  "/_nuxt/entry.Bi_hFx_G.css.gz": {
     "type": "text/css; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"ce1d-MB5Tblt4qAA1e4KM6kqc1wPzAtA\"",
-    "mtime": "2026-12-20T10:26:02.379Z",
-    "size": 52765,
-    "path": "../public/_nuxt/entry.JAmOqfXT.css.gz"
+    "etag": "\"dbed-/g/Rw6NxDxrasftnjka4+FlR6XY\"",
+    "mtime": "2026-12-23T06:18:23.644Z",
+    "size": 56301,
+    "path": "../public/_nuxt/entry.Bi_hFx_G.css.gz"
   },
-  "/_nuxt/entry.JAmOqfXT.css": {
+  "/_nuxt/fWDyfyfl.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"450-/elrbEyPcNZVQpzHENEuEk4IMvQ\"",
+    "mtime": "2026-12-23T06:18:23.639Z",
+    "size": 1104,
+    "path": "../public/_nuxt/fWDyfyfl.js.br"
+  },
+  "/_nuxt/fWDyfyfl.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"c1b-L3oe65IduECW8hzry58PJnqorgo\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 3099,
+    "path": "../public/_nuxt/fWDyfyfl.js"
+  },
+  "/_nuxt/fWDyfyfl.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"4e1-8VdlVuIaFkCf6ISFSwvDEVgG4VA\"",
+    "mtime": "2026-12-23T06:18:23.630Z",
+    "size": 1249,
+    "path": "../public/_nuxt/fWDyfyfl.js.gz"
+  },
+  "/_nuxt/iI2--sVM.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"cf91-ethNB/TiGeX0kysXkSXk5CE36PU\"",
+    "mtime": "2026-12-23T06:18:23.644Z",
+    "size": 53137,
+    "path": "../public/_nuxt/iI2--sVM.js.gz"
+  },
+  "/_nuxt/iI2--sVM.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"b32f-1XcaMrHGI50GZ0vEXYjFY89s6ik\"",
+    "mtime": "2026-12-23T06:18:23.793Z",
+    "size": 45871,
+    "path": "../public/_nuxt/iI2--sVM.js.br"
+  },
+  "/_nuxt/jEUK-U8x.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"4027-Q/QJsIYny7PoDsgnbWbvKiyaI2U\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 16423,
+    "path": "../public/_nuxt/jEUK-U8x.js"
+  },
+  "/_nuxt/entry.Bi_hFx_G.css": {
     "type": "text/css; charset=utf-8",
     "encoding": null,
-    "etag": "\"6c0e8-vMoKzKEOHqXtAldBBtrpwMnFzTo\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 442600,
-    "path": "../public/_nuxt/entry.JAmOqfXT.css"
+    "etag": "\"71b68-UM9NN0uX/1wmBkdnbREH2fcgs1s\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 465768,
+    "path": "../public/_nuxt/entry.Bi_hFx_G.css"
   },
-  "/_nuxt/eqj3fg9c.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"65aa-iK8/Qgf1hoqSZw/bahqbkefRLaU\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 26026,
-    "path": "../public/_nuxt/eqj3fg9c.js"
-  },
-  "/_nuxt/eqj3fg9c.js.br": {
+  "/_nuxt/jEUK-U8x.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"199f-+vDtFIADRntfckHCp4T3JB4NR+0\"",
-    "mtime": "2026-12-20T10:26:02.335Z",
-    "size": 6559,
-    "path": "../public/_nuxt/eqj3fg9c.js.br"
+    "etag": "\"e5a-uBfXOBbik+fQCERy8vwBaUH7lco\"",
+    "mtime": "2026-12-23T06:18:23.641Z",
+    "size": 3674,
+    "path": "../public/_nuxt/jEUK-U8x.js.br"
   },
-  "/_nuxt/eqj3fg9c.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"1eb4-eePOI8JKi+f3ou7Q4ghcnRanZrs\"",
-    "mtime": "2026-12-20T10:26:02.335Z",
-    "size": 7860,
-    "path": "../public/_nuxt/eqj3fg9c.js.gz"
-  },
-  "/_nuxt/ghKE5zHr.js": {
+  "/_nuxt/iI2--sVM.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1459-FbJ1rLniqFprFIKO1yNmo0HyiSE\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 5209,
-    "path": "../public/_nuxt/ghKE5zHr.js"
+    "etag": "\"2a6dc-9wNpU5cw4SBrsbdKDiR1mFIrZAo\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 173788,
+    "path": "../public/_nuxt/iI2--sVM.js"
   },
-  "/_nuxt/ghKE5zHr.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"7c6-8xhB6s5dmuV2sknHyApl8yfndWI\"",
-    "mtime": "2026-12-20T10:26:02.336Z",
-    "size": 1990,
-    "path": "../public/_nuxt/ghKE5zHr.js.br"
-  },
-  "/_nuxt/ghKE5zHr.js.gz": {
+  "/_nuxt/jEUK-U8x.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"899-9FTFyb5M6SrHxQtWBm7/Lr0Did0\"",
-    "mtime": "2026-12-20T10:26:02.336Z",
-    "size": 2201,
-    "path": "../public/_nuxt/ghKE5zHr.js.gz"
-  },
-  "/_nuxt/iDmrl2ov.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"380f-XKAdwWnbfQ16w7iBj0PE9TZDRjc\"",
-    "mtime": "2026-12-20T10:26:02.390Z",
-    "size": 14351,
-    "path": "../public/_nuxt/iDmrl2ov.js.br"
-  },
-  "/_nuxt/iDmrl2ov.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"4442-h9kdQeGNhadXdb88YQHUT9E02VI\"",
-    "mtime": "2026-12-20T10:26:02.390Z",
-    "size": 17474,
-    "path": "../public/_nuxt/iDmrl2ov.js.gz"
-  },
-  "/_nuxt/iDmrl2ov.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"f6b1-WsJ3alZ2CVsRqaoIA5Ztc5hZr8Y\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 63153,
-    "path": "../public/_nuxt/iDmrl2ov.js"
-  },
-  "/_nuxt/imxB8Syg.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"21b6-Y75pKdnPdCgt38ASce/1csaxpBI\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 8630,
-    "path": "../public/_nuxt/imxB8Syg.js"
-  },
-  "/_nuxt/imxB8Syg.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"970-pz8i2+f1Sm3/PHTGWD0AxXwMDjQ\"",
-    "mtime": "2026-12-20T10:26:02.390Z",
-    "size": 2416,
-    "path": "../public/_nuxt/imxB8Syg.js.br"
-  },
-  "/_nuxt/imxB8Syg.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"a73-T6Sk91pBdPv3bcIpVy7kn8nO7UY\"",
-    "mtime": "2026-12-20T10:26:02.390Z",
-    "size": 2675,
-    "path": "../public/_nuxt/imxB8Syg.js.gz"
-  },
-  "/_nuxt/iqOrmYCM.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"18fb-SDVu7BFT83ZONT29w3bgcLUz+ms\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 6395,
-    "path": "../public/_nuxt/iqOrmYCM.js"
-  },
-  "/_nuxt/jv9gNn-N.js": {
-    "type": "text/javascript; charset=utf-8",
-    "etag": "\"2ad-lqEuA/FgqHZFV7wR3cR9axQUSH0\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 685,
-    "path": "../public/_nuxt/jv9gNn-N.js"
-  },
-  "/_nuxt/iqOrmYCM.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"867-ROw0JW+JprUJGQsZC4tsMWMeG/E\"",
-    "mtime": "2026-12-20T10:26:02.390Z",
-    "size": 2151,
-    "path": "../public/_nuxt/iqOrmYCM.js.br"
-  },
-  "/_nuxt/iqOrmYCM.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"969-yGWCNYAjlogi7JIzfgEY0a1lWfk\"",
-    "mtime": "2026-12-20T10:26:02.390Z",
-    "size": 2409,
-    "path": "../public/_nuxt/iqOrmYCM.js.gz"
-  },
-  "/_nuxt/laK4MhaY.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"9a36-oDTzk88kbPwGWSXjIzauP2OE/g4\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 39478,
-    "path": "../public/_nuxt/laK4MhaY.js"
-  },
-  "/_nuxt/laK4MhaY.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"3406-0poiuLi37vDy0jHHkT4BTtKuZEY\"",
-    "mtime": "2026-12-20T10:26:02.513Z",
-    "size": 13318,
-    "path": "../public/_nuxt/laK4MhaY.js.gz"
-  },
-  "/_nuxt/laK4MhaY.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"2f70-3Jbar5jj2YHT46H4iJWmqWkxXB0\"",
-    "mtime": "2026-12-20T10:26:02.540Z",
-    "size": 12144,
-    "path": "../public/_nuxt/laK4MhaY.js.br"
-  },
-  "/_nuxt/loPNELex.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"1c5c-VM6R45YwBFLAMb9voqIq4qlWspU\"",
-    "mtime": "2026-12-20T10:26:01.491Z",
-    "size": 7260,
-    "path": "../public/_nuxt/loPNELex.js"
-  },
-  "/_nuxt/loPNELex.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"9d5-KKAKs3fogoQGSUSm9G2Zv6Ea3bs\"",
-    "mtime": "2026-12-20T10:26:02.540Z",
-    "size": 2517,
-    "path": "../public/_nuxt/loPNELex.js.br"
-  },
-  "/_nuxt/loPNELex.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"b8c-rRVmUodwrItFTb8W7xH5aKEizFA\"",
-    "mtime": "2026-12-20T10:26:02.540Z",
-    "size": 2956,
-    "path": "../public/_nuxt/loPNELex.js.gz"
+    "etag": "\"1090-u19YOfk32iro+mvkfGITchF6gzQ\"",
+    "mtime": "2026-12-23T06:18:23.641Z",
+    "size": 4240,
+    "path": "../public/_nuxt/jEUK-U8x.js.gz"
   },
   "/_nuxt/logo.DWAAN5z8.svg": {
     "type": "image/svg+xml",
     "encoding": null,
     "etag": "\"12b8-IMwhHSw4D2BXG2fqx2V86+fYgHQ\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
+    "mtime": "2026-12-23T06:18:22.621Z",
     "size": 4792,
     "path": "../public/_nuxt/logo.DWAAN5z8.svg"
-  },
-  "/_nuxt/logo.DWAAN5z8.svg.gz": {
-    "type": "image/svg+xml",
-    "encoding": "gzip",
-    "etag": "\"81c-XwDOAcl1NxxgtuvRqMIRWJ54a6E\"",
-    "mtime": "2026-12-20T10:26:02.540Z",
-    "size": 2076,
-    "path": "../public/_nuxt/logo.DWAAN5z8.svg.gz"
   },
   "/_nuxt/logo.DWAAN5z8.svg.br": {
     "type": "image/svg+xml",
     "encoding": "br",
     "etag": "\"711-eqCEbXwW/gg8icEy9RxLX7pCyyo\"",
-    "mtime": "2026-12-20T10:26:02.540Z",
+    "mtime": "2026-12-23T06:18:23.642Z",
     "size": 1809,
     "path": "../public/_nuxt/logo.DWAAN5z8.svg.br"
+  },
+  "/_nuxt/logo.DWAAN5z8.svg.gz": {
+    "type": "image/svg+xml",
+    "encoding": "gzip",
+    "etag": "\"81c-XwDOAcl1NxxgtuvRqMIRWJ54a6E\"",
+    "mtime": "2026-12-23T06:18:23.642Z",
+    "size": 2076,
+    "path": "../public/_nuxt/logo.DWAAN5z8.svg.gz"
+  },
+  "/_nuxt/mSUr35Xd.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"aab-UpcE8zZixdYNfp3O7G30KdpN4RM\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 2731,
+    "path": "../public/_nuxt/mSUr35Xd.js"
+  },
+  "/_nuxt/mSUr35Xd.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"439-5NmYJAJfd/JpZpBVJuT+dvug/9Y\"",
+    "mtime": "2026-12-23T06:18:23.642Z",
+    "size": 1081,
+    "path": "../public/_nuxt/mSUr35Xd.js.br"
+  },
+  "/_nuxt/mSUr35Xd.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"4b6-WltFT/+wMiBQUNAjVhcaBpx2s8U\"",
+    "mtime": "2026-12-23T06:18:23.642Z",
+    "size": 1206,
+    "path": "../public/_nuxt/mSUr35Xd.js.gz"
   },
   "/_nuxt/mhJ-osCf.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"63d-k+e6wp4VdGsQZ6xL3ecMKNGnomo\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
+    "mtime": "2026-12-23T06:18:22.621Z",
     "size": 1597,
     "path": "../public/_nuxt/mhJ-osCf.js"
   },
@@ -48877,7 +51710,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"2bd-19X1RH2qYb4xV+/q5rwlWKFTAQo\"",
-    "mtime": "2026-12-20T10:26:02.547Z",
+    "mtime": "2026-12-23T06:18:23.642Z",
     "size": 701,
     "path": "../public/_nuxt/mhJ-osCf.js.br"
   },
@@ -48885,23 +51718,23 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"300-+/5X7ZG3ArU2jvBO8d/qvcls/xs\"",
-    "mtime": "2026-12-20T10:26:02.541Z",
+    "mtime": "2026-12-23T06:18:23.642Z",
     "size": 768,
     "path": "../public/_nuxt/mhJ-osCf.js.gz"
   },
-  "/_nuxt/pd9NJtn5.js": {
+  "/_nuxt/nr3ZW0GE.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"fe2-oS3NDou3Cp2WPI889vPICVGtF4I\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
-    "size": 4066,
-    "path": "../public/_nuxt/pd9NJtn5.js"
+    "etag": "\"204ca-zHZJHoZRzmsOJgG+cS2CotyDx5Q\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 132298,
+    "path": "../public/_nuxt/nr3ZW0GE.js"
   },
   "/_nuxt/nr3ZW0GE.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"98a5-nE39sGSmmNk8CyWwD8COdZva2cY\"",
-    "mtime": "2026-12-20T10:26:02.708Z",
+    "mtime": "2026-12-23T06:18:23.793Z",
     "size": 39077,
     "path": "../public/_nuxt/nr3ZW0GE.js.br"
   },
@@ -48909,46 +51742,77 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"ad05-Dp+a16XnQdEDMLmKpCdmnSYeYxk\"",
-    "mtime": "2026-12-20T10:26:02.548Z",
+    "mtime": "2026-12-23T06:18:23.793Z",
     "size": 44293,
     "path": "../public/_nuxt/nr3ZW0GE.js.gz"
   },
-  "/_nuxt/pd9NJtn5.js.br": {
+  "/_nuxt/sTsf--eh.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"492-VCPngpLGROydvysj5BnQ/5nFmT4\"",
-    "mtime": "2026-12-20T10:26:02.547Z",
-    "size": 1170,
-    "path": "../public/_nuxt/pd9NJtn5.js.br"
+    "etag": "\"5371-ImERT2rxTurCeC6m96LNxX2kiOk\"",
+    "mtime": "2026-12-23T06:18:23.835Z",
+    "size": 21361,
+    "path": "../public/_nuxt/sTsf--eh.js.br"
   },
-  "/_nuxt/stats.C5SxQOa2.css": {
-    "type": "text/css; charset=utf-8",
-    "etag": "\"152-3nNYhfqNAnvsL136u6bHnv9svQc\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
-    "size": 338,
-    "path": "../public/_nuxt/stats.C5SxQOa2.css"
-  },
-  "/_nuxt/pd9NJtn5.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"548-+R1I+P+nx00hhL8vO+ePXdS8PN4\"",
-    "mtime": "2026-12-20T10:26:02.547Z",
-    "size": 1352,
-    "path": "../public/_nuxt/pd9NJtn5.js.gz"
-  },
-  "/_nuxt/nr3ZW0GE.js": {
+  "/_nuxt/sTsf--eh.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"204ca-zHZJHoZRzmsOJgG+cS2CotyDx5Q\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
-    "size": 132298,
-    "path": "../public/_nuxt/nr3ZW0GE.js"
+    "etag": "\"138de-iYwwMFjBXfXlZ91ad+nERR8Md7I\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 80094,
+    "path": "../public/_nuxt/sTsf--eh.js"
+  },
+  "/_nuxt/stats.BHWisjGb.css": {
+    "type": "text/css; charset=utf-8",
+    "etag": "\"152-fyGlzaJOU6oAq2VHrFIsBST00hc\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 338,
+    "path": "../public/_nuxt/stats.BHWisjGb.css"
+  },
+  "/_nuxt/sTsf--eh.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"6479-zDFrglY/uuOlwanqB6Dld1vrftg\"",
+    "mtime": "2026-12-23T06:18:23.792Z",
+    "size": 25721,
+    "path": "../public/_nuxt/sTsf--eh.js.gz"
+  },
+  "/_nuxt/uaQ-Cvz-.js": {
+    "type": "text/javascript; charset=utf-8",
+    "etag": "\"2b1-roiD5p+X/b5cjAuC4qpQrXV4zQI\"",
+    "mtime": "2026-12-23T06:18:22.621Z",
+    "size": 689,
+    "path": "../public/_nuxt/uaQ-Cvz-.js"
+  },
+  "/_nuxt/wNsF2ovt.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"1c5c-ECRYI7+lPvGUElSymCdYg+yiVJM\"",
+    "mtime": "2026-12-23T06:18:22.622Z",
+    "size": 7260,
+    "path": "../public/_nuxt/wNsF2ovt.js"
+  },
+  "/_nuxt/wNsF2ovt.js.br": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "br",
+    "etag": "\"9d2-M2DSpE/bKApldyuu4TkniWT+Jmk\"",
+    "mtime": "2026-12-23T06:18:23.793Z",
+    "size": 2514,
+    "path": "../public/_nuxt/wNsF2ovt.js.br"
+  },
+  "/_nuxt/wNsF2ovt.js.gz": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": "gzip",
+    "etag": "\"b8d-eXApNvLVhp2luNK5RCdPQJtf1ns\"",
+    "mtime": "2026-12-23T06:18:23.793Z",
+    "size": 2957,
+    "path": "../public/_nuxt/wNsF2ovt.js.gz"
   },
   "/_nuxt/wrqBHFeW.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
     "etag": "\"b27-wdlq5AEpSpfKVKeSlqdiD6+4u10\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
+    "mtime": "2026-12-23T06:18:22.622Z",
     "size": 2855,
     "path": "../public/_nuxt/wrqBHFeW.js"
   },
@@ -48956,7 +51820,7 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
     "etag": "\"4a4-d5pquh/yETALe+rhk+eIXETB88M\"",
-    "mtime": "2026-12-20T10:26:02.681Z",
+    "mtime": "2026-12-23T06:18:23.793Z",
     "size": 1188,
     "path": "../public/_nuxt/wrqBHFeW.js.br"
   },
@@ -48964,107 +51828,76 @@ const assets = {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
     "etag": "\"521-9TT4j6PIv0RvuzYp1WyC2I5FW5c\"",
-    "mtime": "2026-12-20T10:26:02.671Z",
+    "mtime": "2026-12-23T06:18:23.793Z",
     "size": 1313,
     "path": "../public/_nuxt/wrqBHFeW.js.gz"
   },
-  "/_nuxt/xzTvFZ6V.js.br": {
+  "/_nuxt/z7xURP6h.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"2d2e-4/+A9eaUHWrcb/t41xA6Jk0gWx0\"",
-    "mtime": "2026-12-20T10:26:02.701Z",
-    "size": 11566,
-    "path": "../public/_nuxt/xzTvFZ6V.js.br"
+    "etag": "\"141a-HdPL4gXQLvEm4/5CA0+X4HT6JjM\"",
+    "mtime": "2026-12-23T06:18:23.793Z",
+    "size": 5146,
+    "path": "../public/_nuxt/z7xURP6h.js.br"
   },
-  "/_nuxt/yQf9HFMm.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"6ef-LpqF7nfqN4md9CcZik2LFR29FNs\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
-    "size": 1775,
-    "path": "../public/_nuxt/yQf9HFMm.js"
-  },
-  "/_nuxt/xzTvFZ6V.js.gz": {
+  "/_nuxt/z7xURP6h.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"3444-W6ZrocAUZ+jTIvI+e3J53naHFb4\"",
-    "mtime": "2026-12-20T10:26:02.691Z",
-    "size": 13380,
-    "path": "../public/_nuxt/xzTvFZ6V.js.gz"
+    "etag": "\"16dd-jqpiHDwqB/Op9aP6BxiJe+S4Wdc\"",
+    "mtime": "2026-12-23T06:18:23.793Z",
+    "size": 5853,
+    "path": "../public/_nuxt/z7xURP6h.js.gz"
   },
-  "/_nuxt/xzTvFZ6V.js": {
+  "/_nuxt/z9C9_xRi.js": {
     "type": "text/javascript; charset=utf-8",
     "encoding": null,
-    "etag": "\"1009d-ppb0WjzWwkvpijFU63cdtydLdls\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
-    "size": 65693,
-    "path": "../public/_nuxt/xzTvFZ6V.js"
+    "etag": "\"48e1-/T6zb8MI/8gy/U4wOLDbQ5We4II\"",
+    "mtime": "2026-12-23T06:18:22.622Z",
+    "size": 18657,
+    "path": "../public/_nuxt/z9C9_xRi.js"
   },
-  "/_nuxt/yQf9HFMm.js.br": {
+  "/_nuxt/z7xURP6h.js": {
+    "type": "text/javascript; charset=utf-8",
+    "encoding": null,
+    "etag": "\"4fd8-E5ZJQVp5Cfh5fJsYBh0XPgePFW4\"",
+    "mtime": "2026-12-23T06:18:22.622Z",
+    "size": 20440,
+    "path": "../public/_nuxt/z7xURP6h.js"
+  },
+  "/_nuxt/z9C9_xRi.js.br": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "br",
-    "etag": "\"324-6cA08wA4u6L+jPk+84w4e4lZ7Hs\"",
-    "mtime": "2026-12-20T10:26:02.707Z",
-    "size": 804,
-    "path": "../public/_nuxt/yQf9HFMm.js.br"
+    "etag": "\"110a-lSs9hiN0Z0T3BBCaBmDJj+/VN3I\"",
+    "mtime": "2026-12-23T06:18:23.809Z",
+    "size": 4362,
+    "path": "../public/_nuxt/z9C9_xRi.js.br"
   },
-  "/_nuxt/yQf9HFMm.js.gz": {
+  "/_nuxt/z9C9_xRi.js.gz": {
     "type": "text/javascript; charset=utf-8",
     "encoding": "gzip",
-    "etag": "\"37e-KNm/cuU+tnHUvdKbPjQuxcFEYkw\"",
-    "mtime": "2026-12-20T10:26:02.707Z",
-    "size": 894,
-    "path": "../public/_nuxt/yQf9HFMm.js.gz"
+    "etag": "\"1337-20wYoSWeQGvKyxr4mUorfQpWZBc\"",
+    "mtime": "2026-12-23T06:18:23.809Z",
+    "size": 4919,
+    "path": "../public/_nuxt/z9C9_xRi.js.gz"
   },
-  "/_nuxt/ygdrwKoc.js": {
+  "/_nuxt/zc6FH5H4.js": {
     "type": "text/javascript; charset=utf-8",
-    "etag": "\"245-fa3WTsasF9nc2IP75DBVjQhl3mk\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
-    "size": 581,
-    "path": "../public/_nuxt/ygdrwKoc.js"
-  },
-  "/_nuxt/zU-5ggY0.js": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": null,
-    "etag": "\"2ce6-EI1ZfkewBC/WNBDUc9SE5JjIqNE\"",
-    "mtime": "2026-12-20T10:26:01.492Z",
-    "size": 11494,
-    "path": "../public/_nuxt/zU-5ggY0.js"
-  },
-  "/_nuxt/zU-5ggY0.js.br": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "br",
-    "etag": "\"d86-+rT5x7iSr79aSK0Ldc/mBDEK4MQ\"",
-    "mtime": "2026-12-20T10:26:02.718Z",
-    "size": 3462,
-    "path": "../public/_nuxt/zU-5ggY0.js.br"
-  },
-  "/_nuxt/zU-5ggY0.js.gz": {
-    "type": "text/javascript; charset=utf-8",
-    "encoding": "gzip",
-    "etag": "\"fca-4BHf431DrJcjicmZv2lmAVsCRyM\"",
-    "mtime": "2026-12-20T10:26:02.708Z",
-    "size": 4042,
-    "path": "../public/_nuxt/zU-5ggY0.js.gz"
+    "etag": "\"3f2-6qgT7ZOaQlIq7RHTbl6lEB6OInE\"",
+    "mtime": "2026-12-23T06:18:22.622Z",
+    "size": 1010,
+    "path": "../public/_nuxt/zc6FH5H4.js"
   },
   "/themes/panel/apple-touch-icon.png": {
     "type": "image/png",
     "etag": "\"5abd-thx2N0WgUyXuj/y0wtVzGroXEIU\"",
-    "mtime": "2026-12-20T10:26:01.506Z",
+    "mtime": "2026-12-23T06:18:22.628Z",
     "size": 23229,
     "path": "../public/themes/panel/apple-touch-icon.png"
-  },
-  "/themes/panel/icon-192.png": {
-    "type": "image/png",
-    "etag": "\"650f-wm3OawHmxirYfDXh9aOkn3xCFS8\"",
-    "mtime": "2026-12-20T10:26:01.506Z",
-    "size": 25871,
-    "path": "../public/themes/panel/icon-192.png"
   },
   "/themes/panel/icon.svg": {
     "type": "image/svg+xml",
     "etag": "\"37e-D9b2xtqV/TrhNWPTFCHOAIlCPEo\"",
-    "mtime": "2026-12-20T10:26:01.506Z",
+    "mtime": "2026-12-23T06:18:22.628Z",
     "size": 894,
     "path": "../public/themes/panel/icon.svg"
   },
@@ -49072,15 +51905,22 @@ const assets = {
     "type": "image/svg+xml",
     "encoding": null,
     "etag": "\"12b8-IMwhHSw4D2BXG2fqx2V86+fYgHQ\"",
-    "mtime": "2026-12-20T10:26:01.508Z",
+    "mtime": "2026-12-23T06:18:22.631Z",
     "size": 4792,
     "path": "../public/themes/panel/logo.svg"
+  },
+  "/themes/panel/icon-192.png": {
+    "type": "image/png",
+    "etag": "\"650f-wm3OawHmxirYfDXh9aOkn3xCFS8\"",
+    "mtime": "2026-12-23T06:18:22.628Z",
+    "size": 25871,
+    "path": "../public/themes/panel/icon-192.png"
   },
   "/themes/panel/logo.svg.br": {
     "type": "image/svg+xml",
     "encoding": "br",
     "etag": "\"711-eqCEbXwW/gg8icEy9RxLX7pCyyo\"",
-    "mtime": "2026-12-20T10:26:02.716Z",
+    "mtime": "2026-12-23T06:18:23.814Z",
     "size": 1809,
     "path": "../public/themes/panel/logo.svg.br"
   },
@@ -49088,255 +51928,255 @@ const assets = {
     "type": "image/svg+xml",
     "encoding": "gzip",
     "etag": "\"81c-XwDOAcl1NxxgtuvRqMIRWJ54a6E\"",
-    "mtime": "2026-12-20T10:26:02.716Z",
+    "mtime": "2026-12-23T06:18:23.814Z",
     "size": 2076,
     "path": "../public/themes/panel/logo.svg.gz"
-  },
-  "/_nuxt/builds/latest.json": {
-    "type": "application/json",
-    "etag": "\"47-ulIL25fCfLBA25jpFTfCxcRunKM\"",
-    "mtime": "2026-12-20T10:26:01.468Z",
-    "size": 71,
-    "path": "../public/_nuxt/builds/latest.json"
   },
   "/themes/panel/preview.png": {
     "type": "image/png",
     "etag": "\"46f9a-xqlJmCwg8w24icmTdlv8EGiKE/8\"",
-    "mtime": "2026-12-20T10:26:01.509Z",
+    "mtime": "2026-12-23T06:18:22.631Z",
     "size": 290714,
     "path": "../public/themes/panel/preview.png"
+  },
+  "/_nuxt/builds/latest.json": {
+    "type": "application/json",
+    "etag": "\"47-SiL51OUNAX6QWyNw+ChIW/oN3LE\"",
+    "mtime": "2026-12-23T06:18:22.592Z",
+    "size": 71,
+    "path": "../public/_nuxt/builds/latest.json"
   },
   "/themes/panel/apps/gopanel.json.br": {
     "type": "application/json",
     "encoding": "br",
     "etag": "\"1b93c-f1SN7Nkns9iWcc/uQUwEwyxDzLI\"",
-    "mtime": "2026-12-20T10:26:03.572Z",
+    "mtime": "2026-12-23T06:18:24.717Z",
     "size": 112956,
     "path": "../public/themes/panel/apps/gopanel.json.br"
+  },
+  "/_nuxt/builds/meta/61c56b21-f4c7-4815-b6e8-e4fdb24cb292.json": {
+    "type": "application/json",
+    "etag": "\"58-3pbWeLWgCset3WAJzgGLV5rvBSw\"",
+    "mtime": "2026-12-23T06:18:22.590Z",
+    "size": 88,
+    "path": "../public/_nuxt/builds/meta/61c56b21-f4c7-4815-b6e8-e4fdb24cb292.json"
   },
   "/themes/panel/apps/gopanel.json.zip": {
     "type": "application/zip",
     "etag": "\"27bb5-tOQXQHEmLBcvdjRe5nAg1jhyBAY\"",
-    "mtime": "2026-12-20T10:26:01.509Z",
+    "mtime": "2026-12-23T06:18:22.631Z",
     "size": 162741,
     "path": "../public/themes/panel/apps/gopanel.json.zip"
+  },
+  "/themes/panel/showcase/zh/apps.webp": {
+    "type": "image/webp",
+    "etag": "\"3511e-qQjjjCxbisvqg1Kf0R7sRUTwfUE\"",
+    "mtime": "2026-12-23T06:18:22.640Z",
+    "size": 217374,
+    "path": "../public/themes/panel/showcase/zh/apps.webp"
+  },
+  "/themes/panel/showcase/zh/dashboard.webp": {
+    "type": "image/webp",
+    "etag": "\"2c022-QKLUWPQRG1A5jReaV0VpCMPeEvs\"",
+    "mtime": "2026-12-23T06:18:22.631Z",
+    "size": 180258,
+    "path": "../public/themes/panel/showcase/zh/dashboard.webp"
+  },
+  "/themes/panel/showcase/zh/code.webp": {
+    "type": "image/webp",
+    "etag": "\"316fa-UqlUplFCsAStvN6wsFRmvxepQek\"",
+    "mtime": "2026-12-23T06:18:22.640Z",
+    "size": 202490,
+    "path": "../public/themes/panel/showcase/zh/code.webp"
   },
   "/themes/panel/apps/gopanel.json.gz": {
     "type": "application/json",
     "encoding": "gzip",
     "etag": "\"2754e-OxL5siqXEFwba11KnfdEPxqQIeU\"",
-    "mtime": "2026-12-20T10:26:02.727Z",
+    "mtime": "2026-12-23T06:18:23.840Z",
     "size": 161102,
     "path": "../public/themes/panel/apps/gopanel.json.gz"
-  },
-  "/_nuxt/builds/meta/155d9054-22a3-44af-abf8-dfb03fa6fd52.json": {
-    "type": "application/json",
-    "etag": "\"58-RTcrvt5NzxyFZe5Qbi+HpES6yfY\"",
-    "mtime": "2026-12-20T10:26:01.467Z",
-    "size": 88,
-    "path": "../public/_nuxt/builds/meta/155d9054-22a3-44af-abf8-dfb03fa6fd52.json"
-  },
-  "/themes/panel/showcase/zh/apps.webp": {
-    "type": "image/webp",
-    "etag": "\"3511e-qQjjjCxbisvqg1Kf0R7sRUTwfUE\"",
-    "mtime": "2026-12-20T10:26:01.513Z",
-    "size": 217374,
-    "path": "../public/themes/panel/showcase/zh/apps.webp"
-  },
-  "/themes/panel/showcase/zh/code.webp": {
-    "type": "image/webp",
-    "etag": "\"316fa-UqlUplFCsAStvN6wsFRmvxepQek\"",
-    "mtime": "2026-12-20T10:26:01.510Z",
-    "size": 202490,
-    "path": "../public/themes/panel/showcase/zh/code.webp"
-  },
-  "/themes/panel/showcase/zh/dashboard.webp": {
-    "type": "image/webp",
-    "etag": "\"2c022-QKLUWPQRG1A5jReaV0VpCMPeEvs\"",
-    "mtime": "2026-12-20T10:26:01.510Z",
-    "size": 180258,
-    "path": "../public/themes/panel/showcase/zh/dashboard.webp"
   },
   "/themes/panel/showcase/zh/database.webp": {
     "type": "image/webp",
     "etag": "\"25630-9laZMsyHVCPakegSv6hmrGbA5VM\"",
-    "mtime": "2026-12-20T10:26:01.512Z",
+    "mtime": "2026-12-23T06:18:22.640Z",
     "size": 153136,
     "path": "../public/themes/panel/showcase/zh/database.webp"
-  },
-  "/themes/panel/showcase/zh/flow.webp": {
-    "type": "image/webp",
-    "etag": "\"28a54-4kZYq4YmcE3JDXLnuKnhO8Ys8kw\"",
-    "mtime": "2026-12-20T10:26:01.512Z",
-    "size": 166484,
-    "path": "../public/themes/panel/showcase/zh/flow.webp"
   },
   "/themes/panel/showcase/zh/nodes.webp": {
     "type": "image/webp",
     "etag": "\"1fc76-HCYPiyMR6xzgO+RgyWi/hPfHnks\"",
-    "mtime": "2026-12-20T10:26:01.510Z",
+    "mtime": "2026-12-23T06:18:22.631Z",
     "size": 130166,
     "path": "../public/themes/panel/showcase/zh/nodes.webp"
+  },
+  "/themes/panel/showcase/zh/flow.webp": {
+    "type": "image/webp",
+    "etag": "\"28a54-4kZYq4YmcE3JDXLnuKnhO8Ys8kw\"",
+    "mtime": "2026-12-23T06:18:22.639Z",
+    "size": 166484,
+    "path": "../public/themes/panel/showcase/zh/flow.webp"
+  },
+  "/themes/panel/showcase/en/apps.webp": {
+    "type": "image/webp",
+    "etag": "\"3abec-Vg9Pmm6cdAs8yHSuQZploNZ9rFA\"",
+    "mtime": "2026-12-23T06:18:22.633Z",
+    "size": 240620,
+    "path": "../public/themes/panel/showcase/en/apps.webp"
   },
   "/themes/panel/showcase/zh/website.webp": {
     "type": "image/webp",
     "etag": "\"25e7c-jXh0qkMFr57yzxKa6FfuDRxKcHw\"",
-    "mtime": "2026-12-20T10:26:01.512Z",
+    "mtime": "2026-12-23T06:18:22.632Z",
     "size": 155260,
     "path": "../public/themes/panel/showcase/zh/website.webp"
   },
   "/themes/panel/showcase/zh/og.png": {
     "type": "image/png",
     "etag": "\"46f9a-xqlJmCwg8w24icmTdlv8EGiKE/8\"",
-    "mtime": "2026-12-20T10:26:01.512Z",
+    "mtime": "2026-12-23T06:18:22.633Z",
     "size": 290714,
     "path": "../public/themes/panel/showcase/zh/og.png"
-  },
-  "/themes/panel/showcase/en/apps.webp": {
-    "type": "image/webp",
-    "etag": "\"3abec-Vg9Pmm6cdAs8yHSuQZploNZ9rFA\"",
-    "mtime": "2026-12-20T10:26:01.517Z",
-    "size": 240620,
-    "path": "../public/themes/panel/showcase/en/apps.webp"
   },
   "/themes/panel/showcase/en/code.webp": {
     "type": "image/webp",
     "etag": "\"345d4-1LvqtCKKt8KliSq0FeVBGW5kSkE\"",
-    "mtime": "2026-12-20T10:26:01.517Z",
+    "mtime": "2026-12-23T06:18:22.633Z",
     "size": 214484,
     "path": "../public/themes/panel/showcase/en/code.webp"
-  },
-  "/themes/panel/showcase/en/flow.webp": {
-    "type": "image/webp",
-    "etag": "\"2b53a-zZgXPuWH5ODXLBqg6aDBpFz4uMw\"",
-    "mtime": "2026-12-20T10:26:01.510Z",
-    "size": 177466,
-    "path": "../public/themes/panel/showcase/en/flow.webp"
   },
   "/themes/panel/showcase/en/database.webp": {
     "type": "image/webp",
     "etag": "\"26c70-xfZYCL1SZmSIt/+GQ9nvQeCR+Co\"",
-    "mtime": "2026-12-20T10:26:01.507Z",
+    "mtime": "2026-12-23T06:18:22.635Z",
     "size": 158832,
     "path": "../public/themes/panel/showcase/en/database.webp"
-  },
-  "/themes/panel/showcase/en/nodes.webp": {
-    "type": "image/webp",
-    "etag": "\"20cd0-vc4GZIOmVo7tN2mDyOjpS1C/U9M\"",
-    "mtime": "2026-12-20T10:26:01.509Z",
-    "size": 134352,
-    "path": "../public/themes/panel/showcase/en/nodes.webp"
   },
   "/themes/panel/showcase/en/dashboard.webp": {
     "type": "image/webp",
     "etag": "\"2fc74-MiLOtLBtQvDLnpziFs163p3taJc\"",
-    "mtime": "2026-12-20T10:26:01.517Z",
+    "mtime": "2026-12-23T06:18:22.632Z",
     "size": 195700,
     "path": "../public/themes/panel/showcase/en/dashboard.webp"
+  },
+  "/themes/panel/showcase/en/nodes.webp": {
+    "type": "image/webp",
+    "etag": "\"20cd0-vc4GZIOmVo7tN2mDyOjpS1C/U9M\"",
+    "mtime": "2026-12-23T06:18:22.632Z",
+    "size": 134352,
+    "path": "../public/themes/panel/showcase/en/nodes.webp"
+  },
+  "/themes/panel/showcase/en/flow.webp": {
+    "type": "image/webp",
+    "etag": "\"2b53a-zZgXPuWH5ODXLBqg6aDBpFz4uMw\"",
+    "mtime": "2026-12-23T06:18:22.633Z",
+    "size": 177466,
+    "path": "../public/themes/panel/showcase/en/flow.webp"
+  },
+  "/themes/panel/showcase/en/website.webp": {
+    "type": "image/webp",
+    "etag": "\"2b3ac-lRK3YTMGLXjyrt02mB0jOsACo30\"",
+    "mtime": "2026-12-23T06:18:22.636Z",
+    "size": 177068,
+    "path": "../public/themes/panel/showcase/en/website.webp"
   },
   "/themes/panel/showcase/en/og.png": {
     "type": "image/png",
     "etag": "\"4c29c-BfVRKOWmfyyF9h7N7o8Ib8yY2/c\"",
-    "mtime": "2026-12-20T10:26:01.510Z",
+    "mtime": "2026-12-23T06:18:22.635Z",
     "size": 311964,
     "path": "../public/themes/panel/showcase/en/og.png"
+  },
+  "/themes/panel/showcase/zh/videos/ai-workflow.mp4": {
+    "type": "video/mp4",
+    "etag": "\"58720-M5W1lC+T/KBRKYFLswF4VTSS37o\"",
+    "mtime": "2026-12-23T06:18:22.630Z",
+    "size": 362272,
+    "path": "../public/themes/panel/showcase/zh/videos/ai-workflow.mp4"
+  },
+  "/themes/panel/showcase/zh/videos/ai-workflow.webm": {
+    "type": "video/webm",
+    "etag": "\"89fb4-9h4pOGADVhl5V8oV/Q1ZoMamnPk\"",
+    "mtime": "2026-12-23T06:18:22.635Z",
+    "size": 565172,
+    "path": "../public/themes/panel/showcase/zh/videos/ai-workflow.webm"
   },
   "/themes/panel/apps/gopanel.json": {
     "type": "application/json",
     "encoding": null,
     "etag": "\"14d3a6-W64xo2tOdeTphtx2JPiRlvSr5Qs\"",
-    "mtime": "2026-12-20T10:26:01.506Z",
+    "mtime": "2026-12-23T06:18:22.628Z",
     "size": 1364902,
     "path": "../public/themes/panel/apps/gopanel.json"
-  },
-  "/themes/panel/showcase/en/website.webp": {
-    "type": "image/webp",
-    "etag": "\"2b3ac-lRK3YTMGLXjyrt02mB0jOsACo30\"",
-    "mtime": "2026-12-20T10:26:01.510Z",
-    "size": 177068,
-    "path": "../public/themes/panel/showcase/en/website.webp"
-  },
-  "/themes/panel/showcase/zh/videos/ai-workflow.mp4": {
-    "type": "video/mp4",
-    "etag": "\"58720-M5W1lC+T/KBRKYFLswF4VTSS37o\"",
-    "mtime": "2026-12-20T10:26:01.509Z",
-    "size": 362272,
-    "path": "../public/themes/panel/showcase/zh/videos/ai-workflow.mp4"
   },
   "/themes/panel/showcase/zh/videos/app-website.mp4": {
     "type": "video/mp4",
     "etag": "\"37826-AixLJAdCACKDBDbTLw0+fHc+64I\"",
-    "mtime": "2026-12-20T10:26:01.517Z",
+    "mtime": "2026-12-23T06:18:22.635Z",
     "size": 227366,
     "path": "../public/themes/panel/showcase/zh/videos/app-website.mp4"
   },
   "/themes/panel/showcase/zh/videos/pro-ops.mp4": {
     "type": "video/mp4",
     "etag": "\"2d7be-81y5HwJPxOgUruVtVp2mU+RP76s\"",
-    "mtime": "2026-12-20T10:26:01.514Z",
+    "mtime": "2026-12-23T06:18:22.637Z",
     "size": 186302,
     "path": "../public/themes/panel/showcase/zh/videos/pro-ops.mp4"
   },
   "/themes/panel/showcase/zh/videos/pro-ops.webm": {
     "type": "video/webm",
     "etag": "\"3dfc9-ndeq7Sm3xBW6KWCJNgBNHK3Cfbc\"",
-    "mtime": "2026-12-20T10:26:01.516Z",
+    "mtime": "2026-12-23T06:18:22.637Z",
     "size": 253897,
     "path": "../public/themes/panel/showcase/zh/videos/pro-ops.webm"
   },
   "/themes/panel/showcase/zh/videos/app-website.webm": {
     "type": "video/webm",
     "etag": "\"514b5-oR0n0U2MPfUhEIae1KiR04lUKDs\"",
-    "mtime": "2026-12-20T10:26:01.516Z",
+    "mtime": "2026-12-23T06:18:22.636Z",
     "size": 332981,
     "path": "../public/themes/panel/showcase/zh/videos/app-website.webm"
   },
   "/themes/panel/showcase/en/videos/ai-workflow.mp4": {
     "type": "video/mp4",
     "etag": "\"59bcd-UGd4KcDmzAD3JvvRXkWpM9MJ+sY\"",
-    "mtime": "2026-12-20T10:26:01.512Z",
+    "mtime": "2026-12-23T06:18:22.636Z",
     "size": 367565,
     "path": "../public/themes/panel/showcase/en/videos/ai-workflow.mp4"
-  },
-  "/themes/panel/showcase/en/videos/app-website.mp4": {
-    "type": "video/mp4",
-    "etag": "\"3baf6-GGn9upO5jCW85/2zSSz09nNDNUg\"",
-    "mtime": "2026-12-20T10:26:01.514Z",
-    "size": 244470,
-    "path": "../public/themes/panel/showcase/en/videos/app-website.mp4"
   },
   "/themes/panel/showcase/en/videos/app-website.webm": {
     "type": "video/webm",
     "etag": "\"5b883-cKck3npLXzNDfaAn7tNe2EzORUY\"",
-    "mtime": "2026-12-20T10:26:01.507Z",
+    "mtime": "2026-12-23T06:18:22.637Z",
     "size": 374915,
     "path": "../public/themes/panel/showcase/en/videos/app-website.webm"
+  },
+  "/themes/panel/showcase/en/videos/app-website.mp4": {
+    "type": "video/mp4",
+    "etag": "\"3baf6-GGn9upO5jCW85/2zSSz09nNDNUg\"",
+    "mtime": "2026-12-23T06:18:22.636Z",
+    "size": 244470,
+    "path": "../public/themes/panel/showcase/en/videos/app-website.mp4"
   },
   "/themes/panel/showcase/en/videos/pro-ops.mp4": {
     "type": "video/mp4",
     "etag": "\"2c881-eXUaenfj7X7lJY+h9aLbbd/K/pA\"",
-    "mtime": "2026-12-20T10:26:01.516Z",
+    "mtime": "2026-12-23T06:18:22.637Z",
     "size": 182401,
     "path": "../public/themes/panel/showcase/en/videos/pro-ops.mp4"
   },
   "/themes/panel/showcase/en/videos/pro-ops.webm": {
     "type": "video/webm",
     "etag": "\"41c27-SU943sUJMstov+Fk7eFim1D6VSU\"",
-    "mtime": "2026-12-20T10:26:01.514Z",
+    "mtime": "2026-12-23T06:18:22.638Z",
     "size": 269351,
     "path": "../public/themes/panel/showcase/en/videos/pro-ops.webm"
-  },
-  "/themes/panel/showcase/zh/videos/ai-workflow.webm": {
-    "type": "video/webm",
-    "etag": "\"89fb4-9h4pOGADVhl5V8oV/Q1ZoMamnPk\"",
-    "mtime": "2026-12-20T10:26:01.517Z",
-    "size": 565172,
-    "path": "../public/themes/panel/showcase/zh/videos/ai-workflow.webm"
   },
   "/themes/panel/showcase/en/videos/ai-workflow.webm": {
     "type": "video/webm",
     "etag": "\"8db88-qL4J0GNNvOK0kj6CTtlA6B8avEE\"",
-    "mtime": "2026-12-20T10:26:01.515Z",
+    "mtime": "2026-12-23T06:18:22.630Z",
     "size": 580488,
     "path": "../public/themes/panel/showcase/en/videos/ai-workflow.webm"
   }
@@ -50019,7 +52859,7 @@ const countryLocaleMap = {
 };
 const normalizeLocaleKey = (value) => String(value != null ? value : "").trim().replace(/_/g, "-").toLowerCase();
 const _sRH49u = defineEventHandler(async (event) => {
-  var _a, _b, _c;
+  var _a, _b, _c, _d, _e;
   const path = event.path || "/";
   const pathname = getSafeRequestPathname(event);
   if (pathname === "/go" || pathname.startsWith("/go/")) {
@@ -50038,8 +52878,16 @@ const _sRH49u = defineEventHandler(async (event) => {
     cookies.push(`i18n_redirected=${encodeURIComponent(userLocale2)}`);
     event.node.req.headers.cookie = cookies.join("; ");
   };
+  const forwardedProto = (_a = String(getHeader(event, "x-forwarded-proto") || "").split(",")[0]) == null ? void 0 : _a.trim().toLowerCase();
+  const isSecureReq = forwardedProto === "https" || Boolean((_b = event.node.req.socket) == null ? void 0 : _b.encrypted);
+  const prefCookieOpts = {
+    maxAge: 60 * 60 * 24 * 30,
+    path: "/",
+    sameSite: "lax",
+    ...isSecureReq ? { secure: true } : {}
+  };
   const syncLocaleCookie = (localeValue) => {
-    setCookie(event, "i18n_redirected", localeValue, { maxAge: 60 * 60 * 24 * 30 });
+    setCookie(event, "i18n_redirected", localeValue, prefCookieOpts);
     injectRequestLocaleCookie(localeValue);
   };
   const userAgent = getHeader(event, "user-agent") || "";
@@ -50080,7 +52928,7 @@ const _sRH49u = defineEventHandler(async (event) => {
     const code = String(entry.code || "").trim();
     return code ? [{ code }] : [];
   });
-  const routeDefaultLocale = domainLocale || String(config.public.apayDefaultLocale || ((_a = registeredLocales[0]) == null ? void 0 : _a.code) || "en");
+  const routeDefaultLocale = domainLocale || String(config.public.apayDefaultLocale || ((_c = registeredLocales[0]) == null ? void 0 : _c.code) || "en");
   let enabledLocales = registeredLocales.length ? registeredLocales : [{ code: routeDefaultLocale }];
   try {
     const publicRows = await readPublicSettingRows();
@@ -50092,7 +52940,7 @@ const _sRH49u = defineEventHandler(async (event) => {
     });
   } catch {
   }
-  const fallbackLocale = ((_b = enabledLocales.find((item) => normalizeLocaleKey(item.code) === normalizeLocaleKey(routeDefaultLocale))) == null ? void 0 : _b.code) || ((_c = enabledLocales[0]) == null ? void 0 : _c.code) || routeDefaultLocale;
+  const fallbackLocale = ((_d = enabledLocales.find((item) => normalizeLocaleKey(item.code) === normalizeLocaleKey(routeDefaultLocale))) == null ? void 0 : _d.code) || ((_e = enabledLocales[0]) == null ? void 0 : _e.code) || routeDefaultLocale;
   const matchAllowedLocale = (candidate, allowBaseFallback = false) => {
     const normalized = normalizeLocaleKey(candidate);
     if (!normalized) return "";
@@ -50164,14 +53012,14 @@ const _sRH49u = defineEventHandler(async (event) => {
       const countryCode = geo.country;
       if (!currency) {
         currency = countryCurrencyMap[countryCode] || "USD";
-        setCookie(event, "currency", currency, { maxAge: 60 * 60 * 24 * 30 });
+        setCookie(event, "currency", currency, prefCookieOpts);
       }
       if (!userLocale) {
         userLocale = preferredHumanLocale || resolveAllowedLocale(countryLocaleMap[countryCode] || fallbackLocale);
         syncLocaleCookie(userLocale);
       }
     } else {
-      if (!currency) setCookie(event, "currency", "USD", { maxAge: 60 * 60 * 24 * 30 });
+      if (!currency) setCookie(event, "currency", "USD", prefCookieOpts);
       if (!userLocale) {
         userLocale = preferredHumanLocale || fallbackLocale;
         syncLocaleCookie(userLocale);
@@ -50272,6 +53120,9 @@ const _uS9B3Z = defineEventHandler(async (event) => {
   const locales = (Array.isArray(config.public.apayLocales) ? config.public.apayLocales : []).flatMap((entry) => entry && typeof entry === "object" ? [String(entry.code || "")] : []).filter(Boolean);
   const pathname = getSafeRequestPathname(event);
   const isExternalNodeReq = isExternalHttpRequest(event, pathname);
+  if (isExternalNodeReq) {
+    setHeader(event, "Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  }
   if (isExternalNodeReq) {
     if (!pathname.startsWith("/api") && !pathname.startsWith("/_")) {
       event.node.req.headers["x-apay-ssr-path"] = pathname;
@@ -63980,7 +66831,11 @@ const _lazy_H5AQrc = () => import('../routes/api/admin/setup.post.mjs');
 const _lazy_3WopO0 = () => import('../routes/api/admin/setup/check.get.mjs');
 const _lazy_hSMQQU = () => import('../routes/api/admin/stats.get.mjs');
 const _lazy_9eVJWe = () => import('../routes/api/admin/stats/cleanup.post.mjs');
+const _lazy_HjmKZH = () => import('../routes/api/admin/stats/digest.get.mjs');
+const _lazy_wmmpma = () => import('../routes/api/admin/stats/digest.post.mjs');
+const _lazy_sjBPWS = () => import('../routes/api/admin/stats/dropoff-feedback.get.mjs');
 const _lazy_CUXSFb = () => import('../routes/api/admin/stats/events.get.mjs');
+const _lazy_zmxLYi = () => import('../routes/api/admin/stats/insights.get.mjs');
 const _lazy_Iq7Rz_ = () => import('../routes/api/admin/stats/ip-details.get.mjs');
 const _lazy_B2A5BG = () => import('../routes/api/admin/stats/page-visits.get.mjs');
 const _lazy_Tda41i = () => import('../routes/api/admin/stats/rollup.post.mjs');
@@ -64042,6 +66897,7 @@ const _lazy_AUzzX2 = () => import('../routes/api/cron/process-refunds.post.mjs')
 const _lazy_ynu7oV = () => import('../routes/api/cron/process-subscriptions.get.mjs');
 const _lazy_cvkK0w = () => import('../routes/api/cron/reconcile-topups.post.mjs');
 const _lazy_Dkf9XF = () => import('../routes/api/cron/renew-subscriptions.get.mjs');
+const _lazy_WGEFbZ = () => import('../routes/api/cron/stats-digest.post.mjs');
 const _lazy_q1bxPc = () => import('../routes/api/cron/sync-comments.get.mjs');
 const _lazy_JCouim = () => import('../routes/api/cron/visitor-stats-rollup.post.mjs');
 const _lazy_h_q4IU = () => import('../routes/api/customer-push/revoke.post.mjs');
@@ -64299,7 +67155,11 @@ const handlers = [
   { route: '/api/admin/setup/check', handler: _lazy_3WopO0, lazy: true, middleware: false, method: "get" },
   { route: '/api/admin/stats', handler: _lazy_hSMQQU, lazy: true, middleware: false, method: "get" },
   { route: '/api/admin/stats/cleanup', handler: _lazy_9eVJWe, lazy: true, middleware: false, method: "post" },
+  { route: '/api/admin/stats/digest', handler: _lazy_HjmKZH, lazy: true, middleware: false, method: "get" },
+  { route: '/api/admin/stats/digest', handler: _lazy_wmmpma, lazy: true, middleware: false, method: "post" },
+  { route: '/api/admin/stats/dropoff-feedback', handler: _lazy_sjBPWS, lazy: true, middleware: false, method: "get" },
   { route: '/api/admin/stats/events', handler: _lazy_CUXSFb, lazy: true, middleware: false, method: "get" },
+  { route: '/api/admin/stats/insights', handler: _lazy_zmxLYi, lazy: true, middleware: false, method: "get" },
   { route: '/api/admin/stats/ip-details', handler: _lazy_Iq7Rz_, lazy: true, middleware: false, method: "get" },
   { route: '/api/admin/stats/page-visits', handler: _lazy_B2A5BG, lazy: true, middleware: false, method: "get" },
   { route: '/api/admin/stats/rollup', handler: _lazy_Tda41i, lazy: true, middleware: false, method: "post" },
@@ -64361,6 +67221,7 @@ const handlers = [
   { route: '/api/cron/process-subscriptions', handler: _lazy_ynu7oV, lazy: true, middleware: false, method: "get" },
   { route: '/api/cron/reconcile-topups', handler: _lazy_cvkK0w, lazy: true, middleware: false, method: "post" },
   { route: '/api/cron/renew-subscriptions', handler: _lazy_Dkf9XF, lazy: true, middleware: false, method: "get" },
+  { route: '/api/cron/stats-digest', handler: _lazy_WGEFbZ, lazy: true, middleware: false, method: "post" },
   { route: '/api/cron/sync-comments', handler: _lazy_q1bxPc, lazy: true, middleware: false, method: "get" },
   { route: '/api/cron/visitor-stats-rollup', handler: _lazy_JCouim, lazy: true, middleware: false, method: "post" },
   { route: '/api/customer-push/revoke', handler: _lazy_h_q4IU, lazy: true, middleware: false, method: "post" },
@@ -65009,5 +67870,5 @@ trapUnhandledNodeErrors();
 setupGracefulShutdown(listener, nitroApp);
 const nodeServer = {};
 
-export { promoInviteRelations as $, normalizeTicketAttachments as A, ticketUnreadCounts as B, serializeTicketReadState as C, fetchTicketMessagesPage as D, ticketReadSnapshot as E, resolveTicketStatusOnAdminReply as F, notifications as G, getRequestURL as H, sendEmail as I, updateAdminTicketMetadata as J, comments as K, syncPostCommentCount as L, getCommentAvatarUrl as M, commentSyncSources as N, syncExternalComments as O, runAutoCommentSync as P, orders as Q, aggregateOrderAccountingTotals as R, visitorProfiles as S, getConfiguredTimezone as T, getStartOfDayUtc as U, shiftZonedDay as V, getRequestHost as W, subscriptions as X, topups as Y, TICKET_STAFF_ATTENTION_STATUSES as Z, newsletterSubscribers as _, accessLogs as a, captureRefundAssetPolicy as a$, promoApplications as a0, emailLogs as a1, logs as a2, paymentFailures as a3, paymentMethods as a4, emailProviders as a5, buildLocaleCurrencyQuote as a6, ORDER_PAY_STATUS as a7, ORDER_STATUS as a8, resolveOrderCurrencyAmounts as a9, invalidateShortLinkCache as aA, parseStatsRange as aB, shortLinkClicks as aC, aggregateShortLinkClicks as aD, serializeShortLink as aE, normalizeShortLinkSlug as aF, isValidShortLinkSlug as aG, validateShortLinkTargetUrl as aH, normalizeShortLinkRedirectCode as aI, normalizeShortLinkReferrerPolicy as aJ, parseDateTimeInTimezone as aK, generateRandomShortLinkSlug as aL, resolveClientIp as aM, checkIpRateLimit as aN, getAdminLoginSecurityState as aO, consumeCaptchaTicket as aP, verifyPassword as aQ, clearAdminLoginFailure as aR, recordOperationFromEvent as aS, recordAdminLoginFailure as aT, clearUserSession as aU, operationLogs as aV, orderMetaPathMissing as aW, getOrderRefund as aX, getAffectedRows as aY, orderMetaPathUpdate as aZ, INVOICE_META_KEY as a_, getCurrencyTotal as aa, toZonedDateKey as ab, getCurrentHour as ac, buildApayDashboardTelemetry as ad, isVisitorRollupEnabled as ae, resolveRollupSiteHost as af, ensureRollupRange as ag, loadRollupDashboardTraffic as ah, buildRawDashboardTraffic as ai, loadVisitorReport as aj, createRollupBackgroundScheduler as ak, broadcastNewsletter as al, defaultEmailTemplates as am, deliverEmail as an, buildNewsletterTopicCondition as ao, subscribeNewsletter as ap, resolveEmailBrandContext as aq, makeTableWrapper as ar, brand as as, makeHeader as at, escapeEmailHtml as au, makeFooter as av, eventRules as aw, loadActiveThemeEventRules as ax, flushShortLinkWrites as ay, shortLinks as az, db$1 as b, ensureDefaultPromoTiers as b$, refunds as b0, isMinimalCheckoutRelayOrder as b1, readMinimalCheckoutBridgeMeta as b2, createOrderAttribution as b3, settlePaidTopup as b4, recoverCreditedApayTopup as b5, fulfillMinimalCheckoutRelay as b6, fulfillOrder as b7, settlePromoCommission as b8, emitEvent as b9, INVOICE_STATUSES as bA, listInvoiceRequests as bB, sweepPendingOrders as bC, REFUND_EFFECTS_COMPLETE as bD, normalizePaymentPluginOverrides as bE, failures as bF, readLocalPaymentPluginTemplates as bG, applyLocalPaymentPluginDefaults as bH, dispatchExtensionApi as bI, posts as bJ, assertPostMutable as bK, normalizePostLocale as bL, notifyIndexNowEntityChange as bM, notifyBaiduEntityChange as bN, notifySubscribersOnPostPublished as bO, findUniqueViolation as bP, postCategories as bQ, parsePostCategoryLocales as bR, normalizePostCategorySlug as bS, normalizePostCategoryLocalesInput as bT, normalizeProductLocalePrices as bU, promoMembers as bV, PROMO_ROLE as bW, listPromoAgents as bX, assignPromoAgentByUserId as bY, promoCommissions as bZ, listPromoCommissions as b_, cancelPromoCommission as ba, handleInvoiceGet as bb, handleInvoiceReview as bc, handleInvoiceDownload as bd, reconcileOrder as be, setHeader as bf, getUserSession as bg, requestOrderRefund as bh, rejectOrderRefund as bi, reconcileRefund as bj, retryFailedOrderRefund as bk, approveOrderRefund as bl, orderMetaPathRemove as bm, requireTrustedRequestOrigin as bn, ensurePromoMember as bo, getSiteLocaleConfig as bp, resolveRequestLocale as bq, resolveCurrencyRate as br, roundCurrencyAmount as bs, getMinimalCheckoutAdminConfig as bt, buildMinimalCheckoutBridgeMeta as bu, mergeMinimalCheckoutMeta as bv, prepareOrderMetaForInsert as bw, ensureTopupRecordForOrder as bx, getLocalizedSettingValue as by, invoiceActor as bz, getRequestLocale as c, submitIndexNowUrls as c$, getPromoOverview as c0, listPromoAttributions as c1, listPromoAgentRelations as c2, disablePromoAgentRelation as c3, updatePromoAgentRelation as c4, invalidatePublicSettingsCache as c5, listMasterAgentTeamOrders as c6, getMasterAgentTeamReport as c7, promoAgentTiers as c8, deleteReleaseRecordById as c9, migrateExtensionDatabase as cA, normalizeEnabledExtensionIds as cB, ENABLED_EXTENSIONS_SETTING_KEY as cC, EMAIL_VERIFY_POLICY_KEY as cD, invalidateEmailVerifyPolicyCache as cE, SINGLE_WEB_SESSION_POLICY_KEY as cF, invalidateSingleWebSessionPolicyCache as cG, runtimeExtensionSettingPrefixes as cH, runtimeThemeSettingPrefixes as cI, SMS_PROVIDER_CONFIG_KEY as cJ, runtimeExtensionSettingKeys as cK, runtimeThemeSettingKeys as cL, AI_CRAWLER_SIGNATURES as cM, resolveServerSeoContext as cN, resolveThemeBlogSource as cO, loadThemeAllowedPostPaths as cP, detectAiCrawler as cQ, normalizeGeoKeySpecs as cR, normalizeGeoFaqs as cS, normalizeGeoRelatedLinks as cT, evaluateGeoSeoReadiness as cU, isPostFrozen as cV, classifySeoRoute as cW, seoRouteRegistry as cX, loadThemeAllowedPostEntries as cY, generateEntityGeoCitations as cZ, readIndexNowConfig as c_, normalizeAppKey as ca, normalizeReleaseChannel as cb, saveCustomReleaseApp as cc, updateReleaseRecordById as cd, updateReleaseStatusById as ce, releases as cf, mapDbRowToReleaseEntry as cg, compareSemVer as ch, listReleaseApps as ci, deleteCustomReleaseApp as cj, discoverBundledReleaseApps as ck, getBundledReleasesForApp as cl, seedBundledReleasesForApp as cm, isValidAppKey as cn, normalizeReleaseVersion as co, isValidSemVer as cp, versionToCode as cq, upsertReleaseRecord as cr, listSchedulerStatus as cs, isSafeInternalSchedulerPath as ct, saveSchedulerJobs as cu, loadSchedulerJobs as cv, runSchedulerJob as cw, extensionManifests as cx, readExtensionMigrationStatus as cy, readEnabledExtensionIds as cz, defineEventHandler as d, customerPushDevices as d$, readBaiduPushConfig as d0, submitBaiduPushUrls as d1, filterPostTargetLocales as d2, resolveSitemapEntryLocales as d3, localeSeoUrl as d4, resolveAdminPushUrls as d5, isGeoCorpusRequestPath as d6, zonedDayStartUtc as d7, zonedDateKeysBetween as d8, ensureRollupDays as d9, visitorSourceLabel as dA, VISITOR_REPORT_ACTIVITY_EVENTS as dB, loadRollupVisitorTouches as dC, zonedDayBounds as dD, loadRawEventsCompleteSince as dE, isRawDayComplete as dF, computeRollupDay as dG, loadRollupVisitorList as dH, isVisitorRowVerifiedInRange as dI, matchesVisitorReportRow as dJ, usesExternalWallet as dK, appendRevokedPeriod as dL, syncWalletTierFromRemaining as dM, parseTicketMessagePageQuery as dN, userWallets as dO, fromScaled as dP, getWalletBackend as dQ, getHeader as dR, creditExternalWalletCompensation as dS, changeBalance as dT, resolveTicketStatusOnCompensation as dU, requireTicketReadAccess as dV, advanceTicketRead as dW, ticketHasUnreadMessages as dX, createEmptyTicketStatusSummary as dY, parseCustomerPushDevice as dZ, pushHash as d_, loadRollupAggregates as da, loadRollupPaidOverlay as db, buildRollupGeoConversions as dc, buildVisitorGeoConversions as dd, validateCnPhone as de, getPhoneErrorMessage as df, sendTestSms as dg, maskPhone as dh, getAdminSmsSettings as di, saveAdminSmsSettings as dj, isUniqueViolation as dk, loadRollupTrafficSummary as dl, assembleStatsResponse as dm, buildRollupStatsInput as dn, loadVisitorTrafficSummary as dp, buildRawStatsInput as dq, loadCachedVisitorTrafficSummary as dr, resolveSafeEventCleanupCutoff as ds, visitorEvents as dt, markRawEventsCleanedBefore as du, clampStatsPage as dv, clampStatsPageSize as dw, toIsoTimestampOrEpoch as dx, isExternalReferrer as dy, formatSourceBrand as dz, createError$1 as e, getSafeRequestPathname as e$, customerApnsConfigured as e0, setResponseHeader as e1, countAdminUnreadTickets as e2, uploadTicketAttachment as e3, balanceLogs as e4, BALANCE_SCALE as e5, getTopupArchiveVersion as e6, getTopupManagementActions as e7, adminHasPermission as e8, manageTopupRecord as e9, getTopupRules as eA, compareCurrencySpendTotals as eB, normalizeAccountingCurrency as eC, activeApiTokenConditions as eD, isTrackableVisitorPath as eE, isBotRequest as eF, getCookie as eG, VISITOR_ID_PATTERN as eH, verifyVisitorTicket as eI, trackVisitorEvent as eJ, VISITOR_ID_COOKIE as eK, VISITOR_SIG_COOKIE as eL, verifyCaptchaChallengeToken as eM, issueCaptchaTicket as eN, createCaptchaChallengeToken as eO, generateCaptchaBackgroundWithSlot as eP, generateCaptchaPiece as eQ, PUZZLE_PATH as eR, CAPTCHA_BACKGROUNDS as eS, validateUsername as eT, getUsernameErrorMessage as eU, isUserStatusActive as eV, createAccountUnavailableError as eW, getIntegrationToken as eX, eventHandler as eY, logger as eZ, sendLocalizedRedirect as e_, TOPUP_MANAGEMENT_ACTIONS as ea, retryIncompleteTopups as eb, resolveUploadObjectStorageConfig as ec, extractUploadKeyFromUrl as ed, deleteObject as ee, readFormData as ef, putUploadObject as eg, archiveUserAccount as eh, oauthAccounts as ei, userTokens as ej, apiTokenScope as ek, accountDeletionRequests as el, formatDeletionRequestRow as em, PASSWORD_MIN_LENGTH as en, isUserStatusArchived as eo, validateEmail as ep, normalizeEmail as eq, revokeEmailVerifyTokens as er, getExactRequestLocale as es, EMAIL_VERIFY_TOKEN_NAME as et, MCP_OAUTH_CODE_TOKEN_NAME as eu, MCP_OAUTH_REFRESH_TOKEN_NAME as ev, revokeAllUserCredentials as ew, loadActiveProxyAdapter as ex, reviewAccountDeletionRequest as ey, listAdminAccountDeletionRequests as ez, getRouterParam as f, buildMcpWwwAuthenticateHeader as f$, deleteCookie as f0, beginAppOAuth as f1, setCookie as f2, sendRedirect as f3, withQuery as f4, validateAppOAuth as f5, appAuthorizationFailurePath as f6, handleOAuthLogin as f7, useRuntimeConfig as f8, validateLoginAuthorization as f9, rollbackSmsOtpCode as fA, getSmsPublicConfig as fB, setUserSession as fC, normalizeRawLocale as fD, getRequestIP as fE, checkCommentRateLimit as fF, sanitizeComment as fG, getRequestHeader as fH, sweepRefunds as fI, metadataRoot as fJ, orderMetaPathText as fK, commitSubscriptionWrites as fL, generateRenewalInvoices as fM, RENEWAL_LEAD_DAYS as fN, runVisitorRollupMaintenance as fO, queryCollection as fP, resolveTicketStatusOnCustomerReply as fQ, notifyCustomerMessage as fR, TICKET_RESUMABLE_STATUSES as fS, diagnoseTicketIssue as fT, likes as fU, syncLikesCount as fV, applyMcpPublicCors as fW, resolveMcpServerOrigin as fX, setResponseStatus as fY, getActiveThemeName as fZ, dispatchMcpJsonRpcRequest as f_, getUserLoginSecurityState as fa, normalizeUsername as fb, clearUserLoginFailure as fc, issueLoginSession as fd, ensureVisitorId as fe, recordUserLoginFailure as ff, endWebSession as fg, requireUserSession as fh, overwriteSessionUser as fi, mergePromoTracking as fj, capturePromoTracking as fk, readPromoTracking as fl, isSmsAuthEnabled as fm, verifySmsOtpCode as fn, bindInviteRelation as fo, requestPromoAgentJoin as fp, promoAgentRelations as fq, ACCOUNT_ARCHIVED_CODE as fr, getEmailVerifySendCooldown as fs, issueEmailVerification as ft, EMAIL_VERIFY_SEND_COOLDOWN_SECONDS as fu, requireAuthenticatedMember as fv, getSmsProviderConfig as fw, isSmsConfigComplete as fx, issueSmsOtpCode as fy, sendSmsVerificationCode as fz, getQuery as g, normalizeImageProxyUrl as g$, normalizeSubscriberChannel as g0, normalizeSubscriberTopic as g1, validateAndNormalizeTarget as g2, resubscribeByToken as g3, unsubscribeByToken as g4, normalizeMcpScopes as g5, resolveAndValidateMcpClient as g6, isValidPkceCodeChallenge as g7, MCP_DEFAULT_SCOPES as g8, MCP_SCOPE_DEFINITIONS as g9, createFreeOrderCompletionHandler as gA, resolveOrderAccess as gB, buildTopupQuote as gC, TopupValidationError as gD, ensureTopupCarrierProduct as gE, createTopupRecord as gF, lockLegacyPendingOrderCurrency as gG, isPaymentMethodAvailableForLocale as gH, resolvePaymentPluginConfig as gI, isPaymentMethodCurrencySupported as gJ, renderPaymentMethodHtml as gK, sortPaymentMethodsByGeo as gL, toPublicPaymentMethodView as gM, getPaymentAdapter as gN, resolvePaymentMethodCurrencies as gO, getRequestHeaders as gP, defineCachedEventHandler as gQ, resolvePostRequestLocaleHint as gR, resolvePostLocaleContext as gS, localizePostCategory as gT, resolveActivePost as gU, loadBlogProjector as gV, isBotUserAgent as gW, localizePostRecord as gX, sanitizePublicProduct as gY, proxyExternalRequest as gZ, getAIGatewayUrl as g_, createMcpAuthorizationCodeEnvelope as ga, hashMcpOAuthSecret as gb, registerDynamicMcpClient as gc, isMcpAccessTokenValue as gd, hashMcpAccessToken as ge, verifyMcpAuthorizationCodeEnvelope as gf, verifyPkceS256 as gg, isValidPkceCodeVerifier as gh, computePkceS256Challenge as gi, generateMcpAccessToken as gj, generateMcpRefreshToken as gk, setResponseHeaders as gl, MCP_ACCESS_TOKEN_TTL_SECONDS as gm, MCP_REFRESH_TOKEN_TTL_MS as gn, themeEventLoaders as go, getProductPricingContext as gp, quoteProductPrice as gq, ProductPricingError as gr, roundPrice as gs, stripReservedOrderMeta as gt, MINIMAL_CHECKOUT_SOURCE as gu, isMultiSeatSubscriptionProduct as gv, resolveCheckoutCurrentSubscriptionLevel as gw, getSubscriptionEntitlement as gx, matchesCheckoutSubscriptionTarget as gy, createNotification as gz, admins as h, publicAssetsURL as h$, fetchPublicProxyImage as h0, normalizeReleaseLang as h1, listReleases$1 as h2, buildSparkleAppcastXml as h3, checkReleaseUpgrade as h4, buildTauriUpdateManifest as h5, pickLatestReleaseForTarget as h6, resolveExpectedReleaseKey as h7, matchesReleasePublishKey as h8, REGISTER_SITE_DEPLOYMENT_ACTION as h9, markOrderPaid as hA, markTopupPaymentFailed as hB, recordGatewayFullRefund as hC, MCP_SUPPORTED_SCOPES as hD, resolveShortLinkBySlug as hE, resolveShortLinkEffectiveStatus as hF, getSafeRequestSearch as hG, buildShortLinkDestinationUrl as hH, recordShortLinkClick as hI, collectGeoCorpus as hJ, renderLlmsFullTxt as hK, renderLlmsTxt as hL, readGeoAiBotsPolicy as hM, renderRobotsTxt as hN, collectRssFeed as hO, renderRssXml as hP, generateAdaptiveSitemapXml as hQ, getSeoManifest as hR, collectSeoContentEntries as hS, parseSitemapShardParam as hT, generateSitemapShardXml as hU, sendStream as hV, getUploadObjectResponse as hW, buildAssetsURL as hX, getResponseStatusText as hY, getResponseStatus as hZ, defineRenderHandler as h_, parseSiteReleaseDeployment as ha, parseSiteReleaseIdentity as hb, normalizeReleaseLocales as hc, inspectSiteReleaseRegistration as hd, readPublicSettingRows as he, cancelAccountDeletionRequest as hf, getAccountDeletionSummaryForUser as hg, submitAccountDeletionRequest as hh, getOrCreateUserWallet as hi, requireOrderOwnership as hj, handleInvoiceRequest as hk, publicRefund as hl, checkUserPromoAccess as hm, listUserPromoCommissions as hn, listUserPromoInviteRelations as ho, getUserPromoOverview as hp, listPendingPromoAgentRelations as hq, approvePendingPromoAgentRelation as hr, rejectPendingPromoAgentRelation as hs, listUserPromoTeam as ht, API_TOKEN_PREFIX as hu, isSingleUseTokenName as hv, TOPUP_STATUSES as hw, listBalanceLogs as hx, listUserTopups as hy, readRawBody as hz, isSuperAdmin as i, extractEmailMonogram as i$, destr as i0, getRouteRules as i1, joinURL as i2, useNitroApp as i3, ensurePanelCollectorScheduler as i4, evaluateMonitors as i5, serialize$1 as i6, createPricingContext as i7, defu as i8, isEqual as i9, createHooks as iA, getRequestProtocol as iB, resolvePostAvailableLocales as iC, isScrollNearBottom as iD, getNewestMessageId as iE, DEFAULT_TICKET_MESSAGE_PAGE_SIZE as iF, mergeTicketMessages as iG, getOldestMessageId as iH, executeAsync as iI, normalizeSiteOrigin as iJ, filterSeoLocales as iK, stripLocalePrefix as iL, localePathForSeo as iM, isMarkdownMirrorPath as iN, safeJsonLd as iO, localeDomainUrl as iP, normalizeSsrTitleHeadHtml as iQ, resolveSeoTrailingSlashPath as iR, themeHostConfigs as iS, renderMarkdownDocument as iT, isPrivateImageProxyTarget as iU, themeImageProxyDirectHostIncludes as iV, validateLocalePrices as iW, normalizePricingLocale as iX, productMetadata as iY, INVOICE_MAX_FILE_BYTES as iZ, resolveEmailBrandLogo as i_, SEO_LOCALE_LANGUAGE as ia, normalizeIsoDate as ib, getErrorRequestId as ic, resolveActiveTheme as id, upperFirst as ie, appendResponseHeader as ig, defuFn as ih, refundStatusColor as ii, isRefundEffectsComplete as ij, parsePostMetaObject as ik, findPostTranslation as il, htmlToCleanMarkdown as im, resolveLocalizedSetting as io, parse as ip, errorRecord as iq, errorData as ir, sanitizeStatusCode as is, getContext as it, classifyRefundActionFeedback as iu, $fetch$1 as iv, baseURL as iw, hash$1 as ix, createEmptyTicketMessageMeta as iy, getTicketHistoryCopy as iz, canGrantPermissions as j, inspectEmailLogoCandidate as j0, TICKET_STATUS_META as j1, getTicketStatusMeta as j2, isAdminManualTicketStatus as j3, getAdminTicketStatusOptions as j4, ADMIN_MANUAL_TICKET_STATUSES as j5, computeAnchoredScrollTop as j6, isCoreRouteSuppressed as j7, nodeServer as j8, adminTokens as k, hashPassword as l, replaceCleanUserSession as m, normalizePermissions as n, summarizeAdminPermissions as o, cards as p, products as q, readBody as r, setAuditMeta as s, toIsoTimestamp as t, parseTicketStatusFilter as u, tickets as v, ticketReadColumns as w, users as x, settings as y, ticketMessages as z };
+export { promoInviteRelations as $, normalizeTicketAttachments as A, ticketUnreadCounts as B, serializeTicketReadState as C, fetchTicketMessagesPage as D, ticketReadSnapshot as E, resolveTicketStatusOnAdminReply as F, notifications as G, getRequestURL as H, sendEmail as I, updateAdminTicketMetadata as J, comments as K, syncPostCommentCount as L, getCommentAvatarUrl as M, commentSyncSources as N, syncExternalComments as O, runAutoCommentSync as P, orders as Q, aggregateOrderAccountingTotals as R, visitorProfiles as S, getConfiguredTimezone as T, getStartOfDayUtc as U, shiftZonedDay as V, getRequestHost as W, subscriptions as X, topups as Y, TICKET_STAFF_ATTENTION_STATUSES as Z, newsletterSubscribers as _, accessLogs as a, orderMetaPathMissing as a$, promoApplications as a0, emailLogs as a1, logs as a2, paymentFailures as a3, paymentMethods as a4, emailProviders as a5, buildLocaleCurrencyQuote as a6, loadCachedVisitorTrafficSummary as a7, visitorEvents as a8, ORDER_PAY_STATUS as a9, makeFooter as aA, eventRules as aB, loadActiveThemeEventRules as aC, flushShortLinkWrites as aD, shortLinks as aE, invalidateShortLinkCache as aF, parseStatsRange as aG, shortLinkClicks as aH, aggregateShortLinkClicks as aI, serializeShortLink as aJ, normalizeShortLinkSlug as aK, isValidShortLinkSlug as aL, validateShortLinkTargetUrl as aM, normalizeShortLinkRedirectCode as aN, normalizeShortLinkReferrerPolicy as aO, parseDateTimeInTimezone as aP, generateRandomShortLinkSlug as aQ, resolveClientIp as aR, checkIpRateLimit as aS, getAdminLoginSecurityState as aT, consumeCaptchaTicket as aU, verifyPassword as aV, clearAdminLoginFailure as aW, recordOperationFromEvent as aX, recordAdminLoginFailure as aY, clearUserSession as aZ, operationLogs as a_, refunds as aa, ORDER_STATUS as ab, resolveOrderCurrencyAmounts as ac, normalizeAccountingCurrency as ad, getCurrencyTotal as ae, buildStatsMetricComparison as af, toZonedDateKey as ag, getCurrentHour as ah, buildApayDashboardTelemetry as ai, isVisitorRollupEnabled as aj, resolveRollupSiteHost as ak, ensureRollupRange as al, loadRollupDashboardTraffic as am, buildRawDashboardTraffic as an, loadVisitorReport as ao, createRollupBackgroundScheduler as ap, broadcastNewsletter as aq, defaultEmailTemplates as ar, deliverEmail as as, buildNewsletterTopicCondition as at, subscribeNewsletter as au, resolveEmailBrandContext as av, makeTableWrapper as aw, brand as ax, makeHeader as ay, escapeEmailHtml as az, db$1 as b, promoMembers as b$, getOrderRefund as b0, promoCommissions as b1, promoOrderAttributions as b2, getAffectedRows as b3, orderMetaPathUpdate as b4, INVOICE_META_KEY as b5, captureRefundAssetPolicy as b6, isMinimalCheckoutRelayOrder as b7, readMinimalCheckoutBridgeMeta as b8, createOrderAttribution as b9, buildMinimalCheckoutBridgeMeta as bA, mergeMinimalCheckoutMeta as bB, prepareOrderMetaForInsert as bC, ensureTopupRecordForOrder as bD, getLocalizedSettingValue as bE, invoiceActor as bF, INVOICE_STATUSES as bG, listInvoiceRequests as bH, sweepPendingOrders as bI, REFUND_EFFECTS_COMPLETE as bJ, normalizePaymentPluginOverrides as bK, failures as bL, readLocalPaymentPluginTemplates as bM, applyLocalPaymentPluginDefaults as bN, dispatchExtensionApi as bO, posts as bP, assertPostMutable as bQ, normalizePostLocale as bR, notifyIndexNowEntityChange as bS, notifyBaiduEntityChange as bT, notifySubscribersOnPostPublished as bU, findUniqueViolation as bV, postCategories as bW, parsePostCategoryLocales as bX, normalizePostCategorySlug as bY, normalizePostCategoryLocalesInput as bZ, normalizeProductLocalePrices as b_, settlePaidTopup as ba, recoverCreditedApayTopup as bb, fulfillMinimalCheckoutRelay as bc, fulfillOrder as bd, settlePromoCommission as be, emitEvent as bf, cancelPromoCommission as bg, handleInvoiceGet as bh, handleInvoiceReview as bi, handleInvoiceDownload as bj, reconcileOrder as bk, setHeader as bl, getUserSession as bm, requestOrderRefund as bn, rejectOrderRefund as bo, reconcileRefund as bp, retryFailedOrderRefund as bq, approveOrderRefund as br, orderMetaPathRemove as bs, requireTrustedRequestOrigin as bt, ensurePromoMember as bu, getSiteLocaleConfig as bv, resolveRequestLocale as bw, resolveCurrencyRate as bx, roundCurrencyAmount as by, getMinimalCheckoutAdminConfig as bz, getRequestLocale as c, classifySeoRoute as c$, PROMO_ROLE as c0, listPromoAgents as c1, assignPromoAgentByUserId as c2, listPromoCommissions as c3, ensureDefaultPromoTiers as c4, getPromoOverview as c5, listPromoAttributions as c6, listPromoAgentRelations as c7, disablePromoAgentRelation as c8, updatePromoAgentRelation as c9, loadSchedulerJobs as cA, runSchedulerJob as cB, extensionManifests as cC, readExtensionMigrationStatus as cD, readEnabledExtensionIds as cE, migrateExtensionDatabase as cF, normalizeEnabledExtensionIds as cG, ENABLED_EXTENSIONS_SETTING_KEY as cH, EMAIL_VERIFY_POLICY_KEY as cI, invalidateEmailVerifyPolicyCache as cJ, SINGLE_WEB_SESSION_POLICY_KEY as cK, invalidateSingleWebSessionPolicyCache as cL, runtimeExtensionSettingPrefixes as cM, runtimeThemeSettingPrefixes as cN, SMS_PROVIDER_CONFIG_KEY as cO, runtimeExtensionSettingKeys as cP, runtimeThemeSettingKeys as cQ, AI_CRAWLER_SIGNATURES as cR, resolveServerSeoContext as cS, resolveThemeBlogSource as cT, loadThemeAllowedPostPaths as cU, detectAiCrawler as cV, normalizeGeoKeySpecs as cW, normalizeGeoFaqs as cX, normalizeGeoRelatedLinks as cY, evaluateGeoSeoReadiness as cZ, isPostFrozen as c_, invalidatePublicSettingsCache as ca, listMasterAgentTeamOrders as cb, getMasterAgentTeamReport as cc, promoAgentTiers as cd, deleteReleaseRecordById as ce, normalizeAppKey as cf, normalizeReleaseChannel as cg, saveCustomReleaseApp as ch, updateReleaseRecordById as ci, updateReleaseStatusById as cj, releases as ck, mapDbRowToReleaseEntry as cl, compareSemVer as cm, listReleaseApps as cn, deleteCustomReleaseApp as co, discoverBundledReleaseApps as cp, getBundledReleasesForApp as cq, seedBundledReleasesForApp as cr, isValidAppKey as cs, normalizeReleaseVersion as ct, isValidSemVer as cu, versionToCode as cv, upsertReleaseRecord as cw, listSchedulerStatus as cx, isSafeInternalSchedulerPath as cy, saveSchedulerJobs as cz, defineEventHandler as d, syncWalletTierFromRemaining as d$, seoRouteRegistry as d0, loadThemeAllowedPostEntries as d1, generateEntityGeoCitations as d2, readIndexNowConfig as d3, submitIndexNowUrls as d4, readBaiduPushConfig as d5, submitBaiduPushUrls as d6, filterPostTargetLocales as d7, resolveSitemapEntryLocales as d8, localeSeoUrl as d9, markRawEventsCleanedBefore as dA, buildStatsDigest as dB, saveStatsDigestRecipientEmail as dC, isValidDigestEmail as dD, dispatchStatsDigest as dE, FUNNEL_FRICTION_EVENT as dF, DROPOFF_FEEDBACK_EVENT as dG, FUNNEL_FRICTION_ALERT_LOG_SOURCE as dH, buildDropoffFeedbackReport as dI, clampStatsPage as dJ, clampStatsPageSize as dK, toIsoTimestampOrEpoch as dL, isExternalReferrer as dM, formatSourceBrand as dN, buildStatsInsights as dO, visitorSourceLabel as dP, VISITOR_REPORT_ACTIVITY_EVENTS as dQ, loadRollupVisitorTouches as dR, zonedDayBounds as dS, loadRawEventsCompleteSince as dT, isRawDayComplete as dU, computeRollupDay as dV, loadRollupVisitorList as dW, isVisitorRowVerifiedInRange as dX, matchesVisitorReportRow as dY, usesExternalWallet as dZ, appendRevokedPeriod as d_, resolveAdminPushUrls as da, isGeoCorpusRequestPath as db, zonedDayStartUtc as dc, zonedDateKeysBetween as dd, ensureRollupDays as de, loadRollupAggregates as df, loadRollupPaidOverlay as dg, buildRollupGeoConversions as dh, buildVisitorGeoConversions as di, validateCnPhone as dj, getPhoneErrorMessage as dk, sendTestSms as dl, maskPhone as dm, getAdminSmsSettings as dn, saveAdminSmsSettings as dp, isUniqueViolation as dq, parseStatsCrossFilter as dr, filterVisitorReportByCrossFilter as ds, assembleStatsResponse as dt, buildRawStatsInput as du, summarizeFilteredReportTraffic as dv, loadRollupTrafficSummary as dw, buildRollupStatsInput as dx, loadVisitorTrafficSummary as dy, resolveSafeEventCleanupCutoff as dz, createError$1 as e, isBlockingFrictionAction as e$, parseTicketMessagePageQuery as e0, userWallets as e1, fromScaled as e2, getWalletBackend as e3, getHeader as e4, creditExternalWalletCompensation as e5, changeBalance as e6, resolveTicketStatusOnCompensation as e7, requireTicketReadAccess as e8, advanceTicketRead as e9, accountDeletionRequests as eA, formatDeletionRequestRow as eB, PASSWORD_MIN_LENGTH as eC, isUserStatusArchived as eD, validateEmail as eE, normalizeEmail as eF, revokeEmailVerifyTokens as eG, getExactRequestLocale as eH, EMAIL_VERIFY_TOKEN_NAME as eI, MCP_OAUTH_CODE_TOKEN_NAME as eJ, MCP_OAUTH_REFRESH_TOKEN_NAME as eK, revokeAllUserCredentials as eL, loadActiveProxyAdapter as eM, reviewAccountDeletionRequest as eN, listAdminAccountDeletionRequests as eO, getTopupRules as eP, compareCurrencySpendTotals as eQ, activeApiTokenConditions as eR, isFunnelFrictionAction as eS, isDropoffFeedbackAction as eT, isConversionGoalAction as eU, isTrackableVisitorPath as eV, isBotRequest as eW, getCookie as eX, VISITOR_ID_PATTERN as eY, verifyVisitorTicket as eZ, trackVisitorEvent as e_, ticketHasUnreadMessages as ea, createEmptyTicketStatusSummary as eb, parseCustomerPushDevice as ec, pushHash as ed, customerPushDevices as ee, customerApnsConfigured as ef, setResponseHeader as eg, countAdminUnreadTickets as eh, uploadTicketAttachment as ei, balanceLogs as ej, BALANCE_SCALE as ek, getTopupArchiveVersion as el, getTopupManagementActions as em, adminHasPermission as en, manageTopupRecord as eo, TOPUP_MANAGEMENT_ACTIONS as ep, retryIncompleteTopups as eq, resolveUploadObjectStorageConfig as er, extractUploadKeyFromUrl as es, deleteObject as et, readFormData as eu, putUploadObject as ev, archiveUserAccount as ew, oauthAccounts as ex, userTokens as ey, apiTokenScope as ez, getRouterParam as f, getRequestHeader as f$, checkAndEmitFrictionSpikeAlert as f0, CONVERSION_GOAL_EVENT as f1, VISITOR_ID_COOKIE as f2, VISITOR_SIG_COOKIE as f3, verifyCaptchaChallengeToken as f4, issueCaptchaTicket as f5, createCaptchaChallengeToken as f6, generateCaptchaBackgroundWithSlot as f7, generateCaptchaPiece as f8, PUZZLE_PATH as f9, endWebSession as fA, requireUserSession as fB, overwriteSessionUser as fC, mergePromoTracking as fD, capturePromoTracking as fE, readPromoTracking as fF, isSmsAuthEnabled as fG, verifySmsOtpCode as fH, bindInviteRelation as fI, requestPromoAgentJoin as fJ, promoAgentRelations as fK, ACCOUNT_ARCHIVED_CODE as fL, getEmailVerifySendCooldown as fM, issueEmailVerification as fN, EMAIL_VERIFY_SEND_COOLDOWN_SECONDS as fO, requireAuthenticatedMember as fP, getSmsProviderConfig as fQ, isSmsConfigComplete as fR, issueSmsOtpCode as fS, sendSmsVerificationCode as fT, rollbackSmsOtpCode as fU, getSmsPublicConfig as fV, setUserSession as fW, normalizeRawLocale as fX, getRequestIP as fY, checkCommentRateLimit as fZ, sanitizeComment as f_, CAPTCHA_BACKGROUNDS as fa, validateUsername as fb, getUsernameErrorMessage as fc, isUserStatusActive as fd, createAccountUnavailableError as fe, getIntegrationToken as ff, eventHandler as fg, logger as fh, sendLocalizedRedirect as fi, getSafeRequestPathname as fj, deleteCookie as fk, beginAppOAuth as fl, setCookie as fm, sendRedirect as fn, withQuery as fo, validateAppOAuth as fp, appAuthorizationFailurePath as fq, handleOAuthLogin as fr, useRuntimeConfig as fs, validateLoginAuthorization as ft, getUserLoginSecurityState as fu, normalizeUsername as fv, clearUserLoginFailure as fw, issueLoginSession as fx, ensureVisitorId as fy, recordUserLoginFailure as fz, getQuery as g, createTopupRecord as g$, sweepRefunds as g0, metadataRoot as g1, orderMetaPathText as g2, commitSubscriptionWrites as g3, generateRenewalInvoices as g4, RENEWAL_LEAD_DAYS as g5, runVisitorRollupMaintenance as g6, queryCollection as g7, resolveTicketStatusOnCustomerReply as g8, notifyCustomerMessage as g9, verifyPkceS256 as gA, isValidPkceCodeVerifier as gB, computePkceS256Challenge as gC, generateMcpAccessToken as gD, generateMcpRefreshToken as gE, setResponseHeaders as gF, MCP_ACCESS_TOKEN_TTL_SECONDS as gG, MCP_REFRESH_TOKEN_TTL_MS as gH, themeEventLoaders as gI, getProductPricingContext as gJ, quoteProductPrice as gK, ProductPricingError as gL, roundPrice as gM, checkPaymentMethodAvailability as gN, formatPaymentUnavailableMessage as gO, stripReservedOrderMeta as gP, MINIMAL_CHECKOUT_SOURCE as gQ, isMultiSeatSubscriptionProduct as gR, resolveCheckoutCurrentSubscriptionLevel as gS, getSubscriptionEntitlement as gT, matchesCheckoutSubscriptionTarget as gU, createNotification as gV, createFreeOrderCompletionHandler as gW, resolveOrderAccess as gX, buildTopupQuote as gY, TopupValidationError as gZ, ensureTopupCarrierProduct as g_, TICKET_RESUMABLE_STATUSES as ga, diagnoseTicketIssue as gb, likes as gc, syncLikesCount as gd, applyMcpPublicCors as ge, resolveMcpServerOrigin as gf, setResponseStatus as gg, getActiveThemeName as gh, dispatchMcpJsonRpcRequest as gi, buildMcpWwwAuthenticateHeader as gj, normalizeSubscriberChannel as gk, normalizeSubscriberTopic as gl, validateAndNormalizeTarget as gm, resubscribeByToken as gn, unsubscribeByToken as go, normalizeMcpScopes as gp, resolveAndValidateMcpClient as gq, isValidPkceCodeChallenge as gr, MCP_DEFAULT_SCOPES as gs, MCP_SCOPE_DEFINITIONS as gt, createMcpAuthorizationCodeEnvelope as gu, hashMcpOAuthSecret as gv, registerDynamicMcpClient as gw, isMcpAccessTokenValue as gx, hashMcpAccessToken as gy, verifyMcpAuthorizationCodeEnvelope as gz, admins as h, markOrderPaid as h$, lockLegacyPendingOrderCurrency as h0, isPaymentMethodAvailableForLocale as h1, resolvePaymentPluginConfig as h2, isPaymentMethodCurrencySupported as h3, renderPaymentMethodHtml as h4, sortPaymentMethodsByGeo as h5, toPublicPaymentMethodView as h6, getPaymentAdapter as h7, resolvePaymentMethodCurrencies as h8, getRequestHeaders as h9, inspectSiteReleaseRegistration as hA, readPublicSettingRows as hB, filterSupportedTopupCurrencies as hC, cancelAccountDeletionRequest as hD, getAccountDeletionSummaryForUser as hE, submitAccountDeletionRequest as hF, getOrCreateUserWallet as hG, requireOrderOwnership as hH, handleInvoiceRequest as hI, publicRefund as hJ, checkUserPromoAccess as hK, listUserPromoCommissions as hL, listUserPromoInviteRelations as hM, getUserPromoOverview as hN, listPendingPromoAgentRelations as hO, approvePendingPromoAgentRelation as hP, rejectPendingPromoAgentRelation as hQ, listUserPromoTeam as hR, API_TOKEN_PREFIX as hS, isSingleUseTokenName as hT, TOPUP_STATUSES as hU, listBalanceLogs as hV, listUserTopups as hW, QUERY_NOTIFY_WEBHOOK_METHODS as hX, isSignedQueryNotifyPayload as hY, readRawBody as hZ, orderWebhookMethodCandidates as h_, appendInitiatedPayMethod as ha, defineCachedEventHandler as hb, resolvePostRequestLocaleHint as hc, resolvePostLocaleContext as hd, localizePostCategory as he, resolveActivePost as hf, loadBlogProjector as hg, isBotUserAgent as hh, localizePostRecord as hi, sanitizePublicProduct as hj, proxyExternalRequest as hk, getAIGatewayUrl as hl, normalizeImageProxyUrl as hm, fetchPublicProxyImage as hn, normalizeReleaseLang as ho, listReleases$1 as hp, buildSparkleAppcastXml as hq, checkReleaseUpgrade as hr, buildTauriUpdateManifest as hs, pickLatestReleaseForTarget as ht, resolveExpectedReleaseKey as hu, matchesReleasePublishKey as hv, REGISTER_SITE_DEPLOYMENT_ACTION as hw, parseSiteReleaseDeployment as hx, parseSiteReleaseIdentity as hy, normalizeReleaseLocales as hz, isSuperAdmin as i, DROPOFF_FEEDBACK_REASONS as i$, markTopupPaymentFailed as i0, recordGatewayFullRefund as i1, MCP_SUPPORTED_SCOPES as i2, resolveShortLinkBySlug as i3, resolveShortLinkEffectiveStatus as i4, getSafeRequestSearch as i5, buildShortLinkDestinationUrl as i6, recordShortLinkClick as i7, collectGeoCorpus as i8, renderLlmsFullTxt as i9, createPricingContext as iA, defu as iB, isEqual as iC, SEO_LOCALE_LANGUAGE as iD, normalizeIsoDate as iE, getErrorRequestId as iF, resolveActiveTheme as iG, upperFirst as iH, appendResponseHeader as iI, errorRecord as iJ, refundStatusColor as iK, isRefundEffectsComplete as iL, defuFn as iM, parsePostMetaObject as iN, findPostTranslation as iO, htmlToCleanMarkdown as iP, resolveLocalizedSetting as iQ, parse as iR, sanitizeStatusCode as iS, getContext as iT, classifyRefundActionFeedback as iU, errorData as iV, $fetch$1 as iW, baseURL as iX, hash$1 as iY, createEmptyTicketMessageMeta as iZ, getTicketHistoryCopy as i_, renderLlmsTxt as ia, readGeoAiBotsPolicy as ib, renderRobotsTxt as ic, collectRssFeed as id, renderRssXml as ie, generateAdaptiveSitemapXml as ig, getSeoManifest as ih, collectSeoContentEntries as ii, parseSitemapShardParam as ij, generateSitemapShardXml as ik, sendStream as il, getUploadObjectResponse as im, buildAssetsURL as io, getResponseStatusText as ip, getResponseStatus as iq, defineRenderHandler as ir, publicAssetsURL as is, destr as it, getRouteRules as iu, joinURL as iv, useNitroApp as iw, ensurePanelCollectorScheduler as ix, evaluateMonitors as iy, serialize$1 as iz, canGrantPermissions as j, shouldOfferSupportHandoffForReason as j0, createHooks as j1, getRequestProtocol as j2, resolvePostAvailableLocales as j3, isDropoffPromptEnabledSetting as j4, DROPOFF_PROMPT_SETTING_KEY as j5, isScrollNearBottom as j6, getNewestMessageId as j7, DEFAULT_TICKET_MESSAGE_PAGE_SIZE as j8, mergeTicketMessages as j9, ADMIN_MANUAL_TICKET_STATUSES as jA, computeAnchoredScrollTop as jB, isCoreRouteSuppressed as jC, nodeServer as jD, getOldestMessageId as ja, executeAsync as jb, normalizeSiteOrigin as jc, filterSeoLocales as jd, stripLocalePrefix as je, localePathForSeo as jf, isMarkdownMirrorPath as jg, safeJsonLd as jh, localeDomainUrl as ji, normalizeSsrTitleHeadHtml as jj, resolveSeoTrailingSlashPath as jk, themeHostConfigs as jl, renderMarkdownDocument as jm, isPrivateImageProxyTarget as jn, themeImageProxyDirectHostIncludes as jo, validateLocalePrices as jp, normalizePricingLocale as jq, productMetadata as jr, INVOICE_MAX_FILE_BYTES as js, resolveEmailBrandLogo as jt, extractEmailMonogram as ju, inspectEmailLogoCandidate as jv, TICKET_STATUS_META as jw, getTicketStatusMeta as jx, isAdminManualTicketStatus as jy, getAdminTicketStatusOptions as jz, adminTokens as k, hashPassword as l, replaceCleanUserSession as m, normalizePermissions as n, summarizeAdminPermissions as o, cards as p, products as q, readBody as r, setAuditMeta as s, toIsoTimestamp as t, parseTicketStatusFilter as u, tickets as v, ticketReadColumns as w, users as x, settings as y, ticketMessages as z };
 //# sourceMappingURL=nitro.mjs.map

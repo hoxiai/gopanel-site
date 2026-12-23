@@ -5806,7 +5806,7 @@ const cfg0 = defineAppConfig({
   }
 });
 const inlineConfig = {
-  "appVersion": "1.1.37",
+  "appVersion": "1.1.38",
   "nuxt": {},
   "ui": {
     "colors": {
@@ -30377,7 +30377,7 @@ const corePageModules = Object.fromEntries(Object.entries(/* @__PURE__ */ Object
   "/core/pages/user/tokens/index.vue": __vite_glob_0_12
 })).map(([file, module]) => [file.replace("/", "../"), module]));
 const themePageModules = {
-  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/pages/about.vue": () => import('./about-Cq6OQoIj.mjs'), "/themes/panel/pages/auth/login.vue": () => import('./login-CiXEsMor.mjs'), "/themes/panel/pages/auth/register.vue": () => import('./register-BSFApUKA.mjs'), "/themes/panel/pages/blog/[slug].vue": () => import('./_slug_-BXurGnAr.mjs'), "/themes/panel/pages/blog/category/[slug].vue": () => import('./_slug_-yT7JNXGF.mjs'), "/themes/panel/pages/blog/index.vue": () => import('./index-3u0DuxMh.mjs'), "/themes/panel/pages/changelog.vue": () => import('./changelog-CqLBnVr1.mjs'), "/themes/panel/pages/docs/[slug].vue": () => import('./_slug_-DdXNrdEZ.mjs'), "/themes/panel/pages/docs/index.vue": () => import('./index-QYAFF3Qi.mjs'), "/themes/panel/pages/features.vue": () => import('./features-Dlw_swlT.mjs'), "/themes/panel/pages/index.vue": () => import('./index-hFwWmXGF.mjs'), "/themes/panel/pages/licenses.vue": () => import('./licenses-c97K5X64.mjs'), "/themes/panel/pages/pricing.vue": () => import('./pricing-BJl54uu_.mjs'), "/themes/panel/pages/privacy.vue": () => import('./privacy-CApgGbr8.mjs'), "/themes/panel/pages/products/[slug].vue": () => import('./_slug_-BP5FnPGT.mjs'), "/themes/panel/pages/products/index.vue": () => import('./index-CLq9HYD8.mjs'), "/themes/panel/pages/refund.vue": () => import('./refund-B2mVIjVr.mjs'), "/themes/panel/pages/terms.vue": () => import('./terms-BKRM0e6J.mjs'), "/themes/panel/pages/user/dashboard.vue": () => import('./dashboard-fhlXEmWk.mjs'), "/themes/panel/pages/user/index.vue": () => import('./index-ClIXu4Rx.mjs'), "/themes/panel/pages/user/layout.vue": () => import('./layout-CrgaEPbk.mjs'), "/themes/panel/pages/user/monitors.vue": () => import('./monitors-t12rLLXL.mjs'), "/themes/panel/pages/user/notify.vue": () => import('./notify-CMXyIH9T.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
+  ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({ "/themes/panel/pages/about.vue": () => import('./about-Cq6OQoIj.mjs'), "/themes/panel/pages/auth/login.vue": () => import('./login-CiXEsMor.mjs'), "/themes/panel/pages/auth/register.vue": () => import('./register-BSFApUKA.mjs'), "/themes/panel/pages/blog/[slug].vue": () => import('./_slug_-DbvgzETM.mjs'), "/themes/panel/pages/blog/category/[slug].vue": () => import('./_slug_-BEub5Gt5.mjs'), "/themes/panel/pages/blog/index.vue": () => import('./index-BebyOfFO.mjs'), "/themes/panel/pages/changelog.vue": () => import('./changelog-CqLBnVr1.mjs'), "/themes/panel/pages/docs/[slug].vue": () => import('./_slug_-_jSenH-A.mjs'), "/themes/panel/pages/docs/index.vue": () => import('./index-QYAFF3Qi.mjs'), "/themes/panel/pages/features.vue": () => import('./features-Dlw_swlT.mjs'), "/themes/panel/pages/index.vue": () => import('./index-hFwWmXGF.mjs'), "/themes/panel/pages/licenses.vue": () => import('./licenses-c97K5X64.mjs'), "/themes/panel/pages/pricing.vue": () => import('./pricing-BJl54uu_.mjs'), "/themes/panel/pages/privacy.vue": () => import('./privacy-CApgGbr8.mjs'), "/themes/panel/pages/products/[slug].vue": () => import('./_slug_-D1umOviB.mjs'), "/themes/panel/pages/products/index.vue": () => import('./index-D0QTaO_3.mjs'), "/themes/panel/pages/refund.vue": () => import('./refund-B2mVIjVr.mjs'), "/themes/panel/pages/terms.vue": () => import('./terms-BKRM0e6J.mjs'), "/themes/panel/pages/user/dashboard.vue": () => import('./dashboard-fhlXEmWk.mjs'), "/themes/panel/pages/user/index.vue": () => import('./index-ClIXu4Rx.mjs'), "/themes/panel/pages/user/layout.vue": () => import('./layout-CrgaEPbk.mjs'), "/themes/panel/pages/user/monitors.vue": () => import('./monitors-t12rLLXL.mjs'), "/themes/panel/pages/user/notify.vue": () => import('./notify-CMXyIH9T.mjs') })).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeAdminManifestModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({
@@ -30394,7 +30394,7 @@ const themeAdminLocaleZhModules = {
   ...Object.fromEntries(Object.entries(/* @__PURE__ */ Object.assign({})).map(([file, module]) => [file.replace("/", "../"), module]))
 };
 const themeLayoutLoaders = {
-  "panel": () => import('./default-BuYyICKM.mjs')
+  "panel": () => import('./default--SP3E2bz.mjs')
 };
 const pageLayoutMeta = { "../core/pages/payment/[order_id].vue": { "layout": false }, "../core/pages/user/mcp-authorize/index.vue": { "directoryLayout": false } };
 const schemaVersion$2 = 1;

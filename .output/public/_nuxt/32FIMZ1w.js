@@ -1,0 +1,1 @@
+import{I as o,p as r}from"./CAKmb-uX.js";import{m as s,aK as c,c as n,o as p}from"./CTTch6IO.js";import"./nr3ZW0GE.js";import"./DpSqjn9J.js";import"./CfYFMnge.js";const x=s({__name:"about",async setup(m){let e,t;const{localePath:a}=o();return[e,t]=c(()=>r(a("/features"),{replace:!0})),await e,t(),(_,i)=>(p(),n("div"))}});export{x as default};

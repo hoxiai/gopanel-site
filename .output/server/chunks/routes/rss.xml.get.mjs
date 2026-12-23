@@ -38,7 +38,7 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const rss_xml_get = defineEventHandler(async (event) => {
+const getHandler = defineEventHandler(async (event) => {
   try {
     const feed = await collectRssFeed(event);
     const body = renderRssXml(feed);
@@ -52,5 +52,5 @@ const rss_xml_get = defineEventHandler(async (event) => {
   }
 });
 
-export { rss_xml_get as default };
+export { getHandler as default };
 //# sourceMappingURL=rss.xml.get.mjs.map

@@ -38,7 +38,7 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const sitemap_xml_get = defineEventHandler(async (event) => {
+const getHandler = defineEventHandler(async (event) => {
   try {
     const { origin, theme, locales, defaultLocale, seoOptions } = await resolveServerSeoContext(event);
     if (!origin) throw new Error("settings.site_url must be a valid absolute HTTP(S) origin");
@@ -67,5 +67,5 @@ const sitemap_xml_get = defineEventHandler(async (event) => {
   }
 });
 
-export { sitemap_xml_get as default };
+export { getHandler as default };
 //# sourceMappingURL=sitemap.xml.get.mjs.map

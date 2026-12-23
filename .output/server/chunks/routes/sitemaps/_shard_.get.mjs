@@ -38,7 +38,7 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const _shard__get = defineEventHandler(async (event) => {
+const getHandler = defineEventHandler(async (event) => {
   const shardParam = getRouterParam(event, "shard");
   const parsed = parseSitemapShardParam(shardParam);
   if (!parsed) {
@@ -74,5 +74,5 @@ const _shard__get = defineEventHandler(async (event) => {
   return xml;
 });
 
-export { _shard__get as default };
+export { getHandler as default };
 //# sourceMappingURL=_shard_.get.mjs.map

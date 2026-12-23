@@ -38,7 +38,7 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const llmsFull_txt_get = defineEventHandler(async (event) => {
+const getHandler = defineEventHandler(async (event) => {
   try {
     const corpus = await collectGeoCorpus(event);
     const body = renderLlmsFullTxt(corpus);
@@ -52,5 +52,5 @@ const llmsFull_txt_get = defineEventHandler(async (event) => {
   }
 });
 
-export { llmsFull_txt_get as default };
+export { getHandler as default };
 //# sourceMappingURL=llms-full.txt.get.mjs.map

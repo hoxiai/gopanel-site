@@ -38,7 +38,7 @@ import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const robots_txt_get = defineEventHandler(async (event) => {
+const getHandler = defineEventHandler(async (event) => {
   var _a;
   setHeader(event, "content-type", "text/plain; charset=utf-8");
   try {
@@ -62,5 +62,5 @@ const robots_txt_get = defineEventHandler(async (event) => {
   }
 });
 
-export { robots_txt_get as default };
+export { getHandler as default };
 //# sourceMappingURL=robots.txt.get.mjs.map

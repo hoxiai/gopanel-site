@@ -1,4 +1,4 @@
-import { d as useSettings, u as useI18n, a as useToast, c as useAdminPermissions, aA as useRoute, bg as runtimeExtensionSettingPrefixes, bh as runtimeExtensionSettingKeys, e as _sfc_main$Y, n as _sfc_main$11, g as _sfc_main$E, a1 as _sfc_main$G, h as _sfc_main$F, ac as _sfc_main$n, af as useFormatTime, au as usePagination, _ as _sfc_main$S, a2 as _sfc_main$v, av as useFetch, ap as __nuxt_component_3$2, j as useAppConfig, k as useComponentUI, Y as useForwardProps, r as reactivePick, t as tv, E as _sfc_main$$, P as Primitive } from './server.mjs';
+import { d as useSettings, u as useI18n, a as useToast, c as useAdminPermissions, aA as useRoute, bg as runtimeExtensionSettingPrefixes, bh as runtimeExtensionSettingKeys, e as _sfc_main$Y, n as _sfc_main$11, g as _sfc_main$E, a1 as _sfc_main$G, h as _sfc_main$F, ac as _sfc_main$n, af as useFormatTime, au as usePagination, _ as _sfc_main$S, a2 as _sfc_main$v, av as useFetch, ap as __nuxt_component_3$3, j as useAppConfig, k as useComponentUI, Y as useForwardProps, r as reactivePick, t as tv, E as _sfc_main$$, P as Primitive } from './server.mjs';
 import { _ as __nuxt_component_2 } from './Nav-De0RP-dd.mjs';
 import { _ as _sfc_main$d } from './Switch-DsjPMYtY.mjs';
 import { defineComponent, ref, watch, mergeProps, unref, withCtx, createTextVNode, toDisplayString, createVNode, computed, openBlock, createBlock, Fragment, renderList, withModifiers, createCommentVNode, reactive, watchEffect, isRef, useSlots, renderSlot, normalizeProps, guardReactiveProps, useSSRContext } from 'vue';
@@ -6590,7 +6590,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
       const _component_UButton = _sfc_main$Y;
       const _component_UIcon = _sfc_main$11;
       const _component_USwitch = _sfc_main$d;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_FullScreenModal = __nuxt_component_8$1;
       const _component_UInput = _sfc_main$E;
       const _component_USelect = _sfc_main$v;

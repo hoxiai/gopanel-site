@@ -1,4 +1,4 @@
-import { ao as _export_sfc, c as useAdminPermissions, ap as __nuxt_component_3$2, n as _sfc_main$11 } from './server.mjs';
+import { ao as _export_sfc, c as useAdminPermissions, ap as __nuxt_component_3$3, n as _sfc_main$11 } from './server.mjs';
 import { defineComponent, computed, createVNode, resolveDynamicComponent, unref, withCtx, createTextVNode, toDisplayString, openBlock, createBlock, createCommentVNode, useSSRContext } from 'vue';
 import { ssrRenderList, ssrRenderVNode, ssrRenderComponent, ssrInterpolate } from 'vue/server-renderer';
 import { S as SETTINGS_NAV_TABS } from './nav-tabs-CPHZ_61Y.mjs';
@@ -12,7 +12,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
   emits: ["select"],
   setup(__props, { emit: __emit }) {
     const emit = __emit;
-    const NuxtLink = __nuxt_component_3$2;
+    const NuxtLink = __nuxt_component_3$3;
     const { hasPerm } = useAdminPermissions();
     const visibleTabs = computed(
       () => SETTINGS_NAV_TABS.filter((tab) => {

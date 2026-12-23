@@ -1,4 +1,4 @@
-import { an as useRouter, av as useFetch, ap as __nuxt_component_3$2, e as _sfc_main$Y, ao as _export_sfc, u as useI18n, ae as useCurrencyFormat, n as _sfc_main$11, af as useFormatTime, _ as _sfc_main$S } from './server.mjs';
+import { an as useRouter, av as useFetch, ap as __nuxt_component_3$3, e as _sfc_main$Y, ao as _export_sfc, u as useI18n, ae as useCurrencyFormat, n as _sfc_main$11, af as useFormatTime, _ as _sfc_main$S } from './server.mjs';
 import { defineComponent, ref, computed, mergeProps, withCtx, createVNode, openBlock, createBlock, createCommentVNode, toDisplayString, unref, createTextVNode, withModifiers, useSSRContext } from 'vue';
 import { ssrRenderAttrs, ssrInterpolate, ssrRenderComponent, ssrRenderClass, ssrRenderList, ssrRenderAttr, ssrRenderStyle } from 'vue/server-renderer';
 import '../nitro/nitro.mjs';
@@ -126,7 +126,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
       return buildComparisonBadge((_b = (_a = props.stats) == null ? void 0 : _a.comparisons) == null ? void 0 : _b.newUsers);
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UIcon = _sfc_main$11;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" }, _attrs))}>`);
       _push(ssrRenderComponent(_component_NuxtLink, {
@@ -941,7 +941,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
     return (_ctx, _push, _parent, _attrs) => {
       var _a, _b, _c, _d;
       const _component_UIcon = _sfc_main$11;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "admin-surface rounded-2xl p-5 flex flex-col justify-between" }, _attrs))}><div><div class="flex items-center justify-between gap-2 mb-3.5"><h2 class="text-[15px] font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">${ssrInterpolate(effectiveInsightTab.value === "sources" ? "\u6D41\u91CF\u6765\u6E90\u6E20\u9053" : effectiveInsightTab.value === "pages" ? "\u70ED\u95E8\u53D7\u8BBF\u9875\u9762" : "\u4E1A\u52A1\u54C1\u7C7B\u6784\u6210")}</h2><div class="admin-segment"><button type="button" class="admin-segment-item !px-2 !py-1 !text-[11px]"${ssrRenderAttr("data-active", effectiveInsightTab.value === "sources")}> \u6765\u6E90 </button><button type="button" class="admin-segment-item !px-2 !py-1 !text-[11px]"${ssrRenderAttr("data-active", effectiveInsightTab.value === "pages")}> \u70ED\u9875 </button><button type="button" class="admin-segment-item !px-2 !py-1 !text-[11px]"${ssrRenderAttr("data-active", effectiveInsightTab.value === "categories")}> \u54C1\u7C7B </button></div></div>`);
       if (effectiveInsightTab.value === "sources") {
         _push(`<div class="space-y-3"><p class="text-xs text-zinc-400 dark:text-zinc-500">${ssrInterpolate(__props.selectedRangeLabel)}\u5404\u83B7\u5BA2\u6E20\u9053\u72EC\u7ACB\u8BBF\u5BA2\u5360\u6BD4</p><!--[-->`);
@@ -1290,7 +1290,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
     });
     return (_ctx, _push, _parent, _attrs) => {
       var _a;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UIcon = _sfc_main$11;
       const _component_UBadge = _sfc_main$S;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "grid grid-cols-1 xl:grid-cols-[1fr_1.65fr] gap-4" }, _attrs))}><div class="admin-surface rounded-2xl p-5 flex flex-col justify-between"><div><div class="flex items-center justify-between gap-2 mb-1"><h2 class="text-[15px] font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"> \u8FD0\u8425\u5F85\u529E\u4E0E\u7CFB\u7EDF\u9884\u8B66 </h2><span class="${ssrRenderClass([hasActionItems.value ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300", "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium"])}"><span class="${ssrRenderClass([hasActionItems.value ? "bg-amber-500" : "bg-emerald-500", "h-1.5 w-1.5 rounded-full"])}"></span><span>${ssrInterpolate(hasActionItems.value ? `${totalActionAlertCount.value} \u9879\u5F85\u5904\u7406` : "\u72B6\u6001\u826F\u597D")}</span></span></div><p class="text-xs text-zinc-400 dark:text-zinc-500 mb-4">\u5DE5\u5355\u3001\u8BC4\u8BBA\u5BA1\u6838\u3001\u90AE\u4EF6\u6295\u9012\u4E0E\u5C65\u7EA6\u5F02\u5E38\u5B9E\u65F6\u6C47\u603B</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><!--[-->`);
@@ -1520,7 +1520,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     });
     return (_ctx, _push, _parent, _attrs) => {
       var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UButton = _sfc_main$Y;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "min-h-[calc(100vh-7.5rem)] flex flex-col gap-5 pb-6" }, _attrs))}><div class="flex flex-col md:flex-row md:items-end justify-between gap-3 shrink-0"><div><div class="flex items-center gap-2.5 flex-wrap"><h1 class="admin-page-title">${ssrInterpolate(_ctx.$t("admin.dashboard.title", "\u7ECF\u8425\u6982\u89C8"))}</h1>`);
       if (livePulse.value) {

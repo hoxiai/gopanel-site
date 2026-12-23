@@ -1,4 +1,4 @@
-import { u as useI18n, d as useSettings, v as useLocaleRouter, bs as useSeoMeta, n as _sfc_main$11, ap as __nuxt_component_3$2 } from './server.mjs';
+import { u as useI18n, d as useSettings, v as useLocaleRouter, bs as useSeoMeta, n as _sfc_main$11, ap as __nuxt_component_3$3 } from './server.mjs';
 import { defineComponent, computed, ref, mergeProps, unref, withCtx, createTextVNode, toDisplayString, useSSRContext } from 'vue';
 import { ssrRenderAttrs, ssrRenderList, ssrInterpolate, ssrRenderComponent, ssrIncludeBooleanAttr, ssrRenderClass } from 'vue/server-renderer';
 import '../nitro/nitro.mjs';
@@ -94,7 +94,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
     });
     return (_ctx, _push, _parent, _attrs) => {
       const _component_UIcon = _sfc_main$11;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "space-y-6" }, _attrs))}><div class="grid grid-cols-1 gap-4 sm:grid-cols-3"><!--[-->`);
       ssrRenderList(cards.value, (card) => {
         _push(`<div class="rounded-2xl border border-gray-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm text-gray-500">${ssrInterpolate(card.label)}</span>`);

@@ -1,5 +1,5 @@
 import { _ as __nuxt_component_8 } from './FullScreenModal-BOaeg4iQ.mjs';
-import { u as useI18n, af as useFormatTime, a as useToast, _ as _sfc_main$S, n as _sfc_main$11, e as _sfc_main$Y, ap as __nuxt_component_3$2 } from './server.mjs';
+import { u as useI18n, af as useFormatTime, a as useToast, _ as _sfc_main$S, n as _sfc_main$11, e as _sfc_main$Y, ap as __nuxt_component_3$3 } from './server.mjs';
 import { defineComponent, computed, ref, watch, mergeProps, unref, isRef, withCtx, createTextVNode, toDisplayString, createVNode, openBlock, createBlock, Fragment, renderList, createCommentVNode, useSSRContext } from 'vue';
 import { ssrRenderComponent, ssrInterpolate, ssrRenderAttr, ssrRenderList, ssrRenderClass, ssrRenderAttrs, ssrRenderSlot } from 'vue/server-renderer';
 
@@ -344,7 +344,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const _component_UButton = _sfc_main$Y;
       const _component_AdminStatsDetailSection = __nuxt_component_3;
       const _component_AdminStatsDetailField = __nuxt_component_4;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       _push(ssrRenderComponent(_component_FullScreenModal, mergeProps({
         modelValue: unref(isOpen),
         "onUpdate:modelValue": ($event) => isRef(isOpen) ? isOpen.value = $event : null,

@@ -1,0 +1,1 @@
+import{I as a,p as r}from"./CntIkSoF.js";import{m as s,aK as c,c as n,o as p}from"./CTTch6IO.js";import"./nr3ZW0GE.js";import"./DpSqjn9J.js";import"./CfYFMnge.js";const x=s({__name:"pricing",async setup(i){let e,t;const{localePath:o}=a();return[e,t]=c(()=>r(o("/licenses"),{replace:!0})),await e,t(),(m,_)=>(p(),n("div"))}});export{x as default};

@@ -1,4 +1,4 @@
-import { a as useToast, b as useConfirm, c as useAdminPermissions, _ as _sfc_main$S, e as _sfc_main$Y, n as _sfc_main$11, g as _sfc_main$E, a2 as _sfc_main$v, ap as __nuxt_component_3$2, aw as _sfc_main$x, h as _sfc_main$F, ac as _sfc_main$n } from './server.mjs';
+import { a as useToast, b as useConfirm, c as useAdminPermissions, _ as _sfc_main$S, e as _sfc_main$Y, n as _sfc_main$11, g as _sfc_main$E, a2 as _sfc_main$v, ap as __nuxt_component_3$3, aw as _sfc_main$x, h as _sfc_main$F, ac as _sfc_main$n } from './server.mjs';
 import { _ as __nuxt_component_8 } from './FullScreenModal-BOaeg4iQ.mjs';
 import { _ as _sfc_main$1 } from './Switch-DsjPMYtY.mjs';
 import { defineComponent, ref, computed, mergeProps, withCtx, createTextVNode, toDisplayString, unref, openBlock, createBlock, createCommentVNode, createVNode, withDirectives, vModelRadio, createSlots, Fragment, renderList, useSSRContext } from 'vue';
@@ -571,7 +571,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const _component_UIcon = _sfc_main$11;
       const _component_UInput = _sfc_main$E;
       const _component_USelect = _sfc_main$v;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UPagination = _sfc_main$x;
       const _component_FullScreenModal = __nuxt_component_8;
       const _component_USwitch = _sfc_main$1;

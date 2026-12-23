@@ -1,4 +1,4 @@
-import { u as useI18n, aA as useRoute, an as useRouter, aH as useRequestURL, a as useToast, b as useConfirm, c as useAdminPermissions, ae as useCurrencyFormat, d as useSettings, au as usePagination, av as useFetch, _ as _sfc_main$S, n as _sfc_main$11, e as _sfc_main$Y, a2 as _sfc_main$v, g as _sfc_main$E, f as _sfc_main$t, ap as __nuxt_component_3$2, aw as _sfc_main$x, af as useFormatTime, h as _sfc_main$F, aF as useExtensions } from './server.mjs';
+import { u as useI18n, aA as useRoute, an as useRouter, aH as useRequestURL, a as useToast, b as useConfirm, c as useAdminPermissions, ae as useCurrencyFormat, d as useSettings, au as usePagination, av as useFetch, _ as _sfc_main$S, n as _sfc_main$11, e as _sfc_main$Y, a2 as _sfc_main$v, g as _sfc_main$E, f as _sfc_main$t, ap as __nuxt_component_3$3, aw as _sfc_main$x, af as useFormatTime, h as _sfc_main$F, aF as useExtensions } from './server.mjs';
 import { _ as _sfc_main$3 } from './Tooltip-Cu_ILqag.mjs';
 import { defineComponent, withAsyncContext, computed, ref, watch, mergeProps, withCtx, createTextVNode, toDisplayString, unref, createSlots, createVNode, openBlock, createBlock, createCommentVNode, withModifiers, useId, useSSRContext } from 'vue';
 import { ssrRenderAttrs, ssrInterpolate, ssrRenderComponent, ssrRenderList, ssrRenderAttr, ssrRenderClass } from 'vue/server-renderer';
@@ -615,7 +615,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
       const _component_UInput = _sfc_main$E;
       const _component_UButton = _sfc_main$Y;
       const _component_UTable = _sfc_main$t;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UBadge = _sfc_main$S;
       const _component_UPagination = _sfc_main$x;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "flex min-h-0 flex-1 flex-col" }, _attrs))}><div class="admin-surface rounded-2xl overflow-hidden flex flex-col flex-1 min-h-0"><div class="admin-surface-header px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0"><div class="flex items-center gap-2">`);
@@ -1308,7 +1308,7 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
       const _component_UInput = _sfc_main$E;
       const _component_UTable = _sfc_main$t;
       const _component_UTooltip = _sfc_main$3;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UPagination = _sfc_main$x;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "h-[calc(100vh-6.25rem)] flex flex-col gap-3" }, _attrs))}><div class="flex flex-wrap items-center justify-between gap-3 shrink-0"><div class="flex items-center gap-2.5 min-w-0"><h1 class="admin-page-title truncate">${ssrInterpolate(activeTab.value === "cards" ? _ctx.$t("admin.cards.title", "\u5361\u5BC6\u5E93\u5B58") : activeTab.value === "subscriptions" ? _ctx.$t("admin.subscriptions.title", "\u8BA2\u9605\u7BA1\u7406") : _ctx.$t("admin.products.title", "\u4EA7\u54C1\u7BA1\u7406"))}</h1>`);
       if (activeTab.value === "products") {

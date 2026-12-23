@@ -1,4 +1,4 @@
-import { aE as useHead, bR as useCookie, c as useAdminPermissions, ar as useAsyncData, ao as _export_sfc, aA as useRoute, d as useSettings, bS as useLocalizedSettings, ag as useAdminExtensions, at as themeExtensionPermissionCode, aB as stripLocalePrefix, aI as _sfc_main$h, aR as __nuxt_component_1$2, bD as __nuxt_component_7$1, e as _sfc_main$Y, n as _sfc_main$11, ap as __nuxt_component_3$2, u as useI18n, a as useToast, ak as buildApayMobileQrPayload, al as generateQrCodeSvg, am as navigateTo, bj as useState, i as _sfc_main$M, bT as _sfc_main$p, bU as useDebounceFn, bI as useEventListener$1, w as useLocale, j as useAppConfig, k as useComponentUI, l as useForwardPropsEmits, r as reactivePick, A as createReusableTemplate, t as tv, bV as refThrottled, aZ as _sfc_main$Z, a_ as pickLinkProps, D as get, b0 as omit, a$ as _sfc_main$_, E as _sfc_main$$, F as _sfc_main$10, g as _sfc_main$E, bW as useActiveElement, P as Primitive } from './server.mjs';
+import { aE as useHead, bR as useCookie, c as useAdminPermissions, ar as useAsyncData, ao as _export_sfc, aA as useRoute, d as useSettings, bS as useLocalizedSettings, ag as useAdminExtensions, at as themeExtensionPermissionCode, aB as stripLocalePrefix, aI as _sfc_main$h, aR as __nuxt_component_1$2, bD as __nuxt_component_7$1, e as _sfc_main$Y, n as _sfc_main$11, ap as __nuxt_component_3$3, u as useI18n, a as useToast, ak as buildApayMobileQrPayload, al as generateQrCodeSvg, am as navigateTo, bj as useState, i as _sfc_main$M, bT as _sfc_main$p, bU as useDebounceFn, bI as useEventListener$1, w as useLocale, j as useAppConfig, k as useComponentUI, l as useForwardPropsEmits, r as reactivePick, A as createReusableTemplate, t as tv, bV as refThrottled, aZ as _sfc_main$Z, a_ as pickLinkProps, D as get, b0 as omit, a$ as _sfc_main$_, E as _sfc_main$$, F as _sfc_main$10, g as _sfc_main$E, bW as useActiveElement, P as Primitive } from './server.mjs';
 import { defineComponent, ref, withAsyncContext, mergeProps, isRef, unref, computed, withCtx, createVNode, toDisplayString, createTextVNode, openBlock, createBlock, Fragment, renderList, createCommentVNode, withDirectives, vShow, useModel, watch, createSlots, toValue, useSlots, toRef, useTemplateRef, renderSlot, withKeys, mergeModels, useSSRContext } from 'vue';
 import { ssrRenderAttrs, ssrRenderComponent, ssrRenderClass, ssrRenderSlot, ssrInterpolate, ssrRenderList, ssrRenderAttr, ssrRenderStyle } from 'vue/server-renderer';
 import { _ as _sfc_main$7 } from './Tooltip-Cu_ILqag.mjs';
@@ -413,7 +413,7 @@ const _sfc_main$6 = /* @__PURE__ */ defineComponent({
       const _component_ClientOnly = __nuxt_component_7$1;
       const _component_UButton = _sfc_main$Y;
       const _component_UIcon = _sfc_main$11;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       _push(ssrRenderComponent(_component_USlideover, mergeProps({
         open: unref(innerOpen),
         "onUpdate:open": ($event) => isRef(innerOpen) ? innerOpen.value = $event : null,
@@ -885,7 +885,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
       }
     });
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_SiteLogo = __nuxt_component_1$2;
       const _component_UIcon = _sfc_main$11;
       const _component_UTooltip = _sfc_main$7;
@@ -3616,7 +3616,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
     ]);
     return (_ctx, _push, _parent, _attrs) => {
       const _component_UButton = _sfc_main$Y;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_SiteLogo = __nuxt_component_1$2;
       const _component_UIcon = _sfc_main$11;
       const _component_RouteSearch = __nuxt_component_4;

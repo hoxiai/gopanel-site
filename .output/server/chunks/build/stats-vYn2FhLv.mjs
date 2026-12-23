@@ -1,4 +1,4 @@
-import { an as useRouter, u as useI18n, aA as useRoute, av as useFetch, b as useConfirm, c as useAdminPermissions, n as _sfc_main$11, e as _sfc_main$Y, aT as __nuxt_component_0$1, ao as _export_sfc, a as useToast, ap as __nuxt_component_3$2, _ as _sfc_main$S, af as useFormatTime, g as _sfc_main$E } from './server.mjs';
+import { an as useRouter, u as useI18n, aA as useRoute, av as useFetch, b as useConfirm, c as useAdminPermissions, n as _sfc_main$11, e as _sfc_main$Y, aT as __nuxt_component_0$1, ao as _export_sfc, a as useToast, ap as __nuxt_component_3$3, _ as _sfc_main$S, af as useFormatTime, g as _sfc_main$E } from './server.mjs';
 import { defineComponent, computed, ref, watch, mergeProps, unref, withCtx, createTextVNode, toDisplayString, isRef, createVNode, withModifiers, openBlock, createBlock, Fragment, createCommentVNode, useSSRContext } from 'vue';
 import { ssrRenderAttrs, ssrInterpolate, ssrRenderList, ssrRenderAttr, ssrRenderComponent, ssrRenderClass, ssrRenderStyle } from 'vue/server-renderer';
 import { _ as _sfc_main$c } from './Tooltip-Cu_ILqag.mjs';
@@ -774,7 +774,7 @@ const _sfc_main$a = /* @__PURE__ */ defineComponent({
     return (_ctx, _push, _parent, _attrs) => {
       var _a, _b, _c, _d;
       const _component_UIcon = _sfc_main$11;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "grid grid-cols-1 xl:grid-cols-[1.55fr_1fr] gap-4 mb-5" }, _attrs))} data-v-7b3ffed9><div class="admin-surface rounded-2xl p-5 flex flex-col justify-between" data-v-7b3ffed9><div data-v-7b3ffed9><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4" data-v-7b3ffed9><div data-v-7b3ffed9><div class="flex items-center gap-2" data-v-7b3ffed9><h2 class="text-[15px] font-semibold tracking-tight text-zinc-950 dark:text-zinc-50" data-v-7b3ffed9>${ssrInterpolate(unref(t)("admin.stats.trafficTrend", "\u6D41\u91CF\u4E0E\u8BBF\u95EE\u8D8B\u52BF"))}</h2>`);
       if (isHourlyMode.value) {
         _push(`<span class="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-white/[0.06] text-zinc-500 dark:text-zinc-400 text-[10px] font-medium" data-v-7b3ffed9> 24h \u5206\u65F6\u89C6\u56FE </span>`);
@@ -1102,7 +1102,7 @@ const _sfc_main$9 = /* @__PURE__ */ defineComponent({
       var _a, _b;
       const _component_UBadge = _sfc_main$S;
       const _component_UIcon = _sfc_main$11;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "grid grid-cols-1 xl:grid-cols-[1.25fr_1fr] gap-5 mb-6" }, _attrs))}><div class="admin-surface rounded-2xl p-5 flex flex-col justify-between"><div><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4"><div><h2 class="text-base font-bold text-gray-900 dark:text-white">${ssrInterpolate(activeSourceTabTitle.value)}</h2><p class="text-xs text-gray-400 mt-0.5">${ssrInterpolate(activeSourceTabSubtitle.value)}</p></div><div class="flex items-center bg-gray-100 dark:bg-white/5 p-0.5 rounded-lg flex-wrap"><!--[-->`);
       ssrRenderList(sourceTabs.value, (tab) => {
         _push(`<button type="button" class="${ssrRenderClass([activeSourceTab.value === tab.value ? "bg-white dark:bg-[#1a1a1e] text-gray-900 dark:text-white shadow-xs" : "text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white", "px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer"])}">${ssrInterpolate(tab.label)}</button>`);
@@ -1480,7 +1480,7 @@ const _sfc_main$8 = /* @__PURE__ */ defineComponent({
     };
     return (_ctx, _push, _parent, _attrs) => {
       const _component_UIcon = _sfc_main$11;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UBadge = _sfc_main$S;
       const _component_AdminStatsVisitorDetailModal = __nuxt_component_6;
       _push(`<section${ssrRenderAttrs(mergeProps({ class: "admin-surface mb-5 rounded-2xl p-5" }, _attrs))}><div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4"><div><h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">`);
@@ -1669,7 +1669,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
     });
     return (_ctx, _push, _parent, _attrs) => {
       const _component_UBadge = _sfc_main$S;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UInput = _sfc_main$E;
       const _component_UButton = _sfc_main$Y;
       _push(`<div${ssrRenderAttrs(mergeProps({ class: "grid grid-cols-1 xl:grid-cols-[1.25fr_1fr] gap-5" }, _attrs))}><div class="admin-surface rounded-2xl p-5 flex flex-col justify-between"><div><div class="flex items-center justify-between gap-2 mb-4"><div><h2 class="text-base font-bold text-gray-900 dark:text-white">${ssrInterpolate(unref(t)("admin.stats.regions", "\u56FD\u5BB6\u4E0E\u5730\u533A\u5206\u5E03"))}</h2><p class="text-xs text-gray-400 mt-0.5">${ssrInterpolate(unref(t)("admin.stats.regionsSubtitle", "\u5404\u56FD\u5BB6/\u5730\u533A\u8BBF\u5BA2\u5360\u6BD4\u3001AI \u641C\u7D22\u83B7\u5BA2\u4E0E\u4ED8\u8D39\u8F6C\u5316"))}</p></div>`);
@@ -1996,7 +1996,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     return (_ctx, _push, _parent, _attrs) => {
       var _a;
       const _component_UIcon = _sfc_main$11;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_UBadge = _sfc_main$S;
       if ((_a = __props.commerce) == null ? void 0 : _a.hasCommerceData) {
         _push(`<section${ssrRenderAttrs(mergeProps({ class: "admin-surface mb-6 rounded-2xl p-5" }, _attrs))}><div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4"><div><h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">`);
@@ -2227,7 +2227,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     };
     return (_ctx, _push, _parent, _attrs) => {
       const _component_UIcon = _sfc_main$11;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       if (hasAnyData.value) {
         _push(`<section${ssrRenderAttrs(mergeProps({ class: "admin-surface mb-6 rounded-2xl p-5" }, _attrs))}><div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4"><div><h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">`);
         _push(ssrRenderComponent(_component_UIcon, {
@@ -2749,7 +2749,7 @@ const _sfc_main$1 = /* @__PURE__ */ defineComponent({
       const _component_UButton = _sfc_main$Y;
       const _component_UIcon = _sfc_main$11;
       const _component_UInput = _sfc_main$E;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       _push(ssrRenderComponent(_component_FullScreenModal, mergeProps({
         modelValue: isOpen.value,
         "onUpdate:modelValue": ($event) => isOpen.value = $event,

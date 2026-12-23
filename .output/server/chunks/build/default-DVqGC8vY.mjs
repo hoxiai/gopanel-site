@@ -1,5 +1,5 @@
 import { _ as __nuxt_component_0 } from './EmailVerificationBanner-Ddeu_Wa8.mjs';
-import { bZ as useLocalePath, d as useSettings, bS as useLocalizedSettings, b_ as useSupportChat, ap as __nuxt_component_3$2, aR as __nuxt_component_1$2, bi as __nuxt_component_0$2, e as _sfc_main$Y, aI as _sfc_main$h } from './server.mjs';
+import { bZ as useLocalePath, d as useSettings, bS as useLocalizedSettings, b_ as useSupportChat, ap as __nuxt_component_3$3, aR as __nuxt_component_1$2, bi as __nuxt_component_0$2, e as _sfc_main$Y, aI as _sfc_main$h } from './server.mjs';
 import { defineComponent, ref, mergeProps, unref, withCtx, openBlock, createBlock, createVNode, createCommentVNode, toDisplayString, createTextVNode, computed, isRef, useSSRContext } from 'vue';
 import { ssrRenderAttrs, ssrRenderComponent, ssrRenderSlot, ssrInterpolate } from 'vue/server-renderer';
 import '../nitro/nitro.mjs';
@@ -73,7 +73,7 @@ const _sfc_main$3 = /* @__PURE__ */ defineComponent({
     const { getLocalizedSetting } = useLocalizedSettings();
     const { hasUnread } = useSupportChat();
     return (_ctx, _push, _parent, _attrs) => {
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_SiteLogo = __nuxt_component_1$2;
       const _component_Icon = __nuxt_component_0$2;
       const _component_UButton = _sfc_main$Y;
@@ -289,7 +289,7 @@ const _sfc_main$2 = /* @__PURE__ */ defineComponent({
       const _component_USlideover = _sfc_main$h;
       const _component_SiteLogo = __nuxt_component_1$2;
       const _component_UButton = _sfc_main$Y;
-      const _component_NuxtLink = __nuxt_component_3$2;
+      const _component_NuxtLink = __nuxt_component_3$3;
       const _component_Icon = __nuxt_component_0$2;
       _push(ssrRenderComponent(_component_USlideover, mergeProps({
         open: unref(innerOpen),

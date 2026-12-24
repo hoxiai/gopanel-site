@@ -1,6 +1,7 @@
-import { d as defineEventHandler, c as getRequestLocale, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, r as readBody, eE as validateEmail, b as db, x as users, fd as isUserStatusActive, fe as createAccountUnavailableError, l as hashPassword, bf as emitEvent, ff as getIntegrationToken, y as settings } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, r as readBody, eE as validateEmail, b as db, x as users, e$ as isUserStatusActive, f0 as createAccountUnavailableError, l as hashPassword, bf as emitEvent, f1 as getIntegrationToken, y as settings } from '../../../nitro/nitro.mjs';
 import { timingSafeEqual } from 'node:crypto';
 import { eq, like } from 'drizzle-orm';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

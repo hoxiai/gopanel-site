@@ -1,6 +1,7 @@
 import { desc } from 'drizzle-orm';
 import { d as defineEventHandler, g as getQuery, cf as normalizeAppKey, cg as normalizeReleaseChannel, b as db, ck as releases, cl as mapDbRowToReleaseEntry, cm as compareSemVer, cn as listReleaseApps } from '../../../nitro/nitro.mjs';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

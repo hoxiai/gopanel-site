@@ -1,6 +1,7 @@
-import { d as defineEventHandler, g as getQuery, H as getRequestURL, fn as sendRedirect, gp as normalizeMcpScopes, e as createError, gq as resolveAndValidateMcpClient, gr as isValidPkceCodeChallenge, bm as getUserSession, gs as MCP_DEFAULT_SCOPES, gt as MCP_SCOPE_DEFINITIONS, fB as requireUserSession, b as db, x as users, r as readBody, ey as userTokens, eJ as MCP_OAUTH_CODE_TOKEN_NAME, gu as createMcpAuthorizationCodeEnvelope, gv as hashMcpOAuthSecret } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g4 as assertMcpEnabled, g6 as resolveMcpServerOrigin, g as getQuery, H as getRequestURL, fa as sendRedirect, gg as normalizeMcpScopes, e as createError, gh as resolveAndValidateMcpClient, gi as isValidPkceCodeChallenge, bm as getUserSession, gj as MCP_DEFAULT_SCOPES, gk as MCP_SCOPE_DEFINITIONS, fp as requireUserSession, b as db, x as users, r as readBody, ey as userTokens, eJ as MCP_OAUTH_CODE_TOKEN_NAME, gl as createMcpAuthorizationCodeEnvelope, gm as hashMcpOAuthSecret } from '../../../nitro/nitro.mjs';
 import { eq, and } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,12 +35,13 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
 const authorize = defineEventHandler(async (event) => {
   var _a;
+  await assertMcpEnabled();
+  const serverOrigin = resolveMcpServerOrigin(event);
   if (event.method === "GET") {
     const query = getQuery(event);
     const mode = String(query.mode || "").trim();
@@ -62,7 +64,7 @@ const authorize = defineEventHandler(async (event) => {
         message: 'Unsupported response_type: only "code" is supported'
       });
     }
-    const clientCheck = resolveAndValidateMcpClient(clientId, redirectUri, clientName);
+    const clientCheck = resolveAndValidateMcpClient(clientId, redirectUri, clientName, void 0, { serverOrigin });
     if (!clientCheck.ok) {
       throw createError({
         statusCode: 400,
@@ -116,7 +118,7 @@ const authorize = defineEventHandler(async (event) => {
     const codeChallengeMethod = String((body == null ? void 0 : body.code_challenge_method) || "S256").trim().toUpperCase();
     const state = String((body == null ? void 0 : body.state) || "").trim();
     const resource = String((body == null ? void 0 : body.resource) || "").trim();
-    const clientCheck = resolveAndValidateMcpClient(clientId, redirectUri, clientName);
+    const clientCheck = resolveAndValidateMcpClient(clientId, redirectUri, clientName, void 0, { serverOrigin });
     if (!clientCheck.ok) {
       throw createError({
         statusCode: 400,
@@ -170,7 +172,7 @@ const authorize = defineEventHandler(async (event) => {
       clientName: clientCheck.client.clientName,
       expiresAt: envelope.expiresAt
     });
-    const isInPageRedirect = targetUrl.pathname.replace(/\/+$/, "").endsWith("/user/mcp-authorize");
+    const isInPageRedirect = targetUrl.origin === serverOrigin && targetUrl.pathname.replace(/\/+$/, "").endsWith("/user/mcp-authorize");
     if (isInPageRedirect) {
       const pkceLookupHash = hashMcpOAuthSecret(`pkce:${clientCheck.client.clientId}:${codeChallenge}`);
       await db.insert(userTokens).values({

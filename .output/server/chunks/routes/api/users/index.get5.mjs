@@ -1,6 +1,7 @@
-import { d as defineEventHandler, fB as requireUserSession, b as db, ey as userTokens, ez as apiTokenScope, gt as MCP_SCOPE_DEFINITIONS } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, fp as requireUserSession, b as db, ey as userTokens, ez as apiTokenScope, gk as MCP_SCOPE_DEFINITIONS } from '../../../nitro/nitro.mjs';
 import { desc } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

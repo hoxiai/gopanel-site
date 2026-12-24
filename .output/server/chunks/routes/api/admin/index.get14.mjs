@@ -1,6 +1,7 @@
 import { d as defineEventHandler, c as getRequestLocale, g as getQuery, x as users, Q as orders, e3 as getWalletBackend, dZ as usesExternalWallet, e1 as userWallets, b as db, eA as accountDeletionRequests, eP as getTopupRules, R as aggregateOrderAccountingTotals, eQ as compareCurrencySpendTotals, e as createError, ad as normalizeAccountingCurrency, y as settings, ae as getCurrencyTotal } from '../../../nitro/nitro.mjs';
 import { sql, or, like, eq, isNotNull, isNull, and, count, desc, asc, inArray } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

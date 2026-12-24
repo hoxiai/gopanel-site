@@ -1,6 +1,7 @@
 import { d as defineEventHandler, bm as getUserSession, e as createError, f as getRouterParam, v as tickets, b as db, g as getQuery, D as fetchTicketMessagesPage, B as ticketUnreadCounts, C as serializeTicketReadState } from '../../../../nitro/nitro.mjs';
 import { or, eq, and } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { d as defineEventHandler, eg as setResponseHeader, c as getRequestLocale, g as getQuery, hm as normalizeImageProxyUrl, e4 as getHeader, gg as setResponseStatus, hn as fetchPublicProxyImage, e as createError } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, eg as setResponseHeader, c as getRequestLocale, g as getQuery, hd as normalizeImageProxyUrl, e4 as getHeader, g7 as setResponseStatus, he as fetchPublicProxyImage, e as createError } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

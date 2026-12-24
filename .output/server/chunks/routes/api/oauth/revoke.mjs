@@ -1,6 +1,7 @@
-import { d as defineEventHandler, ge as applyMcpPublicCors, e as createError, r as readBody, gx as isMcpAccessTokenValue, gy as hashMcpAccessToken, b as db, ey as userTokens, gv as hashMcpOAuthSecret } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g4 as assertMcpEnabled, g5 as applyMcpPublicCors, e as createError, r as readBody, go as isMcpAccessTokenValue, gp as hashMcpAccessToken, b as db, ey as userTokens, gm as hashMcpOAuthSecret } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,11 +35,11 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
 const revoke = defineEventHandler(async (event) => {
+  await assertMcpEnabled();
   if (applyMcpPublicCors(event)) return null;
   if (event.method !== "POST") {
     throw createError({ statusCode: 405, statusMessage: "Method Not Allowed" });

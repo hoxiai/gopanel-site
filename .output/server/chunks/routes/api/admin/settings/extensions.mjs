@@ -1,6 +1,7 @@
 import { d as defineEventHandler, cC as extensionManifests, cD as readExtensionMigrationStatus, cE as readEnabledExtensionIds, e as createError, r as readBody, cF as migrateExtensionDatabase, s as setAuditMeta, cG as normalizeEnabledExtensionIds, b as db, y as settings, cH as ENABLED_EXTENSIONS_SETTING_KEY, ca as invalidatePublicSettingsCache } from '../../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

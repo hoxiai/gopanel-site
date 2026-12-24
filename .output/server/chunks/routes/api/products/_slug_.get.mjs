@@ -1,6 +1,7 @@
-import { hb as defineCachedEventHandler, f as getRouterParam, c as getRequestLocale, e as createError, b as db, q as products, e4 as getHeader, hh as isBotUserAgent, hj as sanitizePublicProduct } from '../../../nitro/nitro.mjs';
+import { h2 as defineCachedEventHandler, f as getRouterParam, c as getRequestLocale, e as createError, b as db, q as products, e4 as getHeader, h8 as isBotUserAgent, ha as sanitizePublicProduct } from '../../../nitro/nitro.mjs';
 import { createHash } from 'node:crypto';
 import { and, eq, ne, sql } from 'drizzle-orm';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

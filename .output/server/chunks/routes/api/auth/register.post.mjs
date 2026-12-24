@@ -1,6 +1,7 @@
-import { d as defineEventHandler, ft as validateLoginAuthorization, bt as requireTrustedRequestOrigin, c as getRequestLocale, eH as getExactRequestLocale, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, r as readBody, fD as mergePromoTracking, fE as capturePromoTracking, fF as readPromoTracking, eC as PASSWORD_MIN_LENGTH, eE as validateEmail, fb as validateUsername, fc as getUsernameErrorMessage, fG as isSmsAuthEnabled, dj as validateCnPhone, dk as getPhoneErrorMessage, b as db, x as users, eD as isUserStatusArchived, fH as verifySmsOtpCode, l as hashPassword, dq as isUniqueViolation, bu as ensurePromoMember, fI as bindInviteRelation, fJ as requestPromoAgentJoin, bf as emitEvent, fK as promoAgentRelations, $ as promoInviteRelations, b$ as promoMembers, fx as issueLoginSession, e_ as trackVisitorEvent, fy as ensureVisitorId, ey as userTokens, eI as EMAIL_VERIFY_TOKEN_NAME, bE as getLocalizedSettingValue, I as sendEmail, fL as ACCOUNT_ARCHIVED_CODE } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, fr as assertPublicRegistrationEnabled, fg as validateLoginAuthorization, bt as requireTrustedRequestOrigin, c as getRequestLocale, eH as getExactRequestLocale, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, r as readBody, fs as mergePromoTracking, ft as capturePromoTracking, fu as readPromoTracking, aU as consumeCaptchaTicket, eC as PASSWORD_MIN_LENGTH, eE as validateEmail, eZ as validateUsername, e_ as getUsernameErrorMessage, fv as isSmsAuthEnabled, dj as validateCnPhone, dk as getPhoneErrorMessage, b as db, x as users, eD as isUserStatusArchived, fw as verifySmsOtpCode, l as hashPassword, dq as isUniqueViolation, bu as ensurePromoMember, fx as bindInviteRelation, fy as requestPromoAgentJoin, bf as emitEvent, fz as promoAgentRelations, $ as promoInviteRelations, b$ as promoMembers, fk as issueLoginSession, fl as trackVisitorEvent, fm as ensureVisitorId, ey as userTokens, eI as EMAIL_VERIFY_TOKEN_NAME, bE as getLocalizedSettingValue, I as sendEmail, fA as ACCOUNT_ARCHIVED_CODE } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,11 +35,12 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
+const PASSWORD_MAX_LENGTH = 128;
 const register_post = defineEventHandler(async (event) => {
+  await assertPublicRegistrationEnabled();
   await validateLoginAuthorization(event);
   const siteUrl = requireTrustedRequestOrigin(event);
   const locale = getRequestLocale(event);
@@ -47,31 +49,61 @@ const register_post = defineEventHandler(async (event) => {
     tooManyRequests: "\u6CE8\u518C\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
     emailPasswordRequired: "\u90AE\u7BB1\u548C\u5BC6\u7801\u4E0D\u80FD\u4E3A\u7A7A",
     passwordTooShort: `\u5BC6\u7801\u957F\u5EA6\u4E0D\u80FD\u5C11\u4E8E ${PASSWORD_MIN_LENGTH} \u4F4D`,
+    passwordTooLong: `\u5BC6\u7801\u957F\u5EA6\u4E0D\u80FD\u8D85\u8FC7 ${PASSWORD_MAX_LENGTH} \u4F4D`,
     invalidEmail: "\u8BF7\u8F93\u5165\u6709\u6548\u7684\u7535\u5B50\u90AE\u7BB1\u5730\u5740",
     disposableEmail: "\u7CFB\u7EDF\u4E0D\u652F\u6301\u4E34\u65F6/\u4E00\u6B21\u6027\u90AE\u7BB1\u6CE8\u518C\uFF0C\u8BF7\u4F7F\u7528\u5E38\u7528\u90AE\u7BB1",
+    reservedEmail: "\u7CFB\u7EDF\u4E0D\u652F\u6301\u4F7F\u7528\u6D4B\u8BD5\u6216\u4FDD\u7559\u57DF\u540D\u90AE\u7BB1\u6CE8\u518C\uFF0C\u8BF7\u4F7F\u7528\u771F\u5B9E\u5E38\u7528\u90AE\u7BB1",
+    needCaptcha: "\u8BF7\u5148\u5B8C\u6210\u5B89\u5168\u9A8C\u8BC1",
+    captchaExpired: "\u5B89\u5168\u9A8C\u8BC1\u5DF2\u8FC7\u671F\u6216\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u9A8C\u8BC1",
     userExists: "\u8BE5\u90AE\u7BB1\u5DF2\u88AB\u6CE8\u518C"
   } : {
     tooManyRequests: "Too many registration attempts. Please try again later.",
     emailPasswordRequired: "Email and password are required",
     passwordTooShort: `Password must be at least ${PASSWORD_MIN_LENGTH} characters`,
+    passwordTooLong: `Password must be at most ${PASSWORD_MAX_LENGTH} characters`,
     invalidEmail: "Please enter a valid email address",
     disposableEmail: "Disposable email addresses are not supported. Please use a standard email.",
+    reservedEmail: "Test or reserved domain email addresses are not allowed. Please use a valid email address.",
+    needCaptcha: "Please complete the security verification",
+    captchaExpired: "Security verification expired or invalid, please retry",
     userExists: "User with this email already exists"
   };
   const clientIp = resolveClientIp(event);
-  const rateLimit = checkIpRateLimit(`register:${clientIp}`, { max: 10, windowMs: 15 * 60 * 1e3 });
-  if (!rateLimit.ok) {
+  const burstLimit = checkIpRateLimit(`register:burst:${clientIp}`, { max: 4, windowMs: 60 * 1e3 });
+  const windowLimit = checkIpRateLimit(`register:${clientIp}`, { max: 6, windowMs: 15 * 60 * 1e3 });
+  const dailyLimit = checkIpRateLimit(`register:daily:${clientIp}`, { max: 20, windowMs: 24 * 60 * 60 * 1e3 });
+  if (!burstLimit.ok || !windowLimit.ok || !dailyLimit.ok) {
     throw createError({
       statusCode: 429,
       message: messages.tooManyRequests
     });
   }
-  const body = await readBody(event);
-  const { email: rawEmail, password, nickname, username: rawUsername, phone: rawPhone, smsCode: rawSmsCode, inviteCode } = body;
+  const body = await readBody(event).catch(() => ({})) || {};
+  const { email: rawEmail, password, nickname, username: rawUsername, phone: rawPhone, smsCode: rawSmsCode, inviteCode, captchaTicket: rawCaptchaTicket } = body;
   const promoTracking = mergePromoTracking(
     readPromoTracking(event),
     await capturePromoTracking(event)
   );
+  const requireCaptcha = ["1", "true", "yes", "on"].includes(
+    String(process.env.APAY_REGISTER_REQUIRE_CAPTCHA || "").trim().toLowerCase()
+  );
+  const captchaTicket = typeof rawCaptchaTicket === "string" ? rawCaptchaTicket.trim() : "";
+  if (requireCaptcha || captchaTicket) {
+    if (!captchaTicket) {
+      throw createError({
+        statusCode: 403,
+        message: messages.needCaptcha,
+        data: { needCaptcha: true }
+      });
+    }
+    if (!consumeCaptchaTicket(captchaTicket, clientIp)) {
+      throw createError({
+        statusCode: 403,
+        message: messages.captchaExpired,
+        data: { needCaptcha: true }
+      });
+    }
+  }
   if (!rawEmail || !password) {
     throw createError({
       statusCode: 400,
@@ -84,15 +116,28 @@ const register_post = defineEventHandler(async (event) => {
       message: messages.passwordTooShort
     });
   }
+  if (password.length > PASSWORD_MAX_LENGTH) {
+    throw createError({
+      statusCode: 400,
+      message: messages.passwordTooLong
+    });
+  }
   const emailValidation = validateEmail(rawEmail);
   if (!emailValidation.valid) {
-    const errorMsg = emailValidation.errorKey === "email_disposable_rejected" ? messages.disposableEmail : messages.invalidEmail;
+    const errorMsg = emailValidation.errorKey === "email_disposable_rejected" ? messages.disposableEmail : emailValidation.errorKey === "email_reserved_domain_rejected" ? messages.reservedEmail : messages.invalidEmail;
     throw createError({
       statusCode: 400,
       message: errorMsg
     });
   }
   const email = emailValidation.normalizedEmail;
+  const emailRateLimit = checkIpRateLimit(`register:email:${email}`, { max: 3, windowMs: 15 * 60 * 1e3 });
+  if (!emailRateLimit.ok) {
+    throw createError({
+      statusCode: 429,
+      message: messages.tooManyRequests
+    });
+  }
   let normalizedUsername = null;
   if (rawUsername !== void 0 && rawUsername !== null && String(rawUsername).trim() !== "") {
     const usernameValidation = validateUsername(String(rawUsername));
@@ -179,6 +224,7 @@ const register_post = defineEventHandler(async (event) => {
     phoneVerifiedAt = /* @__PURE__ */ new Date();
   }
   const passwordHash = await hashPassword(password);
+  const sanitizedNickname = typeof nickname === "string" ? nickname.trim().slice(0, 64) : "";
   let newUser;
   try {
     newUser = await db.insert(users).values({
@@ -187,7 +233,7 @@ const register_post = defineEventHandler(async (event) => {
       phone: normalizedPhone,
       phoneVerifiedAt,
       passwordHash,
-      nickname: nickname || normalizedUsername || email.split("@")[0]
+      nickname: sanitizedNickname || normalizedUsername || email.split("@")[0]
     }).returning();
   } catch (insertErr) {
     if (isUniqueViolation(insertErr)) {

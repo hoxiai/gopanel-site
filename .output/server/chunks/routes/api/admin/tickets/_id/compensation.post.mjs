@@ -1,6 +1,7 @@
 import { d as defineEventHandler, f as getRouterParam, e as createError, b as db, v as tickets, r as readBody, dZ as usesExternalWallet, e4 as getHeader, e5 as creditExternalWalletCompensation, e6 as changeBalance, z as ticketMessages, e7 as resolveTicketStatusOnCompensation, G as notifications } from '../../../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

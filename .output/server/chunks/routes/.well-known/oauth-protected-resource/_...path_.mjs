@@ -1,6 +1,7 @@
-import { d as defineEventHandler, ge as applyMcpPublicCors, gf as resolveMcpServerOrigin, i2 as MCP_SUPPORTED_SCOPES } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g4 as assertMcpEnabled, g5 as applyMcpPublicCors, g6 as resolveMcpServerOrigin, hW as MCP_SUPPORTED_SCOPES } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,11 +35,11 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
-const ____path_ = defineEventHandler((event) => {
+const ____path_ = defineEventHandler(async (event) => {
+  await assertMcpEnabled();
   if (applyMcpPublicCors(event)) return null;
   const origin = resolveMcpServerOrigin(event);
   return {

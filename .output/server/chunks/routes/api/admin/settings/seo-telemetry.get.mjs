@@ -1,6 +1,7 @@
 import { d as defineEventHandler, g as getQuery, W as getRequestHost, cR as AI_CRAWLER_SIGNATURES, a as accessLogs, b as db, y as settings, a2 as logs, cV as detectAiCrawler, db as isGeoCorpusRequestPath, t as toIsoTimestamp, aj as isVisitorRollupEnabled, ak as resolveRollupSiteHost, T as getConfiguredTimezone, V as shiftZonedDay, dc as zonedDayStartUtc, dd as zonedDateKeysBetween, de as ensureRollupDays, df as loadRollupAggregates, dg as loadRollupPaidOverlay, dh as buildRollupGeoConversions, di as buildVisitorGeoConversions, ao as loadVisitorReport, ap as createRollupBackgroundScheduler } from '../../../../nitro/nitro.mjs';
 import { or, sql, and, gte, desc, eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

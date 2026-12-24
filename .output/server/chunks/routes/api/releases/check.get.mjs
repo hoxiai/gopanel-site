@@ -1,7 +1,8 @@
-import { d as defineEventHandler, g as getQuery, cf as normalizeAppKey, cg as normalizeReleaseChannel, ho as normalizeReleaseLang, hr as checkReleaseUpgrade, cq as getBundledReleasesForApp, gg as setResponseStatus, hs as buildTauriUpdateManifest } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, cf as normalizeAppKey, cg as normalizeReleaseChannel, hf as normalizeReleaseLang, hi as checkReleaseUpgrade, cq as getBundledReleasesForApp, g7 as setResponseStatus, hj as buildTauriUpdateManifest } from '../../../nitro/nitro.mjs';
 import appcastHandler from './appcast.xml.get.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -35,7 +36,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

@@ -1,4 +1,4 @@
-import { is as publicAssetsURL } from '../nitro/nitro.mjs';
+import { iL as publicAssetsURL } from '../nitro/nitro.mjs';
 
 const _imports_0 = publicAssetsURL("/themes/panel/icon.svg");
 

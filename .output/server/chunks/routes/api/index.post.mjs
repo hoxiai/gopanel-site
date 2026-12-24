@@ -1,6 +1,7 @@
-import { d as defineEventHandler, fY as getRequestIP, fZ as checkCommentRateLimit, e as createError, bm as getUserSession, r as readBody, b as db, ex as oauthAccounts, f_ as sanitizeComment, f$ as getRequestHeader, y as settings, K as comments, L as syncPostCommentCount, M as getCommentAvatarUrl } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, fN as getRequestIP, fO as checkCommentRateLimit, e as createError, bm as getUserSession, r as readBody, b as db, ex as oauthAccounts, fP as sanitizeComment, fQ as getRequestHeader, y as settings, K as comments, L as syncPostCommentCount, M as getCommentAvatarUrl } from '../../nitro/nitro.mjs';
 import { and, eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

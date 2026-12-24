@@ -1,6 +1,7 @@
 import { d as defineEventHandler, c as getRequestLocale, e as createError, r as readBody, n as normalizePermissions, j as canGrantPermissions, b as db, h as admins, l as hashPassword, s as setAuditMeta } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

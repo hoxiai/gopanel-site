@@ -1,6 +1,7 @@
-import { d as defineEventHandler, ge as applyMcpPublicCors, gf as resolveMcpServerOrigin, bm as getUserSession, gg as setResponseStatus, eg as setResponseHeader, f$ as getRequestHeader, e as createError, r as readBody, gh as getActiveThemeName, gi as dispatchMcpJsonRpcRequest, gj as buildMcpWwwAuthenticateHeader } from '../../nitro/nitro.mjs';
+import { d as defineEventHandler, g4 as assertMcpEnabled, g5 as applyMcpPublicCors, g6 as resolveMcpServerOrigin, bm as getUserSession, g7 as setResponseStatus, eg as setResponseHeader, fQ as getRequestHeader, e as createError, r as readBody, g8 as getActiveThemeName, g9 as dispatchMcpJsonRpcRequest, ga as buildMcpWwwAuthenticateHeader } from '../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,12 +35,12 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
 const index = defineEventHandler(async (event) => {
   var _a, _b, _c;
+  await assertMcpEnabled();
   if (applyMcpPublicCors(event)) return null;
   const origin = resolveMcpServerOrigin(event);
   const session = await getUserSession(event).catch(() => null);

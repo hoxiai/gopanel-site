@@ -1,4 +1,4 @@
-import { iC as isEqual } from '../nitro/nitro.mjs';
+import { im as isEqual } from '../nitro/nitro.mjs';
 
 function findValuesBetween(array, start, end) {
   const startIndex = array.findIndex((i) => isEqual(i, start));

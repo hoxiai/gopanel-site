@@ -1,8 +1,9 @@
-import { d as defineEventHandler, c as getRequestLocale, fB as requireUserSession, e as createError, r as readBody, b as db, ey as userTokens, ez as apiTokenScope, gp as normalizeMcpScopes, gs as MCP_DEFAULT_SCOPES, gD as generateMcpAccessToken, hS as API_TOKEN_PREFIX, hT as isSingleUseTokenName } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, fp as requireUserSession, e as createError, r as readBody, b as db, ey as userTokens, ez as apiTokenScope, hJ as isActiveThemeMcpDisabled, gg as normalizeMcpScopes, gj as MCP_DEFAULT_SCOPES, gu as generateMcpAccessToken, hK as API_TOKEN_PREFIX, hL as isSingleUseTokenName } from '../../../nitro/nitro.mjs';
 import crypto from 'crypto';
 import { z } from 'zod';
 import { count, and, eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
@@ -75,6 +75,12 @@ const index_post = defineEventHandler(async (event) => {
     });
   }
   const isMcpScoped = kind === "mcp" || Array.isArray(scopes) && scopes.length > 0;
+  if (isMcpScoped && await isActiveThemeMcpDisabled()) {
+    throw createError({
+      statusCode: 403,
+      message: locale === "zh" ? "\u5F53\u524D\u7AD9\u70B9\u672A\u542F\u7528 MCP \u670D\u52A1\uFF0C\u65E0\u6CD5\u521B\u5EFA MCP \u4EE4\u724C" : "MCP is disabled for this site; MCP tokens cannot be issued"
+    });
+  }
   const resolvedScopes = isMcpScoped ? normalizeMcpScopes(scopes).length > 0 ? normalizeMcpScopes(scopes) : [...MCP_DEFAULT_SCOPES] : null;
   const mcpGenerated = isMcpScoped ? generateMcpAccessToken() : null;
   const rawToken = mcpGenerated ? mcpGenerated.rawToken : `${API_TOKEN_PREFIX}${crypto.randomBytes(32).toString("base64url")}`;

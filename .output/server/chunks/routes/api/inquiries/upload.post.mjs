@@ -1,6 +1,7 @@
-import { d as defineEventHandler, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, bm as getUserSession, eX as getCookie, ei as uploadTicketAttachment } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, bm as getUserSession, g1 as assertGuestInquiryUploadAllowed, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, f6 as getCookie, ei as uploadTicketAttachment } from '../../../nitro/nitro.mjs';
 import crypto from 'node:crypto';
 import 'drizzle-orm';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,11 +35,16 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
 const upload_post = defineEventHandler(async (event) => {
+  const session = await getUserSession(event).catch(() => null);
+  const user = session == null ? void 0 : session.user;
+  const admin = session == null ? void 0 : session.admin;
+  const userId = (user == null ? void 0 : user.id) ? Number(user.id) : null;
+  const adminId = (admin == null ? void 0 : admin.id) ? Number(admin.id) : null;
+  await assertGuestInquiryUploadAllowed(Boolean(userId || adminId));
   const ip = resolveClientIp(event);
   const rate = checkIpRateLimit(`inquiries:upload:${ip}`, { max: 25, windowMs: 10 * 6e4 });
   if (!rate.ok) {
@@ -47,12 +53,9 @@ const upload_post = defineEventHandler(async (event) => {
       statusMessage: "\u56FE\u7247\u4E0A\u4F20\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"
     });
   }
-  const session = await getUserSession(event).catch(() => null);
-  const user = session == null ? void 0 : session.user;
-  const userId = (user == null ? void 0 : user.id) ? Number(user.id) : null;
   const visitorCookie = getCookie(event, "apay_vid") || "";
   const ipHash = crypto.createHash("sha1").update(String(ip || "anon")).digest("hex").slice(0, 10);
-  const owner = userId ? `user-${userId}` : `guest-${(visitorCookie || ipHash).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24)}`;
+  const owner = userId ? `user-${userId}` : adminId ? `admin-${adminId}` : `guest-${(visitorCookie || ipHash).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24)}`;
   const uploaded = await uploadTicketAttachment(event, owner);
   return {
     code: 200,

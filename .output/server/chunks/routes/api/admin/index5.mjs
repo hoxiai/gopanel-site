@@ -1,6 +1,7 @@
 import { d as defineEventHandler, b as db, y as settings, r as readBody, s as setAuditMeta, cI as EMAIL_VERIFY_POLICY_KEY, cJ as invalidateEmailVerifyPolicyCache, cK as SINGLE_WEB_SESSION_POLICY_KEY, cL as invalidateSingleWebSessionPolicyCache, ca as invalidatePublicSettingsCache, cM as runtimeExtensionSettingPrefixes, cN as runtimeThemeSettingPrefixes, cO as SMS_PROVIDER_CONFIG_KEY, cP as runtimeExtensionSettingKeys, cQ as runtimeThemeSettingKeys } from '../../../nitro/nitro.mjs';
 import { eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

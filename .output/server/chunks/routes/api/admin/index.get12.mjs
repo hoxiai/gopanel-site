@@ -1,6 +1,7 @@
 import { d as defineEventHandler, g as getQuery, ea as ticketHasUnreadMessages, u as parseTicketStatusFilter, v as tickets, x as users, b as db, w as ticketReadColumns, z as ticketMessages, A as normalizeTicketAttachments, B as ticketUnreadCounts, C as serializeTicketReadState, eb as createEmptyTicketStatusSummary } from '../../../nitro/nitro.mjs';
 import { eq, inArray, or, like, and, desc, count } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

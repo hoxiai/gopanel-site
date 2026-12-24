@@ -1,6 +1,7 @@
-import { d as defineEventHandler, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, f6 as createCaptchaChallengeToken, f7 as generateCaptchaBackgroundWithSlot, f8 as generateCaptchaPiece, f9 as PUZZLE_PATH, fa as CAPTCHA_BACKGROUNDS } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, eU as CAPTCHA_BACKGROUNDS, eV as createCaptchaChallengeToken, eW as generateCaptchaBackgroundWithSlot, eX as generateCaptchaPiece, eY as PUZZLE_PATH } from '../../../../nitro/nitro.mjs';
+import crypto from 'node:crypto';
 import 'drizzle-orm';
-import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
@@ -48,16 +48,17 @@ const get_get = defineEventHandler((event) => {
       message: "\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"
     });
   }
-  const targetX = Math.floor(Math.random() * (240 - 50 + 1)) + 50;
-  const targetY = Math.floor(Math.random() * (85 - 20 + 1)) + 20;
-  const bgIndex = Math.floor(Math.random() * CAPTCHA_BACKGROUNDS.length);
-  const nonce = Math.random().toString(36).slice(2, 10);
+  const targetX = crypto.randomInt(50, 241);
+  const targetY = crypto.randomInt(20, 86);
+  const bgIndex = crypto.randomInt(0, CAPTCHA_BACKGROUNDS.length);
+  const nonce = crypto.randomBytes(16).toString("hex");
   const token = createCaptchaChallengeToken({
     x: targetX,
     y: targetY,
     bgIndex,
     timestamp: Date.now(),
-    nonce
+    nonce,
+    ip
   });
   const bgWithSlot = generateCaptchaBackgroundWithSlot(targetX, targetY, bgIndex);
   const pieceImg = generateCaptchaPiece(targetX, targetY, bgIndex);

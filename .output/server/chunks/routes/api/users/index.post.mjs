@@ -1,6 +1,7 @@
-import { d as defineEventHandler, c as getRequestLocale, fB as requireUserSession, e as createError, aR as resolveClientIp, aS as checkIpRateLimit, r as readBody, hF as submitAccountDeletionRequest, aX as recordOperationFromEvent } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, c as getRequestLocale, fp as requireUserSession, e as createError, aR as resolveClientIp, aS as checkIpRateLimit, r as readBody, hw as submitAccountDeletionRequest, aX as recordOperationFromEvent } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

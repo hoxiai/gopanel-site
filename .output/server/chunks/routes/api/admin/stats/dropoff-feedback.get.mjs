@@ -1,6 +1,7 @@
 import { d as defineEventHandler, g as getQuery, T as getConfiguredTimezone, aG as parseStatsRange, b as db, a8 as visitorEvents, dF as FUNNEL_FRICTION_EVENT, dG as DROPOFF_FEEDBACK_EVENT, a2 as logs, dH as FUNNEL_FRICTION_ALERT_LOG_SOURCE, dI as buildDropoffFeedbackReport, t as toIsoTimestamp } from '../../../../nitro/nitro.mjs';
 import { and, inArray, gte, lt, desc, eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

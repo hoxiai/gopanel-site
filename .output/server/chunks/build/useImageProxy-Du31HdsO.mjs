@@ -1,4 +1,4 @@
-import { jn as isPrivateImageProxyTarget, jo as themeImageProxyDirectHostIncludes } from '../nitro/nitro.mjs';
+import { ik as isPrivateImageProxyTarget, il as themeImageProxyDirectHostIncludes } from '../nitro/nitro.mjs';
 
 const PROXY_ENDPOINT = "/api/proxy/image";
 const PROXIED_IMAGE_HOSTS = [

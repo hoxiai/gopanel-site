@@ -1,6 +1,7 @@
-import { d as defineEventHandler, g as getQuery, fi as sendLocalizedRedirect, b as db, ey as userTokens, eI as EMAIL_VERIFY_TOKEN_NAME, x as users, Q as orders, bm as getUserSession, fW as setUserSession, fX as normalizeRawLocale, eH as getExactRequestLocale, bf as emitEvent, aR as resolveClientIp } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g as getQuery, f4 as sendLocalizedRedirect, b as db, ey as userTokens, eI as EMAIL_VERIFY_TOKEN_NAME, x as users, Q as orders, bm as getUserSession, fL as setUserSession, fM as normalizeRawLocale, eH as getExactRequestLocale, bf as emitEvent, aR as resolveClientIp } from '../../../nitro/nitro.mjs';
 import { eq, and, isNull } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

@@ -1,6 +1,7 @@
-import { d as defineEventHandler, ge as applyMcpPublicCors, e as createError, aR as resolveClientIp, aS as checkIpRateLimit, r as readBody, gw as registerDynamicMcpClient, gg as setResponseStatus } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g4 as assertMcpEnabled, g5 as applyMcpPublicCors, e as createError, aR as resolveClientIp, aS as checkIpRateLimit, r as readBody, gn as registerDynamicMcpClient, g7 as setResponseStatus } from '../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,11 +35,11 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
 const register = defineEventHandler(async (event) => {
+  await assertMcpEnabled();
   if (applyMcpPublicCors(event)) return null;
   if (event.method !== "POST") {
     throw createError({ statusCode: 405, statusMessage: "Method Not Allowed" });

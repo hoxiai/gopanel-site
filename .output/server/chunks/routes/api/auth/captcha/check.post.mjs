@@ -1,6 +1,7 @@
-import { d as defineEventHandler, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, r as readBody, f4 as verifyCaptchaChallengeToken, f5 as issueCaptchaTicket } from '../../../../nitro/nitro.mjs';
+import { d as defineEventHandler, aR as resolveClientIp, aS as checkIpRateLimit, e as createError, r as readBody, eS as verifyCaptchaChallengeToken, eT as issueCaptchaTicket } from '../../../../nitro/nitro.mjs';
 import 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
@@ -49,9 +49,9 @@ const check_post = defineEventHandler(async (event) => {
       message: "\u9A8C\u8BC1\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5"
     });
   }
-  const body = await readBody(event);
+  const body = await readBody(event).catch(() => ({}));
   const { token, moveX } = body || {};
-  if (!token || typeof moveX !== "number") {
+  if (typeof token !== "string" || !token.trim() || typeof moveX !== "number" || !Number.isFinite(moveX) || moveX < 0 || moveX > 330) {
     throw createError({
       statusCode: 400,
       message: "\u7F3A\u5C11\u9A8C\u8BC1\u53C2\u6570"
@@ -64,8 +64,14 @@ const check_post = defineEventHandler(async (event) => {
       message: "\u9A8C\u8BC1\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u5237\u65B0\u91CD\u8BD5"
     });
   }
+  if (challenge.ip && challenge.ip !== ip) {
+    throw createError({
+      statusCode: 400,
+      message: "\u9A8C\u8BC1\u73AF\u5883\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u91CD\u8BD5"
+    });
+  }
   const diff = Math.abs(moveX - challenge.x);
-  if (diff > TOLERANCE_PX) {
+  if (!(diff <= TOLERANCE_PX)) {
     throw createError({
       statusCode: 400,
       message: "\u6ED1\u5757\u672A\u5BF9\u9F50\uFF0C\u8BF7\u91CD\u8BD5"

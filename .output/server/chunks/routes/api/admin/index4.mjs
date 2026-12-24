@@ -1,6 +1,7 @@
 import { d as defineEventHandler, g as getQuery, q as products, b as db, p as cards, X as subscriptions, r as readBody, e as createError, c as getRequestLocale, b_ as normalizeProductLocalePrices, bS as notifyIndexNowEntityChange, bT as notifyBaiduEntityChange } from '../../../nitro/nitro.mjs';
 import { or, like, sql, and, eq, count, desc } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

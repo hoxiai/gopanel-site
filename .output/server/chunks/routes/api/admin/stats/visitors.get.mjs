@@ -1,6 +1,7 @@
 import { d as defineEventHandler, c as getRequestLocale, g as getQuery, T as getConfiguredTimezone, aG as parseStatsRange, dJ as clampStatsPage, dK as clampStatsPageSize, e as createError, W as getRequestHost, aj as isVisitorRollupEnabled, ak as resolveRollupSiteHost, al as ensureRollupRange, dW as loadRollupVisitorList, ao as loadVisitorReport, dX as isVisitorRowVerifiedInRange, dY as matchesVisitorReportRow, b as db, x as users, dP as visitorSourceLabel, dN as formatSourceBrand, ap as createRollupBackgroundScheduler } from '../../../../nitro/nitro.mjs';
 import { inArray } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

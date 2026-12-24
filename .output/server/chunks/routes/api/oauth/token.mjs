@@ -1,6 +1,7 @@
-import { d as defineEventHandler, ge as applyMcpPublicCors, aR as resolveClientIp, aS as checkIpRateLimit, r as readBody, gz as verifyMcpAuthorizationCodeEnvelope, gA as verifyPkceS256, b as db, ey as userTokens, eJ as MCP_OAUTH_CODE_TOKEN_NAME, gB as isValidPkceCodeVerifier, gC as computePkceS256Challenge, gv as hashMcpOAuthSecret, x as users, gp as normalizeMcpScopes, gs as MCP_DEFAULT_SCOPES, gD as generateMcpAccessToken, gE as generateMcpRefreshToken, eK as MCP_OAUTH_REFRESH_TOKEN_NAME, gf as resolveMcpServerOrigin, gF as setResponseHeaders, gG as MCP_ACCESS_TOKEN_TTL_SECONDS, gH as MCP_REFRESH_TOKEN_TTL_MS, gg as setResponseStatus, gh as getActiveThemeName, gI as themeEventLoaders } from '../../../nitro/nitro.mjs';
+import { d as defineEventHandler, g4 as assertMcpEnabled, g5 as applyMcpPublicCors, aR as resolveClientIp, aS as checkIpRateLimit, r as readBody, gq as verifyMcpAuthorizationCodeEnvelope, gr as verifyPkceS256, b as db, ey as userTokens, eJ as MCP_OAUTH_CODE_TOKEN_NAME, gs as isValidPkceCodeVerifier, gt as computePkceS256Challenge, gm as hashMcpOAuthSecret, x as users, gg as normalizeMcpScopes, gj as MCP_DEFAULT_SCOPES, gu as generateMcpAccessToken, gv as generateMcpRefreshToken, eK as MCP_OAUTH_REFRESH_TOKEN_NAME, g6 as resolveMcpServerOrigin, gw as setResponseHeaders, gx as MCP_ACCESS_TOKEN_TTL_SECONDS, gy as MCP_REFRESH_TOKEN_TTL_MS, g7 as setResponseStatus, g8 as getActiveThemeName, gz as themeEventLoaders } from '../../../nitro/nitro.mjs';
 import { and, eq } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 
@@ -100,6 +100,7 @@ function oauthError(event, statusCode, error, description) {
 }
 const token = defineEventHandler(async (event) => {
   var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+  await assertMcpEnabled();
   if (applyMcpPublicCors(event)) return null;
   if (event.method !== "POST") {
     return oauthError(event, 405, "invalid_request", "Method must be POST");

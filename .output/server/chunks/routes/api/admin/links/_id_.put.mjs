@@ -1,6 +1,7 @@
 import { d as defineEventHandler, c as getRequestLocale, f as getRouterParam, e as createError, b as db, aE as shortLinks, r as readBody, aK as normalizeShortLinkSlug, aL as isValidShortLinkSlug, aM as validateShortLinkTargetUrl, aN as normalizeShortLinkRedirectCode, aO as normalizeShortLinkReferrerPolicy, T as getConfiguredTimezone, aP as parseDateTimeInTimezone, aF as invalidateShortLinkCache, s as setAuditMeta, aJ as serializeShortLink } from '../../../../nitro/nitro.mjs';
 import { eq, and, ne } from 'drizzle-orm';
 import 'node:crypto';
+import 'node:zlib';
 import '@adonisjs/hash';
 import '@adonisjs/hash/drivers/scrypt';
 import 'node:http2';
@@ -34,7 +35,6 @@ import 'consola';
 import 'node:child_process';
 import 'process';
 import 'buffer';
-import 'node:zlib';
 import 'node:dns/promises';
 import 'node:net';
 

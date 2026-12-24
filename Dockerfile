@@ -1,23 +1,32 @@
-FROM node:20-alpine
+ARG NODE_IMAGE=node:22-alpine
 
-RUN apk add --no-cache zip
+FROM ${NODE_IMAGE} AS builder
 
-# 2. 设置容器内的工作目录
 WORKDIR /var/www/apay
 
 COPY package*.json ./
-
 RUN npm install
 
 COPY . .
 
-RUN npm install entities
-RUN npm install libsql
-RUN npm install parse5
 ARG DB_DIALECT=sqlite
-RUN if [ "$DB_DIALECT" = "postgresql" ]; then npm run build-pg; else npm run build; fi
+ARG APAY_PRUNE_DB_DRIVERS=1
+RUN if [ "$DB_DIALECT" = "postgresql" ]; then APAY_PRUNE_DB_DRIVERS="$APAY_PRUNE_DB_DRIVERS" npm run build-pg; else APAY_PRUNE_DB_DRIVERS="$APAY_PRUNE_DB_DRIVERS" DB_DIALECT="$DB_DIALECT" npm run build; fi \
+  && find .output/server -name '*.map' -delete \
+  && find .output/public -name '.DS_Store*' -delete \
+  && mkdir -p payments resource
 
+FROM ${NODE_IMAGE} AS runner
 
+RUN apk add --no-cache zip
+
+WORKDIR /var/www/apay
+
+COPY --from=builder /var/www/apay/.output ./.output
+COPY --from=builder /var/www/apay/payments ./payments
+COPY --from=builder /var/www/apay/resource ./resource
+
+ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 

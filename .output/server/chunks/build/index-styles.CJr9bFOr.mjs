@@ -1,0 +1,2 @@
+const a="@keyframes apayFadeIn-ba38ec43{0%{opacity:0}to{opacity:1}}@keyframes apaySlideUp-ba38ec43{0%{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}.apay-reveal-fade[data-v-ba38ec43]{animation:apayFadeIn-ba38ec43 .45s ease-out both}.apay-reveal-up[data-v-ba38ec43]{animation:apaySlideUp-ba38ec43 .5s ease-out both}@media(prefers-reduced-motion:reduce){.apay-reveal-fade[data-v-ba38ec43],.apay-reveal-up[data-v-ba38ec43]{animation:none}}",e=[a];export{e as default};
+//# sourceMappingURL=index-styles.CJr9bFOr.mjs.map

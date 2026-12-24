@@ -1,18 +1,2 @@
-import { ssrRenderSlot } from 'vue/server-renderer';
-import { useSSRContext } from 'vue';
-import { _ as _export_sfc } from './_plugin-vue_export-helper-1tPrXgE0.mjs';
-
-const _sfc_main = {};
-function _sfc_ssrRender(_ctx, _push, _parent, _attrs) {
-  ssrRenderSlot(_ctx.$slots, "default", {}, null, _push, _parent);
-}
-const _sfc_setup = _sfc_main.setup;
-_sfc_main.setup = (props, ctx) => {
-  const ssrContext = useSSRContext();
-  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("layouts/empty.vue");
-  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
-};
-const empty = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
-
-export { empty as default };
+var u=Object.defineProperty;var r=(s,t)=>u(s,"name",{value:t,configurable:!0});import{ssrRenderSlot as m}from"vue/server-renderer";import{useSSRContext as d}from"vue";import{_ as f}from"./_plugin-vue_export-helper-1tPrXgE0.mjs";const o={};function p(s,t,e,c){m(s.$slots,"default",{},null,t,e)}r(p,"_sfc_ssrRender");const n=o.setup;o.setup=(s,t)=>{const e=d();return(e.modules||(e.modules=new Set)).add("layouts/empty.vue"),n?n(s,t):void 0};const _=f(o,[["ssrRender",p]]);export{_ as default};
 //# sourceMappingURL=empty-BhTvtcyS.mjs.map

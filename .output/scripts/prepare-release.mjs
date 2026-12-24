@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, readFile, writeFile, stat, lstat, realpath, symlink, rename, unlink, rm, rmdir } from 'node:fs/promises'
+import { cp, link, mkdir, readdir, readFile, writeFile, stat, lstat, realpath, symlink, rename, unlink, rm, rmdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
@@ -27,6 +27,22 @@ const files = async (directory, prefix = '') => {
   return result
 }
 
+const stageResourceDir = async (sourceDir, targetDir) => {
+  await mkdir(targetDir, { recursive: true })
+  for (const relative of await files(sourceDir)) {
+    const src = path.join(sourceDir, relative)
+    const dst = path.join(targetDir, relative)
+    await mkdir(path.dirname(dst), { recursive: true })
+    try {
+      // Hardlink large immutable runtime files (e.g. 60 MB GeoLite2-City.mmdb) to avoid
+      // duplicating disk usage across release directories; fall back to copy across filesystems.
+      await link(src, dst)
+    } catch {
+      await cp(src, dst)
+    }
+  }
+}
+
 /** Stage an immutable artifact; never overwrites an existing release or state. */
 export async function prepareRelease(options) {
   const artifact = await realpath(options.artifact)
@@ -47,7 +63,15 @@ export async function prepareRelease(options) {
     await cp(path.join(artifact, '.output'), path.join(release, '.output'), { recursive: true })
     // Runtime resources are artifact-owned; live uploads and SQLite/blob state
     // are linked separately. No source checkout, .git or secrets are copied.
-    for (const name of ['resource', 'payments', 'release.json']) {
+    if (options.resourceDir) {
+      const target = await canonicalPath(path.resolve(options.resourceDir))
+      if (target === release || target.startsWith(`${release}${path.sep}`)) throw new Error('Shared state must live outside the release')
+      await mkdir(target, { recursive: true })
+      await symlink(await realpath(target), path.join(release, 'resource'), 'dir')
+    } else if (await exists(path.join(artifact, 'resource'))) {
+      await stageResourceDir(path.join(artifact, 'resource'), path.join(release, 'resource'))
+    }
+    for (const name of ['payments', 'release.json']) {
       if (await exists(path.join(artifact, name))) {
         await cp(path.join(artifact, name), path.join(release, name), { recursive: true })
       }
@@ -176,7 +200,7 @@ async function cli() {
   const restart = delimiter < 0 ? [] : argv.splice(delimiter + 1)
   if (delimiter >= 0) argv.pop()
   const values = {}
-  const names = new Set(['artifact', 'release', 'previous', 'data-dir', 'uploads-dir', 'env-file', 'retain-days', 'current', 'health-url', 'health-timeout'])
+  const names = new Set(['artifact', 'release', 'previous', 'data-dir', 'uploads-dir', 'resource-dir', 'env-file', 'retain-days', 'current', 'health-url', 'health-timeout'])
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i].replace(/^--/, '')
     if (!argv[i].startsWith('--') || !names.has(key) || key in values || !argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error(`Invalid option: ${argv[i]}`)
@@ -188,7 +212,7 @@ async function cli() {
     const release = await prepareRelease({
       artifact: values.artifact, release: values.release,
       previous: values.previous || values.current,
-      dataDir: values['data-dir'], uploadsDir: values['uploads-dir'], envFile: values['env-file'],
+      dataDir: values['data-dir'], uploadsDir: values['uploads-dir'], resourceDir: values['resource-dir'], envFile: values['env-file'],
       retainDays: values['retain-days'],
     })
     if (values.current) await activateUnlocked({ release, current: values.current, restart, healthUrl: values['health-url'], healthTimeout: values['health-timeout'] })

@@ -1,1 +1,0 @@
-import{n as a}from"./Dyph2Zq3.js";import{d as o,as as s}from"./DShCgrGC.js";const _=o({__name:"topups",async setup(r){let t,e;return[t,e]=s(()=>a("/admin/orders?tab=topups",{replace:!0})),await t,e(),()=>{}}});export{_ as default};

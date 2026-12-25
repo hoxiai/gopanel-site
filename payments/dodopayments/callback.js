@@ -30,7 +30,7 @@ if (!finalOrderId) {
 const apiKey = config.apiKey || config.api_key || "";
 let isSignValid = false;
 let status = "pending";
-let amount = 0;
+let amount;
 
 try {
   // To ensure the webhook isn't spoofed, we verify it by fetching the payment details directly from Dodo Payments.
@@ -82,16 +82,7 @@ try {
       throw new Error(`Failed to verify Dodo Payment record: ${verifyData.message || verifyData.detail}`);
     }
   } else {
-     // No TradeNo or API Key to verify with. Fallback to trusting the webhook payload (Less Secure).
-     // Useful for local testing if Dodo sends valid events.
-     if (customOrderId === finalOrderId) {
-       isSignValid = true;
-       if (eventType === "payment.succeeded" || eventType === "subscription.created") {
-         status = "paid";
-       }
-     } else {
-       throw new Error("Cannot verify payload authenticity without API key or matching metadata");
-     }
+    throw new Error("Missing Dodo Payments tradeNo or apiKey; refusing unverified webhook.");
   }
 
 } catch (e) {

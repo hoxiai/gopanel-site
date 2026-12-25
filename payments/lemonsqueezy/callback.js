@@ -31,7 +31,7 @@ if (!finalOrderId) {
 const apiKey = config.apiKey || config.api_key || "";
 let isSignValid = false;
 let status = "pending";
-let amount = 0;
+let amount;
 
 try {
   // If this is a webhook push, it comes with an X-Signature header.
@@ -63,46 +63,39 @@ try {
 
     const verifyData = await verifyRes.json();
     
-    // We consider the payload valid if we can retrieve matching data from LS Server
+    // Verify both API lookup success and order ownership via server-side custom_data when present
     if (verifyRes.ok && verifyData.data) {
+      const verifyAttrs = verifyData.data.attributes || {};
+      const verifiedOrderId = verifyData.meta?.custom_data?.order_id
+        || verifyAttrs.first_order_item?.custom_data?.order_id
+        || customData.order_id;
+      if (verifiedOrderId && String(verifiedOrderId) !== String(finalOrderId)) {
+        throw new Error(`Order ID mismatch. System: ${finalOrderId}, Lemon Squeezy: ${verifiedOrderId}`);
+      }
       isSignValid = true;
-      const verifyAttrs = verifyData.data.attributes;
-      
+
       if (eventName.includes("subscription") || verifyData.data.type === "subscriptions") {
         if (verifyAttrs.status === "active" || verifyAttrs.status === "past_due") {
           status = "paid";
         } else if (verifyAttrs.status === "expired" || verifyAttrs.status === "cancelled") {
-          status = "failed"; // or you could map to a specific cancelled state
+          status = "failed";
         }
       } else {
         if (verifyAttrs.status === "paid") {
           status = "paid";
-          amount = verifyAttrs.total_formatted || verifyAttrs.total;
+          // Lemon Squeezy `total` is integer cents; never pass formatted currency strings like "$10.00"
+          if (verifyAttrs.total !== undefined && verifyAttrs.total !== null && Number.isFinite(Number(verifyAttrs.total))) {
+            amount = Number(verifyAttrs.total) / 100;
+          }
         } else if (verifyAttrs.status === "refunded") {
-          status = "failed";
+          status = "refunded";
         }
       }
     } else {
-      // If we couldn't verify, we might just trust the payload if it's a known event structure
-      // (Not recommended for high value items, but okay for sandbox/testing)
-      if (eventName === "order_created" || eventName === "subscription_payment_success") {
-         isSignValid = true;
-         status = "paid";
-      } else {
-         throw new Error(`Failed to verify Lemon Squeezy record: ${verifyData.errors?.[0]?.title}`);
-      }
+      throw new Error(`Failed to verify Lemon Squeezy record: ${verifyData.errors?.[0]?.title || verifyRes.status}`);
     }
   } else {
-     // No TradeNo or API Key, try to rely on webhook payload directly
-     // Ensure passthrough (custom_data.order_id) matches
-     if (customData.order_id === finalOrderId) {
-       isSignValid = true;
-       if (meta.event_name === "order_created" || meta.event_name === "subscription_payment_success") {
-         status = "paid";
-       }
-     } else {
-       throw new Error("Cannot verify payload authenticity");
-     }
+    throw new Error("Missing Lemon Squeezy tradeNo or apiKey; refusing unverified webhook.");
   }
 
 } catch (e) {

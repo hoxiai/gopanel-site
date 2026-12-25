@@ -29,36 +29,38 @@ if (!orderId) {
 }
 
 // 2. Stripe Webhook 签名验证机制 (极其严谨)
-const endpointSecret = config.webhookSecret || "YOUR_STRIPE_WEBHOOK_SECRET";
+const endpointSecret = String(config.webhookSecret || "").trim();
 const stripeSignature = headers['stripe-signature'];
 
 let isSignValid = false;
 
 // 验证 Stripe 的签名规则：
-// 1. 解析头部 `t=timestamp,v1=signature`
+// 1. 解析头部 `t=timestamp,v1=signature`（兼容轮换密钥时的多个 v1=）
 // 2. 拼接 `timestamp.rawBody`
 // 3. 用 webhook_secret 进行 HMAC-SHA256 计算
 if (stripeSignature && endpointSecret && payload.rawBody) {
   try {
-    const sigParts = stripeSignature.split(',').reduce((acc, part) => {
-      const [key, value] = part.split('=');
-      acc[key] = value;
-      return acc;
-    }, {});
+    let timestamp = "";
+    const v1Signatures = [];
+    for (const part of String(stripeSignature).split(',')) {
+      const eqIdx = part.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const key = part.slice(0, eqIdx).trim();
+      const value = part.slice(eqIdx + 1).trim();
+      if (key === 't' && !timestamp) timestamp = value;
+      else if (key === 'v1' && value) v1Signatures.push(value);
+    }
 
-    const timestamp = sigParts['t'];
-    const v1Signature = sigParts['v1'];
-
-    if (timestamp && v1Signature) {
+    if (timestamp && v1Signatures.length > 0) {
       const signedPayload = `${timestamp}.${payload.rawBody}`;
       const hmac = crypto.createHmac('sha256', endpointSecret);
       const calculatedSig = hmac.update(signedPayload).digest('hex');
 
-      if (calculatedSig === v1Signature) {
+      if (v1Signatures.includes(calculatedSig)) {
         // 如果系统时间差距过大（超过5分钟），也可能遭受重放攻击，严格来说需要校验 timestamp
         const tolerance = 5 * 60; // 5 mins
         const currentTimestamp = Math.floor(Date.now() / 1000);
-        if (Math.abs(currentTimestamp - parseInt(timestamp)) <= tolerance) {
+        if (Math.abs(currentTimestamp - parseInt(timestamp, 10)) <= tolerance) {
           isSignValid = true;
         } else {
           console.error("Stripe webhook timestamp is outside tolerance");
@@ -75,10 +77,9 @@ if (stripeSignature && endpointSecret && payload.rawBody) {
 // 3. 降级方案：主动查询 (如果验签失败，直接拿着 sessionId 去官方 API 查状态)
 let gatewayData = dataObject;
 
-if (!isSignValid && dataObject.id) {
+const secretKey = String(config.secretKey || "").trim();
+if (!isSignValid && dataObject.id && secretKey) {
   try {
-    const secretKey = config.secretKey || "YOUR_STRIPE_SECRET_KEY";
-    
     // Stripe REST API 使用 Basic Auth，用户名是 Secret Key，密码为空
     const authString = Buffer.from(`${secretKey}:`).toString('base64');
     
@@ -127,8 +128,16 @@ if (gatewayData.payment_status === "paid") {
   status = "failed";
 }
 
-// 金额单位转换 (Stripe 是按最小单位如美分计费的，所以要除以 100)
-const amountPaid = gatewayData.amount_total ? (gatewayData.amount_total / 100) : 0;
+// 金额单位转换 (零小数币种按原值，其余按最小单位除以 100)
+const ZERO_DECIMAL_CURRENCIES = new Set([
+  "bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga",
+  "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf",
+]);
+const stripeCurrency = String(gatewayData.currency || payload.order?.currency || "").toLowerCase();
+const divisor = ZERO_DECIMAL_CURRENCIES.has(stripeCurrency) ? 1 : 100;
+const amountPaid = gatewayData.amount_total !== undefined && gatewayData.amount_total !== null
+  ? (Number(gatewayData.amount_total) / divisor)
+  : 0;
 
 // 5. 返回标准结果供主系统履约
 return {

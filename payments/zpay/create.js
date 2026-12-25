@@ -131,7 +131,8 @@ try {
     return {
       ok: true,
       paymentUrl,
-      tradeNo: outTradeNo,
+      // Page-redirect mode does not receive a Z-Pay gateway trade_no until callback;
+      // leave tradeNo undefined so query.js falls back to out_trade_no = order.id.
       responseBody: {
         mode,
         device,

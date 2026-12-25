@@ -1,1 +1,0 @@
-import{n as a}from"./Dyph2Zq3.js";import{d as s,as as n,a3 as r,L as o}from"./DShCgrGC.js";const l=s({__name:"releases",async setup(_){let e,t;return[e,t]=n(()=>a("/admin/settings/releases",{replace:!0})),await e,t(),(c,i)=>(r(),o("div"))}});export{l as default};

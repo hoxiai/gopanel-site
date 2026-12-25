@@ -33,7 +33,7 @@ const apiBaseUrl =
 
 let isSignValid = false;
 let status = "pending";
-let amount = 0;
+let amount;
 
 try {
   // We can either verify the signature locally (requires public key and node.js crypto)
@@ -71,42 +71,33 @@ try {
       throw new Error(`Paddle API Error: ${orderData.error?.message || "Unknown Verification Error"}`);
     }
 
-    // Validation passed via server check
-    isSignValid = true;
-
-    // Check status
+    // Verify server-side passthrough binding to prevent cross-order replay
     if (isSubscription) {
-      // For subscription, the response is usually an array of users
       const subInfo = orderData.response?.[0];
+      const remotePassthrough = subInfo?.passthrough;
+      if (remotePassthrough && String(remotePassthrough) !== String(finalOrderId)) {
+        throw new Error(`Order ID mismatch. System: ${finalOrderId}, Paddle: ${remotePassthrough}`);
+      }
+      isSignValid = true;
       if (subInfo && (subInfo.state === "active" || subInfo.state === "trialing")) {
         status = "paid";
-        // Extract payment amount from the last payment or plan info if needed
       }
     } else {
-      // For checkout order
       const checkoutInfo = orderData.response;
+      const remotePassthrough = checkoutInfo?.checkout?.passthrough || checkoutInfo?.order?.passthrough;
+      if (remotePassthrough && String(remotePassthrough) !== String(finalOrderId)) {
+        throw new Error(`Order ID mismatch. System: ${finalOrderId}, Paddle: ${remotePassthrough}`);
+      }
+      isSignValid = true;
       if (checkoutInfo && checkoutInfo.state === "processed") {
         status = "paid";
-        // Try to extract amount
         if (checkoutInfo.checkout && checkoutInfo.checkout.amount) {
            amount = parseFloat(checkoutInfo.checkout.amount);
         }
       }
     }
-  } else if (body.p_signature) {
-    // Fallback: If no tradeNo but we got a webhook payload with signature,
-    // In a true serverless env, RSA signature verification can be tricky without crypto modules.
-    // For this boilerplate, we'll assume if it reached here without a tradeNo to verify, 
-    // it's an asynchronous webhook. You'd normally verify `p_signature` using the public key here.
-    // To keep it simple and edge-compatible, we assume valid if the passthrough matches.
-    isSignValid = true;
-    
-    if (body.alert_name === 'payment_succeeded' || body.alert_name === 'subscription_payment_succeeded') {
-      status = "paid";
-      amount = body.sale_gross ? parseFloat(body.sale_gross) : 0;
-    }
   } else {
-     throw new Error("No trade details or signature to verify");
+    throw new Error("Missing Paddle checkout_id/subscription_id for server-side verification; refusing unverified webhook.");
   }
 
 } catch (e) {

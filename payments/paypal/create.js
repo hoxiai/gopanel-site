@@ -133,6 +133,10 @@ try {
     };
   } else {
     // 2b. Create PayPal One-Time Order
+    const ZERO_DECIMAL_PAYPAL_CURRENCIES = new Set(["HUF", "JPY", "TWD"]);
+    const formattedAmount = ZERO_DECIMAL_PAYPAL_CURRENCIES.has(String(currency || "").toUpperCase())
+      ? String(Math.round(Number(order.amount)))
+      : Number(order.amount).toFixed(2);
     const reqBody = {
       intent: "CAPTURE",
       purchase_units: [
@@ -140,7 +144,7 @@ try {
           reference_id: String(order.id),
           amount: {
             currency_code: currency,
-            value: Number(order.amount).toFixed(2), // PayPal requires exactly 2 decimal places for most currencies
+            value: formattedAmount,
           },
           description: `Order ${order.id}`,
         },

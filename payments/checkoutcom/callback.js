@@ -66,11 +66,14 @@ try {
         // Ensure the payment belongs to this order
         if (verifyData.reference === clientReferenceId || verifyData.metadata?.order_id === clientReferenceId) {
           isSignValid = true;
-          // Overwrite body type with the verified status
+          // Overwrite body type strictly from verified gateway status;
+          // never keep attacker-supplied body.type for unpaid/pending payments.
           if (verifyData.status === "Captured" || verifyData.status === "Authorized") {
              body.type = "payment_captured";
           } else if (verifyData.status === "Declined" || verifyData.status === "Canceled") {
              body.type = "payment_declined";
+          } else {
+             body.type = "payment_pending";
           }
           if (verifyData.amount) {
             amount = verifyData.amount / 100;

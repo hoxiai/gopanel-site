@@ -1,1 +1,0 @@
-import{n as e}from"./Dyph2Zq3.js";import{d as a,as as n}from"./DShCgrGC.js";const p=a({__name:"subscriptions",async setup(o){let t,s;return[t,s]=n(()=>e("/admin/products?tab=subscriptions",{replace:!0})),await t,s(),()=>{}}});export{p as default};

@@ -42,7 +42,13 @@ if (!isSignValid && apiKey) {
       headers: { "x-api-key": apiKey },
     });
     const checkData = await checkRes.json();
-    if (checkRes.ok && String(checkData.payment_id) === String(paymentId)) {
+    const verifiedOrderId = String(checkData.order_id || checkData.order_description || "");
+    if (
+      checkRes.ok
+      && String(checkData.payment_id) === String(paymentId)
+      && verifiedOrderId
+      && verifiedOrderId === String(orderId)
+    ) {
       gatewayData = checkData;
       isSignValid = true;
     }

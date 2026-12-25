@@ -89,17 +89,15 @@ try {
           ) {
              isSignValid = true;
              
-             // Rewrite body name (event) based on current status
-             // Intents return status: REQUIRES_PAYMENT, REQUIRES_CUSTOMER_ACTION, SUCCEEDED, FAILED, CANCELLED
-             // Payment Links return status: ACTIVE, INACTIVE, COMPLETED
+             // Rewrite body name (event) strictly from the verified gateway status;
+             // never retain an attacker-supplied event name for unpaid/pending intents.
              if (verifyData.status === "SUCCEEDED" || verifyData.status === "COMPLETED") {
                body.name = "payment_intent.succeeded";
+               amount = verifyData.amount || 0;
              } else if (verifyData.status === "FAILED" || verifyData.status === "CANCELLED") {
                body.name = "payment_intent.failed";
-             }
-             
-             if (verifyData.status === "SUCCEEDED" || verifyData.status === "COMPLETED") {
-               amount = verifyData.amount || 0;
+             } else {
+               body.name = "payment_intent.pending";
              }
           }
         }

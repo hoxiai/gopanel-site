@@ -7,8 +7,9 @@ const body = payload.body || {};
 
 // Pay.cc sends transaction details in form URL encoded POST
 // Typically includes `client_orderid`, `orderid` (paynet order id), `status`
+// Prefer signed client_orderid over URL param to prevent cross-order replay
 const clientOrderId = body.client_orderid || payload.query.client_orderid;
-const finalOrderId = orderId || clientOrderId;
+const finalOrderId = clientOrderId || orderId;
 
 const tradeNo =
   body.orderid || body.paynet_order_id || payload.query.orderid || "";

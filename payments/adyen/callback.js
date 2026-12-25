@@ -25,11 +25,12 @@ if (!isWebhook) {
       tradeNo: payload.query.paymentLinkId || payload.query.pspReference || "",
     };
   } else if (resultCode === "Refused" || resultCode === "Cancelled" || resultCode === "Error") {
+    // Redirect query parameters are unauthenticated; keep status pending until verified webhook arrives
     return {
-      isSignValid: true,
+      isSignValid: false,
       orderId: orderId,
-      status: "failed",
-      responseBody: "failed by redirect",
+      status: "pending",
+      responseBody: "unverified redirect result",
       tradeNo: "",
     };
   }
@@ -53,7 +54,8 @@ const merchantReference = notificationItem.merchantReference;
 const amountValue = notificationItem.amount?.value;
 const hmacSignature = notificationItem.additionalData?.hmacSignature;
 
-const finalOrderId = orderId || merchantReference;
+// Prefer signed merchantReference over URL param to prevent cross-order replay
+const finalOrderId = merchantReference || orderId;
 
 if (!finalOrderId) {
   return {
@@ -109,9 +111,7 @@ try {
       throw new Error("Adyen HMAC signature verification failed.");
     }
   } else {
-    // If HMAC key is not configured, we might accept it blindly for testing, but it's risky
-    console.warn("Adyen HMAC Key is missing. Skipping signature verification. THIS IS INSECURE FOR PRODUCTION.");
-    isSignValid = true; // Proceed cautiously
+    throw new Error("Adyen HMAC key or signature is missing; refusing unverified webhook.");
   }
 
   if (isSignValid) {

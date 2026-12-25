@@ -26,7 +26,8 @@ try {
   verifyUrl.searchParams.set("act", "order");
   verifyUrl.searchParams.set("pid", pid);
   verifyUrl.searchParams.set("key", key);
-  if (tradeNo) {
+  // Guard against legacy page-mode orders where outTradeNo was stored in orders.tradeNo
+  if (tradeNo && tradeNo !== outTradeNo) {
     verifyUrl.searchParams.set("trade_no", tradeNo);
   } else {
     verifyUrl.searchParams.set("out_trade_no", outTradeNo);

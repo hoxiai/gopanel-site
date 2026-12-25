@@ -64,12 +64,17 @@ try {
     // One-Time Payment
     reqBodyParams.append("mode", "payment");
     
-    // Stripe expects amounts in the smallest currency unit (e.g., cents for USD)
-    const amountInCents = Math.round(Number(order.amount) * 100);
+    // Stripe expects amounts in the smallest currency unit (zero-decimal currencies stay unscaled)
+    const ZERO_DECIMAL_CURRENCIES = new Set([
+      "bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga",
+      "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf",
+    ]);
+    const multiplier = ZERO_DECIMAL_CURRENCIES.has(String(currency || "").toLowerCase()) ? 1 : 100;
+    const unitAmount = Math.round(Number(order.amount) * multiplier);
     
     reqBodyParams.append("line_items[0][price_data][currency]", currency);
     reqBodyParams.append("line_items[0][price_data][product_data][name]", `Order ${order.id}`);
-    reqBodyParams.append("line_items[0][price_data][unit_amount]", String(amountInCents));
+    reqBodyParams.append("line_items[0][price_data][unit_amount]", String(unitAmount));
     reqBodyParams.append("line_items[0][quantity]", "1");
   }
 

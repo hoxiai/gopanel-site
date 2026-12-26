@@ -1,0 +1,1 @@
+import{u as o}from"./GYXbsCA_.js";import{n as a}from"./CEuT9k1y.js";import{d as t,c as s,G as r,a3 as n}from"./B7qrY76I.js";const c={class:"py-16"},l=t({__name:"index",setup(p){const{localePath:e}=o();return s(()=>{a(e("/user/dashboard"),{replace:!0})}),(m,u)=>(n(),r("div",c))}});export{l as default};

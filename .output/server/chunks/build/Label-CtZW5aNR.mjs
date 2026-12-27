@@ -1,2 +1,0 @@
-import{R as o,S as u}from"./server.mjs";import{defineComponent as s,openBlock as p,createBlock as d,unref as f,mergeProps as n,withCtx as i,renderSlot as _}from"vue";var m=s({__name:"Label",props:{for:{type:String,required:!1},asChild:{type:Boolean,required:!1},as:{type:null,required:!1,default:"label"}},setup(t){const a=t;return o(),(l,r)=>(p(),d(f(u),n(a,{onMousedown:r[0]||(r[0]=e=>{!e.defaultPrevented&&e.detail>1&&e.preventDefault()})}),{default:i(()=>[_(l.$slots,"default")]),_:3},16))}}),v=m;export{v as L};
-//# sourceMappingURL=Label-CtZW5aNR.mjs.map

@@ -1,2 +1,0 @@
-const e=".fade-enter-active[data-v-7b3ffed9],.fade-leave-active[data-v-7b3ffed9]{transition:opacity .15s ease,transform .15s ease}.fade-enter-from[data-v-7b3ffed9],.fade-leave-to[data-v-7b3ffed9]{opacity:0;transform:translate(-50%,-90%) scale(.95)}svg[data-v-7b3ffed9]{outline:none;-webkit-user-select:none;-moz-user-select:none;user-select:none}",a=[e];export{a as default};
-//# sourceMappingURL=TrafficTrendPanel-styles.CFx50TaL.mjs.map

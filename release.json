@@ -1,8 +1,8 @@
 {
-  "version": "1.1.17",
-  "versionCode": 1001017,
+  "version": "1.1.44",
+  "versionCode": 1001044,
   "theme": "panel",
-  "themeSourceCommit": "2f7ab8622a7b05ff190889f2ed445eb7526f0010",
-  "apaySourceCommit": "5915fc193f843934fa014cfc0931c6064507f589",
-  "publishedAt": "2026-12-27T13:01:10.684Z"
+  "themeSourceCommit": "7d6524fd0dfa8c2d11697f287bdc42b7f18a4327",
+  "apaySourceCommit": "b4fd15e55ec8e33db0bc01bbb9fcae86a20f6dfa",
+  "publishedAt": "2026-12-29T12:30:48.889Z"
 }

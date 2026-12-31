@@ -31,7 +31,7 @@ sudo gpc panel reset-password ops@example.com
 # Show current safe entrance & port directly from conf.yaml
 sudo /opt/gopanel/gopanel -s -c /opt/gopanel/conf.yaml`},3:{lang:"bash",code:`# Custom upgrade check & app catalog endpoints
 export GOPANEL_UPGRADE_URL="https://hoxi.dev/api/releases/check"
-export GOPANEL_APP_REPO_URL="https://gopanel.cn/api/panel/apps"
+export GOPANEL_APP_REPO_URL="https://gopanel.dev/api/panel/apps"
 
 # Re-run installer on an existing host to trigger transactional in-place upgrade
 bash <(curl -fsSL https://gopanel.run)`}},clients:{0:{lang:"bash",code:`# Inspect active Web Control Plane URL, Safe Entrance, and admin account
@@ -112,7 +112,7 @@ firewall-cmd --zone=public --list-ports      # 5470/tcp`}},backup:{0:{lang:"text
 Local Disk | Amazon S3 | Alibaba Cloud OSS | Tencent COS | Qiniu KODO | MinIO | SFTP | WebDAV | OneDrive`},1:{lang:"bash",code:`# Option A: Peer-to-peer online migration from Panel UI (Preflight -> Chunked Push -> Apply)
 # Option B: Offline archive restore on the target server via CLI
 sudo /opt/gopanel/gopanel --migrate-restore /root/gopanel-migration-20261129.tar.gz -c /opt/gopanel/conf.yaml
-sudo gpc panel restart`},3:{lang:"bash",code:`# Copy your server's anonymous install_id to bind external offline monitoring at gopanel.cn / gopanel.dev
+sudo gpc panel restart`},3:{lang:"bash",code:`# Copy your server's install_id to bind external offline monitoring at gopanel.dev
 cat /opt/gopanel/install_id`}}},a={en:{modules:b.modules,sectionTitle:"GoPanel Documentation"},zh:{modules:f.modules,sectionTitle:"GoPanel \u4F7F\u7528\u6587\u6863"},"zh-hk":{modules:R.modules,sectionTitle:"GoPanel \u4F7F\u7528\u6587\u4EF6"},ja:{modules:O.modules,sectionTitle:"GoPanel \u30C9\u30AD\u30E5\u30E1\u30F3\u30C8"}},_=t(F=>{const u=String(F||"").trim().replace(/_/g,"-").toLowerCase();return u==="zh-hk"||u==="zh-tw"||u==="zh-mo"?a["zh-hk"]:u.startsWith("zh")?a.zh:u.startsWith("ja")?a.ja:a.en},"resolveDocCatalog"),M=t((F,u)=>{const A=String(F||"").replace(/[^A-Za-z0-9_+-]/g,""),C=String(u||"");let B=0;for(const D of C.matchAll(/`+/g))D[0].length>B&&(B=D[0].length);const E="`".repeat(Math.max(3,B+1));return`${E}${A}
 ${C}
 ${E}`},"formatCodeFence"),U=t(async(F,u)=>{if(F&&F!=="panel-docs")return[];const A=_(u?.locale),C=A.modules;return s.map(B=>{const E=C[B.slug],D=W[B.slug]||{},r=(E?.sections||[]).map((e,i)=>{var n;const o=D[i];return[`### ${i+1}. ${e.title}`,...e.paragraphs||[],...(n=e.items)!=null&&n.length?e.items.map(c=>`- ${c}`):[],...o?[M(o.lang,o.code)]:[]].join(`

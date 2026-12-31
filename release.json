@@ -1,8 +1,10 @@
 {
-  "version": "1.1.45",
-  "versionCode": 1001045,
+  "version": "1.1.46",
+  "versionCode": 1001046,
   "theme": "panel",
-  "themeSourceCommit": "7d6524fd0dfa8c2d11697f287bdc42b7f18a4327",
-  "apaySourceCommit": "2f65e5af05af4cd87da7b3223238742449f837a7",
-  "publishedAt": "2026-12-29T14:05:42.957Z"
+  "themeSourceCommit": "847c2df0b374edfa6d3d72154a64e0364228298e",
+  "apaySourceCommit": "97c73b4c3e4f4b7434a45385aba982f6d20dc652",
+  "siteSourceCommit": "03f9150a7cb5a3232be78dab4f2406c9f280ad97",
+  "localChanges": false,
+  "publishedAt": "2026-12-31T09:48:16.501Z"
 }
